@@ -49,37 +49,38 @@ type Server struct {
 	startedAt time.Time
 	log       *slog.Logger
 	mux       *http.ServeMux
+	limiter   *rateLimiter
 }
 
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
 // (hanya untuk pengembangan lokal).
 func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, wa WhatsAppStatus, authToken, backupDir string, log *slog.Logger) *Server {
-	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, wa: wa, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux()}
-	s.mux.HandleFunc("GET /{$}", s.auth(s.handleDashboard))
+	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, wa: wa, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
+	s.mux.HandleFunc("GET /{$}", s.limit(s.auth(s.handleDashboard)))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
-	s.mux.HandleFunc("GET /metrics", s.auth(s.handleMetrics))
-	s.mux.HandleFunc("POST /api/v1/chat", s.auth(s.handleChat))
-	s.mux.HandleFunc("GET /api/v1/tasks", s.auth(s.handleListTasks))
-	s.mux.HandleFunc("GET /api/v1/tasks/{id}", s.auth(s.handleGetTask))
-	s.mux.HandleFunc("POST /api/v1/tasks/{id}/cancel", s.auth(s.handleCancelTask))
-	s.mux.HandleFunc("GET /api/v1/approvals", s.auth(s.handleListApprovals))
-	s.mux.HandleFunc("POST /api/v1/approvals/{id}/decide", s.auth(s.handleDecideApproval))
-	s.mux.HandleFunc("GET /api/v1/costs", s.auth(s.handleCosts))
-	s.mux.HandleFunc("GET /api/v1/tools", s.auth(s.handleListTools))
-	s.mux.HandleFunc("GET /api/v1/schedules", s.auth(s.handleListSchedules))
-	s.mux.HandleFunc("POST /api/v1/schedules", s.auth(s.handleCreateSchedule))
-	s.mux.HandleFunc("GET /api/v1/sessions", s.auth(s.handleListSessions))
-	s.mux.HandleFunc("GET /api/v1/sessions/{id}/messages", s.auth(s.handleSessionMessages))
-	s.mux.HandleFunc("GET /api/v1/memory", s.auth(s.handleListMemory))
-	s.mux.HandleFunc("POST /api/v1/memory", s.auth(s.handleCreateMemory))
-	s.mux.HandleFunc("PUT /api/v1/memory/{id}", s.auth(s.handleUpdateMemory))
-	s.mux.HandleFunc("DELETE /api/v1/memory/{id}", s.auth(s.handleDeleteMemory))
-	s.mux.HandleFunc("GET /api/v1/export", s.auth(s.handleExport))
-	s.mux.HandleFunc("GET /api/v1/audit", s.auth(s.handleAudit))
-	s.mux.HandleFunc("GET /api/v1/whatsapp/status", s.auth(s.handleWhatsAppStatus))
-	s.mux.HandleFunc("GET /api/v1/whatsapp/qr", s.auth(s.handleWhatsAppQR))
-	s.mux.HandleFunc("POST /api/v1/backup", s.auth(s.handleBackup))
-	s.mux.HandleFunc("GET /api/v1/backups", s.auth(s.handleListBackups))
+	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
+	s.mux.HandleFunc("POST /api/v1/chat", s.limit(s.auth(s.handleChat)))
+	s.mux.HandleFunc("GET /api/v1/tasks", s.limit(s.auth(s.handleListTasks)))
+	s.mux.HandleFunc("GET /api/v1/tasks/{id}", s.limit(s.auth(s.handleGetTask)))
+	s.mux.HandleFunc("POST /api/v1/tasks/{id}/cancel", s.limit(s.auth(s.handleCancelTask)))
+	s.mux.HandleFunc("GET /api/v1/approvals", s.limit(s.auth(s.handleListApprovals)))
+	s.mux.HandleFunc("POST /api/v1/approvals/{id}/decide", s.limit(s.auth(s.handleDecideApproval)))
+	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
+	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
+	s.mux.HandleFunc("GET /api/v1/schedules", s.limit(s.auth(s.handleListSchedules)))
+	s.mux.HandleFunc("POST /api/v1/schedules", s.limit(s.auth(s.handleCreateSchedule)))
+	s.mux.HandleFunc("GET /api/v1/sessions", s.limit(s.auth(s.handleListSessions)))
+	s.mux.HandleFunc("GET /api/v1/sessions/{id}/messages", s.limit(s.auth(s.handleSessionMessages)))
+	s.mux.HandleFunc("GET /api/v1/memory", s.limit(s.auth(s.handleListMemory)))
+	s.mux.HandleFunc("POST /api/v1/memory", s.limit(s.auth(s.handleCreateMemory)))
+	s.mux.HandleFunc("PUT /api/v1/memory/{id}", s.limit(s.auth(s.handleUpdateMemory)))
+	s.mux.HandleFunc("DELETE /api/v1/memory/{id}", s.limit(s.auth(s.handleDeleteMemory)))
+	s.mux.HandleFunc("GET /api/v1/export", s.limit(s.auth(s.handleExport)))
+	s.mux.HandleFunc("GET /api/v1/audit", s.limit(s.auth(s.handleAudit)))
+	s.mux.HandleFunc("GET /api/v1/whatsapp/status", s.limit(s.auth(s.handleWhatsAppStatus)))
+	s.mux.HandleFunc("GET /api/v1/whatsapp/qr", s.limit(s.auth(s.handleWhatsAppQR)))
+	s.mux.HandleFunc("POST /api/v1/backup", s.limit(s.auth(s.handleBackup)))
+	s.mux.HandleFunc("GET /api/v1/backups", s.limit(s.auth(s.handleListBackups)))
 	return s
 }
 

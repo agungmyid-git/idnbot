@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 	"sync"
 
@@ -41,6 +42,10 @@ func NewWhatsApp(dbPath string, log *slog.Logger) (*WhatsApp, error) {
 	if err != nil {
 		return nil, fmt.Errorf("buka store WhatsApp: %w", err)
 	}
+	// DEF-006: berkas sesi menyimpan kredensial perangkat tertaut — kunci
+	// aksesnya ke pemilik saja (0600). Best-effort: kegagalan hanya dicatat,
+	// direktori 750 tetap menjadi lapisan perlindungan.
+	restrictSessionFiles(dbPath, log)
 	device, err := container.GetFirstDevice(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("baca perangkat WhatsApp: %w", err)
@@ -49,6 +54,19 @@ func NewWhatsApp(dbPath string, log *slog.Logger) (*WhatsApp, error) {
 	wa.client = whatsmeow.NewClient(device, waLog.Noop)
 	wa.client.AddEventHandler(wa.handleEvent)
 	return wa, nil
+}
+
+// restrictSessionFiles mengunci izin berkas database sesi WhatsApp (0600).
+// Berkas -wal/-shm hanya dikunci bila sudah ada saat dipanggil.
+func restrictSessionFiles(dbPath string, log *slog.Logger) {
+	for _, p := range []string{dbPath, dbPath + "-wal", dbPath + "-shm"} {
+		if _, err := os.Stat(p); err != nil {
+			continue
+		}
+		if err := os.Chmod(p, 0600); err != nil {
+			log.Warn("gagal mengunci izin berkas sesi WhatsApp", "path", p, "error", err)
+		}
+	}
 }
 
 // Name mengembalikan nama kanal.
