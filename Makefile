@@ -5,7 +5,8 @@ BIN := idnbot
 .PHONY: build test vet fmt run clean
 
 build:
-	CGO_ENABLED=0 $(GO) build -o $(BIN) ./cmd/idnbot
+	# Biner statis (ADR-005) + strip simbol debug (DEF-007: 28,5 MB → 19,5 MB, terukur 23 Nov 2026).
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags="-s -w" -o $(BIN) ./cmd/idnbot
 
 test:
 	$(GO) test ./...
