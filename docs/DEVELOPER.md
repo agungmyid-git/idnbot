@@ -153,11 +153,16 @@ atau `tolak`.
 
 ## Autentikasi
 
-Bila `IDNBOT_AUTH_TOKEN` diisi, semua endpoint kecuali `/healthz` dan
-`/metrics` membutuhkan header `Authorization: Bearer <token>`. Dashboard
+Bila `IDNBOT_AUTH_TOKEN` diisi, semua endpoint kecuali `/healthz` membutuhkan
+header `Authorization: Bearer <token>` (termasuk `/metrics`). Dashboard
 menampilkan layar login dan menyimpan token di sessionStorage. Tanpa token
 di VPS, dashboard tidak boleh diekspos ke internet — Core mencatat
 peringatan saat start.
+
+Semua endpoint kecuali `/healthz` juga dilindungi rate limit per IP (token
+bucket: isi ulang 2/detik, burst 120); yang melewati batas mendapat 429
+`RATE_LIMITED` + header `Retry-After`. Angka ini longgar untuk satu pengguna
+(polling chat dashboard muat dalam burst) dan menahan banjir request.
 
 ## Backup
 
