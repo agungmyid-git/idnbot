@@ -6,9 +6,10 @@ import (
 )
 
 // Memory adalah satu fakta/preferensi/instruksi pengguna yang tersimpan
-// persisten (FR-013). retention_days bersifat PROVISIONAL (kebijakan retensi
-// final belum diputuskan pemilik; angka 90 hari mengikuti contoh ilustratif
-// di deliverable G2, bukan kebijakan final).
+// persisten (FR-013). Kebijakan retensi final (keputusan pemilik 24 Nov 2026):
+// memori eksplisit TIDAK auto-hapus — hanya pengguna yang menghapusnya.
+// Kolom retention_days dipertahankan (0 = tanpa kedaluwarsa) tanpa perubahan
+// skema.
 type Memory struct {
 	ID            string `json:"id"`
 	UserID        string `json:"user_id"`
@@ -19,11 +20,24 @@ type Memory struct {
 	UpdatedAt     string `json:"updated_at"`
 }
 
-// DefaultRetentionDays adalah retensi default memori (PROVISIONAL).
-const DefaultRetentionDays = 90
-
-// DefaultMessageRetentionDays adalah retensi default pesan chat (PROVISIONAL).
-const DefaultMessageRetentionDays = 30
+// Kebijakan retensi final (keputusan pemilik 24 Nov 2026;
+// release/RETENTION-PROPOSAL.md). Memori eksplisit: tanpa auto-hapus.
+// Pesan chat: 30 hari (FR-004). Task + approval + audit: 90 hari.
+// Cost record: 365 hari (catatan keuangan). Backup: 7 terbaru (G6).
+const (
+	// DefaultRetentionDays adalah retensi memori baru; 0 = tanpa kedaluwarsa.
+	DefaultRetentionDays = 0
+	// DefaultMessageRetentionDays adalah retensi pesan chat.
+	DefaultMessageRetentionDays = 30
+	// TaskRetentionDays adalah retensi task terminal (+ langkah + tool call).
+	TaskRetentionDays = 90
+	// CostRetentionDays adalah retensi catatan biaya.
+	CostRetentionDays = 365
+	// AuditRetentionDays adalah retensi entri audit.
+	AuditRetentionDays = 90
+	// ApprovalRetentionDays adalah retensi approval.
+	ApprovalRetentionDays = 90
+)
 
 // CreateMemory menyimpan memori baru.
 func (s *Store) CreateMemory(id, kind, content string, retentionDays int) error {
@@ -252,26 +266,81 @@ func (s *Store) RecoverInterruptedTasks() (int, error) {
 	return int(n), nil
 }
 
-// CleanupExpired menghapus memori dan pesan yang sudah melewati retensi.
-// Angka retensi bersifat PROVISIONAL sampai pemilik memutuskan kebijakan
-// final. Mengembalikan jumlah baris yang dihapus.
-func (s *Store) CleanupExpired() (memories, messages int, err error) {
+// CleanupReport adalah hasil satu putaran pembersihan retensi.
+type CleanupReport struct {
+	Messages     int
+	Tasks        int
+	CostRecords  int
+	AuditEntries int
+	Approvals    int
+}
+
+// Total mengembalikan jumlah baris yang dihapus.
+func (r CleanupReport) Total() int {
+	return r.Messages + r.Tasks + r.CostRecords + r.AuditEntries + r.Approvals
+}
+
+// CleanupExpired menghapus data yang sudah melewati retensi final
+// (keputusan pemilik 24 Nov 2026). Memori TIDAK pernah dihapus otomatis.
+// Task hanya dihapus bila sudah terminal; anak-anaknya (langkah, tool call,
+// approval) ikut terhapus. Cost record dipertahankan 365 hari dan TIDAK ikut
+// terhapus bersama task-nya.
+func (s *Store) CleanupExpired() (CleanupReport, error) {
+	var rep CleanupReport
 	now := time.Now().UTC()
-	cutoff := now.AddDate(0, 0, -DefaultRetentionDays).Format("2006-01-02 15:04:05")
-	res, err := s.DB.Exec(
-		`DELETE FROM memories WHERE created_at < ? AND retention_days <= ?`, cutoff, DefaultRetentionDays,
-	)
-	if err != nil {
-		return 0, 0, err
+	cutoff := func(days int) string {
+		return now.AddDate(0, 0, -days).Format("2006-01-02 15:04:05")
 	}
-	n, _ := res.RowsAffected()
-	memories = int(n)
-	msgCutoff := now.AddDate(0, 0, -DefaultMessageRetentionDays).Format("2006-01-02 15:04:05")
-	res, err = s.DB.Exec(`DELETE FROM messages WHERE created_at < ?`, msgCutoff)
-	if err != nil {
-		return memories, 0, err
+	del := func(q string, args ...any) (int, error) {
+		res, err := s.DB.Exec(q, args...)
+		if err != nil {
+			return 0, err
+		}
+		n, _ := res.RowsAffected()
+		return int(n), nil
 	}
-	n, _ = res.RowsAffected()
-	messages = int(n)
-	return memories, messages, nil
+
+	// Pesan chat: 30 hari.
+	n, err := del(`DELETE FROM messages WHERE created_at < ?`, cutoff(DefaultMessageRetentionDays))
+	if err != nil {
+		return rep, err
+	}
+	rep.Messages = n
+
+	// Task terminal: 90 hari. Hapus anak dulu, baru task-nya.
+	taskCutoff := cutoff(TaskRetentionDays)
+	terminal := `state IN ('completed','failed','cancelled','expired','rejected')`
+	oldTasks := `SELECT id FROM tasks WHERE created_at < ? AND ` + terminal
+	if _, err := del(`DELETE FROM task_steps WHERE task_id IN (`+oldTasks+`)`, taskCutoff); err != nil {
+		return rep, err
+	}
+	if _, err := del(`DELETE FROM tool_calls WHERE task_id IN (`+oldTasks+`)`, taskCutoff); err != nil {
+		return rep, err
+	}
+	// Approval: 90 hari (berdasarkan usianya sendiri ATAU task-nya sudah dihapus).
+	n, err = del(`DELETE FROM approvals WHERE created_at < ? OR task_id IN (`+oldTasks+`)`, cutoff(ApprovalRetentionDays), taskCutoff)
+	if err != nil {
+		return rep, err
+	}
+	rep.Approvals = n
+	n, err = del(`DELETE FROM tasks WHERE created_at < ? AND `+terminal, taskCutoff)
+	if err != nil {
+		return rep, err
+	}
+	rep.Tasks = n
+
+	// Cost record: 365 hari.
+	n, err = del(`DELETE FROM cost_records WHERE created_at < ?`, cutoff(CostRetentionDays))
+	if err != nil {
+		return rep, err
+	}
+	rep.CostRecords = n
+
+	// Audit: 90 hari.
+	n, err = del(`DELETE FROM audit_entries WHERE created_at < ?`, cutoff(AuditRetentionDays))
+	if err != nil {
+		return rep, err
+	}
+	rep.AuditEntries = n
+	return rep, nil
 }
