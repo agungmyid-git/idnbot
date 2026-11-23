@@ -1,0 +1,184 @@
+# Panduan Developer IDNBot
+
+## Prasyarat
+
+- **Go 1.27.4** — versi dipin di `go.mod` (`go` + `toolchain`). Unduh dari
+  https://go.dev/dl/ atau pakai package manager sistem. `go version` harus
+  menampilkan `go1.27.4`.
+- **Git** untuk clone repo.
+- Tidak ada dependensi sistem lain: SQLite dipakai lewat `modernc.org/sqlite`
+  (pure Go, tanpa CGO), HTTP lewat stdlib `net/http`.
+
+## Setup
+
+```sh
+git clone https://github.com/agungmyid-git/idnbot.git
+cd idnbot
+go mod download   # unduh dependensi (terpin di go.sum)
+go test ./...     # verifikasi: semua test harus lulus
+```
+
+## Menjalankan
+
+```sh
+make run          # build + jalankan di 127.0.0.1:8080
+```
+
+Konfigurasi lewat environment:
+
+| Variabel | Default | Arti |
+|---|---|---|
+| `IDNBOT_PORT` | `8080` | Port HTTP API (bind localhost) |
+| `IDNBOT_DB_PATH` | `idnbot.db` | Path berkas SQLite (`:memory:` untuk in-memory) |
+| `IDNBOT_LOG_LEVEL` | `info` | Level log: debug, info, warn, error |
+| `IDNBOT_VIKEY_API_KEY` | — (kosong) | Kunci API Vikey.ai; kosong = provider vikey nonaktif |
+| `IDNBOT_VIKEY_BASE_URL` | `https://api.vikey.ai/v1` | Base URL API Vikey |
+| `IDNBOT_DIRECT_API_KEY` | — (kosong) | Kunci API langsung (OpenAI-compatible) |
+| `IDNBOT_DIRECT_BASE_URL` | `https://api.openai.com/v1` | Base URL API langsung |
+| `IDNBOT_OLLAMA_BASE_URL` | `http://localhost:11434` | Base URL Ollama lokal |
+| `IDNBOT_OLLAMA_MODEL` | `qwen3:4b` | Model Ollama tier 0 (mis. `qwen3:1.7b` untuk RAM kecil) |
+| `IDNBOT_MONTHLY_CAP` | `100000` | Plafon biaya API bulanan (Rp) |
+| `IDNBOT_TASK_CAP` | `500` | Plafon biaya per task (Rp) |
+| `IDNBOT_RATES` | — (kosong) | Tarif model JSON, mis. `{"gpt-5.6-luna":{"input_per_1m":1080,"output_per_1m":5400}}` |
+| `IDNBOT_WHATSAPP` | `0` | `1` mengaktifkan kanal WhatsApp |
+| `IDNBOT_WHATSAPP_DB` | `whatsapp.db` | Path database sesi WhatsApp (kredensial perangkat tertaut) |
+| `IDNBOT_WHATSAPP_ALLOW` | — (kosong) | Nomor yang boleh mengobrol (dipisah koma); kosong = hanya pesan dari diri sendiri |
+| `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |
+| `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
+
+**Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
+ditolak (fail-closed) agar biaya tidak tercatat tanpa dasar. Tarif diambil
+dari halaman harga resmi provider — jangan mengarang angka. Tier lokal
+(Ollama/mock) selalu Rp0.
+
+Cek server:
+
+```sh
+curl localhost:8080/healthz
+curl -X POST localhost:8080/api/v1/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"halo"}'
+curl localhost:8080/api/v1/tasks
+curl localhost:8080/api/v1/costs
+curl localhost:8080/api/v1/tools
+```
+
+## Perintah make
+
+| Perintah | Arti |
+|---|---|
+| `make build` | Build biner `./idnbot` |
+| `make test` | Jalankan seluruh test |
+| `make vet` | `go vet` (analisis statis) |
+| `make fmt` | Format kode (`gofmt`) |
+| `make run` | Build + jalankan |
+| `make clean` | Hapus biner + database lokal |
+
+CI (`.github/workflows/ci.yml`) menjalankan langkah yang sama pada setiap push
+dan pull request: format → vet → build → test.
+
+## Tata letak kode
+
+```
+cmd/idnbot/            entrypoint: config → store → gateway → tools → agent → API + scheduler
+internal/
+  agent/               agent loop: state kanonis, klasifikasi tier, tool, approval, resume
+  api/                 HTTP server: /healthz, /metrics, /api/v1/{chat,tasks,approvals,costs,tools,schedules}
+  config/              konfigurasi dari environment variable
+  gateway/             provider model (Vikey/direct/Ollama/mock) + routing tier + failover + redaksi PII
+  observability/       logger JSON (slog)
+  policy/              matriks permission + kelas risiko
+  scheduler/           tugas terjadwal (cron) + task run
+  store/               SQLite: migrasi skema, sesi, pesan, task, tool call, approval, jadwal, audit, biaya
+  tee/                 Token Efficiency Engine: klasifikasi tier + plafon biaya
+  tools/               registry + executor tool (idempotency, timeout, batas output)
+docs/                  panduan ini
+```
+
+Aturan dependensi: `internal/*` hanya bergantung pada stdlib + `modernc.org/sqlite`.
+Tidak ada framework web, ORM, atau framework agen — sesuai ADR-001
+(Core Go tanpa framework orkestrasi berat).
+
+## Menambah provider model
+
+1. Buat tipe baru yang mengimplementasikan `gateway.Provider`
+   (`Name()` + `Complete(ctx, req)`).
+2. Daftarkan di `main.go` lewat `reg.Register(...)` dan tambahkan rutenya
+   di `gateway.DefaultRoutes()` bila perlu.
+3. Tambahkan test di `internal/gateway/` (pakai `httptest` — jangan panggil
+   API nyata dari test).
+
+## Menambah tool
+
+1. Buat tipe baru yang mengimplementasikan `tools.Tool` (`Name()`,
+   `Description()`, `Risk()`, `Timeout()`, `MaxOutputBytes()`, `Execute()`).
+2. Daftarkan di `tools.RegisterBuiltins()` (atau registry terpisah).
+3. Tentukan kelas risikonya dengan jujur: tool yang mengubah state eksternal
+   adalah Medium/High dan otomatis masuk antrean approval.
+4. Tambahkan test di `internal/tools/`.
+
+## Menambah endpoint
+
+1. Tambahkan handler di `internal/api/server.go` + daftarkan di `New()`.
+2. Ikuti format error kanonis kontrak G2 (`writeError`).
+3. Tambahkan test di `internal/api/server_test.go` (kasus sukses + validasi).
+
+## Database
+
+Skema SQLite versi 3 (migrasi otomatis di `internal/store/store.go`):
+v1 (sesi/pesan/biaya), v2 (task/tool/approval/scheduler/audit), v3 (memori +
+FTS5 + kolom konteks task). Semua waktu yang ditulis aplikasi disimpan
+sebagai UTC `"2006-01-02 15:04:05"` (sama dengan CURRENT_TIMESTAMP) —
+driver modernc mengembalikan DATETIME sebagai RFC3339 saat di-scan ke
+string, jadi format tercampur merusak perbandingan SQL.
+
+## Memori dan retensi (PROVISIONAL)
+
+Memori pengguna disimpan di tabel `memories` dan dicari lewat FTS5
+(`memories_fts`). Pengguna menyimpan memori lewat dashboard, API
+`POST /api/v1/memory`, atau perintah chat `ingat: ...`. Angka retensi
+(memori 90 hari, pesan 30 hari) bersifat PROVISIONAL — kebijakan retensi
+final belum diputuskan pemilik; pembersihan berjalan harian.
+
+## WhatsApp
+
+Aktifkan dengan `IDNBOT_WHATSAPP=1`. Saat pertama kali berjalan, Core
+menampilkan kode QR di dashboard (atau `GET /api/v1/whatsapp/qr`); pindai
+dengan WhatsApp di ponsel (Perangkat tertaut). Sesi tersimpan di
+`IDNBOT_WHATSAPP_DB` sehingga pairing hanya sekali. Pesan hanya diproses
+dari diri sendiri (self-chat) atau nomor di `IDNBOT_WHATSAPP_ALLOW`;
+pengirim lain diabaikan. Laporan tugas terjadwal dikirim ke chat diri
+sendiri. Approval dapat dijawab dari WhatsApp dengan membalas `setuju`
+atau `tolak`.
+
+## Autentikasi
+
+Bila `IDNBOT_AUTH_TOKEN` diisi, semua endpoint kecuali `/healthz` dan
+`/metrics` membutuhkan header `Authorization: Bearer <token>`. Dashboard
+menampilkan layar login dan menyimpan token di sessionStorage. Tanpa token
+di VPS, dashboard tidak boleh diekspos ke internet — Core mencatat
+peringatan saat start.
+
+## Backup
+
+`POST /api/v1/backup` membuat salinan konsisten database (VACUUM INTO) di
+`IDNBOT_BACKUP_DIR`; `GET /api/v1/backups` mendaftar backup. Restore:
+hentikan service, salin berkas backup ke `IDNBOT_DB_PATH`, start service.
+Lihat `docs/DEPLOYMENT.md` dan `docs/RUNBOOK.md` untuk deployment VPS.
+
+## Metrik & alert biaya
+
+`GET /metrics` (butuh token) menyajikan metrik Prometheus: task per state,
+biaya API bulan ini, jumlah panggilan provider, approval menunggu, memori,
+dan uptime. Saat total biaya bulan ini mencapai 80% `IDNBOT_MONTHLY_CAP`,
+gateway memanggil alert sekali per bulan — di deployment, alert dikirim ke
+self-chat WhatsApp (bila terhubung).
+
+## Troubleshooting
+
+- **`go: command not found`** — Go belum terpasang atau belum di PATH.
+  Pasang Go 1.27.4, lalu verifikasi dengan `go version`.
+- **`go.mod requires go >= 1.27.4`** — Go lokal terlalu tua; perbarui ke 1.27.4.
+- **Test store gagal** — pastikan tidak ada proses lain yang mengunci berkas
+  `.db`; test memakai `:memory:` sehingga seharusnya tidak terjadi.
+- **Port 8080 dipakai** — jalankan dengan `IDNBOT_PORT=9090 make run`.

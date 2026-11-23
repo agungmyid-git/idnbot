@@ -1,0 +1,183 @@
+// Package channel menghubungkan kanal chat (WhatsApp) ke agent loop:
+// pesan masuk diarahkan ke task, balasan dikirim kembali lewat kanal yang
+// sama. Pesan hanya diproses dari pengirim yang diizinkan (diri sendiri
+// atau daftar allowlist) — pengirim lain diabaikan.
+package channel
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/store"
+)
+
+// Message adalah satu pesan masuk dari kanal chat.
+type Message struct {
+	Channel string // mis. "whatsapp"
+	From    string // pengirim (nomor telepon)
+	Text    string
+	IsSelf  bool // dikirim dari akun bot sendiri (self-chat)
+}
+
+// Channel adalah antarmuka kanal chat.
+type Channel interface {
+	Name() string
+	// Send mengirim teks ke tujuan (nomor telepon).
+	Send(ctx context.Context, to, text string) error
+	// SelfID mengembalikan nomor akun bot sendiri ("" bila belum pairing).
+	SelfID() string
+}
+
+// Router mengarahkan pesan kanal ke agent loop.
+type Router struct {
+	store *store.Store
+	loop  *agent.Loop
+	mem   *memory.Service
+	allow map[string]bool
+	log   *slog.Logger
+}
+
+// NewRouter membuat router. allow adalah nomor yang diizinkan mengobrol
+// (selain pesan dari diri sendiri).
+func NewRouter(st *store.Store, loop *agent.Loop, mem *memory.Service, allow []string, log *slog.Logger) *Router {
+	allowMap := map[string]bool{}
+	for _, n := range allow {
+		n = strings.TrimSpace(n)
+		if n != "" {
+			allowMap[n] = true
+		}
+	}
+	return &Router{store: st, loop: loop, mem: mem, allow: allowMap, log: log}
+}
+
+// Handle memproses satu pesan masuk: balasan approval, perintah ingat,
+// atau task baru lewat agent loop (async — balasan dikirim saat selesai).
+func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
+	if !msg.IsSelf && !r.allow[msg.From] {
+		r.log.Info("pesan kanal diabaikan (pengirim tidak diizinkan)", "from", msg.From, "channel", msg.Channel)
+		return
+	}
+	sessionID := "wa:" + msg.From
+	if err := r.store.EnsureSession(sessionID, msg.Channel); err != nil {
+		r.log.Error("gagal membuat sesi kanal", "error", err)
+		return
+	}
+	r.store.AddMessage("msg_"+newID(), sessionID, "user", msg.Text)
+
+	// Balasan approval: "setuju"/"tolak" saat ada approval menunggu.
+	if decision, ok := parseDecision(msg.Text); ok {
+		if r.handleDecision(ctx, ch, msg, sessionID, decision) {
+			return
+		}
+	}
+	// Perintah ingat.
+	if content, ok := memory.ParseRemember(msg.Text); ok {
+		if _, err := r.mem.Save("fact", content); err != nil {
+			r.reply(ctx, ch, msg.From, "Gagal menyimpan memori.")
+			return
+		}
+		r.reply(ctx, ch, msg.From, "Dicatat: "+content)
+		return
+	}
+	// Task baru.
+	taskID := "task_" + newID()
+	if err := r.store.CreateTask(taskID, sessionID, msg.Text, 1); err != nil {
+		r.log.Error("gagal membuat task kanal", "error", err)
+		return
+	}
+	go func() {
+		_, runErr := r.loop.Run(context.Background(), taskID)
+		task, err := r.store.GetTask(taskID)
+		if err != nil {
+			return
+		}
+		switch task.State {
+		case store.StateCompleted:
+			r.store.AddMessage("msg_"+newID(), sessionID, "assistant", task.Result)
+			r.reply(context.Background(), ch, msg.From, task.Result)
+		case store.StateWaitingApproval:
+			appr, err := r.store.PendingApprovalForTask(taskID)
+			if err != nil {
+				r.reply(context.Background(), ch, msg.From, "Tugas menunggu persetujuan di dashboard.")
+				return
+			}
+			r.reply(context.Background(), ch, msg.From,
+				"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju' atau 'tolak'.")
+		default:
+			errMsg := task.Error
+			if runErr != nil && errMsg == "" {
+				errMsg = runErr.Error()
+			}
+			r.reply(context.Background(), ch, msg.From, "Task "+task.State+": "+errMsg)
+		}
+	}()
+}
+
+// handleDecision memproses balasan approval. Mengembalikan true bila ada
+// approval menunggu yang berhasil diputuskan.
+func (r *Router) handleDecision(ctx context.Context, ch Channel, msg Message, sessionID, decision string) bool {
+	task, err := r.store.LatestTaskForSession(sessionID)
+	if err != nil || task.State != store.StateWaitingApproval {
+		return false
+	}
+	appr, err := r.store.PendingApprovalForTask(task.ID)
+	if err != nil {
+		return false
+	}
+	ok, err := r.store.DecideApproval(appr.ID, decision, "owner:"+msg.From)
+	if err != nil || !ok {
+		return false
+	}
+	r.store.AddAuditEntry("owner", "approval:decide", appr.ID, decision, task.ID)
+	taskID := task.ID
+	go func() {
+		_, _ = r.loop.Resume(context.Background(), taskID)
+		t, err := r.store.GetTask(taskID)
+		if err != nil {
+			return
+		}
+		if t.State == store.StateCompleted {
+			r.store.AddMessage("msg_"+newID(), sessionID, "assistant", t.Result)
+			r.reply(context.Background(), ch, msg.From, t.Result)
+		} else {
+			r.reply(context.Background(), ch, msg.From, "Task "+t.State+": "+t.Error)
+		}
+	}()
+	if decision == "approved" {
+		r.reply(ctx, ch, msg.From, "Disetujui — melanjutkan tugas.")
+	} else {
+		r.reply(ctx, ch, msg.From, "Ditolak — tugas dihentikan.")
+	}
+	return true
+}
+
+func (r *Router) reply(ctx context.Context, ch Channel, to, text string) {
+	if err := ch.Send(ctx, to, text); err != nil {
+		r.log.Error("gagal membalas pesan kanal", "error", err)
+	}
+}
+
+// parseDecision mengenali balasan approval dari pesan singkat.
+func parseDecision(text string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "setuju", "ya", "ok", "oke", "approve":
+		return "approved", true
+	case "tolak", "tidak", "batal", "reject":
+		return "rejected", true
+	}
+	return "", false
+}
+
+func newID() string {
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return time.Now().Format("20060102150405.000000")
+	}
+	return hex.EncodeToString(b)
+}

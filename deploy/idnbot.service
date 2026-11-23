@@ -1,0 +1,26 @@
+[Unit]
+Description=IDNBot Core — asisten AI mandiri
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=idnbot
+Group=idnbot
+WorkingDirectory=/opt/idnbot
+EnvironmentFile=/etc/idnbot/idnbot.env
+ExecStart=/opt/idnbot/idnbot
+Restart=always
+RestartSec=5
+# Batas sumber daya (plafon NFR-001: RAM idle ≤256 MB; biner ~20 MB).
+MemoryMax=512M
+CPUQuota=50%
+# Hardening systemd.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/idnbot
+
+[Install]
+WantedBy=multi-user.target

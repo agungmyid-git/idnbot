@@ -1,0 +1,13 @@
+# Caddyfile — reverse proxy + TLS otomatis untuk dashboard IDNBot.
+# Ganti idnbot.example.com dengan domain/subdomain kamu.
+# Caddy membutuhkan port 80/443 terbuka dan DNS mengarah ke VPS ini.
+# Dashboard tetap dilindungi token (IDNBOT_AUTH_TOKEN) di balik proxy ini.
+
+idnbot.example.com {
+	reverse_proxy 127.0.0.1:8080
+	encode gzip
+	log {
+		output file /var/log/caddy/idnbot.log
+		format json
+	}
+}

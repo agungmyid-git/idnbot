@@ -1,0 +1,125 @@
+// Package config memuat konfigurasi IDNBot dari environment variable.
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+)
+
+// Config adalah konfigurasi runtime IDNBot.
+type Config struct {
+	// Port HTTP API (bind localhost). Default 8080.
+	Port int
+	// DBPath adalah path berkas SQLite. Default idnbot.db.
+	// Nilai ":memory:" memakai database in-memory (untuk test).
+	DBPath string
+	// LogLevel: debug, info, warn, error. Default info.
+	LogLevel string
+	// VikeyAPIKey adalah kunci API Vikey.ai (kosong = provider vikey tidak aktif).
+	VikeyAPIKey string
+	// VikeyBaseURL adalah base URL API Vikey. Default https://api.vikey.ai/v1.
+	VikeyBaseURL string
+	// DirectAPIKey adalah kunci API langsung (OpenAI-compatible).
+	DirectAPIKey string
+	// DirectBaseURL adalah base URL API langsung. Default https://api.openai.com/v1.
+	DirectBaseURL string
+	// OllamaBaseURL adalah base URL Ollama lokal. Default http://localhost:11434.
+	OllamaBaseURL string
+	// OllamaModel adalah model Ollama tier 0. Default "qwen3:4b".
+	OllamaModel string
+	// MonthlyCapIDR adalah plafon biaya API bulanan (Rp). Default 100000 (D-014).
+	MonthlyCapIDR int
+	// TaskCapIDR adalah plafon biaya per task (Rp). Default 500 (provisional).
+	TaskCapIDR int
+	// RatesJSON adalah tarif model dalam JSON:
+	// {"model":{"input_per_1m":1080,"output_per_1m":5400}}.
+	// Model tanpa tarif tidak dapat dipakai untuk provider berbayar.
+	RatesJSON string
+	// WhatsAppEnabled mengaktifkan kanal WhatsApp (IDNBOT_WHATSAPP=1).
+	WhatsAppEnabled bool
+	// WhatsAppDBPath adalah path database sesi WhatsApp. Default whatsapp.db.
+	WhatsAppDBPath string
+	// WhatsAppAllow adalah nomor telepon (tanpa +, dipisah koma) yang boleh
+	// mengobrol dengan bot. Kosong = hanya pesan dari diri sendiri.
+	WhatsAppAllow string
+	// AuthToken adalah token Bearer untuk dashboard + API. Kosong = tanpa
+	// autentikasi (hanya untuk pengembangan lokal; WAJIB diisi di VPS).
+	AuthToken string
+	// BackupDir adalah direktori berkas backup SQLite. Default "backups".
+	BackupDir string
+}
+
+// Default mengembalikan konfigurasi bawaan.
+func Default() Config {
+	return Config{
+		Port:           8080,
+		DBPath:         "idnbot.db",
+		LogLevel:       "info",
+		VikeyBaseURL:   "https://api.vikey.ai/v1",
+		DirectBaseURL:  "https://api.openai.com/v1",
+		OllamaBaseURL:  "http://localhost:11434",
+		OllamaModel:    "qwen3:4b",
+		MonthlyCapIDR:  100000,
+		TaskCapIDR:     500,
+		WhatsAppDBPath: "whatsapp.db",
+		BackupDir:      "backups",
+	}
+}
+
+// Load membaca konfigurasi dari environment variable.
+func Load() (Config, error) {
+	cfg := Default()
+	if v := os.Getenv("IDNBOT_PORT"); v != "" {
+		p, err := strconv.Atoi(v)
+		if err != nil || p < 1 || p > 65535 {
+			return Config{}, fmt.Errorf("IDNBOT_PORT tidak valid: %q", v)
+		}
+		cfg.Port = p
+	}
+	if v := os.Getenv("IDNBOT_DB_PATH"); v != "" {
+		cfg.DBPath = v
+	}
+	if v := os.Getenv("IDNBOT_LOG_LEVEL"); v != "" {
+		cfg.LogLevel = v
+	}
+	cfg.VikeyAPIKey = os.Getenv("IDNBOT_VIKEY_API_KEY")
+	if v := os.Getenv("IDNBOT_VIKEY_BASE_URL"); v != "" {
+		cfg.VikeyBaseURL = v
+	}
+	cfg.DirectAPIKey = os.Getenv("IDNBOT_DIRECT_API_KEY")
+	if v := os.Getenv("IDNBOT_DIRECT_BASE_URL"); v != "" {
+		cfg.DirectBaseURL = v
+	}
+	if v := os.Getenv("IDNBOT_OLLAMA_BASE_URL"); v != "" {
+		cfg.OllamaBaseURL = v
+	}
+	if v := os.Getenv("IDNBOT_OLLAMA_MODEL"); v != "" {
+		cfg.OllamaModel = v
+	}
+	if v := os.Getenv("IDNBOT_MONTHLY_CAP"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return Config{}, fmt.Errorf("IDNBOT_MONTHLY_CAP tidak valid: %q", v)
+		}
+		cfg.MonthlyCapIDR = n
+	}
+	if v := os.Getenv("IDNBOT_TASK_CAP"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return Config{}, fmt.Errorf("IDNBOT_TASK_CAP tidak valid: %q", v)
+		}
+		cfg.TaskCapIDR = n
+	}
+	cfg.RatesJSON = os.Getenv("IDNBOT_RATES")
+	cfg.WhatsAppEnabled = os.Getenv("IDNBOT_WHATSAPP") == "1"
+	if v := os.Getenv("IDNBOT_WHATSAPP_DB"); v != "" {
+		cfg.WhatsAppDBPath = v
+	}
+	cfg.WhatsAppAllow = os.Getenv("IDNBOT_WHATSAPP_ALLOW")
+	cfg.AuthToken = os.Getenv("IDNBOT_AUTH_TOKEN")
+	if v := os.Getenv("IDNBOT_BACKUP_DIR"); v != "" {
+		cfg.BackupDir = v
+	}
+	return cfg, nil
+}

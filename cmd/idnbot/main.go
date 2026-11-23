@@ -1,0 +1,185 @@
+// Command idnbot adalah entrypoint IDNBot Core (satu proses, ADR-001).
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/api"
+	"github.com/agungmyid-git/idnbot/internal/channel"
+	"github.com/agungmyid-git/idnbot/internal/config"
+	"github.com/agungmyid-git/idnbot/internal/gateway"
+	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/observability"
+	"github.com/agungmyid-git/idnbot/internal/scheduler"
+	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/tools"
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "idnbot:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	log := observability.NewLogger(cfg.LogLevel)
+
+	st, err := store.Open(cfg.DBPath)
+	if err != nil {
+		return fmt.Errorf("buka database: %w", err)
+	}
+	defer st.Close()
+
+	// Pulihkan task yang terhenti restart (FR-016).
+	if n, err := st.RecoverInterruptedTasks(); err != nil {
+		log.Error("gagal memulihkan task terhenti", "error", err)
+	} else if n > 0 {
+		log.Info("task terhenti restart ditutup sebagai gagal", "count", n)
+	}
+
+	// Gateway: mock selalu ada; Ollama lokal; Vikey/direct hanya bila kunci
+	// API dikonfigurasi.
+	reg := gateway.NewRegistry()
+	if err := reg.Register(gateway.MockProvider{}); err != nil {
+		return err
+	}
+	if err := reg.Register(gateway.NewOllamaClient(cfg.OllamaBaseURL)); err != nil {
+		return err
+	}
+	if cfg.VikeyAPIKey != "" {
+		if err := reg.Register(gateway.NewOpenAICompatibleClient("vikey", cfg.VikeyBaseURL, cfg.VikeyAPIKey)); err != nil {
+			return err
+		}
+		log.Info("provider vikey aktif")
+	}
+	if cfg.DirectAPIKey != "" {
+		if err := reg.Register(gateway.NewOpenAICompatibleClient("direct", cfg.DirectBaseURL, cfg.DirectAPIKey)); err != nil {
+			return err
+		}
+		log.Info("provider direct aktif")
+	}
+	rates, err := gateway.ParseRates(cfg.RatesJSON)
+	if err != nil {
+		return err
+	}
+	gw := gateway.NewGateway(reg, gateway.DefaultRoutes(cfg.OllamaModel), rates, st, log)
+	gw.MonthlyCapIDR = cfg.MonthlyCapIDR
+
+	toolReg := tools.NewRegistry()
+	if err := tools.RegisterBuiltins(toolReg); err != nil {
+		return err
+	}
+	ex := tools.NewExecutor(st, toolReg, log)
+	mem := memory.New(st)
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, cfg.MonthlyCapIDR, cfg.TaskCapIDR, log)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// Scheduler berjalan di latar (cek tiap 1 menit).
+	sch := scheduler.New(st, loop, time.Minute, log)
+	go sch.Start(ctx)
+
+	// Kanal WhatsApp (opsional, IDNBOT_WHATSAPP=1). Koneksi di-retry di latar
+	// — kegagalan jaringan saat startup tidak mematikan kanal selamanya.
+	var waStatus api.WhatsAppStatus
+	if cfg.WhatsAppEnabled {
+		wa, err := channel.NewWhatsApp(cfg.WhatsAppDBPath, log)
+		if err != nil {
+			return fmt.Errorf("kanal WhatsApp: %w", err)
+		}
+		waStatus = wa // status selalu terekspos, termasuk saat gagal terhubung
+		router := channel.NewRouter(st, loop, mem, strings.Split(cfg.WhatsAppAllow, ","), log)
+		// Laporan tugas terjadwal dikirim ke chat diri sendiri.
+		sch.Notify = func(ctx context.Context, text string) error {
+			if wa.SelfID() == "" {
+				return nil
+			}
+			return wa.Send(ctx, wa.SelfID(), text)
+		}
+		// Alert plafon 80% (FR-007) dikirim ke self-chat WhatsApp.
+		gw.OnBudgetAlert = func(total, cap int) {
+			if wa.SelfID() == "" {
+				return
+			}
+			_ = wa.Send(context.Background(), wa.SelfID(),
+				fmt.Sprintf("⚠️ Biaya API IDNBot bulan ini sudah Rp%d (80%% dari plafon Rp%d).", total, cap))
+		}
+		go func() {
+			for {
+				err := wa.Start(ctx, func(ctx context.Context, msg channel.Message) {
+					router.Handle(ctx, wa, msg)
+				})
+				if err == nil {
+					return
+				}
+				log.Error("WhatsApp gagal terhubung, coba lagi dalam 30 detik", "error", err)
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(30 * time.Second):
+				}
+			}
+		}()
+		defer wa.Stop()
+	}
+
+	// Pembersihan retensi harian (angka PROVISIONAL sampai pemilik
+	// memutuskan kebijakan final).
+	go func() {
+		ticker := time.NewTicker(24 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				m, msg, err := st.CleanupExpired()
+				if err != nil {
+					log.Error("gagal membersihkan data kedaluwarsa", "error", err)
+				} else if m+msg > 0 {
+					log.Info("pembersihan retensi", "memories", m, "messages", msg)
+				}
+			}
+		}
+	}()
+
+	srv := &http.Server{
+		Addr:         fmt.Sprintf("127.0.0.1:%d", cfg.Port),
+		Handler:      api.New(st, loop, toolReg, mem, waStatus, cfg.AuthToken, cfg.BackupDir, log).Handler(),
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 120 * time.Second,
+	}
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		srv.Shutdown(shutdownCtx)
+	}()
+
+	log.Info("idnbot berjalan", "port", cfg.Port, "db", cfg.DBPath,
+		"monthly_cap_idr", cfg.MonthlyCapIDR, "task_cap_idr", cfg.TaskCapIDR,
+		"whatsapp", cfg.WhatsAppEnabled, "auth", cfg.AuthToken != "")
+	if cfg.AuthToken == "" {
+		log.Warn("autentikasi dashboard/API nonaktif (IDNBOT_AUTH_TOKEN kosong) — jangan ekspos ke internet")
+	}
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("server HTTP: %w", err)
+	}
+	log.Info("idnbot berhenti")
+	return nil
+}

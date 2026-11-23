@@ -1,0 +1,52 @@
+package config
+
+import "testing"
+
+func TestDefault(t *testing.T) {
+	cfg := Default()
+	if cfg.Port != 8080 || cfg.DBPath != "idnbot.db" || cfg.LogLevel != "info" {
+		t.Fatalf("default tidak sesuai: %+v", cfg)
+	}
+	if cfg.MonthlyCapIDR != 100000 || cfg.TaskCapIDR != 500 {
+		t.Fatalf("plafon default tidak sesuai: %+v", cfg)
+	}
+	if cfg.VikeyBaseURL != "https://api.vikey.ai/v1" || cfg.OllamaBaseURL != "http://localhost:11434" {
+		t.Fatalf("base URL default tidak sesuai: %+v", cfg)
+	}
+}
+
+func TestLoadFromEnv(t *testing.T) {
+	t.Setenv("IDNBOT_PORT", "9090")
+	t.Setenv("IDNBOT_DB_PATH", ":memory:")
+	t.Setenv("IDNBOT_LOG_LEVEL", "debug")
+	t.Setenv("IDNBOT_VIKEY_API_KEY", "vk-test")
+	t.Setenv("IDNBOT_MONTHLY_CAP", "50000")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Port != 9090 || cfg.DBPath != ":memory:" || cfg.LogLevel != "debug" {
+		t.Fatalf("env tidak terbaca: %+v", cfg)
+	}
+	if cfg.VikeyAPIKey != "vk-test" || cfg.MonthlyCapIDR != 50000 {
+		t.Fatalf("env provider/cap tidak terbaca: %+v", cfg)
+	}
+}
+
+func TestLoadInvalidPort(t *testing.T) {
+	t.Setenv("IDNBOT_PORT", "bukan-angka")
+	if _, err := Load(); err == nil {
+		t.Fatal("port tidak valid seharusnya error")
+	}
+	t.Setenv("IDNBOT_PORT", "99999")
+	if _, err := Load(); err == nil {
+		t.Fatal("port di luar rentang seharusnya error")
+	}
+}
+
+func TestLoadInvalidCap(t *testing.T) {
+	t.Setenv("IDNBOT_MONTHLY_CAP", "-5")
+	if _, err := Load(); err == nil {
+		t.Fatal("cap negatif seharusnya error")
+	}
+}

@@ -1,0 +1,18 @@
+# Biner hasil build
+/idnbot
+
+# Database lokal (jangan commit data pengguna)
+*.db
+*.db-wal
+*.db-shm
+
+# Backup lokal
+backups/
+
+# Konfigurasi dengan secret (template .example boleh di-commit)
+*.env
+!.env.example
+
+# Coverage
+coverage.out
+coverage.html

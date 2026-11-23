@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Dashboard</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --text: #1a1d21; --muted: #6b7280; --border: #e5e7eb; --accent: #2563eb; --ok: #16a34a; --warn: #d97706; --bad: #dc2626; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .health { margin-left: auto; font-size: 13px; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; }
+  .wide { grid-column: 1 / -1; }
+  .stat { display: flex; gap: 24px; flex-wrap: wrap; }
+  .stat div b { font-size: 20px; display: block; }
+  .stat div span { font-size: 12px; color: var(--muted); }
+  #chat-log { height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #fafafa; }
+  .msg { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+  .msg b { font-size: 12px; color: var(--muted); display: block; }
+  .row { display: flex; gap: 8px; }
+  input[type=text], select { flex: 1; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+  button { padding: 9px 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-size: 14px; cursor: pointer; }
+  button.secondary { background: #e5e7eb; color: var(--text); }
+  button.danger { background: var(--bad); }
+  button.ok { background: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e5e7eb; }
+  .badge.completed { background: #dcfce7; color: #166534; }
+  .badge.failed { background: #fee2e2; color: #991b1b; }
+  .badge.waiting_approval { background: #fef3c7; color: #92400e; }
+  .badge.running, .badge.queued { background: #dbeafe; color: #1e40af; }
+  .muted { color: var(--muted); font-size: 13px; }
+  #wa-qr { max-width: 220px; display: none; border: 1px solid var(--border); border-radius: 8px; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="login" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:10; align-items:center; justify-content:center;">
+  <div class="card" style="width:320px; text-align:center">
+    <h2>IDNBot — Masuk</h2>
+    <p class="muted">Masukkan token autentikasi (IDNBOT_AUTH_TOKEN).</p>
+    <input type="password" id="login-token" placeholder="Token" style="width:100%; margin-bottom:10px">
+    <button id="login-btn" style="width:100%">Masuk</button>
+    <p class="muted" id="login-error" style="color:var(--bad); display:none">Token tidak valid.</p>
+  </div>
+</div>
+<header>
+  <h1>IDNBot</h1>
+  <span class="muted">asisten pribadi mandiri</span>
+  <span class="health" id="health">memeriksa…</span>
+</header>
+<main>
+  <section class="card wide">
+    <h2>Ringkasan</h2>
+    <div class="stat">
+      <div><b id="stat-cost">Rp0</b><span>biaya bulan ini</span></div>
+      <div><b id="stat-tasks">0</b><span>task (50 terakhir)</span></div>
+      <div><b id="stat-approvals">0</b><span>approval menunggu</span></div>
+      <div><b id="stat-memory">0</b><span>memori tersimpan</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Chat</h2>
+    <div id="chat-log"></div>
+    <div class="row">
+      <input type="text" id="chat-input" placeholder="Tulis pesan… (awali dengan &quot;ingat:&quot; untuk menyimpan memori)">
+      <button id="chat-send">Kirim</button>
+    </div>
+    <p class="muted">Balasan muncul setelah task selesai; status dipantau otomatis.</p>
+  </section>
+
+  <section class="card">
+    <h2>Antrean Approval</h2>
+    <div id="approvals"><span class="muted">memuat…</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Task</h2>
+    <table>
+      <thead><tr><th>Task</th><th>Status</th><th>Biaya</th><th></th></tr></thead>
+      <tbody id="tasks-body"><tr><td colspan="4" class="muted">memuat…</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Biaya</h2>
+    <table>
+      <thead><tr><th>Provider</th><th>Model</th><th>Token</th><th>Rp</th></tr></thead>
+      <tbody id="costs-body"><tr><td colspan="4" class="muted">memuat…</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Memori</h2>
+    <div id="memory-list"><span class="muted">memuat…</span></div>
+    <div class="row" style="margin-top:10px">
+      <select id="memory-kind"><option value="fact">Fakta</option><option value="preference">Preferensi</option><option value="instruction">Instruksi</option></select>
+      <input type="text" id="memory-input" placeholder="Isi memori…">
+      <button id="memory-add">Tambah</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Jadwal</h2>
+    <div id="schedules"><span class="muted">memuat…</span></div>
+    <div class="row" style="margin-top:10px">
+      <input type="text" id="sched-name" placeholder="Nama">
+      <input type="text" id="sched-cron" placeholder="Cron, mis. 0 9 * * *">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="sched-prompt" placeholder="Perintah untuk agen…">
+      <button id="sched-add">Tambah</button>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <h2>WhatsApp</h2>
+    <p class="muted" id="wa-status">memuat…</p>
+    <img id="wa-qr" alt="Kode QR WhatsApp">
+    <p class="muted">Bila kode QR muncul, pindai dengan WhatsApp di ponsel (Perangkat tertaut). Laporan tugas terjadwal dikirim ke chat diri sendiri.</p>
+    <p><button class="secondary" id="export-btn">Unduh ekspor data (JSON)</button> <button class="secondary" id="backup-btn">Buat backup database</button> <span class="muted" id="backup-msg"></span></p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let sessionId = localStorage.getItem('idnbot-session') || ('sess_' + Math.random().toString(36).slice(2, 18));
+localStorage.setItem('idnbot-session', sessionId);
+let authToken = sessionStorage.getItem('idnbot-token') || '';
+
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign({}, opts.headers, authToken ? { 'Authorization': 'Bearer ' + authToken } : {});
+  const r = await fetch(path, opts);
+  if (r.status === 401) { showLogin(); throw new Error('unauthorized'); }
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function showLogin() {
+  $('login').style.display = 'flex';
+}
+$('login-btn').onclick = async () => {
+  const token = $('login-token').value.trim();
+  if (!token) return;
+  const r = await fetch('/api/v1/tasks', { headers: { 'Authorization': 'Bearer ' + token } });
+  if (!r.ok) { $('login-error').style.display = 'block'; return; }
+  authToken = token;
+  sessionStorage.setItem('idnbot-token', token);
+  $('login').style.display = 'none';
+  $('login-error').style.display = 'none';
+  refresh();
+};
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function badge(state) { return '<span class="badge ' + esc(state) + '">' + esc(state) + '</span>'; }
+
+async function refresh() {
+  try {
+    const h = await api('/healthz');
+    $('health').textContent = 'status: ' + h.status;
+  } catch { $('health').textContent = 'status: tidak dapat dijangkau'; }
+  try {
+    const [tasks, costs, apprs, mems, scheds, wa] = await Promise.all([
+      api('/api/v1/tasks'), api('/api/v1/costs'), api('/api/v1/approvals'),
+      api('/api/v1/memory'), api('/api/v1/schedules'), api('/api/v1/whatsapp/status'),
+    ]);
+    $('stat-cost').textContent = 'Rp' + (costs.month_total_idr || 0).toLocaleString('id-ID');
+    $('stat-tasks').textContent = (tasks.tasks || []).length;
+    $('stat-approvals').textContent = (apprs.approvals || []).length;
+    $('stat-memory').textContent = (mems.memories || []).length;
+    $('tasks-body').innerHTML = (tasks.tasks || []).slice(0, 10).map(t =>
+      '<tr><td>' + esc(t.prompt.slice(0, 60)) + '</td><td>' + badge(t.state) + '</td><td>Rp' + '</td><td>' +
+      (t.state === 'running' || t.state === 'queued' ? '<button class="secondary" onclick="cancelTask(\'' + t.id + '\')">Batal</button>' : '') + '</td></tr>'
+    ).join('') || '<tr><td colspan="4" class="muted">belum ada task</td></tr>';
+    $('costs-body').innerHTML = (costs.records || []).slice(0, 10).map(c =>
+      '<tr><td>' + esc(c.provider) + '</td><td>' + esc(c.model) + '</td><td>' + (c.input_tokens + c.output_tokens) + '</td><td>' + c.cost_idr + '</td></tr>'
+    ).join('') || '<tr><td colspan="4" class="muted">belum ada biaya</td></tr>';
+    $('approvals').innerHTML = (apprs.approvals || []).map(a =>
+      '<div style="margin-bottom:10px"><b>' + esc(a.action) + '</b> <span class="muted">(' + esc(a.task_id) + ')</span><br>' +
+      '<span class="muted">' + esc(a.params || '') + '</span><br>' +
+      '<button class="ok" onclick="decide(\'' + a.id + '\',\'approved\')">Setujui</button> ' +
+      '<button class="danger" onclick="decide(\'' + a.id + '\',\'rejected\')">Tolak</button></div>'
+    ).join('') || '<span class="muted">tidak ada approval menunggu</span>';
+    $('memory-list').innerHTML = (mems.memories || []).map(m =>
+      '<div style="margin-bottom:6px"><b>[' + esc(m.kind) + ']</b> ' + esc(m.content) +
+      ' <button class="secondary" onclick="deleteMemory(\'' + m.id + '\')">Hapus</button></div>'
+    ).join('') || '<span class="muted">belum ada memori</span>';
+    $('schedules').innerHTML = (scheds.schedules || []).map(s =>
+      '<div style="margin-bottom:6px"><b>' + esc(s.name) + '</b> <span class="muted">' + esc(s.cron_expr) + ' → ' + esc(s.next_run_at) + '</span><br><span class="muted">' + esc(s.prompt) + '</span></div>'
+    ).join('') || '<span class="muted">belum ada jadwal</span>';
+    $('wa-status').textContent = 'WhatsApp: ' + wa.status + (wa.phone ? ' (' + wa.phone + ')' : '');
+    if (wa.status === 'pairing') {
+      // QR dimuat lewat fetch (agar header Authorization terkirim).
+      fetch('/api/v1/whatsapp/qr', { headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {} })
+        .then(r => r.ok ? r.blob() : null)
+        .then(b => { if (b) { $('wa-qr').src = URL.createObjectURL(b); $('wa-qr').style.display = 'block'; } })
+        .catch(() => {});
+    } else {
+      $('wa-qr').style.display = 'none';
+    }
+  } catch (e) { console.error(e); }
+}
+
+async function cancelTask(id) {
+  await api('/api/v1/tasks/' + id + '/cancel', { method: 'POST' });
+  refresh();
+}
+async function decide(id, decision) {
+  await api('/api/v1/approvals/' + id + '/decide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) });
+  refresh();
+}
+async function deleteMemory(id) {
+  if (!confirm('Hapus memori ini?')) return;
+  await api('/api/v1/memory/' + id, { method: 'DELETE' });
+  refresh();
+}
+function addMsg(who, text) {
+  const d = document.createElement('div');
+  d.className = 'msg';
+  d.innerHTML = '<b>' + esc(who) + '</b>' + esc(text);
+  $('chat-log').appendChild(d);
+  $('chat-log').scrollTop = $('chat-log').scrollHeight;
+}
+async function sendChat() {
+  const input = $('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addMsg('Kamu', text);
+  try {
+    const r = await api('/api/v1/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, message: text }) });
+    if (r.reply) { addMsg('IDNBot', r.reply); refresh(); return; }
+    addMsg('IDNBot', '… memproses (task ' + r.task_id + ')');
+    // Poll status task sampai terminal (maks 2 menit).
+    for (let i = 0; i < 60; i++) {
+      await new Promise(res => setTimeout(res, 2000));
+      const t = await api('/api/v1/tasks/' + r.task_id);
+      const st = t.task.state;
+      if (st === 'completed') { addMsg('IDNBot', t.task.result); break; }
+      if (st === 'waiting_approval') { addMsg('IDNBot', 'Tugas menunggu persetujuanmu di antrean approval.'); break; }
+      if (['failed', 'cancelled', 'rejected', 'expired'].includes(st)) { addMsg('IDNBot', 'Task ' + st + (t.task.error ? ': ' + t.task.error : '')); break; }
+    }
+    refresh();
+  } catch (e) { addMsg('IDNBot', 'Gagal mengirim: ' + e.message); }
+}
+$('chat-send').onclick = sendChat;
+$('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+$('memory-add').onclick = async () => {
+  const content = $('memory-input').value.trim();
+  if (!content) return;
+  await api('/api/v1/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: $('memory-kind').value, content }) });
+  $('memory-input').value = '';
+  refresh();
+};
+$('sched-add').onclick = async () => {
+  const name = $('sched-name').value.trim(), cron = $('sched-cron').value.trim(), prompt = $('sched-prompt').value.trim();
+  if (!name || !cron || !prompt) return;
+  await api('/api/v1/schedules', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, cron_expr: cron, prompt }) });
+  $('sched-name').value = $('sched-cron').value = $('sched-prompt').value = '';
+  refresh();
+};
+$('export-btn').onclick = async () => {
+  const r = await fetch('/api/v1/export', { headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {} });
+  const blob = await r.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'idnbot-export.json';
+  a.click();
+};
+$('backup-btn').onclick = async () => {
+  try {
+    const r = await api('/api/v1/backup', { method: 'POST' });
+    $('backup-msg').textContent = 'Backup dibuat: ' + r.name;
+  } catch (e) { $('backup-msg').textContent = 'Gagal: ' + e.message; }
+};
+// Muat riwayat sesi saat ini.
+api('/api/v1/sessions/' + sessionId + '/messages').then(d => {
+  (d.messages || []).slice(-20).forEach(m => addMsg(m.role === 'user' ? 'Kamu' : 'IDNBot', m.content));
+}).catch(() => {});
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>

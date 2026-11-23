@@ -1,0 +1,271 @@
+// Package store mengelola penyimpanan SQLite IDNBot (WAL, satu penulis, ADR-002).
+package store
+
+import (
+	"database/sql"
+
+	_ "modernc.org/sqlite"
+)
+
+// Store membungkus koneksi SQLite.
+type Store struct {
+	DB *sql.DB
+}
+
+// Open membuka database SQLite di path yang diberikan dan menjalankan migrasi.
+// Path ":memory:" memakai database in-memory (untuk test).
+func Open(path string) (*Store, error) {
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1) // SQLite: satu penulis.
+	if err := migrate(db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{DB: db}, nil
+}
+
+// Close menutup koneksi database.
+func (s *Store) Close() error { return s.DB.Close() }
+
+// migrate menjalankan migrasi skema secara berurutan (idempotent).
+// Versi saat ini: 3 (v1: sesi/pesan/biaya; v2: task/tool/approval/scheduler/audit;
+// v3: memori + FTS5 + konteks task).
+func migrate(db *sql.DB) error {
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
+		return err
+	}
+	var version int
+	err := db.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM schema_version`).Scan(&version)
+	if err != nil {
+		return err
+	}
+	if version < 1 {
+		if err := migrateV1(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (1)`); err != nil {
+			return err
+		}
+	}
+	if version < 2 {
+		if err := migrateV2(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (2)`); err != nil {
+			return err
+		}
+	}
+	if version < 3 {
+		if err := migrateV3(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (3)`); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func migrateV1(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS sessions (
+			id TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL DEFAULT 'owner',
+			channel TEXT NOT NULL DEFAULT 'dashboard',
+			started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			last_active_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS messages (
+			id TEXT PRIMARY KEY,
+			session_id TEXT NOT NULL REFERENCES sessions(id),
+			role TEXT NOT NULL,
+			content TEXT NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS cost_records (
+			id TEXT PRIMARY KEY,
+			task_id TEXT,
+			provider TEXT NOT NULL,
+			tier INTEGER NOT NULL,
+			model TEXT NOT NULL,
+			input_tokens INTEGER NOT NULL,
+			output_tokens INTEGER NOT NULL,
+			cost_idr INTEGER NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+	}
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func migrateV3(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS memories (
+			id TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL DEFAULT 'owner',
+			kind TEXT NOT NULL DEFAULT 'fact',
+			content TEXT NOT NULL,
+			retention_days INTEGER NOT NULL DEFAULT 90,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(content, content='memories', content_rowid='rowid')`,
+		`CREATE TRIGGER IF NOT EXISTS memories_ai AFTER INSERT ON memories BEGIN
+			INSERT INTO memories_fts(rowid, content) VALUES (new.rowid, new.content);
+		END`,
+		`CREATE TRIGGER IF NOT EXISTS memories_ad AFTER DELETE ON memories BEGIN
+			INSERT INTO memories_fts(memories_fts, rowid, content) VALUES('delete', old.rowid, old.content);
+		END`,
+		`CREATE TRIGGER IF NOT EXISTS memories_au AFTER UPDATE ON memories BEGIN
+			INSERT INTO memories_fts(memories_fts, rowid, content) VALUES('delete', old.rowid, old.content);
+			INSERT INTO memories_fts(rowid, content) VALUES (new.rowid, new.content);
+		END`,
+		`ALTER TABLE tasks ADD COLUMN context TEXT NOT NULL DEFAULT ''`,
+	}
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func migrateV2(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS tasks (
+			id TEXT PRIMARY KEY,
+			session_id TEXT NOT NULL,
+			prompt TEXT NOT NULL,
+			state TEXT NOT NULL DEFAULT 'queued',
+			tier INTEGER NOT NULL DEFAULT 1,
+			result TEXT NOT NULL DEFAULT '',
+			error TEXT NOT NULL DEFAULT '',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS task_steps (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			task_id TEXT NOT NULL REFERENCES tasks(id),
+			step_no INTEGER NOT NULL,
+			kind TEXT NOT NULL,
+			detail TEXT NOT NULL DEFAULT '',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS tool_calls (
+			id TEXT PRIMARY KEY,
+			task_id TEXT NOT NULL REFERENCES tasks(id),
+			tool TEXT NOT NULL,
+			idempotency_key TEXT NOT NULL UNIQUE,
+			input TEXT NOT NULL DEFAULT '',
+			output TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'completed',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS scheduled_tasks (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			cron_expr TEXT NOT NULL,
+			prompt TEXT NOT NULL,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			next_run_at DATETIME NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS task_runs (
+			id TEXT PRIMARY KEY,
+			scheduled_task_id TEXT NOT NULL REFERENCES scheduled_tasks(id),
+			task_id TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'running',
+			started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			finished_at DATETIME
+		)`,
+		`CREATE TABLE IF NOT EXISTS approvals (
+			id TEXT PRIMARY KEY,
+			task_id TEXT NOT NULL REFERENCES tasks(id),
+			action TEXT NOT NULL,
+			target TEXT NOT NULL DEFAULT '',
+			params TEXT NOT NULL DEFAULT '',
+			cost_estimate_idr INTEGER NOT NULL DEFAULT 0,
+			status TEXT NOT NULL DEFAULT 'pending',
+			expires_at DATETIME NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			decided_at DATETIME,
+			decided_by TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE TABLE IF NOT EXISTS audit_entries (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			actor TEXT NOT NULL,
+			action TEXT NOT NULL,
+			target TEXT NOT NULL DEFAULT '',
+			result TEXT NOT NULL,
+			correlation_id TEXT NOT NULL DEFAULT '',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+	}
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// EnsureSession membuat sesi bila belum ada (idempotent).
+func (s *Store) EnsureSession(id, channel string) error {
+	_, err := s.DB.Exec(`INSERT OR IGNORE INTO sessions (id, channel) VALUES (?, ?)`, id, channel)
+	return err
+}
+
+// AddMessage menyimpan satu pesan ke sesi.
+func (s *Store) AddMessage(id, sessionID, role, content string) error {
+	_, err := s.DB.Exec(
+		`INSERT INTO messages (id, session_id, role, content) VALUES (?, ?, ?, ?)`,
+		id, sessionID, role, content,
+	)
+	return err
+}
+
+// AddCostRecord menyimpan satu catatan biaya (FR-008).
+func (s *Store) AddCostRecord(id, taskID, provider string, tier int, model string, inTok, outTok, costIDR int) error {
+	_, err := s.DB.Exec(
+		`INSERT INTO cost_records (id, task_id, provider, tier, model, input_tokens, output_tokens, cost_idr)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, taskID, provider, tier, model, inTok, outTok, costIDR,
+	)
+	return err
+}
+
+// Message adalah satu pesan dalam sesi.
+type Message struct {
+	ID        string
+	SessionID string
+	Role      string
+	Content   string
+}
+
+// Messages mengembalikan pesan-pesan sesi terurut waktu.
+func (s *Store) Messages(sessionID string) ([]Message, error) {
+	rows, err := s.DB.Query(
+		`SELECT id, session_id, role, content FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
+		sessionID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Message
+	for rows.Next() {
+		var m Message
+		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
