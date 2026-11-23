@@ -79,3 +79,30 @@ func CheckTaskBudget(st *store.Store, taskID string, taskCapIDR int) error {
 	}
 	return nil
 }
+
+// Level biaya task (O-04, dua target biaya):
+// BudgetStandard = ≤ plafon task (jalan senyap);
+// BudgetComplex = di atas plafon task, ≤ plafon kompleks (jalan + catatan audit);
+// BudgetExceeded = di atas plafon kompleks (berhenti, minta approval).
+const (
+	BudgetStandard = 0
+	BudgetComplex  = 1
+	BudgetExceeded = 2
+)
+
+// TaskBudgetLevel mengembalikan level biaya satu task beserta total terpakai
+// (Rp), berdasarkan plafon task dan plafon kompleks yang berlaku.
+func TaskBudgetLevel(st *store.Store, taskID string, taskCapIDR, complexCapIDR int) (level, spent int, err error) {
+	spent, err = st.SumCostForTask(taskID)
+	if err != nil {
+		return 0, 0, err
+	}
+	switch {
+	case spent >= complexCapIDR:
+		return BudgetExceeded, spent, nil
+	case spent >= taskCapIDR:
+		return BudgetComplex, spent, nil
+	default:
+		return BudgetStandard, spent, nil
+	}
+}

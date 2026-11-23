@@ -35,18 +35,23 @@ type Loop struct {
 	mem        *memory.Service
 	monthlyCap int
 	taskCap    int
-	maxSteps   int
-	log        *slog.Logger
+	// complexTaskCap adalah plafon biaya tugas kompleks (O-04).
+	// Di atas taskCap dan ≤ plafon ini task jalan dengan catatan audit;
+	// di atasnya task meminta approval pemilik (plafon yang disetujui
+	// berlaku per task via LatestApprovedBudgetApproval).
+	complexTaskCap int
+	maxSteps       int
+	log            *slog.Logger
 
 	mu      sync.Mutex
 	cancels map[string]context.CancelFunc
 }
 
 // NewLoop membuat agent loop.
-func NewLoop(st *store.Store, gw *gateway.Gateway, ex *tools.Executor, reg *tools.Registry, mem *memory.Service, monthlyCap, taskCap int, log *slog.Logger) *Loop {
+func NewLoop(st *store.Store, gw *gateway.Gateway, ex *tools.Executor, reg *tools.Registry, mem *memory.Service, monthlyCap, taskCap, complexTaskCap int, log *slog.Logger) *Loop {
 	return &Loop{
 		store: st, gateway: gw, executor: ex, toolReg: reg, mem: mem,
-		monthlyCap: monthlyCap, taskCap: taskCap, maxSteps: 10,
+		monthlyCap: monthlyCap, taskCap: taskCap, complexTaskCap: complexTaskCap, maxSteps: 10,
 		log: log, cancels: map[string]context.CancelFunc{},
 	}
 }
@@ -141,6 +146,19 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	}
 	// Approved: jalankan tool yang disetujui (idempotency key = approval ID),
 	// lalu lanjutkan loop dengan riwayat penuh yang tersimpan di task.
+	// Pengecualian: approval budget:continue tidak menjalankan tool —
+	// plafon naik via approval yang disetujui (dibaca runLoop dari
+	// LatestApprovedBudgetApproval); loop langsung dilanjutkan.
+	if appr.Action == "budget:continue" {
+		history := task.Context
+		if history == "" {
+			history = task.Prompt
+		}
+		if err := l.store.UpdateTaskState(taskID, store.StateRunning); err != nil {
+			return "", err
+		}
+		return l.runLoop(ctx, task, history, task.Tier, 2)
+	}
 	toolName := strings.TrimPrefix(appr.Action, "tool:")
 	var args map[string]any
 	if appr.Params != "" {
@@ -161,6 +179,24 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 		return "", err
 	}
 	return l.runLoop(ctx, task, history, task.Tier, 2)
+}
+
+// effectiveComplexCap mengembalikan plafon kompleks yang berlaku untuk satu
+// task: plafon konfigurasi, atau plafon yang disetujui pemilik lewat approval
+// budget:continue (bila lebih besar).
+func (l *Loop) effectiveComplexCap(taskID string) int {
+	cap := l.complexTaskCap
+	appr, err := l.store.LatestApprovedBudgetApproval(taskID)
+	if err != nil || appr == nil {
+		return cap
+	}
+	var p struct {
+		ProposedCap int `json:"proposed_cap_idr"`
+	}
+	if json.Unmarshal([]byte(appr.Params), &p) == nil && p.ProposedCap > cap {
+		return p.ProposedCap
+	}
+	return cap
 }
 
 // Cancel membatalkan task yang berjalan (FR-003: ≤5 detik).
@@ -198,9 +234,40 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, history string, ti
 			l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
 			return "", err
 		}
-		if err := tee.CheckTaskBudget(l.store, taskID, l.taskCap); err != nil {
-			l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
+		// Dua target biaya (O-04): standar jalan senyap; kompleks jalan
+		// dengan catatan audit sekali per task; di atas plafon kompleks
+		// task berhenti dan meminta approval pemilik.
+		effCap := l.effectiveComplexCap(taskID)
+		level, spent, err := tee.TaskBudgetLevel(l.store, taskID, l.taskCap, effCap)
+		if err != nil {
+			l.store.FinishTask(taskID, store.StateFailed, "", "gagal memeriksa budget: "+err.Error())
 			return "", err
+		}
+		if level == tee.BudgetComplex {
+			flagged, _ := l.store.HasAuditEntry("budget:complex_task", taskID)
+			if !flagged {
+				l.store.AddAuditEntry("agent", "budget:complex_task", taskID,
+					fmt.Sprintf("terpakai Rp%d dari plafon standar Rp%d; lanjut sampai plafon kompleks Rp%d", spent, l.taskCap, effCap), taskID)
+				l.log.Warn("task memasuki zona kompleks", "task_id", taskID, "terpakai_idr", spent, "plafon_kompleks_idr", effCap)
+			}
+		}
+		if level == tee.BudgetExceeded {
+			// Minta approval: plafon yang diusulkan = 2× plafon berlaku.
+			// Setiap kelipatan berikutnya butuh approval lagi.
+			proposed := effCap * 2
+			paramsJSON, _ := json.Marshal(map[string]any{
+				"spent_idr": spent, "current_cap_idr": effCap, "proposed_cap_idr": proposed,
+			})
+			apprID := "appr_" + newID()
+			if err := l.store.CreateApproval(apprID, taskID, "budget:continue", "task:"+taskID, string(paramsJSON), spent); err != nil {
+				l.store.FinishTask(taskID, store.StateFailed, "", "gagal membuat approval budget: "+err.Error())
+				return "", err
+			}
+			l.store.AddStep(taskID, step, "approval_requested", "budget:continue")
+			l.store.SetTaskContext(taskID, history)
+			l.store.UpdateTaskState(taskID, store.StateWaitingApproval)
+			l.log.Warn("task menunggu approval budget", "task_id", taskID, "terpakai_idr", spent, "plafon_idr", effCap, "diusulkan_idr", proposed)
+			return "", ErrWaitingApproval
 		}
 		comp, err := l.gateway.Complete(ctx, taskID, tier, gateway.Request{Prompt: history, Tools: toolDefs})
 		if err != nil {

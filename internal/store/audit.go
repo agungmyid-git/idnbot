@@ -11,6 +11,17 @@ func (s *Store) AddAuditEntry(actor, action, target, result, correlationID strin
 	return err
 }
 
+// HasAuditEntry mengembalikan true bila sudah ada entri audit dengan action
+// dan target yang diberikan (untuk dedup catatan sekali-per-task).
+func (s *Store) HasAuditEntry(action, target string) (bool, error) {
+	var n int
+	err := s.DB.QueryRow(
+		`SELECT COUNT(*) FROM audit_entries WHERE action = ? AND target = ?`,
+		action, target,
+	).Scan(&n)
+	return n > 0, err
+}
+
 // SumCostSince mengembalikan total biaya (Rp) sejak waktu yang diberikan.
 func (s *Store) SumCostSince(since time.Time) (int, error) {
 	var total int

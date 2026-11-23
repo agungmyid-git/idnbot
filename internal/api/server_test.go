@@ -37,7 +37,7 @@ func testServer(t *testing.T) (*Server, *store.Store) {
 	tools.RegisterBuiltins(toolReg)
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
-	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, slog.Default())
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
 	return New(st, loop, toolReg, mem, nil, "", t.TempDir(), slog.Default()), st
 }
 
@@ -333,7 +333,7 @@ func TestAuth(t *testing.T) {
 	tools.RegisterBuiltins(toolReg)
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
-	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, slog.Default())
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
 	s := New(st, loop, toolReg, mem, nil, "rahasia", t.TempDir(), slog.Default())
 
 	// Tanpa token → 401.

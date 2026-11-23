@@ -1,6 +1,9 @@
 package store
 
-import "time"
+import (
+	"database/sql"
+	"time"
+)
 
 // Approval adalah satu permintaan persetujuan aksi berisiko (FR-017).
 type Approval struct {
@@ -98,6 +101,25 @@ func (s *Store) LatestApprovalForTask(taskID string) (*Approval, error) {
 		`SELECT id, task_id, action, target, params, cost_estimate_idr, status, expires_at, created_at
 		 FROM approvals WHERE task_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1`, taskID,
 	).Scan(&a.ID, &a.TaskID, &a.Action, &a.Target, &a.Params, &a.CostEstimateIDR, &a.Status, &a.ExpiresAt, &a.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+	return &a, nil
+}
+
+// LatestApprovedBudgetApproval mengembalikan approval budget:continue terbaru
+// yang disetujui untuk satu task (nil, nil bila tidak ada). Dipakai loop agen
+// untuk membaca plafon yang disetujui pemilik (O-04).
+func (s *Store) LatestApprovedBudgetApproval(taskID string) (*Approval, error) {
+	var a Approval
+	err := s.DB.QueryRow(
+		`SELECT id, task_id, action, target, params, cost_estimate_idr, status, expires_at, created_at
+		 FROM approvals WHERE task_id = ? AND action = 'budget:continue' AND status = 'approved'
+		 ORDER BY decided_at DESC, rowid DESC LIMIT 1`, taskID,
+	).Scan(&a.ID, &a.TaskID, &a.Action, &a.Target, &a.Params, &a.CostEstimateIDR, &a.Status, &a.ExpiresAt, &a.CreatedAt)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}

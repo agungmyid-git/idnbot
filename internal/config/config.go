@@ -32,6 +32,11 @@ type Config struct {
 	MonthlyCapIDR int
 	// TaskCapIDR adalah plafon biaya per task (Rp). Default 500 (provisional).
 	TaskCapIDR int
+	// ComplexTaskCapIDR adalah plafon biaya tugas kompleks (Rp). Default 1500
+	// (O-04, opsi A — keputusan pemilik 23 Nov 2026). Di antara TaskCapIDR
+	// dan plafon ini task jalan dengan catatan audit; di atasnya task
+	// meminta approval pemilik.
+	ComplexTaskCapIDR int
 	// RatesJSON adalah tarif model dalam JSON:
 	// {"model":{"input_per_1m":1080,"output_per_1m":5400}}.
 	// Model tanpa tarif tidak dapat dipakai untuk provider berbayar.
@@ -53,17 +58,18 @@ type Config struct {
 // Default mengembalikan konfigurasi bawaan.
 func Default() Config {
 	return Config{
-		Port:           8080,
-		DBPath:         "idnbot.db",
-		LogLevel:       "info",
-		VikeyBaseURL:   "https://api.vikey.ai/v1",
-		DirectBaseURL:  "https://api.openai.com/v1",
-		OllamaBaseURL:  "http://localhost:11434",
-		OllamaModel:    "qwen3:4b",
-		MonthlyCapIDR:  100000,
-		TaskCapIDR:     500,
-		WhatsAppDBPath: "whatsapp.db",
-		BackupDir:      "backups",
+		Port:              8080,
+		DBPath:            "idnbot.db",
+		LogLevel:          "info",
+		VikeyBaseURL:      "https://api.vikey.ai/v1",
+		DirectBaseURL:     "https://api.openai.com/v1",
+		OllamaBaseURL:     "http://localhost:11434",
+		OllamaModel:       "qwen3:4b",
+		MonthlyCapIDR:     100000,
+		TaskCapIDR:        500,
+		ComplexTaskCapIDR: 1500,
+		WhatsAppDBPath:    "whatsapp.db",
+		BackupDir:         "backups",
 	}
 }
 
@@ -110,6 +116,13 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("IDNBOT_TASK_CAP tidak valid: %q", v)
 		}
 		cfg.TaskCapIDR = n
+	}
+	if v := os.Getenv("IDNBOT_COMPLEX_TASK_CAP"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return Config{}, fmt.Errorf("IDNBOT_COMPLEX_TASK_CAP tidak valid: %q", v)
+		}
+		cfg.ComplexTaskCapIDR = n
 	}
 	cfg.RatesJSON = os.Getenv("IDNBOT_RATES")
 	cfg.WhatsAppEnabled = os.Getenv("IDNBOT_WHATSAPP") == "1"

@@ -48,7 +48,7 @@ func testLoop(t *testing.T) (*Loop, *store.Store) {
 	toolReg.Register(riskyTool{})
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
-	return NewLoop(st, gw, ex, toolReg, mem, 100000, 500, slog.Default()), st
+	return NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default()), st
 }
 
 func TestLoopSimple(t *testing.T) {
@@ -75,6 +75,71 @@ func TestLoopSimple(t *testing.T) {
 	steps, _ := st.ListSteps("t1")
 	if len(steps) < 2 {
 		t.Fatalf("langkah tercatat: %d", len(steps))
+	}
+}
+
+// TestComplexBudgetContinues: biaya 600 (di atas plafon standar 500, di bawah
+// plafon kompleks 1500) — task tetap jalan sampai selesai + ada catatan audit.
+func TestComplexBudgetContinues(t *testing.T) {
+	loop, st := testLoop(t)
+	if err := st.CreateTask("t1", "s1", "halo", 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddCostRecord("c1", "t1", "vikey", 1, "gpt-5.6-luna", 1000, 500, 600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loop.Run(context.Background(), "t1"); err != nil {
+		t.Fatalf("task kompleks seharusnya jalan: %v", err)
+	}
+	task, _ := st.GetTask("t1")
+	if task.State != store.StateCompleted {
+		t.Fatalf("state: %s", task.State)
+	}
+	flagged, err := st.HasAuditEntry("budget:complex_task", "t1")
+	if err != nil || !flagged {
+		t.Fatal("catatan audit budget:complex_task tidak ada")
+	}
+}
+
+// TestComplexBudgetApproval: biaya 1600 (di atas plafon kompleks 1500) — task
+// berhenti menunggu approval budget:continue; setelah disetujui, loop lanjut
+// dan selesai.
+func TestComplexBudgetApproval(t *testing.T) {
+	loop, st := testLoop(t)
+	if err := st.CreateTask("t1", "s1", "halo", 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddCostRecord("c1", "t1", "vikey", 1, "gpt-5.6-luna", 1000, 500, 1600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := loop.Run(context.Background(), "t1")
+	if !errors.Is(err, ErrWaitingApproval) {
+		t.Fatalf("seharusnya menunggu approval, dapat err=%v", err)
+	}
+	task, _ := st.GetTask("t1")
+	if task.State != store.StateWaitingApproval {
+		t.Fatalf("state: %s", task.State)
+	}
+	appr, err := st.LatestApprovalForTask("t1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if appr.Action != "budget:continue" {
+		t.Fatalf("action approval: %s", appr.Action)
+	}
+	if appr.Status != "pending" {
+		t.Fatalf("status approval: %s", appr.Status)
+	}
+	// Setujui → resume → selesai.
+	if ok, err := st.DecideApproval(appr.ID, "approved", "owner"); err != nil || !ok {
+		t.Fatalf("gagal menyetujui: ok=%v err=%v", ok, err)
+	}
+	if _, err := loop.Resume(context.Background(), "t1"); err != nil {
+		t.Fatalf("resume setelah approval budget: %v", err)
+	}
+	task, _ = st.GetTask("t1")
+	if task.State != store.StateCompleted {
+		t.Fatalf("state setelah resume: %s", task.State)
 	}
 }
 

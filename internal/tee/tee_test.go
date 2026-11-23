@@ -72,3 +72,36 @@ func TestCheckTaskBudget(t *testing.T) {
 		t.Fatal("plafon task terlampaui seharusnya error")
 	}
 }
+
+// TestTaskBudgetLevel: tiga tingkat O-04 (standar / kompleks / terlampaui).
+func TestTaskBudgetLevel(t *testing.T) {
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	// 400 → standar.
+	if err := st.AddCostRecord("c1", "t1", "vikey", 1, "gpt-5.6-luna", 1000, 500, 400); err != nil {
+		t.Fatal(err)
+	}
+	level, spent, err := TaskBudgetLevel(st, "t1", 500, 1500)
+	if err != nil || level != BudgetStandard || spent != 400 {
+		t.Fatalf("400: level=%d spent=%d err=%v", level, spent, err)
+	}
+	// 600 → kompleks.
+	if err := st.AddCostRecord("c2", "t1", "vikey", 1, "gpt-5.6-luna", 1000, 500, 200); err != nil {
+		t.Fatal(err)
+	}
+	level, spent, _ = TaskBudgetLevel(st, "t1", 500, 1500)
+	if level != BudgetComplex || spent != 600 {
+		t.Fatalf("600: level=%d spent=%d", level, spent)
+	}
+	// 1500 → terlampaui (batas inklusif).
+	if err := st.AddCostRecord("c3", "t1", "vikey", 1, "gpt-5.6-luna", 1000, 500, 900); err != nil {
+		t.Fatal(err)
+	}
+	level, spent, _ = TaskBudgetLevel(st, "t1", 500, 1500)
+	if level != BudgetExceeded || spent != 1500 {
+		t.Fatalf("1500: level=%d spent=%d", level, spent)
+	}
+}

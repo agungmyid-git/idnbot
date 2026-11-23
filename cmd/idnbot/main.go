@@ -85,7 +85,7 @@ func run() error {
 	}
 	ex := tools.NewExecutor(st, toolReg, log)
 	mem := memory.New(st)
-	loop := agent.NewLoop(st, gw, ex, toolReg, mem, cfg.MonthlyCapIDR, cfg.TaskCapIDR, log)
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, cfg.MonthlyCapIDR, cfg.TaskCapIDR, cfg.ComplexTaskCapIDR, log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -173,6 +173,7 @@ func run() error {
 
 	log.Info("idnbot berjalan", "port", cfg.Port, "db", cfg.DBPath,
 		"monthly_cap_idr", cfg.MonthlyCapIDR, "task_cap_idr", cfg.TaskCapIDR,
+		"complex_task_cap_idr", cfg.ComplexTaskCapIDR,
 		"whatsapp", cfg.WhatsAppEnabled, "auth", cfg.AuthToken != "")
 	if cfg.AuthToken == "" {
 		log.Warn("autentikasi dashboard/API nonaktif (IDNBOT_AUTH_TOKEN kosong) — jangan ekspos ke internet")
