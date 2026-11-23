@@ -62,7 +62,7 @@ func TestRunOnce(t *testing.T) {
 	tools.RegisterBuiltins(toolReg)
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
-	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, slog.Default())
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
 	sch := New(st, loop, time.Minute, slog.Default())
 
 	// Tugas yang sudah waktunya jalan.

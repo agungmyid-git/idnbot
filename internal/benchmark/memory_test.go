@@ -69,7 +69,7 @@ func TestMemoryBenchmark(t *testing.T) {
 	toolReg := tools.NewRegistry()
 	tools.RegisterBuiltins(toolReg)
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
-	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, slog.Default())
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
 
 	passed := 0
 	realProvider := providerName != "mock-local"

@@ -51,7 +51,7 @@ func testRouter(t *testing.T, allow []string) (*Router, *store.Store, *fakeChann
 	tools.RegisterBuiltins(toolReg)
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
-	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, slog.Default())
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
 	fake := &fakeChannel{selfID: "628000000001"}
 	return NewRouter(st, loop, mem, allow, slog.Default()), st, fake
 }

@@ -39,6 +39,7 @@ Konfigurasi lewat environment:
 | `IDNBOT_OLLAMA_MODEL` | `qwen3:4b` | Model Ollama tier 0 (mis. `qwen3:1.7b` untuk RAM kecil) |
 | `IDNBOT_MONTHLY_CAP` | `100000` | Plafon biaya API bulanan (Rp) |
 | `IDNBOT_TASK_CAP` | `500` | Plafon biaya per task (Rp) |
+| `IDNBOT_COMPLEX_TASK_CAP` | `1500` | Plafon biaya tugas kompleks (Rp) — di antara plafon task dan ini task jalan + catatan audit; di atasnya task minta approval (plafon yang diusulkan = 2×) |
 | `IDNBOT_RATES` | — (kosong) | Tarif model JSON, mis. `{"gpt-5.6-luna":{"input_per_1m":1080,"output_per_1m":5400}}` |
 | `IDNBOT_WHATSAPP` | `0` | `1` mengaktifkan kanal WhatsApp |
 | `IDNBOT_WHATSAPP_DB` | `whatsapp.db` | Path database sesi WhatsApp (kredensial perangkat tertaut) |
