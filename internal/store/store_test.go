@@ -1,6 +1,9 @@
 package store
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestOpenAndMigrate(t *testing.T) {
 	st, err := Open(":memory:")
@@ -48,5 +51,122 @@ func TestCostRecord(t *testing.T) {
 	defer st.Close()
 	if err := st.AddCostRecord("cost_1", "task_1", "mock-local", 0, "mock", 10, 24, 0); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestCleanupExpired: kebijakan retensi final (keputusan pemilik 24 Nov 2026).
+// Memori lama TIDAK dihapus; pesan >30 hari, task terminal >90 hari (+ anak),
+// approval >90 hari, audit >90 hari, dan cost record >365 hari dihapus.
+func TestCleanupExpired(t *testing.T) {
+	st, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	old := func(days int) string {
+		return time.Now().AddDate(0, 0, -days).UTC().Format("2006-01-02 15:04:05")
+	}
+	backdate := func(table, id string, days int) {
+		t.Helper()
+		if _, err := st.DB.Exec(`UPDATE `+table+` SET created_at = ? WHERE id = ?`, old(days), id); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Memori 200 hari: harus bertahan.
+	if err := st.CreateMemory("mem_old", "fact", "saya suka teh", DefaultRetentionDays); err != nil {
+		t.Fatal(err)
+	}
+	backdate("memories", "mem_old", 200)
+
+	// Pesan: 40 hari (hapus) vs baru (tahan).
+	if err := st.EnsureSession("s1", "dashboard"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddMessage("msg_old", "s1", "user", "lama"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddMessage("msg_new", "s1", "user", "baru"); err != nil {
+		t.Fatal(err)
+	}
+	backdate("messages", "msg_old", 40)
+
+	// Task terminal 100 hari + anak-anaknya: hapus semua.
+	if err := st.CreateTask("t_old", "s1", "lama", 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.FinishTask("t_old", StateCompleted, "ok", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddStep("t_old", 1, "model_call", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.DB.Exec(`INSERT INTO tool_calls (id, task_id, tool, idempotency_key) VALUES ('tc1','t_old','time_now','k1')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CreateApproval("ap_old", "t_old", "tool:risky", "risky", "{}", 0); err != nil {
+		t.Fatal(err)
+	}
+	backdate("tasks", "t_old", 100)
+	backdate("approvals", "ap_old", 100)
+
+	// Task non-terminal 100 hari: task-nya bertahan.
+	if err := st.CreateTask("t_wait", "s1", "menunggu", 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpdateTaskState("t_wait", StateWaitingApproval); err != nil {
+		t.Fatal(err)
+	}
+	backdate("tasks", "t_wait", 100)
+
+	// Cost record: 400 hari (hapus) vs 100 hari (tahan).
+	if err := st.AddCostRecord("c_old", "t_old", "direct", 1, "m", 1, 1, 10); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddCostRecord("c_new", "t_old", "direct", 1, "m", 1, 1, 10); err != nil {
+		t.Fatal(err)
+	}
+	backdate("cost_records", "c_old", 400)
+	backdate("cost_records", "c_new", 100)
+
+	// Audit: 100 hari (hapus) vs baru (tahan).
+	if err := st.AddAuditEntry("agent", "task:complete", "t_old", "completed", "t_old"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddAuditEntry("agent", "task:complete", "t_wait", "completed", "t_wait"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.DB.Exec(`UPDATE audit_entries SET created_at = ? WHERE target = 't_old'`, old(100)); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := st.CleanupExpired()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Messages != 1 || rep.Tasks != 1 || rep.CostRecords != 1 || rep.AuditEntries != 1 || rep.Approvals != 1 {
+		t.Fatalf("laporan: %+v", rep)
+	}
+	// Yang bertahan.
+	if _, err := st.GetMemory("mem_old"); err != nil {
+		t.Fatal("memori lama seharusnya bertahan:", err)
+	}
+	msgs, _ := st.Messages("s1")
+	if len(msgs) != 1 || msgs[0].ID != "msg_new" {
+		t.Fatalf("pesan tersisa: %+v", msgs)
+	}
+	if _, err := st.GetTask("t_wait"); err != nil {
+		t.Fatal("task non-terminal seharusnya bertahan:", err)
+	}
+	if _, err := st.GetTask("t_old"); err == nil {
+		t.Fatal("task terminal lama seharusnya terhapus")
+	}
+	steps, _ := st.ListSteps("t_old")
+	if len(steps) != 0 {
+		t.Fatalf("langkah task lama tersisa: %d", len(steps))
+	}
+	total, _ := st.SumCostForTask("t_old")
+	if total != 10 {
+		t.Fatalf("cost record 100 hari seharusnya bertahan, total=%d", total)
 	}
 }

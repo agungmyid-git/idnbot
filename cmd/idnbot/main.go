@@ -148,11 +148,12 @@ func run() error {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				m, msg, err := st.CleanupExpired()
+				rep, err := st.CleanupExpired()
 				if err != nil {
 					log.Error("gagal membersihkan data kedaluwarsa", "error", err)
-				} else if m+msg > 0 {
-					log.Info("pembersihan retensi", "memories", m, "messages", msg)
+				} else if rep.Total() > 0 {
+					log.Info("pembersihan retensi", "messages", rep.Messages, "tasks", rep.Tasks,
+						"cost_records", rep.CostRecords, "audit", rep.AuditEntries, "approvals", rep.Approvals)
 				}
 			}
 		}
