@@ -52,12 +52,14 @@ Build pertama butuh beberapa menit (mengunduh dependensi). Hasilnya
 ## 4. Siapkan folder IDNBot dan jalankan
 
 Konfigurasi dan database disimpan di folder tempat IDNBot dijalankan, jadi
-pakai folder khusus:
+pakai folder khusus `idnbot-app` — **namanya harus berbeda dari folder kode
+`idnbot`**: Windows tidak membedakan huruf besar/kecil, jadi `IDNBot` dan
+`idnbot` adalah folder yang sama.
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\IDNBot" | Out-Null
-Copy-Item .\idnbot.exe "$HOME\IDNBot\"
-cd "$HOME\IDNBot"
+New-Item -ItemType Directory -Force "$HOME\idnbot-app" | Out-Null
+Copy-Item .\idnbot.exe "$HOME\idnbot-app\"
+cd "$HOME\idnbot-app"
 .\idnbot.exe
 ```
 
@@ -71,7 +73,7 @@ tekan **Ctrl+C**.
 ## 5. Menjalankan lagi di lain waktu
 
 ```powershell
-cd "$HOME\IDNBot"
+cd "$HOME\idnbot-app"
 .\idnbot.exe
 ```
 
@@ -81,8 +83,8 @@ Membuat shortcut di folder Startup (jendela berjalan dalam keadaan minimize):
 
 ```powershell
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\IDNBot.lnk")
-$lnk.TargetPath = "$HOME\IDNBot\idnbot.exe"
-$lnk.WorkingDirectory = "$HOME\IDNBot"
+$lnk.TargetPath = "$HOME\idnbot-app\idnbot.exe"
+$lnk.WorkingDirectory = "$HOME\idnbot-app"
 $lnk.WindowStyle = 7
 $lnk.Save()
 ```
@@ -102,11 +104,11 @@ cd $HOME\idnbot
 git pull
 $env:CGO_ENABLED = "0"
 go build -o idnbot.exe ./cmd/idnbot
-Copy-Item .\idnbot.exe "$HOME\IDNBot\" -Force
+Copy-Item .\idnbot.exe "$HOME\idnbot-app\" -Force
 ```
 
 Konfigurasi (`idnbot.config.json`) dan data (`idnbot.db`) di
-`$HOME\IDNBot` tidak tersentuh.
+`$HOME\idnbot-app` tidak tersentuh.
 
 ## Masalah umum
 
@@ -115,5 +117,5 @@ Konfigurasi (`idnbot.config.json`) dan data (`idnbot.db`) di
 | `git`/`go` tidak dikenali | Tutup dan buka lagi PowerShell setelah `winget install`. |
 | Port 47200 sudah terpakai | IDNBot otomatis memakai port berikutnya (47201, 47202, …) — lihat alamatnya di baris log `dashboard IDNBot`. Untuk port tetap: `$env:IDNBOT_PORT = "47300"; .\idnbot.exe`, lalu buka `http://localhost:47300/setup`. |
 | Bot Telegram tidak membalas | Pastikan hanya **satu** IDNBot yang berjalan dengan token yang sama (laptop *atau* VPS). Cek status di dashboard → bagian Telegram. |
-| Lupa token dashboard | Hentikan IDNBot, buka `$HOME\IDNBot\idnbot.config.json` di Notepad, lihat `auth_token`. |
-| Ingin mulai dari nol | Hentikan IDNBot, hapus `idnbot.config.json` (dan `idnbot.db` bila ingin menghapus riwayat) di `$HOME\IDNBot`, jalankan lagi. |
+| Lupa token dashboard | Hentikan IDNBot, buka `$HOME\idnbot-app\idnbot.config.json` di Notepad, lihat `auth_token`. |
+| Ingin mulai dari nol | Hentikan IDNBot, hapus `idnbot.config.json` (dan `idnbot.db` bila ingin menghapus riwayat) di `$HOME\idnbot-app`, jalankan lagi. |
