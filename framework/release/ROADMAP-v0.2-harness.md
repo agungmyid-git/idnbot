@@ -35,8 +35,11 @@ bekerja multi-langkah dengan baik.
   resume.
 - Tool baru: `memory_save` (fakta/preferensi, bukan instruksi),
   `memory_search`, `web_fetch` (opsional, wajib approval, pengaman SSRF).
+- Eskalasi tier otomatis (menyusul di branch yang sama): provider gagal,
+  balasan kosong, atau tool gagal berulang → naik satu tier, maks tier 3
+  (flagship tidak pernah otomatis); tercatat di langkah task + audit.
 - Belum: uji live dengan model berbayar dan Ollama dengan tool (butuh VPS/
-  API key); eskalasi tier otomatis; perencanaan/verifikasi.
+  API key); perencanaan/verifikasi jawaban.
 
 ### M1 — Retrieval vektor (FR-014) + tutup DEF-001
 - Tambah sqlite-vec untuk embedding memori/dokumen; retrieval gabungan
@@ -46,7 +49,15 @@ bekerja multi-langkah dengan baik.
   saja tidak lagi cukup.
 - Kriteria: benchmark memori 10 kasus ≥90% dengan model live.
 
-### M2 — Skills Markdown (FR-011)
+### M2 — Skills Markdown (FR-011) — SELESAI (24 Nov 2026)
+Terimplementasi di `internal/skills`: front matter (name, description,
+triggers, tools) + langkah Markdown; pemilihan deterministik lewat pemicu
+atau `/nama-skill`; pembatasan tool per skill ditegakkan di agent loop;
+3 skill bawaan (`ringkasan-pagi`, `catat-preferensi`, `baca-halaman`);
+`GET /api/v1/skills`. "Cek tagihan" ditunda — butuh tool sumber data
+tagihan yang belum ada.
+
+Rancangan awal:
 - Skill = berkas Markdown (nama, pemicu, langkah, tool yang diizinkan) yang
   dimuat Core; agen memilih skill yang relevan sebelum menjawab.
 - Contoh awal: skill "ringkasan pagi" (berita + jadwal + pengingat),

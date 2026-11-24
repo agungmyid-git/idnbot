@@ -20,6 +20,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/observability"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
@@ -95,6 +96,18 @@ func run() error {
 	ex := tools.NewExecutor(st, toolReg, log)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, cfg.MonthlyCapIDR, cfg.TaskCapIDR, cfg.ComplexTaskCapIDR, log)
 	loop.SetMaxSteps(cfg.MaxSteps)
+	skillSet, rejected, err := skills.Load(cfg.SkillsDir, func(name string) bool {
+		_, err := toolReg.Get(name)
+		return err == nil
+	})
+	if err != nil {
+		return fmt.Errorf("memuat skill: %w", err)
+	}
+	for _, r := range rejected {
+		log.Warn("skill ditolak", "sumber", r.Source, "alasan", r.Reason)
+	}
+	log.Info("skill dimuat", "jumlah", len(skillSet.List()), "ditolak", len(rejected))
+	loop.SetSkills(skillSet)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -168,9 +181,11 @@ func run() error {
 		}
 	}()
 
+	apiServer := api.New(st, loop, toolReg, mem, waStatus, cfg.AuthToken, cfg.BackupDir, log)
+	apiServer.SetSkills(skillSet, rejected)
 	srv := &http.Server{
 		Addr:         fmt.Sprintf("127.0.0.1:%d", cfg.Port),
-		Handler:      api.New(st, loop, toolReg, mem, waStatus, cfg.AuthToken, cfg.BackupDir, log).Handler(),
+		Handler:      apiServer.Handler(),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
 	}

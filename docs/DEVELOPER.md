@@ -47,6 +47,7 @@ Konfigurasi lewat environment:
 | `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |
 | `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
 | `IDNBOT_MAX_STEPS` | `10` | Batas pemanggilan model per task (1–100), total lintas resume setelah approval |
+| `IDNBOT_SKILLS_DIR` | `skills` | Direktori skill Markdown tambahan (`*.md` atau `*/SKILL.md`); tidak ada = hanya skill bawaan |
 | `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval |
 
 **Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
@@ -132,6 +133,33 @@ Tidak ada framework web, ORM, atau framework agen — sesuai ADR-001
 Tool bawaan: `time_now`, `echo`, `memory_save` (fakta/preferensi saja —
 bukan instruksi, agar konten injeksi tidak bisa menanam instruksi
 permanen), `memory_search`, dan `web_fetch` (opsional, risiko menengah).
+
+## Menambah skill (FR-011)
+
+Skill = berkas Markdown di `IDNBOT_SKILLS_DIR` (`nama.md` atau
+`nama/SKILL.md`); aktif setelah restart, tanpa mengubah kode:
+
+```markdown
+---
+name: cek-cuaca
+description: Cek prakiraan cuaca kota yang disebut pengguna
+triggers: cuaca, hujan, prakiraan
+tools: web_fetch
+---
+1. Langkah-langkah untuk agen, dalam Markdown bebas.
+```
+
+- `triggers`: frasa (dipisah koma) yang memilih skill bila muncul di pesan;
+  skill terpilih = frasa cocok terbanyak. `/nama-skill` di awal pesan
+  memilih eksplisit. Pemilihan deterministik, tanpa biaya model.
+- `tools`: hanya tool ini yang ditawarkan dan boleh dipanggil saat skill
+  aktif (kosong = semua). Skill yang merujuk tool tak terdaftar ditolak.
+- Skill tak valid ditolak dengan alasan jelas di log dan di
+  `GET /api/v1/skills` (`rejected`).
+- Skill bawaan (`internal/skills/builtin/`): `ringkasan-pagi`,
+  `catat-preferensi`, `baca-halaman` (butuh `IDNBOT_WEB_FETCH=1`). Skill
+  di direktori menimpa skill bawaan bernama sama.
+- Agen tidak memiliki tool untuk menulis skill (larangan self-modification).
 
 ## Format percakapan agen
 

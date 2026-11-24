@@ -9,6 +9,7 @@ import (
 
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
@@ -326,5 +327,50 @@ func TestCloseDanglingToolCalls(t *testing.T) {
 	// Idempoten.
 	if again := closeDanglingToolCalls(out); len(again) != 5 {
 		t.Fatalf("tidak idempoten: %+v", again)
+	}
+}
+
+// Skill dipilih dari pesan: instruksinya masuk sebagai pesan system, hanya
+// tool yang diizinkan ditawarkan, dan tool lain ditolak saat dipanggil.
+func TestSkillSelectedAndToolsRestricted(t *testing.T) {
+	loop, st, p := scriptedLoop(t,
+		call("c1", "echo", `{"text":"x"}`),
+		call("c2", "memory_save", `{"kind":"preference","content":"suka kopi"}`),
+		gateway.Completion{Reply: "dicatat"},
+	)
+	set, _, err := skills.Load("", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loop.SetSkills(set)
+	st.CreateTask("t1", "s1", "aku suka kopi, tolong catat bahwa", 1)
+	if _, err := loop.Run(context.Background(), "t1"); err != nil {
+		t.Fatal(err)
+	}
+	first := p.reqs[0]
+	if first.Messages[0].Role != gateway.RoleSystem || !strings.Contains(first.Messages[0].Content, "Skill aktif: catat-preferensi") {
+		t.Fatalf("instruksi skill tidak dikirim: %+v", first.Messages[0])
+	}
+	for _, td := range first.Tools {
+		if td.Name != "memory_save" && td.Name != "memory_search" {
+			t.Fatalf("tool %s tidak boleh ditawarkan saat skill aktif", td.Name)
+		}
+	}
+	var echoMsg gateway.Message
+	for _, m := range p.reqs[1].Messages {
+		if m.ToolCallID == "c1" {
+			echoMsg = m
+		}
+	}
+	if !strings.Contains(echoMsg.Content, "tidak diizinkan oleh skill") {
+		t.Fatalf("echo seharusnya ditolak: %+v", echoMsg)
+	}
+	steps, _ := st.ListSteps("t1")
+	if steps[1].Kind != "skill" || !strings.Contains(steps[1].Detail, "catat-preferensi") {
+		t.Fatalf("langkah skill tidak tercatat: %+v", steps)
+	}
+	mems, _ := st.ListMemories(10)
+	if len(mems) != 1 {
+		t.Fatalf("memori: %d", len(mems))
 	}
 }
