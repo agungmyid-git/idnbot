@@ -29,7 +29,7 @@
       return '<a href="' + n.href + '"' + active + '><span class="ico">' + n.ico + '</span>' + n.label + '</a>';
     }).join('');
     el.innerHTML =
-      '<a class="brand" href="/"><img class="logo" src="/assets/logo.png" alt=""><div><b>IDNBot</b><span>asisten pribadi</span></div></a>' +
+      '<a class="brand" href="/"><img class="logo" src="/assets/logo.png" alt=""><div><b>IDNBot</b><span>My Independent Bot</span></div></a>' +
       '<button class="icon menu-btn" id="menu-btn" aria-label="Menu">☰</button>' +
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="sidebar-foot">' +
