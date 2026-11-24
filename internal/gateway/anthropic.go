@@ -17,12 +17,20 @@ import (
 // API). Butuh API key dari Claude Console (platform.claude.com) — tagihan
 // API terpisah dari langganan Claude Pro/Max di claude.ai.
 type AnthropicClient struct {
+	name   string
 	client anthropic.Client
 }
 
-// NewAnthropicClient membuat provider Anthropic. opts tambahan (mis.
-// option.WithBaseURL untuk pengujian) diterapkan setelah API key.
+// NewAnthropicClient membuat provider Anthropic bernama "anthropic". opts
+// tambahan (mis. option.WithBaseURL untuk pengujian) diterapkan setelah
+// API key.
 func NewAnthropicClient(apiKey string, opts ...option.RequestOption) *AnthropicClient {
+	return NewAnthropicClientNamed("anthropic", apiKey, opts...)
+}
+
+// NewAnthropicClientNamed membuat provider Anthropic dengan nama (ID
+// penyedia) tertentu — untuk penyedia yang didaftarkan lewat menu Model.
+func NewAnthropicClientNamed(name, apiKey string, opts ...option.RequestOption) *AnthropicClient {
 	all := append([]option.RequestOption{
 		// IDNBot menentukan kredensial sendiri (IDNBOT_ANTHROPIC_API_KEY):
 		// jangan memuat ANTHROPIC_API_KEY/ANTHROPIC_BASE_URL/profil `ant` dari
@@ -33,11 +41,27 @@ func NewAnthropicClient(apiKey string, opts ...option.RequestOption) *AnthropicC
 		option.WithRequestTimeout(3 * time.Minute),
 		option.WithMaxRetries(2),
 	}, opts...)
-	return &AnthropicClient{client: anthropic.NewClient(all...)}
+	return &AnthropicClient{name: name, client: anthropic.NewClient(all...)}
 }
 
 // Name mengembalikan nama provider.
-func (c *AnthropicClient) Name() string { return "anthropic" }
+func (c *AnthropicClient) Name() string { return c.name }
+
+// ListModels mengembalikan ID model yang tersedia untuk API key ini.
+func (c *AnthropicClient) ListModels(ctx context.Context) ([]string, error) {
+	var ids []string
+	iter := c.client.Models.ListAutoPaging(ctx, anthropic.ModelListParams{})
+	for iter.Next() {
+		ids = append(ids, iter.Current().ID)
+		if len(ids) >= 500 {
+			break
+		}
+	}
+	if err := iter.Err(); err != nil {
+		return nil, fmt.Errorf("anthropic: %w", err)
+	}
+	return ids, nil
+}
 
 // anthropicMaxTokens adalah batas keluaran per panggilan (non-streaming).
 const anthropicMaxTokens = 16000
@@ -123,7 +147,7 @@ func (c *AnthropicClient) Complete(ctx context.Context, req Request) (Completion
 		return Completion{}, fmt.Errorf("anthropic: %w", err)
 	}
 	usage := Usage{
-		Provider:     "anthropic",
+		Provider:     c.name,
 		Model:        req.Model,
 		InputTokens:  int(resp.Usage.InputTokens + resp.Usage.CacheCreationInputTokens + resp.Usage.CacheReadInputTokens),
 		OutputTokens: int(resp.Usage.OutputTokens),
@@ -230,6 +254,16 @@ var claudeUSDPer1M = map[string][2]float64{
 	"claude-sonnet-5-5": {2.00, 10.00},
 	"claude-opus-5-5":   {4.00, 20.00},
 	"claude-fable-5-2":  {8.00, 40.00},
+}
+
+// ClaudeUSDPrices mengembalikan salinan harga resmi Claude (USD per 1 juta
+// token: [input, output]) — untuk mengisi harga otomatis di menu Model.
+func ClaudeUSDPrices() map[string][2]float64 {
+	out := map[string][2]float64{}
+	for k, v := range claudeUSDPer1M {
+		out[k] = v
+	}
+	return out
 }
 
 // ClaudeRates mengembalikan tarif rupiah model Claude dari harga USD resmi

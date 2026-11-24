@@ -316,6 +316,32 @@ restart proses.
   kosong = pakai nilai lama. Kolom yang diatur env ditandai terkunci.
 - Urutan sumber konfigurasi: bawaan → `idnbot.config.json` → env.
 
+## Menu Model AI (`/models`)
+
+Mendaftarkan penyedia dan model yang dipakai, tanpa menyunting kode:
+
+- **Penyedia**: bawaan (Claude/Vikey dari Pengaturan, Ollama lokal) +
+  tambahan: jenis `anthropic` (Claude, akun lain / base URL lain),
+  `openai` (OpenAI-compatible: OpenRouter, DeepSeek, Groq, OpenAI, Gemini,
+  LM Studio, …) atau `ollama` (Ollama di komputer lain). Data: nama, ID
+  unik, jenis, base URL, API key. Pilihan cepat (preset) mengisi base URL.
+- **Model**: penyedia, ID model persis seperti di API, tier 0–4, harga
+  input/output per 1 juta token (USD atau Rupiah), aktif. Tombol **Ambil
+  daftar model** (`GET /models` OpenAI-compatible, Models API Anthropic,
+  `/api/tags` Ollama) dan **Uji** per model (latensi + token).
+- **Routing**: urutan = prioritas; model pertama di tier melayani, kedua
+  menjadi fallback. Tier kosong mewarisi tier terdekat di bawahnya (atau di
+  atasnya). Pratinjau tampil langsung di halaman.
+- **Harga** menegakkan plafon: model berbayar wajib berharga > 0 (kecuali
+  akhiran `:free`); harga USD butuh kurs di Pengaturan. `IDNBOT_RATES`
+  tetap menang. Penyedia `ollama` tambahan dianggap lokal (Rp0, tanpa
+  redaksi).
+- Disimpan di `idnbot.config.json` (`providers`, `models`), lalu IDNBot
+  memuat ulang. Tanpa daftar model, route bawaan dari provider aktif
+  dipakai (halaman menampilkannya sebagai titik awal).
+- API: `GET /api/v1/models-config`, `POST /api/v1/models-config/list`,
+  `/test`, `/save` — akses sama dengan halaman Setup (token dashboard).
+
 ## Telegram
 
 Kanal chat satu-satunya (WhatsApp dihapus 24 Nov 2026 — keputusan pemilik;

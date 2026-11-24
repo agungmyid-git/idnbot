@@ -146,6 +146,14 @@ tarif USD×kurs); `IDNBOT_PRIMARY_PROVIDER` memilih provider utama.
 Terukur: biner 16,8 MB, RAM ±15 MB diam. Catatan: langganan Claude Pro
 tidak memberi akses API — butuh API key Console. **Belum:** uji live.
 
+### Setup & menu Model di dashboard — TERIMPLEMENTASI (24 Nov 2026)
+Permintaan pemilik: setup lebih mudah dan model dapat didaftarkan sendiri.
+`/setup` (wizard 5 langkah, deteksi pemilik otomatis, uji koneksi,
+muat ulang tanpa restart) dan `/models` (penyedia tambahan jenis
+anthropic/openai/ollama, model per tier dengan harga, ambil daftar model,
+uji per model, pratinjau routing). `make dist` menghasilkan biner
+Windows/Mac/Linux. **Belum:** uji live; rilis GitHub otomatis (workflow).
+
 ## Yang TIDAK berubah di v0.2
 
 - Satu proses Go, satu SQLite; tanpa telemetri; approval tak-terlewati;
