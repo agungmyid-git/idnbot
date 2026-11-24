@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/skip2/go-qrcode"
@@ -23,6 +24,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/channel"
 	"github.com/agungmyid-git/idnbot/internal/eval"
+	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
 	"github.com/agungmyid-git/idnbot/internal/skills"
@@ -49,21 +51,21 @@ type TelegramStatusProvider interface {
 
 // Server adalah HTTP server IDNBot.
 type Server struct {
-	store          *store.Store
-	loop           *agent.Loop
-	toolReg        *tools.Registry
-	mem            *memory.Service
-	wa             WhatsAppStatus
-	authToken      string
-	skills         *skills.Set
-	skillsRejected []skills.Rejected
-	evals          *eval.Runner
-	tg             TelegramStatusProvider
-	backupDir      string
-	startedAt      time.Time
-	log            *slog.Logger
-	mux            *http.ServeMux
-	limiter        *rateLimiter
+	store     *store.Store
+	loop      *agent.Loop
+	toolReg   *tools.Registry
+	mem       *memory.Service
+	wa        WhatsAppStatus
+	authToken string
+	skills    atomic.Pointer[skillsState]
+	evals     *eval.Runner
+	tg        TelegramStatusProvider
+	drafter   *evolve.Drafter
+	backupDir string
+	startedAt time.Time
+	log       *slog.Logger
+	mux       *http.ServeMux
+	limiter   *rateLimiter
 }
 
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
@@ -82,6 +84,10 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
+	s.mux.HandleFunc("GET /api/v1/skill-proposals", s.limit(s.auth(s.handleListSkillProposals)))
+	s.mux.HandleFunc("POST /api/v1/skill-proposals/draft", s.limit(s.auth(s.handleDraftSkill)))
+	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/decide", s.limit(s.auth(s.handleDecideSkillProposal)))
+	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/revert", s.limit(s.auth(s.handleRevertSkillProposal)))
 	s.mux.HandleFunc("GET /api/v1/evals", s.limit(s.auth(s.handleListEvals)))
 	s.mux.HandleFunc("GET /api/v1/evals/{id}", s.limit(s.auth(s.handleGetEval)))
 	s.mux.HandleFunc("POST /api/v1/evals/run", s.limit(s.auth(s.handleRunEval)))
@@ -329,22 +335,109 @@ func (s *Server) handleListTools(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"tools": out})
 }
 
+type skillsState struct {
+	set      *skills.Set
+	rejected []skills.Rejected
+}
+
 // SetSkills memasang daftar skill (dan skill yang ditolak) untuk endpoint
 // GET /api/v1/skills.
 func (s *Server) SetSkills(set *skills.Set, rejected []skills.Rejected) {
-	s.skills, s.skillsRejected = set, rejected
+	s.skills.Store(&skillsState{set: set, rejected: rejected})
 }
 
 func (s *Server) handleListSkills(w http.ResponseWriter, r *http.Request) {
-	list := s.skills.List()
+	cur := s.skills.Load()
+	if cur == nil {
+		cur = &skillsState{}
+	}
+	list := cur.set.List()
 	if list == nil {
 		list = []*skills.Skill{}
 	}
-	rejected := s.skillsRejected
+	rejected := cur.rejected
 	if rejected == nil {
 		rejected = []skills.Rejected{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"skills": list, "rejected": rejected})
+}
+
+// SetSkillDrafter memasang penyusun draf skill untuk /api/v1/skill-proposals.
+func (s *Server) SetSkillDrafter(d *evolve.Drafter) { s.drafter = d }
+
+func (s *Server) handleListSkillProposals(w http.ResponseWriter, r *http.Request) {
+	list, err := s.store.ListSkillProposals(50)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca draf skill", "")
+		return
+	}
+	if list == nil {
+		list = []store.SkillProposal{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"proposals": list})
+}
+
+func (s *Server) handleDraftSkill(w http.ResponseWriter, r *http.Request) {
+	if s.drafter == nil {
+		writeError(w, http.StatusServiceUnavailable, "DRAFTER_DISABLED", "penyusun draf skill tidak aktif", "")
+		return
+	}
+	p, err := s.drafter.Draft(r.Context())
+	switch {
+	case errors.Is(err, evolve.ErrBusy):
+		writeError(w, http.StatusConflict, "DRAFT_BUSY", err.Error(), "")
+	case errors.Is(err, evolve.ErrNotEnoughData), errors.Is(err, evolve.ErrNoPattern):
+		writeJSON(w, http.StatusOK, map[string]any{"proposal": nil, "reason": err.Error()})
+	case err != nil:
+		writeError(w, http.StatusUnprocessableEntity, "DRAFT_FAILED", err.Error(), "")
+	default:
+		writeJSON(w, http.StatusCreated, map[string]any{"proposal": p})
+	}
+}
+
+func (s *Server) handleDecideSkillProposal(w http.ResponseWriter, r *http.Request) {
+	if s.drafter == nil {
+		writeError(w, http.StatusServiceUnavailable, "DRAFTER_DISABLED", "penyusun draf skill tidak aktif", "")
+		return
+	}
+	var req struct {
+		Decision string `json:"decision"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	var (
+		p   *store.SkillProposal
+		err error
+	)
+	switch req.Decision {
+	case "approved":
+		p, err = s.drafter.Approve(r.PathValue("id"), "owner:api")
+	case "rejected":
+		p, err = s.drafter.Reject(r.PathValue("id"), "owner:api")
+	default:
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "decision harus 'approved' atau 'rejected'", "")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusConflict, "DECIDE_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"proposal": p})
+}
+
+func (s *Server) handleRevertSkillProposal(w http.ResponseWriter, r *http.Request) {
+	if s.drafter == nil {
+		writeError(w, http.StatusServiceUnavailable, "DRAFTER_DISABLED", "penyusun draf skill tidak aktif", "")
+		return
+	}
+	p, err := s.drafter.Revert(r.PathValue("id"), "owner:api")
+	if err != nil {
+		writeError(w, http.StatusConflict, "REVERT_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"proposal": p})
 }
 
 // SetEvaluator memasang runner evaluasi (M3) untuk endpoint /api/v1/evals.

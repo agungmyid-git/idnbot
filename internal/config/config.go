@@ -85,6 +85,12 @@ type Config struct {
 	EvalCron string
 	// EvalTiers adalah tier yang dievaluasi. Default 0,1,2,3.
 	EvalTiers []int
+	// SkillDraftCron adalah jadwal penyusunan draf skill otomatis dari pola
+	// permintaan (cron 5 kolom). Kosong = hanya manual via API. Draf selalu
+	// menunggu persetujuan pemilik.
+	SkillDraftCron string
+	// SkillDraftTier adalah tier model penyusun draf. Default 2.
+	SkillDraftTier int
 }
 
 // Default mengembalikan konfigurasi bawaan.
@@ -107,6 +113,7 @@ func Default() Config {
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
+		SkillDraftTier:    2,
 	}
 }
 
@@ -196,6 +203,14 @@ func Load() (Config, error) {
 		cfg.EmbedMinSim = f
 	}
 	cfg.EvalCron = strings.TrimSpace(os.Getenv("IDNBOT_EVAL_CRON"))
+	cfg.SkillDraftCron = strings.TrimSpace(os.Getenv("IDNBOT_SKILL_DRAFT_CRON"))
+	if v := os.Getenv("IDNBOT_SKILL_DRAFT_TIER"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 3 {
+			return Config{}, fmt.Errorf("IDNBOT_SKILL_DRAFT_TIER tidak valid (0–3): %q", v)
+		}
+		cfg.SkillDraftTier = n
+	}
 	if v := os.Getenv("IDNBOT_EVAL_TIERS"); v != "" {
 		var tiers []int
 		for _, p := range strings.Split(v, ",") {

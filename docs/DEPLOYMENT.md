@@ -58,8 +58,9 @@ Tanpa domain, dashboard diakses lewat SSH tunnel:
 
 Catatan keamanan: hanya chat pribadi dari user ID di allowlist yang
 diproses — grup, kanal, dan orang lain diabaikan. Approval dibalas dengan
-"setuju"/"tolak". Laporan terjadwal, alert biaya 80%, dan laporan evaluasi
-dikirim ke chat pemilik. Bila token bocor: `/revoke` di @BotFather, ganti
+"setuju"/"tolak". Laporan terjadwal, alert biaya 80%, laporan evaluasi, dan
+draf skill baru (ketuk `/skill_ok_<id>` untuk menyetujui) dikirim ke chat
+pemilik. Bila token bocor: `/revoke` di @BotFather, ganti
 token di env, restart.
 
 ## 4b. WhatsApp (opsional, tidak dipakai secara default)

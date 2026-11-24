@@ -91,6 +91,24 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
+	if version < 6 {
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS skill_proposals (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			content TEXT NOT NULL,
+			rationale TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'pending',
+			decided_by TEXT NOT NULL DEFAULT '',
+			path TEXT NOT NULL DEFAULT '',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (6)`); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

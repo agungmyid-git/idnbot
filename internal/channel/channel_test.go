@@ -132,3 +132,28 @@ func TestParseDecision(t *testing.T) {
 		t.Error("halo bukan keputusan")
 	}
 }
+
+// Perintah khusus (mis. /skill_ok_<id>) diproses sebelum menjadi task;
+// isOwner hanya benar untuk pemilik kanal.
+func TestRouterCommands(t *testing.T) {
+	router, st, fake := testRouter(t, []string{"628111"})
+	var gotOwner []bool
+	router.Commands = func(text string, isOwner bool, by string) (string, bool) {
+		if !strings.HasPrefix(text, "/skill_") {
+			return "", false
+		}
+		gotOwner = append(gotOwner, isOwner)
+		return "diproses", true
+	}
+	router.Handle(context.Background(), fake, Message{Channel: "whatsapp", From: fake.selfID, Text: "/skill_ok_abc", IsSelf: true})
+	router.Handle(context.Background(), fake, Message{Channel: "whatsapp", From: "628111", Text: "/skill_ok_abc"})
+	if len(gotOwner) != 2 || !gotOwner[0] || gotOwner[1] {
+		t.Fatalf("isOwner: %v", gotOwner)
+	}
+	if sent := fake.Sent(); len(sent) != 2 || sent[0].text != "diproses" {
+		t.Fatalf("balasan: %+v", sent)
+	}
+	if tasks, _ := st.ListTasks(10); len(tasks) != 0 {
+		t.Fatal("perintah tidak boleh menjadi task")
+	}
+}

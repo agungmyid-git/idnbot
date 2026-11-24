@@ -12,6 +12,7 @@ import (
 
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/eval"
+	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/skills"
@@ -493,5 +494,37 @@ func TestEvalEndpoints(t *testing.T) {
 			t.Fatal("evaluasi tidak selesai")
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestSkillProposalEndpoints(t *testing.T) {
+	s, st := testServer(t)
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/draft", ""); rec.Code != 503 {
+		t.Fatalf("tanpa drafter: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "GET", "/api/v1/skill-proposals", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"proposals":[]`) {
+		t.Fatalf("daftar: %d %s", rec.Code, rec.Body.String())
+	}
+	dir := t.TempDir()
+	d := evolve.New(st, nil, evolve.Config{SkillsDir: dir}, slog.Default())
+	d.Current = func() *skills.Set { set, _, _ := skills.Load(dir, nil); return set }
+	d.Tools = func() []string { return []string{"time_now"} }
+	s.SetSkillDrafter(d)
+	// Data belum cukup → 200 tanpa draf (model tidak dipanggil).
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/draft", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "belum cukup") {
+		t.Fatalf("draf tanpa data: %d %s", rec.Code, rec.Body.String())
+	}
+	st.CreateSkillProposal("skp_0123456789abcdef", "cek-cuaca", "---\nname: cek-cuaca\ndescription: Cuaca\ntriggers: cuaca hari ini\ntools: time_now\n---\n1. langkah\n", "uji")
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/decide", `{"decision":"mungkin"}`); rec.Code != 422 {
+		t.Fatalf("keputusan tidak valid: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/decide", `{"decision":"approved"}`); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"status":"approved"`) {
+		t.Fatalf("setujui: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/decide", `{"decision":"approved"}`); rec.Code != 409 {
+		t.Fatalf("setujui ulang: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/revert", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"status":"reverted"`) {
+		t.Fatalf("nonaktifkan: %d %s", rec.Code, rec.Body.String())
 	}
 }
