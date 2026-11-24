@@ -133,12 +133,13 @@ func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 // Handler mengembalikan http.Handler server.
 func (s *Server) Handler() http.Handler { return s.mux }
 
-// assetHandler menyajikan aset bersama (publik — tanpa data). Cache singkat
-// agar perpindahan menu cepat tetapi pembaruan biner cepat terlihat.
+// assetHandler menyajikan aset bersama (publik — tanpa data). Tanpa cache:
+// berkasnya kecil dan lokal, dan tampilan baru langsung terlihat setelah
+// IDNBot diperbarui (tanpa perlu Ctrl+F5).
 func assetHandler() http.Handler {
 	fs := http.FileServerFS(assetsFS)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=300")
+		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		fs.ServeHTTP(w, r)
 	})
