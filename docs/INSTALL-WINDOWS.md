@@ -141,6 +141,14 @@ Copy-Item .\idnbot.exe, .\idnbot-bg.exe "$HOME\idnbot-app\" -Force
 Hentikan IDNBot dulu (dashboard → ⏻ Hentikan) sebelum menyalin, karena
 Windows tidak mengizinkan menimpa program yang sedang berjalan.
 
+Bila IDNBot dijalankan langsung dari folder kode `$HOME\idnbot` (tanpa
+folder `idnbot-app`), lewati baris `Copy-Item` — hasil build sudah berada
+di tempatnya. Folder yang dipakai ikon Desktop bisa dicek dengan:
+
+```powershell
+(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\IDNBot.lnk").TargetPath
+```
+
 Konfigurasi (`idnbot.config.json`) dan data (`idnbot.db`) di
 `$HOME\idnbot-app` tidak tersentuh.
 
