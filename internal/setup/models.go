@@ -235,14 +235,29 @@ func (s *Service) handleModelsList(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	lister, ok := s.ClientFor(p).(gateway.ModelLister)
-	if !ok {
+	client := s.ClientFor(p)
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	var ids []string
+	prices := map[string][2]float64{}
+	switch c := client.(type) {
+	case gateway.ModelPricer:
+		var pr map[string][2]float64
+		ids, pr, err = c.ListModelsPriced(ctx)
+		if pr != nil {
+			prices = pr
+		}
+	case gateway.ModelLister:
+		ids, err = c.ListModels(ctx)
+	default:
 		writeErr(w, http.StatusUnprocessableEntity, "Penyedia ini tidak menyediakan daftar model — isi ID model secara manual.")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-	defer cancel()
-	ids, err := lister.ListModels(ctx)
+	if p.Type == config.ProviderAnthropic {
+		for id, kp := range gateway.ClaudeUSDPrices() {
+			prices[id] = kp
+		}
+	}
 	if err != nil {
 		writeErr(w, http.StatusUnprocessableEntity, "Gagal mengambil daftar model: "+err.Error())
 		return
@@ -251,7 +266,8 @@ func (s *Service) handleModelsList(w http.ResponseWriter, r *http.Request) {
 	if ids == nil {
 		ids = []string{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"models": ids})
+	// prices: USD per 1 juta token, bila penyedia mencantumkannya.
+	writeJSON(w, http.StatusOK, map[string]any{"models": ids, "prices": prices})
 }
 
 func (s *Service) handleModelsTest(w http.ResponseWriter, r *http.Request) {
@@ -345,7 +361,7 @@ func (s *Service) handleModelsSave(w http.ResponseWriter, r *http.Request) {
 	for i, m := range req.Models {
 		m.Provider, m.Model = strings.TrimSpace(m.Provider), strings.TrimSpace(m.Model)
 		label := fmt.Sprintf("Model #%d (%s)", i+1, m.Model)
-		ptype, ok := known[m.Provider]
+		_, ok := known[m.Provider]
 		switch {
 		case !ok:
 			writeErr(w, http.StatusUnprocessableEntity, label+": penyedia "+m.Provider+" tidak terdaftar.")
@@ -373,10 +389,6 @@ func (s *Service) handleModelsSave(w http.ResponseWriter, r *http.Request) {
 			enabled++
 			if m.Currency == "USD" && s.cfg.USDToIDR <= 0 && (m.InputPrice > 0 || m.OutputPrice > 0) {
 				writeErr(w, http.StatusUnprocessableEntity, label+": harga dalam USD butuh kurs — isi kurs di ⚙ Pengaturan dulu, atau tulis harga dalam Rupiah.")
-				return
-			}
-			if ptype != config.ProviderOllama && m.InputPrice == 0 && m.OutputPrice == 0 && !strings.HasSuffix(m.Model, ":free") {
-				writeErr(w, http.StatusUnprocessableEntity, label+": isi harga per 1 juta token (dari halaman harga penyedia) agar plafon biaya bekerja. Harga 0 hanya untuk model lokal atau model gratis (akhiran :free).")
 				return
 			}
 		}

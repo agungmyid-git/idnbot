@@ -265,6 +265,22 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			log.Info("route tier (menu Model)", "tier", src.Tier, "model", src.Primary, "cadangan", src.Fallback, "dari_tier", src.From)
 		}
 	}
+	// Model berbayar tanpa harga: biayanya tercatat Rp0 dan tidak terkena
+	// plafon — ditandai di dashboard agar pemilik tahu.
+	var unpriced []string
+	for _, m := range cfg.Models {
+		if !m.Enabled || m.Provider == "ollama" || slices.Contains(localProviders, m.Provider) {
+			continue
+		}
+		if r, ok := rates[m.Model]; !ok || (r.InputPer1M == 0 && r.OutputPer1M == 0) {
+			if !strings.HasSuffix(m.Model, ":free") {
+				unpriced = append(unpriced, m.Model)
+			}
+		}
+	}
+	if len(unpriced) > 0 {
+		log.Warn("model tanpa harga: biayanya tidak dihitung dan tidak terkena plafon bulanan", "model", unpriced)
+	}
 	gw := gateway.NewGateway(reg, routes, rates, st, log)
 	for _, id := range localProviders {
 		gw.MarkLocal(id)
@@ -487,6 +503,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	apiServer.SetSkillDrafter(drafter)
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetShutdown(quit)
+	apiServer.SetUnpriced(unpriced)
 	if tg != nil {
 		apiServer.SetTelegram(tg)
 	}

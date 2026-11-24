@@ -53,6 +53,7 @@ type Server struct {
 	mem       *memory.Service
 	authToken string
 	skills    atomic.Pointer[skillsState]
+	unpriced  atomic.Pointer[[]string]
 	evals     *eval.Runner
 	tg        TelegramStatusProvider
 	drafter   *evolve.Drafter
@@ -361,12 +362,25 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, map[string]any{"approval_id": id, "decision": req.Decision, "task": task})
 }
 
+// SetUnpriced mencatat model berbayar yang belum diberi harga (biayanya
+// tercatat Rp0 dan tidak terkena plafon) untuk ditampilkan di dashboard.
+func (s *Server) SetUnpriced(models []string) {
+	if models == nil {
+		models = []string{}
+	}
+	s.unpriced.Store(&models)
+}
+
 func (s *Server) handleCosts(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	monthTotal, _ := s.store.SumCostSince(monthStart)
 	records, _ := s.store.ListCostRecords(50)
-	writeJSON(w, http.StatusOK, map[string]any{"month_total_idr": monthTotal, "records": records})
+	unpriced := []string{}
+	if p := s.unpriced.Load(); p != nil {
+		unpriced = *p
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"month_total_idr": monthTotal, "records": records, "unpriced_models": unpriced})
 }
 
 func (s *Server) handleListTools(w http.ResponseWriter, r *http.Request) {

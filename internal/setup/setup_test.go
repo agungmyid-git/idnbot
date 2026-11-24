@@ -328,7 +328,6 @@ func TestSaveFirstSetupCustomProvider(t *testing.T) {
 		"url salah":      ai(`"name":"X","type":"openai","base_url":"openrouter.ai","api_key":"k","model":"m","input_price":1,"output_price":2,"currency":"IDR"`),
 		"tanpa key":      ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","model":"m","input_price":1,"output_price":2,"currency":"IDR"`),
 		"tanpa model":    ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","api_key":"k","input_price":1,"output_price":2,"currency":"IDR"`),
-		"tanpa harga":    ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","api_key":"k","model":"m","currency":"IDR"`),
 		"usd tanpa kurs": ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","api_key":"k","model":"m","input_price":1,"output_price":2,"currency":"USD"`),
 		"tanpa ai":       `{` + base + `}`,
 	}
@@ -356,6 +355,20 @@ func TestSaveFirstSetupCustomProvider(t *testing.T) {
 	t.Setenv("IDNBOT_CONFIG_PATH", f.path)
 	if cfg, err := config.Load(); err != nil || cfg.NeedsSetup() || len(cfg.Models) != 1 {
 		t.Fatalf("muat ulang: %+v %v", cfg, err)
+	}
+}
+
+// Harga opsional: model tanpa harga tetap bisa disimpan (biaya tidak dihitung).
+func TestSaveFirstSetupWithoutPrice(t *testing.T) {
+	f := newFixture(t, setupMode(), nil)
+	w := f.do(t, "POST", "/api/v1/setup/save", `{"telegram_token":"`+botToken+`","owner_id":"4242","monthly_cap_idr":50000,`+
+		`"ai":{"name":"Vikey.ai","type":"openai","base_url":"https://api.vikey.ai/v1","api_key":"vk-1","model":"deepseek flash"}}`, nil)
+	if w.Code != 200 {
+		t.Fatalf("simpan: %d %s", w.Code, w.Body.String())
+	}
+	file, _, _ := config.ReadFile(f.path)
+	if len(file.Models) != 1 || file.Models[0].InputPrice != 0 || file.Models[0].Currency != "USD" || file.Providers[0].ID != "vikey-ai" {
+		t.Fatalf("berkas: %+v", file)
 	}
 }
 

@@ -79,6 +79,7 @@
             <thead><tr><th>Penyedia</th><th>Model</th><th>Token</th><th>Rp</th></tr></thead>
             <tbody id="costs-body"><tr><td colspan="4" class="empty">memuat…</td></tr></tbody>
           </table>
+          <div class="msg warn hidden" id="unpriced"></div>
         </section>
       </div>
 
@@ -176,8 +177,13 @@ async function refresh() {
       '<tr><td class="prompt" title="' + esc(t.prompt) + '">' + esc(t.prompt) + '</td><td>' + badge(t.state) + '</td><td>' + rp(t.cost_idr) + '</td><td>' +
       (t.state === 'running' || t.state === 'queued' ? '<button class="icon small" onclick="cancelTask(\'' + esc(t.id) + '\')">Batal</button>' : '') + '</td></tr>'
     ).join('') || '<tr><td colspan="4" class="empty">belum ada task</td></tr>';
+    const unpriced = costs.unpriced_models || [];
+    $('unpriced').classList.toggle('hidden', !unpriced.length);
+    $('unpriced').textContent = 'Biaya tidak dihitung untuk model tanpa harga: ' + unpriced.join(', ') +
+      '. Model ini tidak terkena plafon bulanan — isi harganya di menu Model AI bila ingin dibatasi.';
     $('costs-body').innerHTML = (costs.records || []).slice(0, 8).map(c =>
-      '<tr><td>' + esc(c.provider) + '</td><td>' + esc(c.model) + '</td><td>' + Number(c.input_tokens + c.output_tokens).toLocaleString('id-ID') + '</td><td>' + rp(c.cost_idr) + '</td></tr>'
+      '<tr><td>' + esc(c.provider) + '</td><td>' + esc(c.model) + '</td><td>' + Number(c.input_tokens + c.output_tokens).toLocaleString('id-ID') + '</td><td>' +
+      (!c.cost_idr && unpriced.includes(c.model) ? '<span class="muted" title="Harga model belum diisi">tidak dihitung</span>' : rp(c.cost_idr)) + '</td></tr>'
     ).join('') || '<tr><td colspan="4" class="empty">belum ada biaya</td></tr>';
     $('approvals').innerHTML = (apprs.approvals || []).map(a =>
       '<div class="list-item"><div><b>' + esc(a.action) + '</b><div class="muted">' + esc(a.params || '') + '</div></div>' +
