@@ -317,3 +317,52 @@ func TestCleanBotTokenAndFormat(t *testing.T) {
 		}
 	}
 }
+
+// Setup awal dengan penyedia bebas: nama, jenis, endpoint, API key, model.
+func TestSaveFirstSetupCustomProvider(t *testing.T) {
+	f := newFixture(t, setupMode(), nil)
+	base := `"telegram_token":"` + botToken + `","owner_id":"4242","monthly_cap_idr":50000`
+	ai := func(fields string) string { return `{` + base + `,"ai":{` + fields + `}}` }
+	bad := map[string]string{
+		"tanpa nama":     ai(`"type":"openai","base_url":"https://openrouter.ai/api/v1","api_key":"k","model":"m","input_price":1,"output_price":2,"currency":"IDR"`),
+		"url salah":      ai(`"name":"X","type":"openai","base_url":"openrouter.ai","api_key":"k","model":"m","input_price":1,"output_price":2,"currency":"IDR"`),
+		"tanpa key":      ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","model":"m","input_price":1,"output_price":2,"currency":"IDR"`),
+		"tanpa model":    ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","api_key":"k","input_price":1,"output_price":2,"currency":"IDR"`),
+		"tanpa harga":    ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","api_key":"k","model":"m","currency":"IDR"`),
+		"usd tanpa kurs": ai(`"name":"X","type":"openai","base_url":"https://x.ai/v1","api_key":"k","model":"m","input_price":1,"output_price":2,"currency":"USD"`),
+		"tanpa ai":       `{` + base + `}`,
+	}
+	for label, body := range bad {
+		if w := f.do(t, "POST", "/api/v1/setup/save", body, nil); w.Code != 422 {
+			t.Errorf("%s: %d %s", label, w.Code, w.Body.String())
+		}
+	}
+	w := f.do(t, "POST", "/api/v1/setup/save",
+		`{`+base+`,"usd_idr":16500,"ai":{"name":"OpenRouter","type":"openai","base_url":"https://openrouter.ai/api/v1/","api_key":"sk-or-1","model":"deepseek/deepseek-chat","input_price":0.3,"output_price":1.2,"currency":"USD"}}`, nil)
+	if w.Code != 200 {
+		t.Fatalf("simpan: %d %s", w.Code, w.Body.String())
+	}
+	file, _, err := config.ReadFile(f.path)
+	if err != nil || len(file.Providers) != 1 || len(file.Models) != 1 || file.PrimaryProvider != "" || file.USDToIDR != 16500 {
+		t.Fatalf("berkas: %+v %v", file, err)
+	}
+	p, m := file.Providers[0], file.Models[0]
+	if p.ID != "openrouter" || p.Name != "OpenRouter" || p.BaseURL != "https://openrouter.ai/api/v1" || p.APIKey != "sk-or-1" {
+		t.Fatalf("penyedia: %+v", p)
+	}
+	if m.Provider != "openrouter" || m.Model != "deepseek/deepseek-chat" || m.Tier != 1 || !m.Enabled || m.Currency != "USD" {
+		t.Fatalf("model: %+v", m)
+	}
+	t.Setenv("IDNBOT_CONFIG_PATH", f.path)
+	if cfg, err := config.Load(); err != nil || cfg.NeedsSetup() || len(cfg.Models) != 1 {
+		t.Fatalf("muat ulang: %+v %v", cfg, err)
+	}
+}
+
+func TestProviderSlug(t *testing.T) {
+	for in, want := range map[string]string{"Vikey.ai": "vikey-ai", "OpenRouter": "openrouter", "Ollama": "ollama-2", "!": "ai", "Claude": "claude"} {
+		if got := providerSlug(in); got != want || !providerIDRe.MatchString(got) {
+			t.Errorf("%q → %q, mau %q", in, got, want)
+		}
+	}
+}
