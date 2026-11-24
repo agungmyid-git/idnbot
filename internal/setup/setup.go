@@ -175,6 +175,11 @@ type statusResponse struct {
 	EnvLocked     []string `json:"env_locked"`
 	ConfigPath    string   `json:"config_path"`
 	HasAuthToken  bool     `json:"has_auth_token"`
+	// Untuk langkah "Model AI": pilihan penyedia, harga Claude yang
+	// diketahui, dan model yang sedang dipakai (mode Pengaturan).
+	Presets     []Preset              `json:"presets"`
+	KnownPrices map[string][2]float64 `json:"known_prices"`
+	Models      []string              `json:"models"`
 }
 
 func (s *Service) handleStatus(w http.ResponseWriter, r *http.Request) {
@@ -197,6 +202,7 @@ func (s *Service) handleStatus(w http.ResponseWriter, r *http.Request) {
 		Provider: provider, AnthropicKey: Mask(c.AnthropicAPIKey), VikeyKey: Mask(c.VikeyAPIKey),
 		USDToIDR: c.USDToIDR, MonthlyCapIDR: c.MonthlyCapIDR, LocalModel: c.LocalModel,
 		EnvLocked: locked, ConfigPath: c.ConfigPath, HasAuthToken: c.AuthToken != "",
+		Presets: setupPresets, KnownPrices: gateway.ClaudeUSDPrices(), Models: s.modelSummary(),
 	})
 }
 
@@ -370,15 +376,29 @@ func defaultTestModel(ctx context.Context, provider, key string) (string, error)
 	return c.Reply, nil
 }
 
+// setupAI adalah penyedia + model pilihan pemilik di setup awal: nama,
+// jenis, endpoint, API key, dan ID model bebas (tidak terikat Claude/Vikey).
+type setupAI struct {
+	Name        string  `json:"name"`
+	Type        string  `json:"type"`
+	BaseURL     string  `json:"base_url"`
+	APIKey      string  `json:"api_key"`
+	Model       string  `json:"model"`
+	InputPrice  float64 `json:"input_price"`
+	OutputPrice float64 `json:"output_price"`
+	Currency    string  `json:"currency"`
+}
+
 type saveRequest struct {
-	TelegramToken string `json:"telegram_token"`
-	OwnerID       string `json:"owner_id"`
-	ExtraIDs      string `json:"extra_ids"`
-	Provider      string `json:"provider"`
-	APIKey        string `json:"api_key"`
-	USDToIDR      int    `json:"usd_idr"`
-	MonthlyCapIDR int    `json:"monthly_cap_idr"`
-	LocalModel    bool   `json:"local_model"`
+	AI            *setupAI `json:"ai,omitempty"`
+	TelegramToken string   `json:"telegram_token"`
+	OwnerID       string   `json:"owner_id"`
+	ExtraIDs      string   `json:"extra_ids"`
+	Provider      string   `json:"provider"`
+	APIKey        string   `json:"api_key"`
+	USDToIDR      int      `json:"usd_idr"`
+	MonthlyCapIDR int      `json:"monthly_cap_idr"`
+	LocalModel    bool     `json:"local_model"`
 }
 
 // handleSave memvalidasi, menulis berkas konfigurasi, lalu memicu muat
@@ -429,40 +449,21 @@ func (s *Service) handleSave(w http.ResponseWriter, r *http.Request) {
 	if len(ids) > 0 {
 		f.TelegramAllow = strings.Join(ids, ",")
 	}
-	// Model.
-	switch req.Provider {
-	case "anthropic", "vikey":
-	default:
-		writeErr(w, http.StatusUnprocessableEntity, "Pilih penyedia model AI (Claude atau Vikey).")
+	// Model: penyedia bebas (setup baru) atau Claude/Vikey bawaan (lama).
+	switch {
+	case req.AI != nil:
+		if msg := s.applySetupAI(&f, *req.AI, req.USDToIDR); msg != "" {
+			writeErr(w, http.StatusUnprocessableEntity, msg)
+			return
+		}
+	case req.Provider == "anthropic" || req.Provider == "vikey":
+		if msg := s.applyBuiltinProvider(&f, req); msg != "" {
+			writeErr(w, http.StatusUnprocessableEntity, msg)
+			return
+		}
+	case s.SetupMode() && len(f.Models) == 0:
+		writeErr(w, http.StatusUnprocessableEntity, "Pilih penyedia model AI dan uji koneksinya dulu.")
 		return
-	}
-	f.PrimaryProvider = req.Provider
-	key := strings.TrimSpace(req.APIKey)
-	switch req.Provider {
-	case "anthropic":
-		if key != "" {
-			f.AnthropicAPIKey = key
-		} else if f.AnthropicAPIKey == "" {
-			f.AnthropicAPIKey = s.cfg.AnthropicAPIKey
-		}
-		if f.AnthropicAPIKey == "" && !slices.Contains(config.EnvLocked(), "anthropic_api_key") {
-			writeErr(w, http.StatusUnprocessableEntity, "API key Claude wajib diisi.")
-			return
-		}
-		if req.USDToIDR < 1000 || req.USDToIDR > 1000000 {
-			writeErr(w, http.StatusUnprocessableEntity, "Isi kurs Rp per 1 USD (mis. 16500) — dipakai menghitung biaya Claude.")
-			return
-		}
-	case "vikey":
-		if key != "" {
-			f.VikeyAPIKey = key
-		} else if f.VikeyAPIKey == "" {
-			f.VikeyAPIKey = s.cfg.VikeyAPIKey
-		}
-		if f.VikeyAPIKey == "" && !slices.Contains(config.EnvLocked(), "vikey_api_key") {
-			writeErr(w, http.StatusUnprocessableEntity, "API key Vikey wajib diisi.")
-			return
-		}
 	}
 	if req.USDToIDR > 0 {
 		f.USDToIDR = req.USDToIDR
@@ -506,6 +507,106 @@ func (s *Service) handleSave(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(700 * time.Millisecond)
 		s.restart()
 	}()
+}
+
+// applyBuiltinProvider menerapkan penyedia bawaan Claude/Vikey (alur lama,
+// tetap didukung untuk konfigurasi yang sudah ada).
+func (s *Service) applyBuiltinProvider(f *config.File, req saveRequest) string {
+	f.PrimaryProvider = req.Provider
+	key := strings.TrimSpace(req.APIKey)
+	switch req.Provider {
+	case "anthropic":
+		if key != "" {
+			f.AnthropicAPIKey = key
+		} else if f.AnthropicAPIKey == "" {
+			f.AnthropicAPIKey = s.cfg.AnthropicAPIKey
+		}
+		if f.AnthropicAPIKey == "" && !slices.Contains(config.EnvLocked(), "anthropic_api_key") {
+			return "API key Claude wajib diisi."
+		}
+		if req.USDToIDR < 1000 || req.USDToIDR > 1000000 {
+			return "Isi kurs Rp per 1 USD (mis. 16500) — dipakai menghitung biaya Claude."
+		}
+	case "vikey":
+		if key != "" {
+			f.VikeyAPIKey = key
+		} else if f.VikeyAPIKey == "" {
+			f.VikeyAPIKey = s.cfg.VikeyAPIKey
+		}
+		if f.VikeyAPIKey == "" && !slices.Contains(config.EnvLocked(), "vikey_api_key") {
+			return "API key Vikey wajib diisi."
+		}
+	}
+	return ""
+}
+
+var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
+
+// providerSlug membuat ID penyedia dari nama tampilan (mis. "Vikey.ai" →
+// "vikey-ai"), menghindari ID bawaan.
+func providerSlug(name string) string {
+	id := strings.Trim(slugRe.ReplaceAllString(strings.ToLower(name), "-"), "-")
+	if len(id) > 28 {
+		id = strings.Trim(id[:28], "-")
+	}
+	if len(id) < 2 {
+		id = "ai-" + id
+		id = strings.Trim(id, "-")
+	}
+	if slices.Contains(reservedProviderIDs, id) {
+		id += "-2"
+	}
+	return id
+}
+
+// applySetupAI memvalidasi penyedia + model pilihan pemilik lalu menjadikannya
+// satu-satunya model aktif (melayani semua tier). Model tambahan dan cadangan
+// diatur kemudian di menu Model AI.
+func (s *Service) applySetupAI(f *config.File, ai setupAI, usdIDR int) string {
+	name := strings.TrimSpace(ai.Name)
+	if name == "" || len(name) > 60 {
+		return "Beri nama penyedia (mis. OpenRouter)."
+	}
+	p, err := s.resolve(providerInput{ID: providerSlug(name), Name: name, Type: ai.Type, BaseURL: ai.BaseURL, APIKey: ai.APIKey})
+	if err != nil {
+		return err.Error()
+	}
+	if p.Type != config.ProviderOllama && p.APIKey == "" {
+		return "API key wajib diisi."
+	}
+	model := strings.TrimSpace(ai.Model)
+	if model == "" || len(model) > 200 || strings.ContainsAny(model, "\t\r\n") {
+		return "Isi ID model (satu baris, mis. deepseek/deepseek-chat)."
+	}
+	cur := ai.Currency
+	if cur != "USD" && cur != "IDR" {
+		return "Mata uang harga harus USD atau IDR."
+	}
+	if ai.InputPrice < 0 || ai.OutputPrice < 0 || ai.InputPrice > 1e7 || ai.OutputPrice > 1e7 {
+		return "Harga tidak wajar."
+	}
+	if p.Type != config.ProviderOllama && ai.InputPrice == 0 && ai.OutputPrice == 0 && !strings.HasSuffix(model, ":free") {
+		return "Isi harga per 1 juta token (lihat halaman harga penyedia) agar plafon biaya bekerja. Harga 0 hanya untuk Ollama atau model gratis (akhiran :free)."
+	}
+	if cur == "USD" && (ai.InputPrice > 0 || ai.OutputPrice > 0) && (usdIDR < 1000 || usdIDR > 1000000) && f.USDToIDR == 0 && s.cfg.USDToIDR == 0 {
+		return "Harga dalam USD butuh kurs — isi kurs Rp per 1 USD (mis. 16500)."
+	}
+	f.Providers = slices.DeleteFunc(f.Providers, func(x config.ProviderConf) bool { return x.ID == p.ID })
+	f.Providers = append(f.Providers, p)
+	f.Models = []config.ModelConf{{Provider: p.ID, Model: model, Tier: 1, InputPrice: ai.InputPrice, OutputPrice: ai.OutputPrice, Currency: cur, Enabled: true}}
+	f.PrimaryProvider = ""
+	return ""
+}
+
+// modelSummary meringkas model aktif untuk ditampilkan di Pengaturan.
+func (s *Service) modelSummary() []string {
+	out := []string{}
+	for _, m := range s.cfg.Models {
+		if m.Enabled {
+			out = append(out, fmt.Sprintf("%s · %s (tier %d)", m.Provider, m.Model, m.Tier))
+		}
+	}
+	return out
 }
 
 func parseIDs(owner, extra string) ([]string, error) {

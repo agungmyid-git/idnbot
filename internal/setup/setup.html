@@ -35,6 +35,17 @@
   .choice.sel { border-color: var(--accent); background: var(--accent-soft); }
   .choice b { display: block; font-size: 15px; }
   .choice span { font-size: 13px; color: var(--muted); }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .preset { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .preset:hover { border-color: var(--accent); background: var(--surface); }
+  .preset.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .grid2 .full { grid-column: 1 / -1; }
+  .grid2 select { width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 160px; overflow-y: auto; }
+  .chips:empty { display: none; }
+  .chip { font: inherit; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); margin-left: 6px; vertical-align: middle; }
   .senders { display: grid; gap: 8px; margin-top: 12px; }
   .sender { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
@@ -58,7 +69,7 @@
   details { margin-top: 12px; }
   summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   .lock { font-size: 12px; color: var(--warn); margin-left: 6px; font-weight: 500; }
-  @media (max-width: 560px) { .choices { grid-template-columns: 1fr; } .field { flex-direction: column; } }
+  @media (max-width: 560px) { .choices, .grid2 { grid-template-columns: 1fr; } .field { flex-direction: column; } }
 </style>
 </head>
 <body data-shell="deferred">
@@ -125,24 +136,36 @@
     <!-- 3. Model AI -->
     <section class="card step hidden" data-title="Model AI">
       <h2>3 · Pilih otak AI-nya</h2>
-      <p class="lead">IDNBot memakai model AI lewat API. Biaya per pemakaian, dibatasi plafon yang kamu tentukan.</p>
-      <div class="choices">
-        <div class="choice" data-provider="anthropic"><b>Claude <span class="tag">Disarankan</span></b><span>Haiku untuk obrolan ringan, Sonnet untuk analisis, Opus untuk tugas berat.</span></div>
-        <div class="choice" data-provider="vikey"><b>Vikey.ai</b><span>Gerbang ke beberapa model populer, bayar dalam rupiah.</span></div>
+      <div id="ai-new">
+        <p class="lead">Pilih penyedia model AI — atau isi sendiri. Semua kolom boleh diubah. Model tambahan dan cadangan bisa diatur nanti di menu <b>Model AI</b>.</p>
+        <div class="presets" id="presets"></div>
+        <div id="ai-fields" class="hidden">
+          <div class="grid2">
+            <div><label for="ai-name">Nama penyedia</label><input type="text" id="ai-name" placeholder="mis. OpenRouter" maxlength="60"></div>
+            <div><label for="ai-type">Jenis API</label>
+              <select id="ai-type">
+                <option value="openai">OpenAI-compatible (OpenRouter, Vikey, DeepSeek, Groq, OpenAI, Gemini, …)</option>
+                <option value="anthropic">Claude / Anthropic</option>
+                <option value="ollama">Ollama</option>
+              </select></div>
+            <div class="full" id="ai-url-wrap"><label for="ai-url">Endpoint (base URL)</label><input type="text" id="ai-url" placeholder="https://…/v1"></div>
+            <div class="full" id="ai-key-wrap"><label for="ai-key">API key <span class="hint" id="ai-keylink"></span></label><input type="password" id="ai-key" autocomplete="off" placeholder="Tempel API key"></div>
+            <div class="full"><label for="ai-model">ID model</label>
+              <div class="field"><input type="text" id="ai-model" placeholder="persis seperti di dokumentasi penyedia"><button class="ghost" id="ai-list">Ambil daftar</button></div>
+              <div class="chips" id="ai-chips"></div></div>
+            <div><label for="ai-in">Harga input / 1 juta token</label><input type="number" id="ai-in" min="0" step="any" placeholder="0"></div>
+            <div><label for="ai-out">Harga output / 1 juta token</label><input type="number" id="ai-out" min="0" step="any" placeholder="0"></div>
+            <div><label for="ai-cur">Mata uang harga</label><select id="ai-cur"><option value="USD">USD ($)</option><option value="IDR">Rupiah (Rp)</option></select></div>
+            <div id="kurs-wrap"><label for="usd-idr">Kurs (Rp per 1 USD) <span class="lock hidden" id="lock-usd_idr">diatur lewat environment</span></label><input type="number" id="usd-idr" min="1000" step="1" placeholder="mis. 16500"></div>
+          </div>
+          <div class="hint">Harga dipakai menghitung biaya dan menjaga plafon bulanan. Lihat halaman harga penyedia; isi 0 hanya untuk Ollama atau model gratis (akhiran <code>:free</code>).</div>
+          <div class="row" style="margin-top:14px"><button id="model-test">Uji koneksi</button></div>
+          <div class="msg" id="model-msg"></div>
+        </div>
       </div>
-      <div id="model-fields" class="hidden">
-        <label for="api-key"><span id="key-label">API key</span> <span class="lock hidden" id="lock-key">diatur lewat environment</span></label>
-        <div class="field">
-          <input type="password" id="api-key" autocomplete="off">
-          <button id="model-test">Uji koneksi</button>
-        </div>
-        <div class="hint" id="key-hint"></div>
-        <div id="kurs-wrap">
-          <label for="usd-idr">Kurs hari ini (Rp per 1 USD) <span class="lock hidden" id="lock-usd_idr">diatur lewat environment</span></label>
-          <input type="number" id="usd-idr" min="1000" step="1" placeholder="mis. 16500">
-          <div class="hint">Harga Claude dalam dolar; kurs ini dipakai menghitung biaya dalam rupiah.</div>
-        </div>
-        <div class="msg" id="model-msg"></div>
+      <div id="ai-current" class="hidden">
+        <p class="lead">Penyedia dan model diatur di menu <a href="/models">Model AI</a> — tambah, ganti, uji, dan atur cadangan di sana.</p>
+        <div class="summary" id="ai-current-list"></div>
       </div>
       <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="next-3" disabled>Lanjut →</button></div>
     </section>
@@ -270,46 +293,100 @@ $('owner-id').addEventListener('input', updateOwnerNext);
 $('next-2').onclick = () => show(2);
 
 // ---------- 3. Model ----------
-const providers = {
-  anthropic: { label: 'API key Claude', ph: 'sk-ant-api03-…', lockField: 'anthropic_api_key', stored: () => st && st.anthropic_key,
-    hint: 'Buat di <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> → isi kredit (Billing) → API Keys. Langganan Claude Pro tidak bisa dipakai di sini — API ditagih terpisah.' },
-  vikey: { label: 'API key Vikey', ph: 'vk-…', lockField: 'vikey_api_key', stored: () => st && st.vikey_key,
-    hint: 'Ambil dari dashboard <a href="https://vikey.ai" target="_blank" rel="noopener">vikey.ai</a> setelah top-up saldo.' },
-};
-document.querySelectorAll('.choice').forEach(c => c.onclick = () => selectProvider(c.dataset.provider));
-function selectProvider(p) {
-  S.provider = p; S.modelOk = false; clearMsg('model-msg');
-  document.querySelectorAll('.choice').forEach(c => c.classList.toggle('sel', c.dataset.provider === p));
-  const cfg = providers[p];
-  $('model-fields').classList.remove('hidden');
-  $('key-label').textContent = cfg.label;
-  $('api-key').value = '';
-  const stored = cfg.stored();
-  $('api-key').placeholder = stored ? 'Tersimpan: ' + stored + ' — kosongkan untuk memakai yang lama' : cfg.ph;
-  $('key-hint').innerHTML = cfg.hint;
-  $('kurs-wrap').classList.toggle('hidden', p !== 'anthropic');
-  const isLocked = locked(cfg.lockField);
-  $('api-key').disabled = isLocked; $('lock-key').classList.toggle('hidden', !isLocked);
+const AI = { preset: null };
+const aiConnFields = ['ai-type', 'ai-url', 'ai-key', 'ai-model'];          // mengubah ini → uji ulang
+const aiOtherFields = ['ai-name', 'ai-in', 'ai-out', 'usd-idr'];
+function renderPresets() {
+  const box = $('presets'); box.innerHTML = '';
+  (st.presets || []).forEach((p, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'preset';
+    b.textContent = p.name || 'Lainnya…';
+    b.onclick = () => selectPreset(i);
+    box.appendChild(b);
+  });
+}
+function selectPreset(i) {
+  const p = st.presets[i]; AI.preset = p;
+  [...$('presets').children].forEach((b, j) => b.classList.toggle('sel', j === i));
+  $('ai-fields').classList.remove('hidden');
+  $('ai-name').value = p.name; $('ai-type').value = p.type; $('ai-url').value = p.base_url || '';
+  $('ai-key').value = ''; $('ai-model').value = ''; $('ai-model').placeholder = p.model_hint ? 'mis. ' + p.model_hint : 'persis seperti di dokumentasi penyedia';
+  $('ai-in').value = ''; $('ai-out').value = ''; $('ai-cur').value = p.currency || 'USD'; $('ai-chips').innerHTML = '';
+  $('ai-keylink').innerHTML = '';
+  if (p.key_url) { const a = document.createElement('a'); a.href = p.key_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '— buat API key ↗'; $('ai-keylink').appendChild(a); }
+  aiTypeChanged(); aiChanged();
+  (p.name ? $('ai-key') : $('ai-name')).focus();
+}
+function aiTypeChanged() {
+  const t = $('ai-type').value;
+  $('ai-url-wrap').classList.toggle('hidden', t === 'anthropic');
+  $('ai-key-wrap').classList.toggle('hidden', t === 'ollama');
+  if (t === 'ollama' && !$('ai-url').value) $('ai-url').value = 'http://localhost:11434';
+}
+function fillKnownPrice() {
+  const k = (st.known_prices || {})[$('ai-model').value.trim()];
+  if (k && !$('ai-in').value && !$('ai-out').value) { $('ai-in').value = k[0]; $('ai-out').value = k[1]; $('ai-cur').value = 'USD'; }
+}
+function aiChanged() { S.modelOk = false; clearMsg('model-msg'); aiRefresh(); }
+function aiRefresh() {
+  $('kurs-wrap').classList.toggle('hidden', $('ai-cur').value !== 'USD');
   updateModelNext();
 }
+function aiProvider() {
+  return { name: $('ai-name').value.trim(), type: $('ai-type').value, base_url: $('ai-type').value === 'anthropic' ? '' : $('ai-url').value.trim(),
+    api_key: $('ai-type').value === 'ollama' ? '' : $('ai-key').value.trim() };
+}
+aiConnFields.forEach(id => $(id).addEventListener('input', aiChanged));
+aiOtherFields.forEach(id => $(id).addEventListener('input', aiRefresh));
+$('ai-type').addEventListener('change', () => { aiTypeChanged(); aiChanged(); });
+$('ai-cur').addEventListener('change', aiRefresh);
+$('ai-model').addEventListener('change', () => { fillKnownPrice(); aiChanged(); });
+$('ai-list').onclick = async () => {
+  $('ai-list').disabled = true; msg('model-msg', 'info', 'Mengambil daftar model…');
+  try {
+    const r = await api('/api/v1/models-config/list', { method: 'POST', body: JSON.stringify({ provider: aiProvider() }) });
+    const box = $('ai-chips'); box.innerHTML = '';
+    (r.models || []).slice(0, 300).forEach(id => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = id;
+      c.onclick = () => { $('ai-model').value = id; fillKnownPrice(); aiChanged(); $('model-test').focus(); };
+      box.appendChild(c);
+    });
+    msg('model-msg', 'ok', (r.models || []).length + ' model tersedia — klik salah satu untuk memakainya.');
+  } catch (e) { msg('model-msg', 'bad', e.message); }
+  $('ai-list').disabled = false;
+};
 $('model-test').onclick = async () => {
   $('model-test').disabled = true; msg('model-msg', 'info', 'Mengirim pesan uji ke model…');
   try {
-    const r = await api('/api/v1/setup/test-model', { method: 'POST', body: JSON.stringify({ provider: S.provider, api_key: $('api-key').value.trim() }) });
-    S.modelOk = true; msg('model-msg', 'ok', '✓ Model menjawab: "' + r.reply + '"');
+    const r = await api('/api/v1/models-config/test', { method: 'POST', body: JSON.stringify({ provider: aiProvider(), model: $('ai-model').value.trim() }) });
+    S.modelOk = true; msg('model-msg', 'ok', '✓ Model menjawab dalam ' + (r.latency_ms / 1000).toFixed(1) + ' detik: "' + r.reply + '"');
   } catch (e) { S.modelOk = false; msg('model-msg', 'bad', e.message); }
   $('model-test').disabled = false; updateModelNext();
 };
-function updateModelNext() {
-  const keyGiven = $('api-key').value.trim() !== '';
-  const hasStored = !!(S.provider && (providers[S.provider].stored() || locked(providers[S.provider].lockField)));
-  const keyOk = keyGiven ? S.modelOk : hasStored;
-  const kursOk = S.provider !== 'anthropic' || Number($('usd-idr').value) >= 1000 || locked('usd_idr');
-  $('next-3').disabled = !(S.provider && keyOk && kursOk);
+function priceOk() {
+  const free = $('ai-type').value === 'ollama' || $('ai-model').value.trim().endsWith(':free');
+  return free || Number($('ai-in').value) > 0 || Number($('ai-out').value) > 0;
 }
-$('api-key').addEventListener('input', () => { S.modelOk = false; updateModelNext(); });
-$('usd-idr').addEventListener('input', () => { updateModelNext(); updateCapHint(); });
-$('next-3').onclick = () => show(3);
+function kursOk() { return $('ai-cur').value !== 'USD' || !priceOk() || Number($('usd-idr').value) >= 1000 || locked('usd_idr') || (st && st.usd_idr > 0 && !$('usd-idr').value); }
+function updateModelNext() {
+  if (!st.setup_mode) { $('next-3').disabled = false; return; }
+  $('next-3').disabled = !(AI.preset && S.modelOk && $('ai-name').value.trim() && priceOk() && kursOk());
+}
+$('usd-idr').addEventListener('input', updateCapHint);
+$('next-3').onclick = () => {
+  if (st.setup_mode && !priceOk()) { msg('model-msg', 'bad', 'Isi harga per 1 juta token agar plafon biaya bekerja.'); return; }
+  show(3);
+};
+function initModelStep() {
+  if (st.setup_mode) { renderPresets(); return; }
+  $('ai-new').classList.add('hidden'); $('ai-current').classList.remove('hidden');
+  const list = $('ai-current-list'); list.innerHTML = '';
+  const rows = (st.models && st.models.length) ? st.models : [st.provider ? 'Bawaan: ' + (st.provider === 'anthropic' ? 'Claude' : st.provider === 'vikey' ? 'Vikey.ai' : st.provider) : 'Belum ada model'];
+  // Kurs tetap bisa diubah di sini (dipakai harga model dalam USD).
+  $('ai-current').appendChild($('kurs-wrap')); $('kurs-wrap').classList.remove('hidden');
+  rows.forEach(t => { const d = document.createElement('div'); const a = document.createElement('span'); a.textContent = 'Model aktif'; const b = document.createElement('span'); b.textContent = t; d.append(a, b); list.appendChild(d); });
+  updateModelNext();
+}
 
 // ---------- 4. Biaya ----------
 function updateCapHint() {
@@ -324,10 +401,15 @@ function renderSummary() {
   const rows = [
     ['Bot Telegram', S.bot || (st && st.telegram_token ? 'tersimpan' : '—')],
     ['Pemilik (user ID)', S.owner || (st && st.telegram_allow) || '—'],
-    ['Model AI', S.provider === 'anthropic' ? 'Claude (Haiku / Sonnet / Opus)' : 'Vikey.ai'],
-    ['API key', $('api-key').value.trim() ? 'baru (sudah diuji)' : 'memakai yang tersimpan'],
   ];
-  if (S.provider === 'anthropic') rows.push(['Kurs', rupiah($('usd-idr').value) + ' / USD']);
+  if (st.setup_mode) {
+    const cur = $('ai-cur').value === 'USD' ? '$' : 'Rp';
+    rows.push(['Penyedia AI', $('ai-name').value.trim()], ['Model', $('ai-model').value.trim()],
+      ['Harga / 1 jt token', cur + ($('ai-in').value || 0) + ' masuk · ' + cur + ($('ai-out').value || 0) + ' keluar']);
+    if ($('ai-cur').value === 'USD' && $('usd-idr').value) rows.push(['Kurs', rupiah($('usd-idr').value) + ' / USD']);
+  } else {
+    rows.push(['Model AI', 'tidak berubah (atur di menu Model AI)']);
+  }
   rows.push(['Plafon bulanan', rupiah($('cap').value)], ['Mode ringan', $('light').checked ? 'Ya (tanpa model lokal)' : 'Tidak (pakai Ollama)']);
   const box = $('summary'); box.innerHTML = '';
   rows.forEach(([k, v]) => { const d = document.createElement('div'); const a = document.createElement('span'); a.textContent = k; const b = document.createElement('span'); b.textContent = v; d.append(a, b); box.appendChild(d); });
@@ -336,7 +418,9 @@ $('save').onclick = async () => {
   $('save').disabled = true; clearMsg('save-msg');
   const body = {
     telegram_token: $('tg-token').value.trim(), owner_id: S.owner || $('owner-id').value.trim(),
-    extra_ids: $('extra-ids').value.trim(), provider: S.provider, api_key: $('api-key').value.trim(),
+    extra_ids: $('extra-ids').value.trim(),
+    ai: st.setup_mode ? Object.assign(aiProvider(), { model: $('ai-model').value.trim(), input_price: Number($('ai-in').value) || 0,
+      output_price: Number($('ai-out').value) || 0, currency: $('ai-cur').value }) : undefined,
     usd_idr: Number($('usd-idr').value) || 0, monthly_cap_idr: Number($('cap').value) || 0, local_model: !$('light').checked,
   };
   try {
@@ -385,7 +469,7 @@ async function init() {
   if (locked('monthly_cap_idr')) $('cap').disabled = true;
   if (locked('local_model')) $('light').disabled = true;
   updateOwnerNext(); updateCapHint();
-  if (st.provider) selectProvider(st.provider);
+  initModelStep();
   $('wizard').classList.remove('hidden');
   show(0);
 }
