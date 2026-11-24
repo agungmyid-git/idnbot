@@ -278,3 +278,26 @@ func TestMaskAndParseIDs(t *testing.T) {
 		t.Fatal("ID non-angka harus ditolak")
 	}
 }
+
+// Gangguan jaringan tidak boleh dilaporkan sebagai "token salah".
+func TestTelegramNetworkErrorNotBlamedOnToken(t *testing.T) {
+	f := newFixture(t, setupMode(), nil)
+	f.svc.NewTelegram = func(token string) (*channel.Telegram, error) {
+		tg, err := channel.NewTelegram(token, nil, slog.Default())
+		if err == nil {
+			tg.SetAPIBase("http://127.0.0.1:1") // tidak ada server: koneksi ditolak
+		}
+		return tg, err
+	}
+	w := f.do(t, "POST", "/api/v1/setup/telegram", `{"token":"`+botToken+`"}`, nil)
+	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "tidak bisa menghubungi server Telegram") ||
+		strings.Contains(w.Body.String(), "ditolak") || strings.Contains(w.Body.String(), "TOKEN-BOT-RAHASIA") {
+		t.Fatalf("galat jaringan: %d %s", w.Code, w.Body.String())
+	}
+	bot := &fakeBot{}
+	f2 := newFixture(t, setupMode(), bot)
+	w = f2.do(t, "POST", "/api/v1/setup/telegram", `{"token":"777:SALAH"}`, nil)
+	if w.Code != 422 || !strings.Contains(w.Body.String(), "Token ditolak Telegram") {
+		t.Fatalf("token salah: %d %s", w.Code, w.Body.String())
+	}
+}

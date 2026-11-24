@@ -214,7 +214,14 @@ func (s *Service) handleTelegram(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	bot, err := tg.Verify(ctx)
 	if err != nil {
-		writeErr(w, http.StatusUnprocessableEntity, "Token tidak diterima Telegram. Periksa lagi token dari @BotFather. ("+err.Error()+")")
+		var apiErr *channel.APIError
+		if errors.As(err, &apiErr) {
+			writeErr(w, http.StatusUnprocessableEntity, "Token ditolak Telegram — periksa lagi token dari @BotFather. ("+apiErr.Description+")")
+		} else {
+			writeErr(w, http.StatusBadGateway, "Komputer ini tidak bisa menghubungi server Telegram (api.telegram.org) — token belum diperiksa. "+
+				"Kemungkinan jaringan kantor/sekolah memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. "+
+				"Coba jaringan lain (mis. hotspot HP). ("+err.Error()+")")
+		}
 		return
 	}
 	listening := false
