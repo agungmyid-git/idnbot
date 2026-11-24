@@ -3,99 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IDNBot — Setup</title>
+<title>IDNBot — Pengaturan</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <style>
-  :root {
-    --bg: #f4f6fb; --card: #ffffff; --text: #151a23; --muted: #667085; --border: #e3e7ef;
-    --accent: #2563eb; --accent-soft: #e8efff; --ok: #16a34a; --ok-soft: #e7f7ed;
-    --warn: #b45309; --warn-soft: #fff6e5; --bad: #dc2626; --bad-soft: #fdecec;
-    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f131a; --card: #171c25; --text: #e7eaf0; --muted: #98a2b3; --border: #2a3140;
-      --accent: #5b8cff; --accent-soft: #1d2a47; --ok: #3ccf7a; --ok-soft: #15281e;
-      --warn: #f0b049; --warn-soft: #2d2412; --bad: #ff6b6b; --bad-soft: #321a1a;
-      --shadow: none;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
-  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-  .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
-  .brand h1 { font-size: 22px; margin: 0; }
-  .sub { color: var(--muted); margin: 0 0 24px; }
+  /* Gaya khusus wizard; dasar (warna, font, tombol, input, kartu) dari /assets/app.css. */
+  .wizard-brand { display: flex; align-items: center; gap: 12px; }
+  body:not([data-shell]) .wizard-brand .logo { display: none; }
   .steps { display: flex; gap: 6px; margin-bottom: 20px; }
   .steps div { flex: 1; height: 6px; border-radius: 999px; background: var(--border); transition: background .3s; }
   .steps div.done { background: var(--ok); }
   .steps div.active { background: var(--accent); }
   .steplabel { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
-  .card h2 { margin: 0 0 6px; font-size: 20px; }
-  .card p.lead { margin: 0 0 18px; color: var(--muted); }
+  .card { padding: 24px; }
+  .card > h2 { font-size: 18px; margin-bottom: 6px; }
   ol.guide { margin: 0 0 18px; padding-left: 20px; color: var(--muted); }
   ol.guide li { margin: 4px 0; }
   ol.guide b { color: var(--text); }
-  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
-  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  label { display: block; margin: 14px 0 6px; }
   .field { display: flex; gap: 8px; }
-  input[type=text], input[type=password], input[type=number] {
-    width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px;
-    background: var(--card); color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
-  }
-  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  input:disabled { opacity: .6; }
-  button { padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: filter .15s, opacity .15s; }
-  button:hover { filter: brightness(1.08); }
-  button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
-  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-  button.small { padding: 7px 12px; font-size: 13px; }
-  .nav { display: flex; justify-content: space-between; margin-top: 22px; gap: 8px; }
-  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; display: none; }
+  .page input[type=text], .page input[type=password], .page input[type=number] { width: 100%; }
+  .stepnav { display: flex; justify-content: space-between; margin-top: 22px; gap: 8px; }
+  .msg { display: none; }
   .msg.show { display: block; }
-  .msg.ok { background: var(--ok-soft); color: var(--ok); }
-  .msg.bad { background: var(--bad-soft); color: var(--bad); }
-  .msg.info { background: var(--accent-soft); color: var(--accent); }
-  .msg.warn { background: var(--warn-soft); color: var(--warn); }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .choice { border: 2px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .choice { border: 2px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
   .choice:hover { border-color: var(--accent); }
   .choice.sel { border-color: var(--accent); background: var(--accent-soft); }
   .choice b { display: block; font-size: 15px; }
   .choice span { font-size: 13px; color: var(--muted); }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); margin-left: 6px; vertical-align: middle; }
   .senders { display: grid; gap: 8px; margin-top: 12px; }
-  .sender { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .sender { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
   .sender.sel { border-color: var(--ok); background: var(--ok-soft); }
   .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; flex: none; }
   .sender .who { flex: 1; min-width: 0; }
   .sender .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sender .who span { font-size: 12px; color: var(--muted); }
-  .waiting { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; flex: none; }
+  .waiting { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 12px; border: 1px dashed var(--border); border-radius: var(--radius); }
+  .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; flex: none; }
   @keyframes pulse { 0%,100% { opacity: .25; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
-  .toggle { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; margin-top: 14px; }
+  .toggle { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; margin-top: 14px; font-weight: 400; }
   .toggle input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
   .summary { display: grid; gap: 8px; margin: 8px 0 4px; }
-  .summary div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+  .summary div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; }
   .summary div span:first-child { color: var(--muted); }
   .summary div span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-  .tokenbox { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; }
+  .tokenbox { font-family: var(--mono); font-size: 14px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); overflow-wrap: anywhere; }
   .center { text-align: center; }
   .big { font-size: 44px; margin: 4px 0 8px; }
-  a { color: var(--accent); }
   details { margin-top: 12px; }
   summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   .lock { font-size: 12px; color: var(--warn); margin-left: 6px; font-weight: 500; }
-  .hidden { display: none !important; }
   @media (max-width: 560px) { .choices { grid-template-columns: 1fr; } .field { flex-direction: column; } }
 </style>
 </head>
-<body>
-<div class="wrap">
-  <div class="brand"><div class="logo">ID</div><h1 id="title">Selamat datang di IDNBot</h1></div>
-  <p class="sub" id="subtitle">Siapkan asisten pribadimu dalam beberapa menit — tanpa menyunting berkas apa pun.</p>
+<body data-shell="deferred">
+<div class="app">
+<aside id="sidebar"></aside>
+<script src="/assets/app.js"></script>
+<main class="main">
+<div class="page narrow">
+  <div class="page-head"><div>
+    <div class="wizard-brand"><div class="logo">ID</div><h1 id="title">Selamat datang di IDNBot</h1></div>
+    <p id="subtitle">Siapkan asisten pribadimu dalam beberapa menit — tanpa menyunting berkas apa pun.</p>
+  </div></div>
 
   <div id="login" class="card hidden">
     <h2>Masuk ke Pengaturan</h2>
@@ -124,7 +97,7 @@
       </div>
       <div class="hint" id="tg-hint">Token ini rahasia — disimpan hanya di komputer ini.</div>
       <div class="msg" id="tg-msg"></div>
-      <div class="nav"><span></span><button id="next-1" disabled>Lanjut →</button></div>
+      <div class="stepnav"><span></span><button id="next-1" disabled>Lanjut →</button></div>
     </section>
 
     <!-- 2. Pemilik -->
@@ -133,7 +106,7 @@
       <p class="lead">Hanya pemilik yang bisa mengobrol, menyetujui tindakan, dan menerima laporan.</p>
       <div id="owner-listen">
         <p style="margin:0 0 10px">Kirim pesan apa saja (mis. <b>halo</b>) ke <a id="bot-link" target="_blank" rel="noopener"></a> dari Telegram-mu, lalu pilih namamu di bawah.</p>
-        <div class="waiting" id="owner-wait"><div class="dot"></div>Menunggu pesan masuk…</div>
+        <div class="waiting" id="owner-wait"><div class="pulse"></div>Menunggu pesan masuk…</div>
         <div class="senders" id="senders"></div>
       </div>
       <details id="owner-manual">
@@ -144,7 +117,7 @@
         <label for="extra-ids">Pengguna tambahan (opsional)</label>
         <input type="text" id="extra-ids" placeholder="user ID lain, dipisah koma">
       </details>
-      <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="next-2" disabled>Lanjut →</button></div>
+      <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="next-2" disabled>Lanjut →</button></div>
     </section>
 
     <!-- 3. Model AI -->
@@ -169,7 +142,7 @@
         </div>
         <div class="msg" id="model-msg"></div>
       </div>
-      <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="next-3" disabled>Lanjut →</button></div>
+      <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="next-3" disabled>Lanjut →</button></div>
     </section>
 
     <!-- 4. Biaya & mode -->
@@ -183,7 +156,7 @@
         <input type="checkbox" id="light" checked>
         <div><b>Mode ringan — tanpa model AI lokal</b><br><span class="hint">Disarankan untuk laptop dan VPS kecil (1 vCPU / 1 GB). Matikan hanya bila kamu menjalankan Ollama.</span></div>
       </label>
-      <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="next-4">Lanjut →</button></div>
+      <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="next-4">Lanjut →</button></div>
     </section>
 
     <!-- 5. Simpan -->
@@ -193,7 +166,7 @@
         <p class="lead">Setelah disimpan, IDNBot memuat ulang dirinya sendiri — tidak perlu restart manual.</p>
         <div class="summary" id="summary"></div>
         <div class="msg" id="save-msg"></div>
-        <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="save">Simpan & jalankan</button></div>
+        <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="save">Simpan & jalankan</button></div>
       </div>
       <div id="done-view" class="hidden center">
         <div class="big">🎉</div>
@@ -204,12 +177,14 @@
           <div class="field"><div class="tokenbox" id="token" style="flex:1"></div><button class="ghost small" id="copy">Salin</button></div>
           <div class="msg warn show">Token ini dipakai untuk masuk ke dashboard dari browser lain. Hanya ditampilkan sekali — simpan di pengelola kata sandi.</div>
         </div>
-        <div class="nav" style="justify-content:center"><button id="open-dash" disabled>Buka dashboard</button></div>
+        <div class="stepnav" style="justify-content:center"><button id="open-dash" disabled>Buka dashboard</button></div>
       </div>
     </section>
   </div>
 </div>
 
+</main>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 let token = sessionStorage.getItem('idnbot-token') || '';
@@ -386,11 +361,12 @@ $('open-dash').onclick = () => { location.href = '/'; };
 async function init() {
   try { st = await api('/api/v1/setup/status'); }
   catch (e) {
-    if (e.status === 401) { $('login').classList.remove('hidden'); return; }
-    document.body.querySelector('.wrap').insertAdjacentHTML('beforeend', '<div class="card"><h2>Tidak dapat membuka setup</h2><p class="lead" id="err"></p></div>');
+    if (e.status === 401) { IDN.showSidebar(); $('login').classList.remove('hidden'); return; }
+    document.body.querySelector('.page').insertAdjacentHTML('beforeend', '<div class="card"><h2>Tidak dapat membuka setup</h2><p class="lead" id="err"></p></div>');
     $('err').textContent = e.message; return;
   }
   if (!st.setup_mode) {
+    IDN.showSidebar();
     $('title').textContent = 'Pengaturan IDNBot';
     $('subtitle').textContent = 'Ubah bot, model AI, atau batas biaya. Kolom rahasia yang dikosongkan tetap memakai nilai lama.';
     if (st.telegram_token) { $('tg-token').placeholder = 'Tersimpan: ' + st.telegram_token + ' — kosongkan untuk memakai yang lama'; $('next-1').disabled = false; }
