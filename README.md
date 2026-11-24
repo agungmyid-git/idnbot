@@ -6,9 +6,15 @@ Satu proses Go, satu berkas SQLite, tanpa telemetri.
 Status: **G7 — persiapan production release.** Release candidate v0.1-rc1 +
 metrik Prometheus nyata, alert plafon 80% (WhatsApp), uji rollback lulus,
 release notes + checklist UAT. Panggilan live pertama memakai Ollama lokal
-(gratis). Repo GitHub privat (menunggu pemilik membuat repo kosong).
+(gratis). Repo GitHub privat, tersinkron penuh dengan kode lokal.
 Pairing WhatsApp live belum terverifikasi (butuh ponsel pemilik + jaringan
 yang menjangkau WhatsApp).
+
+## Dokumentasi framework
+
+Seluruh materi perancangan (Threads 00–08 v1–v19, PRD, ADR, riset, gate
+review, dokumen rilis) ada di folder [`framework/`](framework/README.md).
+Versi terbaru: v19.
 
 ## Mulai cepat
 
