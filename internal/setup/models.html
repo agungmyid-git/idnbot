@@ -218,7 +218,7 @@ function el(tag, attrs = {}, ...kids) {
 }
 function box(target, kind, text) { const t = $(target); t.innerHTML = ''; if (text) t.append(el('div', { class: 'msg ' + kind, text })); }
 let dirty = false;
-function markDirty() { dirty = true; $('savebar').classList.add('show'); renderTiers(); }
+function markDirty() { dirty = true; rowError = null; $('save-note').style.color = ''; $('save-note').textContent = 'Ada perubahan yang belum disimpan.'; $('savebar').classList.add('show'); renderTiers(); }
 
 // ---------- Penyedia ----------
 function provName(id) { const p = providers.find(p => p.id === id); return p ? p.name : id; }
@@ -310,9 +310,13 @@ async function fetchList(id, draft, chipsId, fromForm) {
 function knownPrice(provider, model) {
   return provType(provider) === 'anthropic' && data.known_prices[model] ? data.known_prices[model] : null;
 }
+// Mata uang bawaan: Ollama gratis (Rp0), Vikey menagih dalam rupiah,
+// penyedia lain umumnya mencantumkan harga dalam USD.
+function defaultCurrency(prov) { return (provType(prov) === 'ollama' || prov === 'vikey') ? 'IDR' : 'USD'; }
+let rowError = null; // {i, msg}: penolakan simpan untuk satu baris model
 function addModel(provider, modelId) {
   const prov = provider || (providers.find(p => !p.builtin) || providers[0] || {}).id || '';
-  const m = { provider: prov, model: modelId || '', tier: 1, input_price: 0, output_price: 0, currency: provType(prov) === 'ollama' ? 'IDR' : 'USD', enabled: true };
+  const m = { provider: prov, model: modelId || '', tier: 1, input_price: 0, output_price: 0, currency: defaultCurrency(prov), enabled: true };
   const kp = knownPrice(m.provider, m.model);
   if (kp) { m.input_price = kp[0]; m.output_price = kp[1]; m.currency = 'USD'; }
   if (provType(prov) === 'ollama') m.tier = 0;
@@ -322,7 +326,11 @@ $('add-model').onclick = () => addModel();
 function renderModels() {
   const list = $('models'); list.innerHTML = '';
   models.forEach((m, i) => {
-    const prov = el('select', { onchange: e => { m.provider = e.target.value; renderModels(); markDirty(); } });
+    const prov = el('select', { onchange: e => {
+      m.provider = e.target.value;
+      if (!m.input_price && !m.output_price) m.currency = defaultCurrency(m.provider);
+      renderModels(); markDirty();
+    } });
     providers.forEach(p => prov.append(el('option', { value: p.id, text: p.name })));
     if (!providers.some(p => p.id === m.provider)) prov.append(el('option', { value: m.provider, text: m.provider + ' (tidak ada)' }));
     prov.value = m.provider;
@@ -342,6 +350,7 @@ function renderModels() {
     const onBox = el('input', { type: 'checkbox', class: 'switch', title: 'Aktif', onchange: e => { m.enabled = e.target.checked; renderModels(); markDirty(); } }); onBox.checked = m.enabled;
     const on = el('label', { class: 'on-label' }, onBox, el('span', { text: 'Aktif' }));
     const status = el('div', { class: 'status' });
+    if (rowError && rowError.i === i) { status.className = 'status show bad'; status.textContent = '✕ ' + rowError.msg; }
     const acts = el('div', { class: 'acts' },
       el('button', { class: 'icon', text: 'Uji', title: 'Kirim pesan uji ke model', onclick: () => testModel(m, status) }),
       el('button', { class: 'icon', text: '↑', title: 'Naikkan prioritas', onclick: () => { if (i > 0) { [models[i - 1], models[i]] = [models[i], models[i - 1]]; renderModels(); markDirty(); } } }),
@@ -396,7 +405,13 @@ $('save').onclick = async () => {
     dirty = false; // sudah tersimpan — jangan tampilkan peringatan "perubahan belum disimpan"
     for (let i = 0; i < 40; i++) { try { if ((await fetch('/healthz', { cache: 'no-store' })).ok) break; } catch {} await new Promise(r => setTimeout(r, 750)); }
     location.reload();
-  } catch (e) { $('save-note').textContent = '✕ ' + e.message; $('save').disabled = false; }
+  } catch (e) {
+    $('save-note').textContent = '✕ ' + e.message; $('save-note').style.color = 'var(--bad)'; $('save').disabled = false;
+    const mm = /Model #(\d+)/.exec(e.message);
+    rowError = mm ? { i: Number(mm[1]) - 1, msg: e.message.replace(/^Model #\d+ \([^)]*\): /, '') } : null;
+    renderModels();
+    if (rowError) document.querySelectorAll('.mrow')[rowError.i]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 };
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
