@@ -1,0 +1,27 @@
+# Rilis biner siap pakai (Windows/Mac/Linux) setiap tag versi didorong,
+# mis. `git tag v0.2.0 && git push origin v0.2.0`.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: go test ./...
+      - name: Build biner semua platform
+        run: make dist VERSION=${{ github.ref_name }}
+      - name: Unggah ke GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/* --title "IDNBot ${{ github.ref_name }}" --generate-notes
