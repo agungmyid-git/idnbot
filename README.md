@@ -4,11 +4,12 @@ Asisten/agen AI mandiri: **ultralight, supersmart, effortless, provider-agnostic
 Satu proses Go, satu berkas SQLite, tanpa telemetri.
 
 Status: **G7 — persiapan production release.** Release candidate v0.1-rc1 +
-metrik Prometheus nyata, alert plafon 80% (WhatsApp), uji rollback lulus,
+metrik Prometheus nyata, alert plafon 80% (Telegram), uji rollback lulus,
 release notes + checklist UAT. Panggilan live pertama memakai Ollama lokal
 (gratis). Repo GitHub privat, tersinkron penuh dengan kode lokal.
-Pairing WhatsApp live belum terverifikasi (butuh ponsel pemilik + jaringan
-yang menjangkau WhatsApp).
+Kanal chat utama: **Telegram** (bot resmi, long polling); WhatsApp tetap
+tersedia sebagai opsi. Kanal Telegram live belum terverifikasi (butuh token
+bot dari @BotFather).
 
 ## Dokumentasi framework
 
@@ -28,7 +29,7 @@ go build -o idnbot ./cmd/idnbot
 ```
 
 Lalu buka dashboard di http://localhost:8080 — chat, status task, biaya,
-antrean approval, memori, jadwal, dan status WhatsApp. Atau lewat API:
+antrean approval, memori, jadwal, dan status Telegram/WhatsApp. Atau lewat API:
 
 ```sh
 curl localhost:8080/healthz
@@ -43,9 +44,9 @@ Panduan lengkap: [docs/DEVELOPER.md](docs/DEVELOPER.md).
 
 - `cmd/idnbot/` — entrypoint (satu proses).
 - `internal/agent/` — agent loop: percakapan terstruktur (assistant/tool), state task kanonis, tool (error dikembalikan ke model), approval, resume; konteks dari riwayat sesi + memori.
-- `internal/api/` — HTTP server REST `/api/v1` (chat, tasks, approvals, costs, tools, schedules, sessions, memory, export, audit, WhatsApp, backup) + dashboard P0 (HTML terekam) + autentikasi Bearer.
+- `internal/api/` — HTTP server REST `/api/v1` (chat, tasks, approvals, costs, tools, schedules, sessions, memory, export, audit, skills, evals, Telegram, WhatsApp, backup) + dashboard P0 (HTML terekam) + autentikasi Bearer.
 - `internal/benchmark/` — suite benchmark Thread 08: injeksi prompt (FR-022) + memori (FR-013).
-- `internal/channel/` — kanal chat: router pesan + adaptor WhatsApp (whatsmeow, pairing QR).
+- `internal/channel/` — kanal chat: router pesan + adaptor Telegram (kanal utama, Bot API long polling) + adaptor WhatsApp opsional (whatsmeow, pairing QR).
 - `internal/config/` — konfigurasi dari environment.
 - `internal/eval/` — REA v1: suite evaluasi per tier (kualitas, biaya, latensi) + usulan adaptasi yang menunggu keputusan pemilik; jadwal opsional.
 - `internal/gateway/` — provider model: Vikey/direct (OpenAI-compatible), Ollama lokal, mock; routing tier + failover + redaksi PII + pencatatan biaya.

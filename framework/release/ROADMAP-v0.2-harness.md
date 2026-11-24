@@ -96,7 +96,16 @@ Rancangan awal:
 - Kriteria: laporan evaluasi mingguan pertama terkirim; satu usulan adaptasi
   diproses lewat approval.
 
-### M4 — Kanal Telegram (FR-025)
+### M4 — Kanal Telegram (FR-025) — TERIMPLEMENTASI, KANAL UTAMA (24 Nov 2026)
+Keputusan pemilik: kanal yang dipakai adalah Telegram, bukan WhatsApp.
+`internal/channel/telegram.go`: Bot API resmi via long polling (outbound
+saja, tanpa dependensi baru), hanya chat pribadi dari user ID di
+`IDNBOT_TELEGRAM_ALLOW`, `/id` untuk mengetahui user ID, approval via
+balasan, pesan panjang dipecah, token disamarkan di log/error. Laporan
+terjadwal, alert biaya, dan laporan evaluasi dikirim ke chat pemilik.
+WhatsApp tetap opsional (default nonaktif). **Belum:** verifikasi live.
+
+Rancangan awal:
 - Adopsi pola kanal WhatsApp (router + allowlist + approval via balasan).
 - Kriteria: kirim/terima + approval dari Telegram terverifikasi live.
 

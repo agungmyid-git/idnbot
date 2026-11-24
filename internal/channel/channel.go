@@ -1,4 +1,4 @@
-// Package channel menghubungkan kanal chat (WhatsApp) ke agent loop:
+// Package channel menghubungkan kanal chat (Telegram, WhatsApp) ke agent loop:
 // pesan masuk diarahkan ke task, balasan dikirim kembali lewat kanal yang
 // sama. Pesan hanya diproses dari pengirim yang diizinkan (diri sendiri
 // atau daftar allowlist) — pengirim lain diabaikan.
@@ -19,8 +19,8 @@ import (
 
 // Message adalah satu pesan masuk dari kanal chat.
 type Message struct {
-	Channel string // mis. "whatsapp"
-	From    string // pengirim (nomor telepon)
+	Channel string // "telegram" atau "whatsapp"
+	From    string // pengirim (user ID Telegram / nomor telepon WhatsApp)
 	Text    string
 	IsSelf  bool // dikirim dari akun bot sendiri (self-chat)
 }
@@ -63,7 +63,7 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		r.log.Info("pesan kanal diabaikan (pengirim tidak diizinkan)", "from", msg.From, "channel", msg.Channel)
 		return
 	}
-	sessionID := "wa:" + msg.From
+	sessionID := sessionPrefix(msg.Channel) + msg.From
 	if err := r.store.EnsureSession(sessionID, msg.Channel); err != nil {
 		r.log.Error("gagal membuat sesi kanal", "error", err)
 		return
@@ -160,6 +160,19 @@ func (r *Router) handleDecision(ctx context.Context, ch Channel, msg Message, se
 func (r *Router) reply(ctx context.Context, ch Channel, to, text string) {
 	if err := ch.Send(ctx, to, text); err != nil {
 		r.log.Error("gagal membalas pesan kanal", "error", err)
+	}
+}
+
+// sessionPrefix memberi awalan ID sesi per kanal agar riwayat kanal yang
+// berbeda tidak tercampur ("wa:" dipertahankan untuk sesi lama).
+func sessionPrefix(channel string) string {
+	switch channel {
+	case "telegram":
+		return "tg:"
+	case "whatsapp", "":
+		return "wa:"
+	default:
+		return channel + ":"
 	}
 }
 

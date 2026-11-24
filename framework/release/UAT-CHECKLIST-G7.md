@@ -29,8 +29,11 @@ Tanggal: 23 November 2026. Penguji: pemilik (Agung) + Muse.
       hari — diimplementasikan + dites (COND-G6-001(a) DITUTUP).
 
 ## Menunggu pemilik
-- [ ] Pairing WhatsApp live: pindai QR di dashboard, kirim/terima pesan,
-      terima laporan tugas terjadwal (COND-G5-001).
+- [ ] Kanal Telegram live (kanal utama — keputusan pemilik 24 Nov 2026,
+      menggantikan WhatsApp): buat bot di @BotFather, isi token + allowlist,
+      kirim/terima pesan, approval via "setuju"/"tolak", terima laporan
+      tugas terjadwal (COND-G5-001 dipenuhi lewat Telegram).
+      WhatsApp tetap tersedia sebagai opsi, tidak diuji untuk rilis.
 - [ ] Pesan VPS Pro + deployment nyata mengikuti `docs/DEPLOYMENT.md`.
 - [ ] Pilihan plafon tugas kompleks O-04 (usulan di
       `prd/O-04-two-target-cost-proposal.md`).

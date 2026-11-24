@@ -153,6 +153,40 @@ func run() error {
 	sch := scheduler.New(st, loop, time.Minute, log)
 	go sch.Start(ctx)
 
+	// notifyTargets adalah kanal tujuan laporan terjadwal, alert biaya 80%
+	// (FR-007), dan laporan evaluasi — dikirim ke chat pemilik tiap kanal.
+	var notifyTargets []channel.Channel
+
+	// Kanal Telegram (kanal utama, aktif bila IDNBOT_TELEGRAM_TOKEN diisi).
+	// Long polling outbound; gangguan jaringan di-retry di dalam adaptor,
+	// token tidak valid di-retry tiap 5 menit tanpa mematikan proses.
+	var tg *channel.Telegram
+	if cfg.TelegramToken != "" {
+		var err error
+		tg, err = channel.NewTelegram(cfg.TelegramToken, strings.Split(cfg.TelegramAllow, ","), log)
+		if err != nil {
+			return fmt.Errorf("kanal Telegram: %w", err)
+		}
+		router := channel.NewRouter(st, loop, mem, nil, log)
+		notifyTargets = append(notifyTargets, tg)
+		go func() {
+			for {
+				err := tg.Start(ctx, func(ctx context.Context, msg channel.Message) {
+					router.Handle(ctx, tg, msg)
+				})
+				if err == nil {
+					return
+				}
+				log.Error("Telegram gagal terhubung (cek IDNBOT_TELEGRAM_TOKEN), coba lagi dalam 5 menit", "error", err)
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(5 * time.Minute):
+				}
+			}
+		}()
+	}
+
 	// Kanal WhatsApp (opsional, IDNBOT_WHATSAPP=1). Koneksi di-retry di latar
 	// — kegagalan jaringan saat startup tidak mematikan kanal selamanya.
 	var waStatus api.WhatsAppStatus
@@ -163,23 +197,7 @@ func run() error {
 		}
 		waStatus = wa // status selalu terekspos, termasuk saat gagal terhubung
 		router := channel.NewRouter(st, loop, mem, strings.Split(cfg.WhatsAppAllow, ","), log)
-		// Laporan tugas terjadwal dikirim ke chat diri sendiri.
-		sch.Notify = func(ctx context.Context, text string) error {
-			if wa.SelfID() == "" {
-				return nil
-			}
-			return wa.Send(ctx, wa.SelfID(), text)
-		}
-		// Laporan evaluasi REA juga dikirim ke chat diri sendiri.
-		evalRunner.Notify = sch.Notify
-		// Alert plafon 80% (FR-007) dikirim ke self-chat WhatsApp.
-		gw.OnBudgetAlert = func(total, cap int) {
-			if wa.SelfID() == "" {
-				return
-			}
-			_ = wa.Send(context.Background(), wa.SelfID(),
-				fmt.Sprintf("⚠️ Biaya API IDNBot bulan ini sudah Rp%d (80%% dari plafon Rp%d).", total, cap))
-		}
+		notifyTargets = append(notifyTargets, wa)
 		go func() {
 			for {
 				err := wa.Start(ctx, func(ctx context.Context, msg channel.Message) {
@@ -220,7 +238,29 @@ func run() error {
 		}
 	}()
 
-	// Jadwal evaluasi dimulai setelah Notify (WhatsApp) terpasang.
+	if len(notifyTargets) > 0 {
+		notify := func(ctx context.Context, text string) error {
+			var errs []error
+			for _, ch := range notifyTargets {
+				if ch.SelfID() == "" {
+					continue
+				}
+				if err := ch.Send(ctx, ch.SelfID(), text); err != nil {
+					errs = append(errs, fmt.Errorf("%s: %w", ch.Name(), err))
+				}
+			}
+			return errors.Join(errs...)
+		}
+		sch.Notify = notify
+		evalRunner.Notify = notify
+		gw.OnBudgetAlert = func(total, cap int) {
+			if err := notify(context.Background(), fmt.Sprintf("⚠️ Biaya API IDNBot bulan ini sudah Rp%d (80%% dari plafon Rp%d).", total, cap)); err != nil {
+				log.Warn("gagal mengirim alert biaya", "error", err)
+			}
+		}
+	}
+
+	// Jadwal evaluasi dimulai setelah Notify (kanal chat) terpasang.
 	if cfg.EvalCron != "" {
 		if err := evalRunner.StartSchedule(ctx, cfg.EvalCron); err != nil {
 			return fmt.Errorf("IDNBOT_EVAL_CRON tidak valid: %w", err)
@@ -231,6 +271,9 @@ func run() error {
 	apiServer := api.New(st, loop, toolReg, mem, waStatus, cfg.AuthToken, cfg.BackupDir, log)
 	apiServer.SetSkills(skillSet, rejected)
 	apiServer.SetEvaluator(evalRunner)
+	if tg != nil {
+		apiServer.SetTelegram(tg)
+	}
 	srv := &http.Server{
 		Addr:         fmt.Sprintf("127.0.0.1:%d", cfg.Port),
 		Handler:      apiServer.Handler(),

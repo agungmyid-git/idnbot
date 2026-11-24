@@ -102,3 +102,12 @@ func TestEvalConfig(t *testing.T) {
 		t.Fatal("tier 9 harus ditolak")
 	}
 }
+
+func TestTelegramConfig(t *testing.T) {
+	t.Setenv("IDNBOT_TELEGRAM_TOKEN", "123:abc")
+	t.Setenv("IDNBOT_TELEGRAM_ALLOW", "111,222")
+	cfg, err := Load()
+	if err != nil || cfg.TelegramToken != "123:abc" || cfg.TelegramAllow != "111,222" {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+}
