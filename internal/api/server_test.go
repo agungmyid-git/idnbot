@@ -267,14 +267,20 @@ func TestSessionsAndExport(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("sessions: %d", rec.Code)
 	}
-	rec = doReq(t, s, http.MethodGet, "/api/v1/sessions/"+resp.SessionID+"/messages", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("session messages: %d", rec.Code)
-	}
+	// Balasan asisten disimpan sesaat setelah task selesai — tunggu.
 	var msgs struct {
 		Messages []store.Message `json:"messages"`
 	}
-	json.Unmarshal(rec.Body.Bytes(), &msgs)
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		rec = doReq(t, s, http.MethodGet, "/api/v1/sessions/"+resp.SessionID+"/messages", "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("session messages: %d", rec.Code)
+		}
+		json.Unmarshal(rec.Body.Bytes(), &msgs)
+		if len(msgs.Messages) >= 2 || time.Now().After(deadline) {
+			break
+		}
+	}
 	if len(msgs.Messages) != 2 {
 		t.Fatalf("pesan: %d", len(msgs.Messages))
 	}
