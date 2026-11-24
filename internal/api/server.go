@@ -234,7 +234,16 @@ func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca task", "")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks})
+	type taskWithCost struct {
+		store.Task
+		CostIDR int `json:"cost_idr"`
+	}
+	out := make([]taskWithCost, 0, len(tasks))
+	for _, t := range tasks {
+		cost, _ := s.store.SumCostForTask(t.ID)
+		out = append(out, taskWithCost{Task: t, CostIDR: cost})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": out})
 }
 
 func (s *Server) handleGetTask(w http.ResponseWriter, r *http.Request) {
