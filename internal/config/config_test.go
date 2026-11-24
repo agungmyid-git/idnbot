@@ -127,3 +127,27 @@ func TestSkillDraftConfig(t *testing.T) {
 		t.Fatal("tier 4 (flagship) tidak boleh untuk draf otomatis")
 	}
 }
+
+func TestProviderConfig(t *testing.T) {
+	d := Default()
+	if !d.LocalModel || d.PrimaryProvider != "" || d.USDToIDR != 0 {
+		t.Fatalf("default provider: %+v", d)
+	}
+	t.Setenv("IDNBOT_ANTHROPIC_API_KEY", "sk-ant-uji")
+	t.Setenv("IDNBOT_PRIMARY_PROVIDER", "anthropic")
+	t.Setenv("IDNBOT_USD_IDR", "16500")
+	t.Setenv("IDNBOT_LOCAL_MODEL", "0")
+	cfg, err := Load()
+	if err != nil || cfg.AnthropicAPIKey != "sk-ant-uji" || cfg.PrimaryProvider != "anthropic" || cfg.USDToIDR != 16500 || cfg.LocalModel {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_PRIMARY_PROVIDER", "openai")
+	if _, err := Load(); err == nil {
+		t.Fatal("provider tak dikenal harus ditolak")
+	}
+	t.Setenv("IDNBOT_PRIMARY_PROVIDER", "")
+	t.Setenv("IDNBOT_USD_IDR", "16,5")
+	if _, err := Load(); err == nil {
+		t.Fatal("kurs tidak valid harus ditolak")
+	}
+}

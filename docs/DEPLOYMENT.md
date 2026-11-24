@@ -1,12 +1,30 @@
 # Deployment IDNBot — Panduan VPS
 
-Target: VPSHosting.id VPS Pro (2 vCPU, 4 GB RAM, 60 GB NVMe, Ubuntu 24.04 LTS)
-— D-011. Tanpa IPv4 dedicated (port forwarding cukup; kanal Telegram
-(long polling ke api.telegram.org) dan API model bersifat outbound).
+Tanpa IPv4 dedicated: kanal Telegram (long polling ke api.telegram.org) dan
+API model bersifat outbound — port forwarding pun tidak wajib bila dashboard
+diakses lewat SSH tunnel.
+
+## 0. Pilih spesifikasi server
+
+IDNBot sendiri sangat ringan (terukur 24 Nov 2026, biner produksi):
+biner 16,8 MB, RAM ±15 MB saat diam dan ±26 MB di bawah beban (200 chat +
+100 memori + 1 evaluasi), CPU < 1 detik untuk beban itu, database 0,24 MB.
+Yang berat adalah **model AI lokal** (Ollama), bila dipakai:
+
+| Pilihan | Spek minimum | Konfigurasi |
+|---|---|---|
+| **A. Semua model lewat API** (disarankan, paling ringan) | 1 vCPU, 512 MB–1 GB RAM, 5–10 GB disk | `IDNBOT_LOCAL_MODEL=0` + API key (Claude dan/atau Vikey) |
+| B. API + embedding lokal (memori vektor) | 1–2 vCPU, 2 GB RAM | A + Ollama + `IDNBOT_EMBED=1` (`qwen3-embedding:0.6b` ±1 GB) |
+| C. API + model chat lokal | 2 vCPU, 4 GB RAM (mis. VPS Pro D-011) | `IDNBOT_LOCAL_MODEL=1` + `ollama pull qwen3:4b` (lambat di CPU) |
+
+Uji pertama bisa di laptop sendiri (tanpa VPS): Telegram hanya butuh
+koneksi keluar. Hentikan instance laptop sebelum menjalankan di VPS — satu
+token bot hanya boleh dipakai satu proses.
 
 ## 1. Siapkan VPS
 
-1. Pesan VPS Pro di vpshosting.id (Rp32.000/bln). Pilih Ubuntu 24.04 LTS.
+1. Pesan VPS sesuai pilihan di atas (mis. VPS Pro vpshosting.id untuk
+   pilihan C). Pilih Ubuntu 24.04 LTS.
 2. SSH ke VPS sebagai root.
 3. Pasang Go 1.27.4 + Caddy:
    ```sh

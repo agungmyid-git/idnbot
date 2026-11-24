@@ -19,7 +19,6 @@ import (
 	"sync/atomic"
 	"time"
 
-
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/channel"
 	"github.com/agungmyid-git/idnbot/internal/eval"
@@ -684,7 +683,6 @@ func (s *Server) handleTelegramStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, s.tg.Status())
 }
-
 
 // maxBackups adalah jumlah backup yang dipertahankan (yang lama dihapus).
 const maxBackups = 7

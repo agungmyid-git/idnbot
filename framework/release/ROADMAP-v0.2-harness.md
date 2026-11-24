@@ -137,6 +137,15 @@ jangkauan agen. **Belum:** uji live dengan model nyata. Kandidat
 berikutnya (belum disetujui): penyetelan otomatis parameter berisiko rendah
 dalam rentang yang ditetapkan pemilik (mis. ambang kemiripan memori).
 
+### Provider Claude + mode tanpa model lokal — TERIMPLEMENTASI (24 Nov 2026)
+Keputusan pemilik: sistem seringan mungkin dan Claude dipakai seperti LLM
+lain. `IDNBOT_LOCAL_MODEL=0` (tier 0 → model API termurah) memungkinkan
+server 1 vCPU / 512 MB–1 GB; provider `anthropic` via SDK resmi (Haiku/
+Sonnet/Opus 5.5 per tier, fallback sisi server, replay blok thinking,
+tarif USD×kurs); `IDNBOT_PRIMARY_PROVIDER` memilih provider utama.
+Terukur: biner 16,8 MB, RAM ±15 MB diam. Catatan: langganan Claude Pro
+tidak memberi akses API — butuh API key Console. **Belum:** uji live.
+
 ## Yang TIDAK berubah di v0.2
 
 - Satu proses Go, satu SQLite; tanpa telemetri; approval tak-terlewati;

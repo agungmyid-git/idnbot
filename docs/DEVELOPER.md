@@ -35,6 +35,10 @@ Konfigurasi lewat environment:
 | `IDNBOT_VIKEY_BASE_URL` | `https://api.vikey.ai/v1` | Base URL API Vikey |
 | `IDNBOT_DIRECT_API_KEY` | — (kosong) | Kunci API langsung (OpenAI-compatible) |
 | `IDNBOT_DIRECT_BASE_URL` | `https://api.openai.com/v1` | Base URL API langsung |
+| `IDNBOT_ANTHROPIC_API_KEY` | — (kosong) | API key Claude dari Claude Console (bukan langganan Claude Pro); kosong = provider anthropic nonaktif |
+| `IDNBOT_USD_IDR` | — (kosong) | Kurs Rp per USD untuk tarif Claude dari harga resmi USD; tanpa ini (dan tanpa `IDNBOT_RATES`) panggilan Claude ditolak |
+| `IDNBOT_PRIMARY_PROVIDER` | — (otomatis) | `vikey` / `anthropic` / `direct`; kosong = provider pertama yang punya API key; provider aktif berikutnya = fallback |
+| `IDNBOT_LOCAL_MODEL` | `1` | `0` = tanpa model lokal: tier 0 memakai model API termurah, Ollama tidak dipakai untuk chat |
 | `IDNBOT_OLLAMA_BASE_URL` | `http://localhost:11434` | Base URL Ollama lokal |
 | `IDNBOT_OLLAMA_MODEL` | `qwen3:4b` | Model Ollama tier 0 (mis. `qwen3:1.7b` untuk RAM kecil) |
 | `IDNBOT_MONTHLY_CAP` | `100000` | Plafon biaya API bulanan (Rp) |
@@ -117,6 +121,28 @@ Tidak ada framework web, ORM, atau framework agen — sesuai ADR-001
    di `gateway.DefaultRoutes()` bila perlu.
 3. Tambahkan test di `internal/gateway/` (pakai `httptest` — jangan panggil
    API nyata dari test).
+
+## Provider Claude (Anthropic)
+
+`internal/gateway/anthropic.go` memakai SDK resmi
+`github.com/anthropics/anthropic-sdk-go/v2` (Messages API beta endpoint):
+
+- Tier → model: 1 `claude-haiku-5-5` (effort `low`), 2 `claude-sonnet-5-5`
+  (`medium`), 3 `claude-opus-5-5` (`high`), 4 `claude-fable-5-2` (manual).
+- Thinking adaptif (bawaan model). Pesan assistant yang memanggil tool
+  disimpan utuh (`Message.Raw`) dan diputar ulang tanpa diubah — blok
+  thinking bertanda tangan tidak boleh dibuang/diubah, termasuk setelah
+  task dipersist menunggu approval.
+- Fallback sisi server saat classifier keamanan menolak
+  (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) aktif
+  untuk Sonnet 5.5 / Opus 5.5 / Fable 5.2 (Haiku 5.5 tidak mendukungnya).
+  Bila tetap ditolak, agen menjawab "permintaan ditolak (kategori …)".
+- Kredensial hanya dari `IDNBOT_ANTHROPIC_API_KEY`: SDK tidak memuat
+  `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL` / profil `ant` dari lingkungan
+  host (`option.WithoutEnvironmentDefaults`).
+- Biaya: harga USD resmi × `IDNBOT_USD_IDR`; `IDNBOT_RATES` selalu menang.
+- **Langganan Claude Pro/Max tidak dapat dipakai** — itu untuk claude.ai dan
+  Claude Code; akses API ditagih terpisah lewat API key Console.
 
 ## Menambah tool
 
