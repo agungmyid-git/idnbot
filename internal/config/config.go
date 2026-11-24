@@ -68,6 +68,11 @@ type Config struct {
 	// AuthToken adalah token Bearer untuk dashboard + API. Kosong = tanpa
 	// autentikasi (hanya untuk pengembangan lokal; WAJIB diisi di VPS).
 	AuthToken string
+	// ConfigPath adalah path berkas konfigurasi yang ditulis halaman Setup
+	// (IDNBOT_CONFIG_PATH, default idnbot.config.json).
+	ConfigPath string
+	// SetupDone: halaman Setup pernah diselesaikan (dari berkas konfigurasi).
+	SetupDone bool
 	// BackupDir adalah direktori berkas backup SQLite. Default "backups".
 	BackupDir string
 	// MaxSteps adalah batas pemanggilan model per task (total lintas
@@ -126,8 +131,19 @@ func Default() Config {
 }
 
 // Load membaca konfigurasi dari environment variable.
+//
+// Urutan sumber (yang belakang menang): nilai bawaan → berkas konfigurasi
+// (idnbot.config.json, ditulis halaman Setup) → environment variable.
 func Load() (Config, error) {
 	cfg := Default()
+	cfg.ConfigPath = ConfigPath()
+	f, exists, err := ReadFile(cfg.ConfigPath)
+	if err != nil {
+		return Config{}, err
+	}
+	if exists {
+		f.apply(&cfg)
+	}
 	if v := os.Getenv("IDNBOT_PORT"); v != "" {
 		p, err := strconv.Atoi(v)
 		if err != nil || p < 1 || p > 65535 {
@@ -141,17 +157,24 @@ func Load() (Config, error) {
 	if v := os.Getenv("IDNBOT_LOG_LEVEL"); v != "" {
 		cfg.LogLevel = v
 	}
-	cfg.VikeyAPIKey = os.Getenv("IDNBOT_VIKEY_API_KEY")
+	if v := os.Getenv("IDNBOT_VIKEY_API_KEY"); v != "" {
+		cfg.VikeyAPIKey = v
+	}
 	if v := os.Getenv("IDNBOT_VIKEY_BASE_URL"); v != "" {
 		cfg.VikeyBaseURL = v
 	}
-	cfg.DirectAPIKey = os.Getenv("IDNBOT_DIRECT_API_KEY")
+	if v := os.Getenv("IDNBOT_DIRECT_API_KEY"); v != "" {
+		cfg.DirectAPIKey = v
+	}
 	if v := os.Getenv("IDNBOT_DIRECT_BASE_URL"); v != "" {
 		cfg.DirectBaseURL = v
 	}
-	cfg.AnthropicAPIKey = os.Getenv("IDNBOT_ANTHROPIC_API_KEY")
+	if v := os.Getenv("IDNBOT_ANTHROPIC_API_KEY"); v != "" {
+		cfg.AnthropicAPIKey = v
+	}
 	switch v := strings.TrimSpace(os.Getenv("IDNBOT_PRIMARY_PROVIDER")); v {
-	case "", "vikey", "anthropic", "direct":
+	case "":
+	case "vikey", "anthropic", "direct":
 		cfg.PrimaryProvider = v
 	default:
 		return Config{}, fmt.Errorf("IDNBOT_PRIMARY_PROVIDER tidak valid (vikey/anthropic/direct): %q", v)
@@ -194,9 +217,15 @@ func Load() (Config, error) {
 		cfg.ComplexTaskCapIDR = n
 	}
 	cfg.RatesJSON = os.Getenv("IDNBOT_RATES")
-	cfg.TelegramToken = os.Getenv("IDNBOT_TELEGRAM_TOKEN")
-	cfg.TelegramAllow = os.Getenv("IDNBOT_TELEGRAM_ALLOW")
-	cfg.AuthToken = os.Getenv("IDNBOT_AUTH_TOKEN")
+	if v := os.Getenv("IDNBOT_TELEGRAM_TOKEN"); v != "" {
+		cfg.TelegramToken = v
+	}
+	if v := os.Getenv("IDNBOT_TELEGRAM_ALLOW"); v != "" {
+		cfg.TelegramAllow = v
+	}
+	if v := os.Getenv("IDNBOT_AUTH_TOKEN"); v != "" {
+		cfg.AuthToken = v
+	}
 	if v := os.Getenv("IDNBOT_BACKUP_DIR"); v != "" {
 		cfg.BackupDir = v
 	}
@@ -243,4 +272,13 @@ func Load() (Config, error) {
 		cfg.EvalTiers = tiers
 	}
 	return cfg, nil
+}
+
+// NeedsSetup melaporkan apakah IDNBot belum dikonfigurasi sama sekali:
+// Setup belum pernah diselesaikan dan tidak ada token Telegram maupun API
+// key dari environment. Dalam keadaan ini halaman Setup terbuka (hanya
+// dari komputer lokal).
+func (c Config) NeedsSetup() bool {
+	return !c.SetupDone && c.TelegramToken == "" && c.AnthropicAPIKey == "" &&
+		c.VikeyAPIKey == "" && c.DirectAPIKey == ""
 }

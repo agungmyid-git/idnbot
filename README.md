@@ -19,12 +19,27 @@ Versi terbaru: v19.
 
 ## Mulai cepat
 
-Persyaratan: Go 1.27.4 (lihat `go.mod`).
+**Tanpa memasang Go:** unduh biner untuk sistemmu (`make dist` menghasilkan
+`idnbot-<versi>-<os>-<arch>` untuk Windows, Mac, Linux), jalankan, lalu
+browser otomatis membuka **http://localhost:8080/setup**. Ikuti 5 langkah:
+
+1. Tempel token bot Telegram dari @BotFather → klik **Periksa**.
+2. Kirim "halo" ke bot-mu → klik namamu (**Ini saya**) sebagai pemilik.
+3. Pilih model AI (Claude/Vikey), tempel API key → **Uji koneksi**.
+4. Tentukan plafon biaya bulanan dan mode ringan.
+5. **Simpan & jalankan** — IDNBot memuat ulang dirinya sendiri; simpan
+   token dashboard yang ditampilkan.
+
+Konfigurasi tersimpan di `idnbot.config.json` (izin 0600). Ubah kapan saja
+lewat **⚙ Pengaturan** di dashboard. Environment variable (`IDNBOT_*`) tetap
+didukung dan selalu menang — cara deployment VPS tidak berubah.
+
+**Dari kode sumber** (Go 1.27.4):
 
 ```sh
 git clone https://github.com/agungmyid-git/idnbot.git
 cd idnbot
-go build -o idnbot ./cmd/idnbot
+make build
 ./idnbot
 ```
 

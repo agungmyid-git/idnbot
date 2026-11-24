@@ -1,0 +1,122 @@
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+// File adalah isi berkas konfigurasi (idnbot.config.json) yang ditulis
+// halaman Setup. Berisi rahasia (token bot, API key, token dashboard):
+// disimpan dengan izin 0600 dan tidak pernah ditampilkan ulang utuh.
+// Environment variable selalu menang atas nilai di berkas ini.
+type File struct {
+	SetupDone       bool   `json:"setup_done"`
+	TelegramToken   string `json:"telegram_token,omitempty"`
+	TelegramAllow   string `json:"telegram_allow,omitempty"`
+	AnthropicAPIKey string `json:"anthropic_api_key,omitempty"`
+	VikeyAPIKey     string `json:"vikey_api_key,omitempty"`
+	PrimaryProvider string `json:"primary_provider,omitempty"`
+	USDToIDR        int    `json:"usd_idr,omitempty"`
+	LocalModel      *bool  `json:"local_model,omitempty"`
+	MonthlyCapIDR   int    `json:"monthly_cap_idr,omitempty"`
+	AuthToken       string `json:"auth_token,omitempty"`
+}
+
+// ConfigPath mengembalikan path berkas konfigurasi.
+func ConfigPath() string {
+	if v := os.Getenv("IDNBOT_CONFIG_PATH"); v != "" {
+		return v
+	}
+	return "idnbot.config.json"
+}
+
+// ReadFile membaca berkas konfigurasi. exists=false bila berkas belum ada.
+func ReadFile(path string) (f File, exists bool, err error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return File{}, false, nil
+	}
+	if err != nil {
+		return File{}, false, fmt.Errorf("baca %s: %w", path, err)
+	}
+	if err := json.Unmarshal(data, &f); err != nil {
+		return File{}, false, fmt.Errorf("berkas konfigurasi %s rusak: %w", path, err)
+	}
+	return f, true, nil
+}
+
+// WriteFile menulis berkas konfigurasi secara atomik (berkas sementara +
+// rename) dengan izin 0600 — hanya pemilik proses yang dapat membacanya.
+func WriteFile(path string, f File) error {
+	data, err := json.MarshalIndent(f, "", "  ")
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(path)
+	tmp, err := os.CreateTemp(dir, ".idnbot-config-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if err := tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(append(data, '\n')); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
+func (f File) apply(c *Config) {
+	c.SetupDone = f.SetupDone
+	setStr := func(dst *string, v string) {
+		if v != "" {
+			*dst = v
+		}
+	}
+	setStr(&c.TelegramToken, f.TelegramToken)
+	setStr(&c.TelegramAllow, f.TelegramAllow)
+	setStr(&c.AnthropicAPIKey, f.AnthropicAPIKey)
+	setStr(&c.VikeyAPIKey, f.VikeyAPIKey)
+	setStr(&c.AuthToken, f.AuthToken)
+	switch f.PrimaryProvider {
+	case "vikey", "anthropic", "direct":
+		c.PrimaryProvider = f.PrimaryProvider
+	}
+	if f.USDToIDR > 0 {
+		c.USDToIDR = f.USDToIDR
+	}
+	if f.LocalModel != nil {
+		c.LocalModel = *f.LocalModel
+	}
+	if f.MonthlyCapIDR > 0 {
+		c.MonthlyCapIDR = f.MonthlyCapIDR
+	}
+}
+
+// EnvLocked mengembalikan nama kolom berkas konfigurasi yang nilainya
+// ditimpa environment variable (tidak dapat diubah lewat halaman Setup).
+func EnvLocked() []string {
+	pairs := [][2]string{
+		{"telegram_token", "IDNBOT_TELEGRAM_TOKEN"}, {"telegram_allow", "IDNBOT_TELEGRAM_ALLOW"},
+		{"anthropic_api_key", "IDNBOT_ANTHROPIC_API_KEY"}, {"vikey_api_key", "IDNBOT_VIKEY_API_KEY"},
+		{"primary_provider", "IDNBOT_PRIMARY_PROVIDER"}, {"usd_idr", "IDNBOT_USD_IDR"},
+		{"local_model", "IDNBOT_LOCAL_MODEL"}, {"monthly_cap_idr", "IDNBOT_MONTHLY_CAP"},
+		{"auth_token", "IDNBOT_AUTH_TOKEN"},
+	}
+	var out []string
+	for _, p := range pairs {
+		if os.Getenv(p[1]) != "" {
+			out = append(out, p[0])
+		}
+	}
+	return out
+}

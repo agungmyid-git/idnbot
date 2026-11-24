@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Setup</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --text: #151a23; --muted: #667085; --border: #e3e7ef;
+    --accent: #2563eb; --accent-soft: #e8efff; --ok: #16a34a; --ok-soft: #e7f7ed;
+    --warn: #b45309; --warn-soft: #fff6e5; --bad: #dc2626; --bad-soft: #fdecec;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f131a; --card: #171c25; --text: #e7eaf0; --muted: #98a2b3; --border: #2a3140;
+      --accent: #5b8cff; --accent-soft: #1d2a47; --ok: #3ccf7a; --ok-soft: #15281e;
+      --warn: #f0b049; --warn-soft: #2d2412; --bad: #ff6b6b; --bad-soft: #321a1a;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  .brand h1 { font-size: 22px; margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .steps { display: flex; gap: 6px; margin-bottom: 20px; }
+  .steps div { flex: 1; height: 6px; border-radius: 999px; background: var(--border); transition: background .3s; }
+  .steps div.done { background: var(--ok); }
+  .steps div.active { background: var(--accent); }
+  .steplabel { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 6px; font-size: 20px; }
+  .card p.lead { margin: 0 0 18px; color: var(--muted); }
+  ol.guide { margin: 0 0 18px; padding-left: 20px; color: var(--muted); }
+  ol.guide li { margin: 4px 0; }
+  ol.guide b { color: var(--text); }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .field { display: flex; gap: 8px; }
+  input[type=text], input[type=password], input[type=number] {
+    width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px;
+    background: var(--card); color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input:disabled { opacity: .6; }
+  button { padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: filter .15s, opacity .15s; }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  button.small { padding: 7px 12px; font-size: 13px; }
+  .nav { display: flex; justify-content: space-between; margin-top: 22px; gap: 8px; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--ok-soft); color: var(--ok); }
+  .msg.bad { background: var(--bad-soft); color: var(--bad); }
+  .msg.info { background: var(--accent-soft); color: var(--accent); }
+  .msg.warn { background: var(--warn-soft); color: var(--warn); }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice { border: 2px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .choice:hover { border-color: var(--accent); }
+  .choice.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .choice b { display: block; font-size: 15px; }
+  .choice span { font-size: 13px; color: var(--muted); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); margin-left: 6px; vertical-align: middle; }
+  .senders { display: grid; gap: 8px; margin-top: 12px; }
+  .sender { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .sender.sel { border-color: var(--ok); background: var(--ok-soft); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; flex: none; }
+  .sender .who { flex: 1; min-width: 0; }
+  .sender .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sender .who span { font-size: 12px; color: var(--muted); }
+  .waiting { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; flex: none; }
+  @keyframes pulse { 0%,100% { opacity: .25; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
+  .toggle { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; margin-top: 14px; }
+  .toggle input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+  .summary { display: grid; gap: 8px; margin: 8px 0 4px; }
+  .summary div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+  .summary div span:first-child { color: var(--muted); }
+  .summary div span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .tokenbox { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; }
+  .center { text-align: center; }
+  .big { font-size: 44px; margin: 4px 0 8px; }
+  a { color: var(--accent); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .lock { font-size: 12px; color: var(--warn); margin-left: 6px; font-weight: 500; }
+  .hidden { display: none !important; }
+  @media (max-width: 560px) { .choices { grid-template-columns: 1fr; } .field { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="logo">ID</div><h1 id="title">Selamat datang di IDNBot</h1></div>
+  <p class="sub" id="subtitle">Siapkan asisten pribadimu dalam beberapa menit — tanpa menyunting berkas apa pun.</p>
+
+  <div id="login" class="card hidden">
+    <h2>Masuk ke Pengaturan</h2>
+    <p class="lead">Masukkan token dashboard (dibuat saat setup pertama).</p>
+    <div class="field"><input type="password" id="login-token" placeholder="Token dashboard"><button id="login-btn">Masuk</button></div>
+    <div class="msg bad" id="login-msg"></div>
+  </div>
+
+  <div id="wizard" class="hidden">
+    <div class="steps" id="steps"></div>
+    <div class="steplabel" id="steplabel"></div>
+
+    <!-- 1. Telegram -->
+    <section class="card step" data-title="Bot Telegram">
+      <h2>1 · Hubungkan bot Telegram</h2>
+      <p class="lead">IDNBot mengobrol denganmu lewat bot Telegram pribadi.</p>
+      <ol class="guide">
+        <li>Buka Telegram, cari <b>@BotFather</b>, lalu kirim <b>/newbot</b>.</li>
+        <li>Beri nama, lalu username yang berakhiran <b>bot</b> (mis. <i>asistenku_bot</i>).</li>
+        <li>Salin <b>token</b> yang diberikan BotFather, tempel di bawah.</li>
+      </ol>
+      <label for="tg-token">Token bot <span class="lock hidden" id="lock-telegram_token">diatur lewat environment</span></label>
+      <div class="field">
+        <input type="password" id="tg-token" placeholder="123456789:AAH…" autocomplete="off">
+        <button id="tg-check">Periksa</button>
+      </div>
+      <div class="hint" id="tg-hint">Token ini rahasia — disimpan hanya di komputer ini.</div>
+      <div class="msg" id="tg-msg"></div>
+      <div class="nav"><span></span><button id="next-1" disabled>Lanjut →</button></div>
+    </section>
+
+    <!-- 2. Pemilik -->
+    <section class="card step hidden" data-title="Pemilik">
+      <h2>2 · Siapa pemilik bot ini?</h2>
+      <p class="lead">Hanya pemilik yang bisa mengobrol, menyetujui tindakan, dan menerima laporan.</p>
+      <div id="owner-listen">
+        <p style="margin:0 0 10px">Kirim pesan apa saja (mis. <b>halo</b>) ke <a id="bot-link" target="_blank" rel="noopener"></a> dari Telegram-mu, lalu pilih namamu di bawah.</p>
+        <div class="waiting" id="owner-wait"><div class="dot"></div>Menunggu pesan masuk…</div>
+        <div class="senders" id="senders"></div>
+      </div>
+      <details id="owner-manual">
+        <summary>Atau isi user ID secara manual</summary>
+        <label for="owner-id">User ID pemilik <span class="lock hidden" id="lock-telegram_allow">diatur lewat environment</span></label>
+        <input type="text" id="owner-id" inputmode="numeric" placeholder="mis. 123456789">
+        <div class="hint">Kirim <b>/id</b> ke bot untuk melihat user ID-mu.</div>
+        <label for="extra-ids">Pengguna tambahan (opsional)</label>
+        <input type="text" id="extra-ids" placeholder="user ID lain, dipisah koma">
+      </details>
+      <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="next-2" disabled>Lanjut →</button></div>
+    </section>
+
+    <!-- 3. Model AI -->
+    <section class="card step hidden" data-title="Model AI">
+      <h2>3 · Pilih otak AI-nya</h2>
+      <p class="lead">IDNBot memakai model AI lewat API. Biaya per pemakaian, dibatasi plafon yang kamu tentukan.</p>
+      <div class="choices">
+        <div class="choice" data-provider="anthropic"><b>Claude <span class="tag">Disarankan</span></b><span>Haiku untuk obrolan ringan, Sonnet untuk analisis, Opus untuk tugas berat.</span></div>
+        <div class="choice" data-provider="vikey"><b>Vikey.ai</b><span>Gerbang ke beberapa model populer, bayar dalam rupiah.</span></div>
+      </div>
+      <div id="model-fields" class="hidden">
+        <label for="api-key"><span id="key-label">API key</span> <span class="lock hidden" id="lock-key">diatur lewat environment</span></label>
+        <div class="field">
+          <input type="password" id="api-key" autocomplete="off">
+          <button id="model-test">Uji koneksi</button>
+        </div>
+        <div class="hint" id="key-hint"></div>
+        <div id="kurs-wrap">
+          <label for="usd-idr">Kurs hari ini (Rp per 1 USD) <span class="lock hidden" id="lock-usd_idr">diatur lewat environment</span></label>
+          <input type="number" id="usd-idr" min="1000" step="1" placeholder="mis. 16500">
+          <div class="hint">Harga Claude dalam dolar; kurs ini dipakai menghitung biaya dalam rupiah.</div>
+        </div>
+        <div class="msg" id="model-msg"></div>
+      </div>
+      <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="next-3" disabled>Lanjut →</button></div>
+    </section>
+
+    <!-- 4. Biaya & mode -->
+    <section class="card step hidden" data-title="Biaya & mode">
+      <h2>4 · Batas biaya & mode</h2>
+      <p class="lead">IDNBot berhenti memakai model berbayar saat plafon bulan ini habis, dan memberi tahu saat mencapai 80%.</p>
+      <label for="cap">Plafon biaya per bulan (Rp) <span class="lock hidden" id="lock-monthly_cap_idr">diatur lewat environment</span></label>
+      <input type="number" id="cap" min="1000" step="1000" value="100000">
+      <div class="hint" id="cap-hint"></div>
+      <label class="toggle" for="light">
+        <input type="checkbox" id="light" checked>
+        <div><b>Mode ringan — tanpa model AI lokal</b><br><span class="hint">Disarankan untuk laptop dan VPS kecil (1 vCPU / 1 GB). Matikan hanya bila kamu menjalankan Ollama.</span></div>
+      </label>
+      <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="next-4">Lanjut →</button></div>
+    </section>
+
+    <!-- 5. Simpan -->
+    <section class="card step hidden" data-title="Simpan">
+      <div id="save-view">
+        <h2>5 · Periksa & simpan</h2>
+        <p class="lead">Setelah disimpan, IDNBot memuat ulang dirinya sendiri — tidak perlu restart manual.</p>
+        <div class="summary" id="summary"></div>
+        <div class="msg" id="save-msg"></div>
+        <div class="nav"><button class="ghost" data-back>← Kembali</button><button id="save">Simpan & jalankan</button></div>
+      </div>
+      <div id="done-view" class="hidden center">
+        <div class="big">🎉</div>
+        <h2 id="done-title">Menyalakan IDNBot…</h2>
+        <p class="lead" id="done-lead">Tunggu sebentar.</p>
+        <div id="token-wrap" class="hidden" style="text-align:left">
+          <label>Token dashboard — simpan sekarang</label>
+          <div class="field"><div class="tokenbox" id="token" style="flex:1"></div><button class="ghost small" id="copy">Salin</button></div>
+          <div class="msg warn show">Token ini dipakai untuk masuk ke dashboard dari browser lain. Hanya ditampilkan sekali — simpan di pengelola kata sandi.</div>
+        </div>
+        <div class="nav" style="justify-content:center"><button id="open-dash" disabled>Buka dashboard</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem('idnbot-token') || '';
+let st = null;                 // status dari server
+const S = { step: 0, bot: '', tgOk: false, owner: '', provider: '', modelOk: false, listening: false };
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
+  const r = await fetch(path, opts);
+  let body = {};
+  try { body = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error(body.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return body;
+}
+function msg(id, kind, text) { const el = $(id); el.className = 'msg show ' + kind; el.textContent = text; }
+function clearMsg(id) { $(id).className = 'msg'; }
+const rupiah = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+const locked = f => st && st.env_locked.includes(f);
+
+const steps = [...document.querySelectorAll('.step')];
+function show(i) {
+  S.step = i;
+  steps.forEach((s, j) => s.classList.toggle('hidden', j !== i));
+  $('steps').innerHTML = '';
+  steps.forEach((_, j) => { const d = document.createElement('div'); d.className = j < i ? 'done' : (j === i ? 'active' : ''); $('steps').appendChild(d); });
+  $('steplabel').textContent = 'Langkah ' + (i + 1) + ' dari ' + steps.length + ' · ' + steps[i].dataset.title;
+  if (i === 1) startOwnerPolling(); else stopOwnerPolling();
+  if (i === 4) renderSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show(S.step - 1));
+
+// ---------- 1. Telegram ----------
+$('tg-check').onclick = async () => {
+  $('tg-check').disabled = true; clearMsg('tg-msg');
+  try {
+    const r = await api('/api/v1/setup/telegram', { method: 'POST', body: JSON.stringify({ token: $('tg-token').value.trim() }) });
+    S.bot = r.bot; S.tgOk = true; S.listening = r.listening;
+    msg('tg-msg', 'ok', '✓ Terhubung ke ' + r.bot);
+    $('next-1').disabled = false;
+  } catch (e) { S.tgOk = false; $('next-1').disabled = true; msg('tg-msg', 'bad', e.message); }
+  $('tg-check').disabled = false;
+};
+$('tg-token').addEventListener('input', () => { S.tgOk = false; $('next-1').disabled = !(st && !st.setup_mode && $('tg-token').value.trim() === ''); clearMsg('tg-msg'); });
+$('next-1').onclick = () => show(1);
+
+// ---------- 2. Pemilik ----------
+let ownerTimer = null;
+function startOwnerPolling() {
+  const link = $('bot-link');
+  link.textContent = S.bot || 'bot-mu';
+  link.href = S.bot ? 'https://t.me/' + S.bot.replace(/^@/, '') : '#';
+  $('owner-listen').classList.toggle('hidden', !S.listening);
+  if (!S.listening) $('owner-manual').open = true;
+  if (!S.listening || ownerTimer) return;
+  const poll = async () => { try { renderSenders((await api('/api/v1/setup/telegram/senders')).senders || []); } catch {} };
+  poll(); ownerTimer = setInterval(poll, 2000);
+}
+function stopOwnerPolling() { clearInterval(ownerTimer); ownerTimer = null; }
+function renderSenders(list) {
+  $('owner-wait').classList.toggle('hidden', list.length > 0);
+  const box = $('senders'); box.innerHTML = '';
+  list.forEach(c => {
+    const row = document.createElement('div'); row.className = 'sender' + (S.owner === c.id ? ' sel' : '');
+    const av = document.createElement('div'); av.className = 'avatar'; av.textContent = (c.name || '?').trim().charAt(0).toUpperCase() || '?';
+    const who = document.createElement('div'); who.className = 'who';
+    const b = document.createElement('b'); b.textContent = c.name || 'Tanpa nama';
+    const sp = document.createElement('span'); sp.textContent = 'ID ' + c.id + ' · "' + c.text + '"';
+    who.append(b, sp);
+    const btn = document.createElement('button'); btn.className = 'small'; btn.textContent = S.owner === c.id ? '✓ Pemilik' : 'Ini saya';
+    btn.onclick = () => { S.owner = c.id; $('owner-id').value = c.id; updateOwnerNext(); renderSenders(list); };
+    row.append(av, who, btn); box.appendChild(row);
+  });
+}
+function updateOwnerNext() {
+  const v = $('owner-id').value.trim();
+  S.owner = /^\d+$/.test(v) ? v : '';
+  $('next-2').disabled = !(S.owner || locked('telegram_allow'));
+}
+$('owner-id').addEventListener('input', updateOwnerNext);
+$('next-2').onclick = () => show(2);
+
+// ---------- 3. Model ----------
+const providers = {
+  anthropic: { label: 'API key Claude', ph: 'sk-ant-api03-…', lockField: 'anthropic_api_key', stored: () => st && st.anthropic_key,
+    hint: 'Buat di <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> → isi kredit (Billing) → API Keys. Langganan Claude Pro tidak bisa dipakai di sini — API ditagih terpisah.' },
+  vikey: { label: 'API key Vikey', ph: 'vk-…', lockField: 'vikey_api_key', stored: () => st && st.vikey_key,
+    hint: 'Ambil dari dashboard <a href="https://vikey.ai" target="_blank" rel="noopener">vikey.ai</a> setelah top-up saldo.' },
+};
+document.querySelectorAll('.choice').forEach(c => c.onclick = () => selectProvider(c.dataset.provider));
+function selectProvider(p) {
+  S.provider = p; S.modelOk = false; clearMsg('model-msg');
+  document.querySelectorAll('.choice').forEach(c => c.classList.toggle('sel', c.dataset.provider === p));
+  const cfg = providers[p];
+  $('model-fields').classList.remove('hidden');
+  $('key-label').textContent = cfg.label;
+  $('api-key').value = '';
+  const stored = cfg.stored();
+  $('api-key').placeholder = stored ? 'Tersimpan: ' + stored + ' — kosongkan untuk memakai yang lama' : cfg.ph;
+  $('key-hint').innerHTML = cfg.hint;
+  $('kurs-wrap').classList.toggle('hidden', p !== 'anthropic');
+  const isLocked = locked(cfg.lockField);
+  $('api-key').disabled = isLocked; $('lock-key').classList.toggle('hidden', !isLocked);
+  updateModelNext();
+}
+$('model-test').onclick = async () => {
+  $('model-test').disabled = true; msg('model-msg', 'info', 'Mengirim pesan uji ke model…');
+  try {
+    const r = await api('/api/v1/setup/test-model', { method: 'POST', body: JSON.stringify({ provider: S.provider, api_key: $('api-key').value.trim() }) });
+    S.modelOk = true; msg('model-msg', 'ok', '✓ Model menjawab: "' + r.reply + '"');
+  } catch (e) { S.modelOk = false; msg('model-msg', 'bad', e.message); }
+  $('model-test').disabled = false; updateModelNext();
+};
+function updateModelNext() {
+  const keyGiven = $('api-key').value.trim() !== '';
+  const hasStored = !!(S.provider && (providers[S.provider].stored() || locked(providers[S.provider].lockField)));
+  const keyOk = keyGiven ? S.modelOk : hasStored;
+  const kursOk = S.provider !== 'anthropic' || Number($('usd-idr').value) >= 1000 || locked('usd_idr');
+  $('next-3').disabled = !(S.provider && keyOk && kursOk);
+}
+$('api-key').addEventListener('input', () => { S.modelOk = false; updateModelNext(); });
+$('usd-idr').addEventListener('input', () => { updateModelNext(); updateCapHint(); });
+$('next-3').onclick = () => show(3);
+
+// ---------- 4. Biaya ----------
+function updateCapHint() {
+  const cap = Number($('cap').value) || 0;
+  $('cap-hint').textContent = rupiah(cap) + ' per bulan · alert dikirim ke Telegram saat terpakai ' + rupiah(Math.round(cap * 0.8)) + '.';
+}
+$('cap').addEventListener('input', updateCapHint);
+$('next-4').onclick = () => show(4);
+
+// ---------- 5. Simpan ----------
+function renderSummary() {
+  const rows = [
+    ['Bot Telegram', S.bot || (st && st.telegram_token ? 'tersimpan' : '—')],
+    ['Pemilik (user ID)', S.owner || (st && st.telegram_allow) || '—'],
+    ['Model AI', S.provider === 'anthropic' ? 'Claude (Haiku / Sonnet / Opus)' : 'Vikey.ai'],
+    ['API key', $('api-key').value.trim() ? 'baru (sudah diuji)' : 'memakai yang tersimpan'],
+  ];
+  if (S.provider === 'anthropic') rows.push(['Kurs', rupiah($('usd-idr').value) + ' / USD']);
+  rows.push(['Plafon bulanan', rupiah($('cap').value)], ['Mode ringan', $('light').checked ? 'Ya (tanpa model lokal)' : 'Tidak (pakai Ollama)']);
+  const box = $('summary'); box.innerHTML = '';
+  rows.forEach(([k, v]) => { const d = document.createElement('div'); const a = document.createElement('span'); a.textContent = k; const b = document.createElement('span'); b.textContent = v; d.append(a, b); box.appendChild(d); });
+}
+$('save').onclick = async () => {
+  $('save').disabled = true; clearMsg('save-msg');
+  const body = {
+    telegram_token: $('tg-token').value.trim(), owner_id: S.owner || $('owner-id').value.trim(),
+    extra_ids: $('extra-ids').value.trim(), provider: S.provider, api_key: $('api-key').value.trim(),
+    usd_idr: Number($('usd-idr').value) || 0, monthly_cap_idr: Number($('cap').value) || 0, local_model: !$('light').checked,
+  };
+  try {
+    const r = await api('/api/v1/setup/save', { method: 'POST', body: JSON.stringify(body) });
+    if (r.auth_token) { token = r.auth_token; sessionStorage.setItem('idnbot-token', token); $('token').textContent = token; $('token-wrap').classList.remove('hidden'); }
+    $('save-view').classList.add('hidden'); $('done-view').classList.remove('hidden');
+    waitReady();
+  } catch (e) { msg('save-msg', 'bad', e.message); $('save').disabled = false; }
+};
+$('copy').onclick = () => { navigator.clipboard.writeText($('token').textContent).then(() => { $('copy').textContent = '✓ Tersalin'; }); };
+async function waitReady() {
+  await new Promise(r => setTimeout(r, 1500));
+  for (let i = 0; i < 40; i++) {
+    try { const r = await fetch('/healthz', { cache: 'no-store' }); if (r.ok) break; } catch {}
+    await new Promise(r => setTimeout(r, 750));
+  }
+  $('done-title').textContent = 'IDNBot siap!';
+  $('done-lead').textContent = S.bot ? 'Kirim "halo" ke ' + S.bot + ' di Telegram untuk mencoba.' : 'Konfigurasi baru sudah aktif.';
+  $('open-dash').disabled = false;
+}
+$('open-dash').onclick = () => { location.href = '/'; };
+
+// ---------- Mulai ----------
+async function init() {
+  try { st = await api('/api/v1/setup/status'); }
+  catch (e) {
+    if (e.status === 401) { $('login').classList.remove('hidden'); return; }
+    document.body.querySelector('.wrap').insertAdjacentHTML('beforeend', '<div class="card"><h2>Tidak dapat membuka setup</h2><p class="lead" id="err"></p></div>');
+    $('err').textContent = e.message; return;
+  }
+  if (!st.setup_mode) {
+    $('title').textContent = 'Pengaturan IDNBot';
+    $('subtitle').textContent = 'Ubah bot, model AI, atau batas biaya. Kolom rahasia yang dikosongkan tetap memakai nilai lama.';
+    if (st.telegram_token) { $('tg-token').placeholder = 'Tersimpan: ' + st.telegram_token + ' — kosongkan untuk memakai yang lama'; $('next-1').disabled = false; }
+    const ids = (st.telegram_allow || '').split(',').filter(Boolean);
+    if (ids.length) { $('owner-id').value = ids[0]; $('extra-ids').value = ids.slice(1).join(', '); }
+    if (st.usd_idr) $('usd-idr').value = st.usd_idr;
+    if (st.monthly_cap_idr) $('cap').value = st.monthly_cap_idr;
+    $('light').checked = !st.local_model;
+  }
+  ['telegram_token', 'telegram_allow', 'usd_idr', 'monthly_cap_idr'].forEach(f => { if (locked(f)) $('lock-' + f).classList.remove('hidden'); });
+  if (locked('telegram_token')) { $('tg-token').disabled = true; $('tg-check').disabled = true; $('next-1').disabled = false; }
+  if (locked('telegram_allow')) $('owner-id').disabled = true;
+  if (locked('usd_idr')) $('usd-idr').disabled = true;
+  if (locked('monthly_cap_idr')) $('cap').disabled = true;
+  if (locked('local_model')) $('light').disabled = true;
+  updateOwnerNext(); updateCapHint();
+  if (st.provider) selectProvider(st.provider);
+  $('wizard').classList.remove('hidden');
+  show(0);
+}
+$('login-btn').onclick = async () => {
+  token = $('login-token').value.trim();
+  try { await api('/api/v1/setup/status'); sessionStorage.setItem('idnbot-token', token); $('login').classList.add('hidden'); init(); }
+  catch { msg('login-msg', 'bad', 'Token tidak valid.'); }
+};
+init();
+</script>
+</body>
+</html>
