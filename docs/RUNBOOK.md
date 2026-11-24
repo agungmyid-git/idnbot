@@ -44,12 +44,6 @@
 - Hanya SATU proses boleh memakai token yang sama (dua proses polling →
   error "Conflict" dari Telegram).
 
-### WhatsApp terputus (bila diaktifkan)
-- Cek status di dashboard. Core me-retry tiap 30 detik secara otomatis.
-- Bila status tetap `disconnected` > 10 menit: cek jaringan VPS
-  (`curl -I https://web.whatsapp.com`), restart service.
-- Bila sesi tidak valid (logout dari ponsel): hapus `whatsapp.db`,
-  restart, pairing ulang lewat QR.
 
 ### Provider model gagal
 - Gateway otomatis failover ke provider cadangan (≤1 retry).

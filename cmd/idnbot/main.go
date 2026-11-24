@@ -231,36 +231,6 @@ func run() error {
 		}()
 	}
 
-	// Kanal WhatsApp (opsional, IDNBOT_WHATSAPP=1). Koneksi di-retry di latar
-	// — kegagalan jaringan saat startup tidak mematikan kanal selamanya.
-	var waStatus api.WhatsAppStatus
-	if cfg.WhatsAppEnabled {
-		wa, err := channel.NewWhatsApp(cfg.WhatsAppDBPath, log)
-		if err != nil {
-			return fmt.Errorf("kanal WhatsApp: %w", err)
-		}
-		waStatus = wa // status selalu terekspos, termasuk saat gagal terhubung
-		router := channel.NewRouter(st, loop, mem, strings.Split(cfg.WhatsAppAllow, ","), log)
-		router.Commands = drafter.HandleCommand
-		notifyTargets = append(notifyTargets, wa)
-		go func() {
-			for {
-				err := wa.Start(ctx, func(ctx context.Context, msg channel.Message) {
-					router.Handle(ctx, wa, msg)
-				})
-				if err == nil {
-					return
-				}
-				log.Error("WhatsApp gagal terhubung, coba lagi dalam 30 detik", "error", err)
-				select {
-				case <-ctx.Done():
-					return
-				case <-time.After(30 * time.Second):
-				}
-			}
-		}()
-		defer wa.Stop()
-	}
 
 	// Pembersihan retensi harian (angka PROVISIONAL sampai pemilik
 	// memutuskan kebijakan final).
@@ -321,7 +291,7 @@ func run() error {
 		log.Info("evaluasi terjadwal aktif", "cron", cfg.EvalCron, "tier", cfg.EvalTiers)
 	}
 
-	apiServer := api.New(st, loop, toolReg, mem, waStatus, cfg.AuthToken, cfg.BackupDir, log)
+	apiServer := api.New(st, loop, toolReg, mem, cfg.AuthToken, cfg.BackupDir, log)
 	apiServer.SetSkills(currentSkills(), func() []skills.Rejected {
 		skillMu.Lock()
 		defer skillMu.Unlock()
@@ -351,7 +321,7 @@ func run() error {
 	log.Info("idnbot berjalan", "port", cfg.Port, "db", cfg.DBPath,
 		"monthly_cap_idr", cfg.MonthlyCapIDR, "task_cap_idr", cfg.TaskCapIDR,
 		"complex_task_cap_idr", cfg.ComplexTaskCapIDR,
-		"whatsapp", cfg.WhatsAppEnabled, "auth", cfg.AuthToken != "")
+		"telegram", cfg.TelegramToken != "", "auth", cfg.AuthToken != "")
 	if cfg.AuthToken == "" {
 		log.Warn("autentikasi dashboard/API nonaktif (IDNBOT_AUTH_TOKEN kosong) — jangan ekspos ke internet")
 	}

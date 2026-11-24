@@ -63,14 +63,6 @@ draf skill baru (ketuk `/skill_ok_<id>` untuk menyetujui) dikirim ke chat
 pemilik. Bila token bocor: `/revoke` di @BotFather, ganti
 token di env, restart.
 
-## 4b. WhatsApp (opsional, tidak dipakai secara default)
-
-1. Aktifkan di env: `IDNBOT_WHATSAPP=1`, restart: `sudo systemctl restart idnbot`.
-2. Buka dashboard → bagian WhatsApp → pindai kode QR dengan WhatsApp
-   (Perangkat tertaut).
-3. Status berubah menjadi `connected`. Sesi tersimpan di `whatsapp.db`
-   sehingga pairing hanya sekali.
-
 ## 5. Verifikasi pasca-deploy
 
 - `curl localhost:8080/healthz` → ok

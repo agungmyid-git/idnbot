@@ -42,13 +42,6 @@ type Config struct {
 	// {"model":{"input_per_1m":1080,"output_per_1m":5400}}.
 	// Model tanpa tarif tidak dapat dipakai untuk provider berbayar.
 	RatesJSON string
-	// WhatsAppEnabled mengaktifkan kanal WhatsApp (IDNBOT_WHATSAPP=1).
-	WhatsAppEnabled bool
-	// WhatsAppDBPath adalah path database sesi WhatsApp. Default whatsapp.db.
-	WhatsAppDBPath string
-	// WhatsAppAllow adalah nomor telepon (tanpa +, dipisah koma) yang boleh
-	// mengobrol dengan bot. Kosong = hanya pesan dari diri sendiri.
-	WhatsAppAllow string
 	// TelegramToken adalah token bot Telegram dari @BotFather (rahasia).
 	// Kosong = kanal Telegram nonaktif. Kanal utama untuk chat, approval,
 	// laporan terjadwal, alert biaya, dan laporan evaluasi.
@@ -106,7 +99,6 @@ func Default() Config {
 		MonthlyCapIDR:     100000,
 		TaskCapIDR:        500,
 		ComplexTaskCapIDR: 1500,
-		WhatsAppDBPath:    "whatsapp.db",
 		BackupDir:         "backups",
 		MaxSteps:          10,
 		SkillsDir:         "skills",
@@ -169,11 +161,6 @@ func Load() (Config, error) {
 		cfg.ComplexTaskCapIDR = n
 	}
 	cfg.RatesJSON = os.Getenv("IDNBOT_RATES")
-	cfg.WhatsAppEnabled = os.Getenv("IDNBOT_WHATSAPP") == "1"
-	if v := os.Getenv("IDNBOT_WHATSAPP_DB"); v != "" {
-		cfg.WhatsAppDBPath = v
-	}
-	cfg.WhatsAppAllow = os.Getenv("IDNBOT_WHATSAPP_ALLOW")
 	cfg.TelegramToken = os.Getenv("IDNBOT_TELEGRAM_TOKEN")
 	cfg.TelegramAllow = os.Getenv("IDNBOT_TELEGRAM_ALLOW")
 	cfg.AuthToken = os.Getenv("IDNBOT_AUTH_TOKEN")

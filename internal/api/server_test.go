@@ -41,7 +41,7 @@ func testServer(t *testing.T) (*Server, *store.Store) {
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
-	return New(st, loop, toolReg, mem, nil, "", t.TempDir(), slog.Default()), st
+	return New(st, loop, toolReg, mem, "", t.TempDir(), slog.Default()), st
 }
 
 func doReq(t *testing.T, s *Server, method, path, body string) *httptest.ResponseRecorder {
@@ -287,7 +287,7 @@ func TestSessionsAndExport(t *testing.T) {
 	}
 }
 
-func TestAuditAndWhatsAppStatus(t *testing.T) {
+func TestAuditAndTelegramStatus(t *testing.T) {
 	s, st := testServer(t)
 	rec := doReq(t, s, http.MethodPost, "/api/v1/chat", `{"message":"jam berapa sekarang?"}`)
 	var resp chatResponse
@@ -310,16 +310,19 @@ func TestAuditAndWhatsAppStatus(t *testing.T) {
 	if !found {
 		t.Fatalf("audit tidak mencatat eksekusi tool: %+v", audit.Entries)
 	}
-	rec = doReq(t, s, http.MethodGet, "/api/v1/whatsapp/status", "")
+	rec = doReq(t, s, http.MethodGet, "/api/v1/telegram/status", "")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("whatsapp status: %d", rec.Code)
+		t.Fatalf("telegram status: %d", rec.Code)
 	}
-	var wa struct {
+	var tg struct {
 		Status string `json:"status"`
 	}
-	json.Unmarshal(rec.Body.Bytes(), &wa)
-	if wa.Status != "not_configured" {
-		t.Fatalf("status WhatsApp: %s", wa.Status)
+	json.Unmarshal(rec.Body.Bytes(), &tg)
+	if tg.Status != "not_configured" {
+		t.Fatalf("status Telegram: %s", tg.Status)
+	}
+	if rec := doReq(t, s, http.MethodGet, "/api/v1/whatsapp/status", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("endpoint WhatsApp seharusnya sudah dihapus: %d", rec.Code)
 	}
 }
 
@@ -337,7 +340,7 @@ func TestAuth(t *testing.T) {
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
-	s := New(st, loop, toolReg, mem, nil, "rahasia", t.TempDir(), slog.Default())
+	s := New(st, loop, toolReg, mem, "rahasia", t.TempDir(), slog.Default())
 
 	// Tanpa token → 401.
 	rec := doReq(t, s, http.MethodGet, "/api/v1/tasks", "")
