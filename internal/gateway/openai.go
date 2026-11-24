@@ -43,9 +43,11 @@ type openAIChatRequest struct {
 }
 
 type openAIMessage struct {
-	Role      string              `json:"role"`
-	Content   string              `json:"content"`
-	ToolCalls []openAIToolCallReq `json:"tool_calls,omitempty"`
+	Role       string              `json:"role"`
+	Content    string              `json:"content"`
+	ToolCalls  []openAIToolCallReq `json:"tool_calls,omitempty"`
+	ToolCallID string              `json:"tool_call_id,omitempty"`
+	Name       string              `json:"name,omitempty"`
 }
 
 type openAIToolCallReq struct {
@@ -91,17 +93,33 @@ type openAIChatResponse struct {
 // Complete mengirim satu chat completion ke endpoint OpenAI-compatible.
 func (c *OpenAICompatibleClient) Complete(ctx context.Context, req Request) (Completion, error) {
 	body := openAIChatRequest{
-		Model: req.Model,
-		Messages: []openAIMessage{
-			{Role: "system", Content: SystemPrompt},
-			{Role: "user", Content: req.Prompt},
-		},
+		Model:    req.Model,
+		Messages: []openAIMessage{{Role: "system", Content: SystemPrompt}},
+	}
+	for _, m := range req.Conversation() {
+		om := openAIMessage{Role: m.Role, Content: m.Content, ToolCallID: m.ToolCallID}
+		if m.Role == RoleTool {
+			om.Name = m.Name
+		}
+		for _, tc := range m.ToolCalls {
+			r := openAIToolCallReq{ID: tc.ID, Type: "function"}
+			r.Function.Name = tc.Name
+			r.Function.Arguments = tc.Arguments
+			if r.Function.Arguments == "" {
+				r.Function.Arguments = "{}"
+			}
+			om.ToolCalls = append(om.ToolCalls, r)
+		}
+		body.Messages = append(body.Messages, om)
 	}
 	for _, t := range req.Tools {
 		tool := openAITool{Type: "function"}
 		tool.Function.Name = t.Name
 		tool.Function.Description = t.Description
 		tool.Function.Parameters = t.Parameters
+		if tool.Function.Parameters == nil {
+			tool.Function.Parameters = EmptyParams()
+		}
 		body.Tools = append(body.Tools, tool)
 	}
 	data, err := json.Marshal(body)

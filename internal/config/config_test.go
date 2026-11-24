@@ -50,3 +50,21 @@ func TestLoadInvalidCap(t *testing.T) {
 		t.Fatal("cap negatif seharusnya error")
 	}
 }
+
+func TestMaxStepsAndWebFetch(t *testing.T) {
+	if Default().MaxSteps != 10 {
+		t.Fatal("default MaxSteps harus 10")
+	}
+	t.Setenv("IDNBOT_MAX_STEPS", "25")
+	t.Setenv("IDNBOT_WEB_FETCH", "1")
+	cfg, err := Load()
+	if err != nil || cfg.MaxSteps != 25 || !cfg.WebFetchEnabled {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	for _, bad := range []string{"0", "101", "abc"} {
+		t.Setenv("IDNBOT_MAX_STEPS", bad)
+		if _, err := Load(); err == nil {
+			t.Fatalf("IDNBOT_MAX_STEPS=%q seharusnya ditolak", bad)
+		}
+	}
+}

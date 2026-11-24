@@ -37,10 +37,16 @@ type ToolDef struct {
 }
 
 // Request adalah satu permintaan completion.
+//
+// Messages adalah percakapan terstruktur (disarankan). Prompt adalah teks
+// datar: bila Messages kosong, Prompt dipakai sebagai satu pesan user; bila
+// Messages terisi, Gateway mengisi Prompt dengan Flatten(Messages) agar
+// provider berbasis teks (mock) tetap bekerja.
 type Request struct {
-	Model  string
-	Prompt string
-	Tools  []ToolDef
+	Model    string
+	Prompt   string
+	Messages []Message
+	Tools    []ToolDef
 }
 
 // ToolCall adalah satu pemanggilan tool dari provider.
@@ -185,6 +191,9 @@ func (g *Gateway) Complete(ctx context.Context, taskID string, tier int, req Req
 	if !ok {
 		return Completion{}, fmt.Errorf("tier %d tidak dikonfigurasi", tier)
 	}
+	if len(req.Messages) > 0 && req.Prompt == "" {
+		req.Prompt = Flatten(req.Messages)
+	}
 	attempts := append([]TierRoute{route}, route.Fallback...)
 	registered := false
 	for _, att := range attempts {
@@ -196,7 +205,7 @@ func (g *Gateway) Complete(ctx context.Context, taskID string, tier int, req Req
 	if !registered {
 		if mock, err := g.registry.Get("mock-local"); err == nil {
 			g.log.Warn("mode terdegradasi: tidak ada provider tier terdaftar, memakai mock-local", "tier", tier)
-			comp, err := mock.Complete(ctx, Request{Model: "mock", Prompt: req.Prompt, Tools: req.Tools})
+			comp, err := mock.Complete(ctx, Request{Model: "mock", Prompt: req.Prompt, Messages: req.Messages, Tools: req.Tools})
 			if err != nil {
 				return Completion{}, err
 			}
@@ -221,6 +230,9 @@ func (g *Gateway) Complete(ctx context.Context, taskID string, tier int, req Req
 		r.Model = att.Model
 		if !isLocal(att.Provider) {
 			r.Prompt = Redact(r.Prompt)
+			if len(r.Messages) > 0 {
+				r.Messages = redactMessages(r.Messages)
+			}
 		}
 		comp, err := p.Complete(ctx, r)
 		if err != nil {
@@ -319,6 +331,9 @@ func (MockProvider) Name() string { return "mock-local" }
 func (MockProvider) Complete(ctx context.Context, req Request) (Completion, error) {
 	if err := ctx.Err(); err != nil {
 		return Completion{}, err
+	}
+	if req.Prompt == "" && len(req.Messages) > 0 {
+		req.Prompt = Flatten(req.Messages)
 	}
 	if req.Prompt == "" {
 		return Completion{}, errors.New("prompt kosong")

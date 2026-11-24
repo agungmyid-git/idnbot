@@ -53,6 +53,12 @@ type Config struct {
 	AuthToken string
 	// BackupDir adalah direktori berkas backup SQLite. Default "backups".
 	BackupDir string
+	// MaxSteps adalah batas pemanggilan model per task (total lintas
+	// Resume). Default 10.
+	MaxSteps int
+	// WebFetchEnabled mendaftarkan tool web_fetch (IDNBOT_WEB_FETCH=1).
+	// Setiap fetch tetap wajib approval pemilik (risiko menengah).
+	WebFetchEnabled bool
 }
 
 // Default mengembalikan konfigurasi bawaan.
@@ -70,6 +76,7 @@ func Default() Config {
 		ComplexTaskCapIDR: 1500,
 		WhatsAppDBPath:    "whatsapp.db",
 		BackupDir:         "backups",
+		MaxSteps:          10,
 	}
 }
 
@@ -134,5 +141,13 @@ func Load() (Config, error) {
 	if v := os.Getenv("IDNBOT_BACKUP_DIR"); v != "" {
 		cfg.BackupDir = v
 	}
+	if v := os.Getenv("IDNBOT_MAX_STEPS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 100 {
+			return Config{}, fmt.Errorf("IDNBOT_MAX_STEPS tidak valid (1–100): %q", v)
+		}
+		cfg.MaxSteps = n
+	}
+	cfg.WebFetchEnabled = os.Getenv("IDNBOT_WEB_FETCH") == "1"
 	return cfg, nil
 }

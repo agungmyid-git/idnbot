@@ -15,6 +15,29 @@ Terbukti end-to-end dengan model live (Ollama) dan CI hijau.
 
 ## Tonggak v0.2 (usulan urutan)
 
+### M0 — Perbaikan inti agent loop (SELESAI, 24 Nov 2026)
+Prasyarat semua tonggak lain: tanpa ini model yang cerdas pun tidak dapat
+bekerja multi-langkah dengan baik.
+- Percakapan terstruktur (`gateway.Message`: system/user/assistant +
+  `tool_calls`/tool + `tool_call_id`) menggantikan riwayat teks datar —
+  di agent loop, klien OpenAI-compatible, dan klien Ollama.
+- JSON schema argumen tool dikirim ke model (`tools.Parameterized`).
+- Klien Ollama kini mengirim daftar tool (sebelumnya tidak pernah, sehingga
+  model lokal tidak bisa memanggil tool).
+- Bug: tool call Ollama tanpa ID membuat idempotency key bertabrakan
+  (tool call kedua dalam satu task mengembalikan hasil cache yang pertama)
+  — kini setiap tool call diberi ID unik.
+- Error tool dikembalikan ke model sebagai hasil tool (self-correction);
+  task gagal setelah 3 kegagalan tool.
+- Resume setelah approval mengikat hasil ke ID tool call yang tertunda;
+  tool call lain dalam batch yang sama ditutup dengan penjelas.
+- Batas langkah dapat diatur (`IDNBOT_MAX_STEPS`) dan berlaku total lintas
+  resume.
+- Tool baru: `memory_save` (fakta/preferensi, bukan instruksi),
+  `memory_search`, `web_fetch` (opsional, wajib approval, pengaman SSRF).
+- Belum: uji live dengan model berbayar dan Ollama dengan tool (butuh VPS/
+  API key); eskalasi tier otomatis; perencanaan/verifikasi.
+
 ### M1 — Retrieval vektor (FR-014) + tutup DEF-001
 - Tambah sqlite-vec untuk embedding memori/dokumen; retrieval gabungan
   FTS5 + vektor (hybrid) sehingga "apa pekerjaan saya?" menemukan fakta
