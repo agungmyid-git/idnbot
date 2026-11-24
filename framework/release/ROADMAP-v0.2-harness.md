@@ -1,7 +1,10 @@
 # Peta Jalan v0.2: Dari Harness Pribadi ke Harness yang Berevolusi — DRAF
 
 **Tanggal:** 23 November 2026
-**Status:** DRAF — bukan scope yang disetujui. Diputuskan pemilik setelah v0.1
+**Status:** DRAF — bukan scope yang disetujui. **Pembaruan 24 Nov 2026:**
+M0, eskalasi tier, M2, M1, dan M3 terimplementasi di branch
+`claude/nifty-mendel-j2ezlj` (PR #1, draft) — menunggu uji live dan
+keputusan pemilik. Diputuskan pemilik setelah v0.1
 lulus G7 dan berjalan di VPS. Dokumen ini menjawab pertanyaan pemilik
 ("Mimpinya membangun harness. Apa ini ke arah sana?"): ya — v0.1 adalah
 harness minimal yang bekerja; v0.2 adalah harness yang belajar dan bertambah
@@ -74,7 +77,17 @@ Rancangan awal:
   skill "cek tagihan".
 - Kriteria: 3 skill bawaan bekerja end-to-end; skill baru cukup tambah berkas.
 
-### M3 — REA v1: evaluasi + evolusi terkendali (Thread 07)
+### M3 — REA v1: evaluasi + evolusi terkendali (Thread 07) — TERIMPLEMENTASI (24 Nov 2026)
+`internal/eval`: suite 8 kasus per tier (tier dipaksa, tanpa eskalasi/
+skill), loop evaluasi terpisah (tool risiko rendah saja, tanpa memori),
+laporan lulus/biaya/latensi di `eval_runs` (migrasi v5), usulan berbasis
+aturan (tier murah memadai; tier lemah) yang diputuskan pemilik via
+`POST /api/v1/evals/{id}/decide` dan tidak pernah diterapkan otomatis;
+jadwal `IDNBOT_EVAL_CRON` + laporan ke self-chat WhatsApp. **Belum:**
+laporan mingguan pertama dengan model nyata (butuh VPS + API key);
+tampilan di dashboard.
+
+Rancangan awal:
 - REA (Research, Evaluation, Adaptation): tugas terjadwal yang menjalankan
   suite evaluasi (kualitas jawaban, biaya, latensi) tiap minggu, mencatat
   skor, dan mengusulkan perubahan (mis. pindah tier default) — **usulan

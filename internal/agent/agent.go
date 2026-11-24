@@ -76,6 +76,27 @@ func (l *Loop) SetSkills(set *skills.Set) { l.skills = set }
 // Run menjalankan task (sudah dibuat di DB, state queued) sampai terminal.
 // Mengembalikan jawaban akhir task.
 func (l *Loop) Run(ctx context.Context, taskID string) (string, error) {
+	return l.RunWith(ctx, taskID, RunOptions{})
+}
+
+// RunOptions mengatur satu eksekusi task. Nilai nol = perilaku normal.
+type RunOptions struct {
+	// Tier memaksa tier (mis. evaluasi per tier, M3); nil = klasifikasi TEE.
+	Tier *int
+	// NoEscalate mematikan eskalasi tier otomatis (pengukuran per tier).
+	NoEscalate bool
+	// NoSkills mematikan pemilihan skill.
+	NoSkills bool
+}
+
+// runOpts adalah opsi yang berlaku di dalam runLoop.
+type runOpts struct {
+	skill      *skills.Skill
+	noEscalate bool
+}
+
+// RunWith menjalankan task dengan opsi.
+func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (string, error) {
 	task, err := l.store.GetTask(taskID)
 	if err != nil {
 		return "", err
@@ -101,17 +122,24 @@ func (l *Loop) Run(ctx context.Context, taskID string) (string, error) {
 		return "", err
 	}
 	tier, reason := tee.Classify(task.Prompt)
+	if opts.Tier != nil {
+		tier, reason = *opts.Tier, "tier dipaksa"
+	}
 	if err := l.store.UpdateTaskTier(taskID, tier); err != nil {
 		l.log.Error("gagal menyimpan tier", "error", err)
 	}
 	if err := l.store.AddStep(taskID, 0, "classify", fmt.Sprintf("tier %d (%s)", tier, reason)); err != nil {
 		l.log.Error("gagal mencatat langkah", "error", err)
 	}
-	skill, why := l.skills.Select(task.Prompt)
-	if skill != nil {
-		l.store.AddStep(taskID, 0, "skill", fmt.Sprintf("%s (%s)", skill.Name, why))
+	var skill *skills.Skill
+	if !opts.NoSkills {
+		var why string
+		skill, why = l.skills.Select(task.Prompt)
+		if skill != nil {
+			l.store.AddStep(taskID, 0, "skill", fmt.Sprintf("%s (%s)", skill.Name, why))
+		}
 	}
-	return l.runLoop(ctx, task, l.buildMessages(task, skill), tier, 1, skill)
+	return l.runLoop(ctx, task, l.buildMessages(task, skill), tier, 1, runOpts{skill: skill, noEscalate: opts.NoEscalate})
 }
 
 // Resume melanjutkan task yang menunggu approval setelah keputusan dibuat.
@@ -167,7 +195,7 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	if err := l.store.UpdateTaskState(taskID, store.StateRunning); err != nil {
 		return "", err
 	}
-	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), skill)
+	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), runOpts{skill: skill})
 }
 
 // nextStep mengembalikan nomor langkah berikutnya berdasarkan langkah yang
@@ -226,8 +254,9 @@ func (l *Loop) Cancel(taskID string) bool {
 // runLoop adalah badan loop: panggil provider dengan percakapan
 // terstruktur, eksekusi tool bila diminta (hasil/error dikembalikan ke model
 // sebagai pesan tool), ulangi sampai jawaban akhir atau batas langkah.
-func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Message, tier, startStep int, skill *skills.Skill) (string, error) {
+func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Message, tier, startStep int, ro runOpts) (string, error) {
 	taskID := task.ID
+	skill := ro.skill
 	toolDefs := l.toolDefs(skill)
 	skillName := ""
 	if skill != nil {
@@ -287,7 +316,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				l.store.FinishTask(taskID, store.StateCancelled, "", "task dibatalkan")
 				return "", context.Canceled
 			}
-			if next, ok := l.escalate(taskID, step, tier, "provider gagal: "+truncate(err.Error(), 150)); ok {
+			if next, ok := l.escalate(taskID, step, tier, "provider gagal: "+truncate(err.Error(), 150), ro.noEscalate); ok {
 				tier = next
 				continue
 			}
@@ -296,7 +325,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 		}
 		l.store.AddStep(taskID, step, "model_call", fmt.Sprintf("provider %s tier %d", comp.Usage.Provider, tier))
 		if len(comp.ToolCalls) == 0 && strings.TrimSpace(comp.Reply) == "" {
-			if next, ok := l.escalate(taskID, step, tier, "balasan kosong"); ok {
+			if next, ok := l.escalate(taskID, step, tier, "balasan kosong", ro.noEscalate); ok {
 				tier = next
 				continue
 			}
@@ -327,7 +356,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 					if toolErrors >= l.maxToolErrors {
 						return l.failTooManyToolErrors(taskID)
 					}
-					tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors)
+					tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors, ro.noEscalate)
 					continue
 				}
 			}
@@ -369,7 +398,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				if toolErrors >= l.maxToolErrors {
 					return l.failTooManyToolErrors(taskID)
 				}
-				tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors)
+				tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors, ro.noEscalate)
 				continue
 			}
 			l.store.AddStep(taskID, step, "tool_call", tc.Name)
@@ -388,8 +417,8 @@ const maxAutoTier = tee.TierStrong
 // pada tier sekarang tidak memadai: provider gagal, balasan kosong, atau
 // tool gagal berulang. Plafon biaya tetap berlaku. Mengembalikan tier baru
 // dan true bila eskalasi terjadi.
-func (l *Loop) escalate(taskID string, step, tier int, reason string) (int, bool) {
-	if tier >= maxAutoTier {
+func (l *Loop) escalate(taskID string, step, tier int, reason string, disabled bool) (int, bool) {
+	if disabled || tier >= maxAutoTier {
 		return tier, false
 	}
 	next := tier + 1
@@ -406,11 +435,11 @@ func (l *Loop) escalate(taskID string, step, tier int, reason string) (int, bool
 // maybeEscalateOnToolErrors menaikkan tier satu kali saat kegagalan tool
 // mendekati batas (satu sebelum task dihentikan): model yang lebih kuat
 // mendapat kesempatan terakhir memperbaiki pemanggilan tool.
-func (l *Loop) maybeEscalateOnToolErrors(taskID string, step, tier, toolErrors int) int {
+func (l *Loop) maybeEscalateOnToolErrors(taskID string, step, tier, toolErrors int, disabled bool) int {
 	if toolErrors != l.maxToolErrors-1 {
 		return tier
 	}
-	if next, ok := l.escalate(taskID, step, tier, fmt.Sprintf("%d kegagalan tool", toolErrors)); ok {
+	if next, ok := l.escalate(taskID, step, tier, fmt.Sprintf("%d kegagalan tool", toolErrors), disabled); ok {
 		return next
 	}
 	return tier

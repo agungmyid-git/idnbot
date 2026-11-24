@@ -8,6 +8,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"github.com/skip2/go-qrcode"
 
 	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/eval"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
 	"github.com/agungmyid-git/idnbot/internal/skills"
@@ -48,6 +50,7 @@ type Server struct {
 	authToken      string
 	skills         *skills.Set
 	skillsRejected []skills.Rejected
+	evals          *eval.Runner
 	backupDir      string
 	startedAt      time.Time
 	log            *slog.Logger
@@ -71,6 +74,10 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
+	s.mux.HandleFunc("GET /api/v1/evals", s.limit(s.auth(s.handleListEvals)))
+	s.mux.HandleFunc("GET /api/v1/evals/{id}", s.limit(s.auth(s.handleGetEval)))
+	s.mux.HandleFunc("POST /api/v1/evals/run", s.limit(s.auth(s.handleRunEval)))
+	s.mux.HandleFunc("POST /api/v1/evals/{id}/decide", s.limit(s.auth(s.handleDecideEval)))
 	s.mux.HandleFunc("GET /api/v1/schedules", s.limit(s.auth(s.handleListSchedules)))
 	s.mux.HandleFunc("POST /api/v1/schedules", s.limit(s.auth(s.handleCreateSchedule)))
 	s.mux.HandleFunc("GET /api/v1/sessions", s.limit(s.auth(s.handleListSessions)))
@@ -329,6 +336,80 @@ func (s *Server) handleListSkills(w http.ResponseWriter, r *http.Request) {
 		rejected = []skills.Rejected{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"skills": list, "rejected": rejected})
+}
+
+// SetEvaluator memasang runner evaluasi (M3) untuk endpoint /api/v1/evals.
+func (s *Server) SetEvaluator(r *eval.Runner) { s.evals = r }
+
+func (s *Server) handleListEvals(w http.ResponseWriter, r *http.Request) {
+	runs, err := s.store.ListEvalRuns(20)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca evaluasi", "")
+		return
+	}
+	if runs == nil {
+		runs = []store.EvalRun{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"evals": runs})
+}
+
+func (s *Server) handleGetEval(w http.ResponseWriter, r *http.Request) {
+	run, err := s.store.GetEvalRun(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "evaluasi tidak ditemukan", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, run)
+}
+
+func (s *Server) handleRunEval(w http.ResponseWriter, r *http.Request) {
+	if s.evals == nil {
+		writeError(w, http.StatusServiceUnavailable, "EVAL_DISABLED", "evaluator tidak aktif", "")
+		return
+	}
+	id, err := s.evals.Start(context.Background())
+	if errors.Is(err, eval.ErrBusy) {
+		writeError(w, http.StatusConflict, "EVAL_BUSY", "evaluasi lain sedang berjalan", "")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal memulai evaluasi", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "eval:start", id, "manual", "")
+	writeJSON(w, http.StatusAccepted, map[string]any{"eval_id": id, "status": "running"})
+}
+
+func (s *Server) handleDecideEval(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Decision string `json:"decision"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	if req.Decision != "accepted" && req.Decision != "rejected" {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "decision harus 'accepted' atau 'rejected'", "")
+		return
+	}
+	id := r.PathValue("id")
+	if _, err := s.store.GetEvalRun(id); err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "evaluasi tidak ditemukan", "")
+		return
+	}
+	ok, err := s.store.DecideEvalProposal(id, req.Decision, "owner")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal memutuskan usulan", "")
+		return
+	}
+	if !ok {
+		writeError(w, http.StatusConflict, "ALREADY_DECIDED", "tidak ada usulan yang menunggu keputusan", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "eval:decide", id, req.Decision, "")
+	run, _ := s.store.GetEvalRun(id)
+	writeJSON(w, http.StatusOK, map[string]any{"eval": run,
+		"note": "usulan tidak diterapkan otomatis; ubah konfigurasi secara manual bila diterima"})
 }
 
 func (s *Server) handleListSchedules(w http.ResponseWriter, r *http.Request) {

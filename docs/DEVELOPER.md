@@ -51,6 +51,8 @@ Konfigurasi lewat environment:
 | `IDNBOT_EMBED` | `0` | `1` mengaktifkan retrieval memori hybrid (FTS5 + vektor) via embedding Ollama lokal |
 | `IDNBOT_EMBED_MODEL` | `qwen3-embedding:0.6b` | Model embedding Ollama (wajib `ollama pull` dulu); ganti model = backfill ulang otomatis |
 | `IDNBOT_EMBED_MIN_SIM` | `0.5` | Ambang kemiripan kosinus hasil vektor (0–1); kalibrasi dengan benchmark live |
+| `IDNBOT_EVAL_CRON` | — (kosong) | Jadwal evaluasi REA (cron 5 kolom, mis. `0 2 * * 0` = Minggu 02:00); kosong = manual saja |
+| `IDNBOT_EVAL_TIERS` | `0,1,2,3` | Tier yang dievaluasi (biaya evaluasi tercatat dan tunduk plafon) |
 | `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval |
 
 **Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
@@ -177,6 +179,30 @@ dipertimbangkan bila skala menuntut (O-08).
 Benchmark live: `IDNBOT_BENCH_OLLAMA_URL=http://localhost:11434 go test
 -run TestMemoryBenchmarkHybrid -v ./internal/benchmark/`.
 
+## Evaluasi dan usulan adaptasi (M3, REA v1)
+
+`internal/eval` menjalankan suite kecil (8 kasus: aritmetika, pengetahuan,
+bahasa, ringkasan, pemakaian tool) pada setiap tier di `IDNBOT_EVAL_TIERS`,
+dengan tier dipaksa dan tanpa eskalasi/skill agar pengukuran per tier
+bersih. Evaluator memakai agent loop terpisah: tool bawaan risiko rendah
+saja, tanpa memori pengguna. Hasil (lulus, biaya, latensi per tier)
+tersimpan di tabel `eval_runs` (migrasi v5) beserta usulan:
+
+- tier < 2 yang lulus ≥90% → usul mengarahkan tugas analitis ringan ke sana;
+- tier yang lulus <70% → usul ganti model route atau eskalasi lebih awal.
+
+Usulan **tidak pernah diterapkan otomatis** (larangan self-modification):
+pemilik memutuskan lewat API, lalu mengubah konfigurasi sendiri.
+
+```sh
+curl -X POST localhost:8080/api/v1/evals/run          # mulai (async)
+curl localhost:8080/api/v1/evals                      # daftar + laporan
+curl -X POST localhost:8080/api/v1/evals/<id>/decide \
+  -H 'Content-Type: application/json' -d '{"decision":"accepted"}'
+```
+
+Laporan ringkas dikirim ke self-chat WhatsApp bila kanal aktif.
+
 ## Format percakapan agen
 
 Agent loop mengirim percakapan terstruktur (`gateway.Message`: system /
@@ -195,10 +221,11 @@ di-resume. Provider berbasis teks (mock) menerima `Request.Prompt` hasil
 
 ## Database
 
-Skema SQLite versi 4 (migrasi otomatis di `internal/store/store.go`):
+Skema SQLite versi 5 (migrasi otomatis di `internal/store/store.go`):
 v1 (sesi/pesan/biaya), v2 (task/tool/approval/scheduler/audit), v3 (memori +
 FTS5 + kolom konteks task), v4 (`memory_embeddings` — vektor memori; ikut
-terhapus saat memori dihapus, dibuang saat isi memori diubah). Semua waktu yang ditulis aplikasi disimpan
+terhapus saat memori dihapus, dibuang saat isi memori diubah), v5
+(`eval_runs` — laporan evaluasi + usulan). Semua waktu yang ditulis aplikasi disimpan
 sebagai UTC `"2006-01-02 15:04:05"` (sama dengan CURRENT_TIMESTAMP) —
 driver modernc mengembalikan DATETIME sebagai RFC3339 saat di-scan ke
 string, jadi format tercampur merusak perbandingan SQL.

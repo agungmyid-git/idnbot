@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/eval"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/skills"
@@ -440,5 +441,57 @@ func TestListSkills(t *testing.T) {
 	rec = doReq(t, s, "GET", "/api/v1/skills", "")
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"name":"ringkasan-pagi"`) {
 		t.Fatalf("daftar skill: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestEvalEndpoints(t *testing.T) {
+	s, st := testServer(t)
+	if rec := doReq(t, s, "POST", "/api/v1/evals/run", ""); rec.Code != 503 {
+		t.Fatalf("tanpa evaluator: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "GET", "/api/v1/evals", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"evals":[]`) {
+		t.Fatalf("daftar kosong: %d %s", rec.Code, rec.Body.String())
+	}
+	st.CreateEvalRun("eval_x")
+	st.FinishEvalRun("eval_x", "completed", "{}", "Tier 0 hanya lulus 0%")
+	if rec := doReq(t, s, "GET", "/api/v1/evals/eval_x", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "pending") {
+		t.Fatalf("detail: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/eval_x/decide", `{"decision":"mungkin"}`); rec.Code != 422 {
+		t.Fatalf("keputusan tidak valid: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/eval_x/decide", `{"decision":"accepted"}`); rec.Code != 200 || !strings.Contains(rec.Body.String(), "accepted") {
+		t.Fatalf("terima: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/eval_x/decide", `{"decision":"rejected"}`); rec.Code != 409 {
+		t.Fatalf("putuskan ulang harus 409: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/tidak-ada/decide", `{"decision":"accepted"}`); rec.Code != 404 {
+		t.Fatalf("tidak ada: %d", rec.Code)
+	}
+
+	// Dengan evaluator (provider mock): run dimulai async.
+	s.SetEvaluator(eval.NewRunner(st, s.loop, []eval.Case{{ID: "a", Prompt: "halo", ExpectAny: []string{"halo"}}}, []int{0}, slog.Default()))
+	rec := doReq(t, s, "POST", "/api/v1/evals/run", "")
+	if rec.Code != 202 || !strings.Contains(rec.Body.String(), "eval_") {
+		t.Fatalf("mulai evaluasi: %d %s", rec.Code, rec.Body.String())
+	}
+	var started struct {
+		EvalID string `json:"eval_id"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &started)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		run, err := st.GetEvalRun(started.EvalID)
+		if err == nil && run.Status == "completed" {
+			if !strings.Contains(run.Report, `"passed":1`) {
+				t.Fatalf("laporan: %s", run.Report)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("evaluasi tidak selesai")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/api"
 	"github.com/agungmyid-git/idnbot/internal/channel"
 	"github.com/agungmyid-git/idnbot/internal/config"
+	"github.com/agungmyid-git/idnbot/internal/eval"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/observability"
@@ -116,6 +117,17 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Evaluator REA (M3): loop terpisah dengan tool bawaan risiko rendah
+	// saja dan tanpa memori pengguna — evaluasi tidak bisa memicu approval
+	// atau mengubah/terpengaruh memori. Biaya tetap tunduk pada plafon.
+	evalReg := tools.NewRegistry()
+	if err := tools.RegisterBuiltins(evalReg); err != nil {
+		return err
+	}
+	evalLoop := agent.NewLoop(st, gw, tools.NewExecutor(st, evalReg, log), evalReg, nil, cfg.MonthlyCapIDR, cfg.TaskCapIDR, cfg.ComplexTaskCapIDR, log)
+	evalLoop.SetMaxSteps(cfg.MaxSteps)
+	evalRunner := eval.NewRunner(st, evalLoop, nil, cfg.EvalTiers, log)
+
 	// Backfill embedding memori di latar: saat start lalu tiap jam (mengisi
 	// memori lama dan yang gagal di-embed saat Ollama tidak tersedia).
 	if cfg.EmbedEnabled {
@@ -158,6 +170,8 @@ func run() error {
 			}
 			return wa.Send(ctx, wa.SelfID(), text)
 		}
+		// Laporan evaluasi REA juga dikirim ke chat diri sendiri.
+		evalRunner.Notify = sch.Notify
 		// Alert plafon 80% (FR-007) dikirim ke self-chat WhatsApp.
 		gw.OnBudgetAlert = func(total, cap int) {
 			if wa.SelfID() == "" {
@@ -206,8 +220,17 @@ func run() error {
 		}
 	}()
 
+	// Jadwal evaluasi dimulai setelah Notify (WhatsApp) terpasang.
+	if cfg.EvalCron != "" {
+		if err := evalRunner.StartSchedule(ctx, cfg.EvalCron); err != nil {
+			return fmt.Errorf("IDNBOT_EVAL_CRON tidak valid: %w", err)
+		}
+		log.Info("evaluasi terjadwal aktif", "cron", cfg.EvalCron, "tier", cfg.EvalTiers)
+	}
+
 	apiServer := api.New(st, loop, toolReg, mem, waStatus, cfg.AuthToken, cfg.BackupDir, log)
 	apiServer.SetSkills(skillSet, rejected)
+	apiServer.SetEvaluator(evalRunner)
 	srv := &http.Server{
 		Addr:         fmt.Sprintf("127.0.0.1:%d", cfg.Port),
 		Handler:      apiServer.Handler(),

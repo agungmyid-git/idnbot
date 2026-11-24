@@ -86,3 +86,19 @@ func TestEmbedConfig(t *testing.T) {
 		t.Fatal("ambang >1 harus ditolak")
 	}
 }
+
+func TestEvalConfig(t *testing.T) {
+	if len(Default().EvalTiers) != 4 || Default().EvalCron != "" {
+		t.Fatal("default evaluasi salah")
+	}
+	t.Setenv("IDNBOT_EVAL_CRON", "0 2 * * 0")
+	t.Setenv("IDNBOT_EVAL_TIERS", "1, 2")
+	cfg, err := Load()
+	if err != nil || cfg.EvalCron != "0 2 * * 0" || len(cfg.EvalTiers) != 2 || cfg.EvalTiers[1] != 2 {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_EVAL_TIERS", "1,9")
+	if _, err := Load(); err == nil {
+		t.Fatal("tier 9 harus ditolak")
+	}
+}
