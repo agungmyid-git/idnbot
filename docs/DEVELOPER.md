@@ -30,6 +30,7 @@ Konfigurasi lewat environment:
 |---|---|---|
 | `IDNBOT_CONFIG_PATH` | `idnbot.config.json` | Berkas konfigurasi yang ditulis halaman Setup (env selalu menang atasnya) |
 | `IDNBOT_NO_BROWSER` | — | `1` = jangan buka browser otomatis saat belum dikonfigurasi |
+| `IDNBOT_IPV4` | — | `1` = semua koneksi keluar lewat IPv4 saja (jaringan dengan IPv6 macet). Diagnosis: `idnbot diag` |
 | `IDNBOT_PORT` | `47200` | Port HTTP API (bind localhost). Tanpa nilai eksplisit dan port terpakai, IDNBot mencoba hingga 20 port berikutnya; dengan nilai eksplisit (mis. VPS di belakang Caddy) tidak ada fallback |
 | `IDNBOT_DB_PATH` | `idnbot.db` | Path berkas SQLite (`:memory:` untuk in-memory) |
 | `IDNBOT_LOG_LEVEL` | `info` | Level log: debug, info, warn, error |

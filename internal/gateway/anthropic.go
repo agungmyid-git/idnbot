@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"net/http"
 	"strings"
 	"time"
 
@@ -37,6 +38,9 @@ func NewAnthropicClientNamed(name, apiKey string, opts ...option.RequestOption) 
 		// lingkungan host — bot tidak boleh diam-diam memakai kredensial
 		// atau endpoint lain.
 		option.WithoutEnvironmentDefaults(),
+		// Transport bawaan Go (http.DefaultTransport) — sama dengan klien
+		// lain, sehingga IDNBOT_IPV4 dan HTTPS_PROXY berlaku seragam.
+		option.WithHTTPClient(&http.Client{}),
 		option.WithAPIKey(apiKey),
 		option.WithRequestTimeout(3 * time.Minute),
 		option.WithMaxRetries(2),

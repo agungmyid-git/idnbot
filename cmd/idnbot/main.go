@@ -28,6 +28,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/netx"
 	"github.com/agungmyid-git/idnbot/internal/observability"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
 	"github.com/agungmyid-git/idnbot/internal/setup"
@@ -37,6 +38,19 @@ import (
 )
 
 func main() {
+	// `idnbot diag`: diagnosis koneksi ke Telegram dan API model.
+	if len(os.Args) > 1 && os.Args[1] == "diag" {
+		if os.Getenv("IDNBOT_IPV4") == "1" {
+			netx.ForceIPv4()
+		}
+		netx.Diagnose(os.Stdout, []string{"api.telegram.org", "api.anthropic.com"})
+		return
+	}
+	// IDNBOT_IPV4=1: semua koneksi keluar lewat IPv4 (jaringan dengan IPv6
+	// yang macet).
+	if os.Getenv("IDNBOT_IPV4") == "1" {
+		netx.ForceIPv4()
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	// IDNBot memuat ulang dirinya sendiri (tanpa restart proses) setelah
