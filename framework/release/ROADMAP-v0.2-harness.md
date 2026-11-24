@@ -125,6 +125,16 @@ Rancangan awal:
   Node.js 20 deprecated) — butuh browser pemilik karena file workflow
   tidak bisa ditulis via API.
 
+### M3b — Draf skill otomatis (evolusi terkendali tahap 2) — TERIMPLEMENTASI (24 Nov 2026)
+Keputusan pemilik 24 Nov 2026: agen boleh MENYUSUN perbaikan, pemilik yang
+MENYETUJUI. `internal/evolve`: pola permintaan berulang → draf SKILL.md
+tervalidasi → dikirim ke Telegram → `/skill_ok_<id>` menulis berkas skill
+dan memuat ulang tanpa restart → `/skill_off_<id>` membatalkan. Skill tidak
+dapat menambah izin; kode, konfigurasi, izin, dan plafon tetap di luar
+jangkauan agen. **Belum:** uji live dengan model nyata. Kandidat
+berikutnya (belum disetujui): penyetelan otomatis parameter berisiko rendah
+dalam rentang yang ditetapkan pemilik (mis. ambang kemiripan memori).
+
 ## Yang TIDAK berubah di v0.2
 
 - Satu proses Go, satu SQLite; tanpa telemetri; approval tak-terlewati;

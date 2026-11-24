@@ -55,6 +55,8 @@ Konfigurasi lewat environment:
 | `IDNBOT_EMBED_MIN_SIM` | `0.5` | Ambang kemiripan kosinus hasil vektor (0–1); kalibrasi dengan benchmark live |
 | `IDNBOT_EVAL_CRON` | — (kosong) | Jadwal evaluasi REA (cron 5 kolom, mis. `0 2 * * 0` = Minggu 02:00); kosong = manual saja |
 | `IDNBOT_EVAL_TIERS` | `0,1,2,3` | Tier yang dievaluasi (biaya evaluasi tercatat dan tunduk plafon) |
+| `IDNBOT_SKILL_DRAFT_CRON` | — (kosong) | Jadwal penyusunan draf skill dari pola permintaan (cron 5 kolom, mis. `0 3 * * 1`); kosong = manual saja |
+| `IDNBOT_SKILL_DRAFT_TIER` | `2` | Tier model penyusun draf (0–3) |
 | `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval |
 
 **Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
@@ -205,6 +207,33 @@ curl -X POST localhost:8080/api/v1/evals/<id>/decide \
 
 Laporan ringkas dikirim ke self-chat WhatsApp bila kanal aktif.
 
+## Draf skill otomatis (evolusi terkendali tahap 2)
+
+`internal/evolve` membaca permintaan pengguna 30 hari terakhir (bukan
+evaluasi/benchmark/jadwal), meminta model mencari pola yang berulang ≥3×,
+lalu menyusun satu draf SKILL.md. Draf divalidasi (format, nama baru, tool
+terdaftar, pemicu ≥4 huruf, tanpa pola instruksi berbahaya), disimpan di
+`skill_proposals` (migrasi v6), dan dikirim ke pemilik di Telegram:
+
+```
+🧩 Draf skill baru: jadwal-sholat
+Alasan: …
+<isi skill>
+Setujui: /skill_ok_<id>   Tolak: /skill_no_<id>
+```
+
+- Hanya pemilik (user ID pertama di allowlist) yang dapat memutuskan.
+- Disetujui → berkas ditulis ke `IDNBOT_SKILLS_DIR` (tidak pernah menimpa
+  berkas yang ada) dan skill **aktif tanpa restart**. Nonaktifkan dengan
+  `/skill_off_<id>` (berkas dihapus hanya bila isinya belum diubah).
+- Skill hanya mengarahkan dan membatasi agen; izin dan approval tool tidak
+  berubah. Agen tetap tidak dapat mengubah kode, konfigurasi, izin, atau
+  plafon biayanya sendiri.
+- Biaya penyusunan tercatat dan tunduk pada plafon bulanan.
+- API: `GET /api/v1/skill-proposals`, `POST /api/v1/skill-proposals/draft`,
+  `POST /api/v1/skill-proposals/{id}/decide` (`approved`/`rejected`),
+  `POST /api/v1/skill-proposals/{id}/revert`.
+
 ## Format percakapan agen
 
 Agent loop mengirim percakapan terstruktur (`gateway.Message`: system /
@@ -223,11 +252,12 @@ di-resume. Provider berbasis teks (mock) menerima `Request.Prompt` hasil
 
 ## Database
 
-Skema SQLite versi 5 (migrasi otomatis di `internal/store/store.go`):
+Skema SQLite versi 6 (migrasi otomatis di `internal/store/store.go`):
 v1 (sesi/pesan/biaya), v2 (task/tool/approval/scheduler/audit), v3 (memori +
 FTS5 + kolom konteks task), v4 (`memory_embeddings` — vektor memori; ikut
 terhapus saat memori dihapus, dibuang saat isi memori diubah), v5
-(`eval_runs` — laporan evaluasi + usulan). Semua waktu yang ditulis aplikasi disimpan
+(`eval_runs` — laporan evaluasi + usulan), v6 (`skill_proposals` — draf
+skill dari agen). Semua waktu yang ditulis aplikasi disimpan
 sebagai UTC `"2006-01-02 15:04:05"` (sama dengan CURRENT_TIMESTAMP) —
 driver modernc mengembalikan DATETIME sebagai RFC3339 saat di-scan ke
 string, jadi format tercampur merusak perbandingan SQL.

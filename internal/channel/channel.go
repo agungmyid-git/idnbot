@@ -41,6 +41,11 @@ type Router struct {
 	mem   *memory.Service
 	allow map[string]bool
 	log   *slog.Logger
+	// Commands (opsional) memproses perintah khusus sebelum pesan menjadi
+	// task, mis. keputusan draf skill (/skill_ok_<id>). isOwner bernilai
+	// true bila pengirim adalah pemilik kanal (SelfID). handled=false
+	// meneruskan pesan ke alur biasa.
+	Commands func(text string, isOwner bool, by string) (reply string, handled bool)
 }
 
 // NewRouter membuat router. allow adalah nomor yang diizinkan mengobrol
@@ -62,6 +67,13 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 	if !msg.IsSelf && !r.allow[msg.From] {
 		r.log.Info("pesan kanal diabaikan (pengirim tidak diizinkan)", "from", msg.From, "channel", msg.Channel)
 		return
+	}
+	if r.Commands != nil {
+		isOwner := ch.SelfID() != "" && msg.From == ch.SelfID()
+		if reply, handled := r.Commands(msg.Text, isOwner, "owner:"+msg.Channel+":"+msg.From); handled {
+			r.reply(ctx, ch, msg.From, reply)
+			return
+		}
 	}
 	sessionID := sessionPrefix(msg.Channel) + msg.From
 	if err := r.store.EnsureSession(sessionID, msg.Channel); err != nil {

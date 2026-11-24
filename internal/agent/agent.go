@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/gateway"
@@ -46,8 +47,9 @@ type Loop struct {
 	// dikembalikan ke model agar dapat memperbaiki diri, tetapi bila
 	// gagal berulang task dihentikan.
 	maxToolErrors int
-	skills        *skills.Set
-	log           *slog.Logger
+	// skills dapat diganti saat berjalan (skill baru disetujui pemilik).
+	skills atomic.Pointer[skills.Set]
+	log    *slog.Logger
 
 	mu      sync.Mutex
 	cancels map[string]context.CancelFunc
@@ -71,7 +73,8 @@ func (l *Loop) SetMaxSteps(n int) {
 }
 
 // SetSkills memasang kumpulan skill Markdown (FR-011). nil = tanpa skill.
-func (l *Loop) SetSkills(set *skills.Set) { l.skills = set }
+// Aman dipanggil saat loop berjalan (hot-reload).
+func (l *Loop) SetSkills(set *skills.Set) { l.skills.Store(set) }
 
 // Run menjalankan task (sudah dibuat di DB, state queued) sampai terminal.
 // Mengembalikan jawaban akhir task.
@@ -134,7 +137,7 @@ func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (str
 	var skill *skills.Skill
 	if !opts.NoSkills {
 		var why string
-		skill, why = l.skills.Select(task.Prompt)
+		skill, why = l.skills.Load().Select(task.Prompt)
 		if skill != nil {
 			l.store.AddStep(taskID, 0, "skill", fmt.Sprintf("%s (%s)", skill.Name, why))
 		}
@@ -172,7 +175,7 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	// LatestApprovedBudgetApproval); loop langsung dilanjutkan.
 	saved := decodeContext(task.Context, task.Prompt)
 	msgs := saved.Messages
-	skill := l.skills.Get(saved.Skill)
+	skill := l.skills.Load().Get(saved.Skill)
 	if appr.Action != "budget:continue" {
 		toolName := strings.TrimPrefix(appr.Action, "tool:")
 		var args map[string]any

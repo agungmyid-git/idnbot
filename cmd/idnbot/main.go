@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/channel"
 	"github.com/agungmyid-git/idnbot/internal/config"
 	"github.com/agungmyid-git/idnbot/internal/eval"
+	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/observability"
@@ -101,18 +103,59 @@ func run() error {
 	ex := tools.NewExecutor(st, toolReg, log)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, cfg.MonthlyCapIDR, cfg.TaskCapIDR, cfg.ComplexTaskCapIDR, log)
 	loop.SetMaxSteps(cfg.MaxSteps)
-	skillSet, rejected, err := skills.Load(cfg.SkillsDir, func(name string) bool {
-		_, err := toolReg.Get(name)
-		return err == nil
-	})
-	if err != nil {
+	// Skill dimuat saat start dan dimuat ulang (tanpa restart) setelah
+	// pemilik menyetujui/menonaktifkan draf skill.
+	var (
+		skillMu       sync.Mutex
+		skillSet      *skills.Set
+		skillRejected []skills.Rejected
+		onSkills      func(*skills.Set, []skills.Rejected)
+	)
+	reloadSkills := func() error {
+		set, rejected, err := skills.Load(cfg.SkillsDir, func(name string) bool {
+			_, err := toolReg.Get(name)
+			return err == nil
+		})
+		if err != nil {
+			return err
+		}
+		for _, r := range rejected {
+			log.Warn("skill ditolak", "sumber", r.Source, "alasan", r.Reason)
+		}
+		log.Info("skill dimuat", "jumlah", len(set.List()), "ditolak", len(rejected))
+		loop.SetSkills(set)
+		skillMu.Lock()
+		skillSet, skillRejected = set, rejected
+		cb := onSkills
+		skillMu.Unlock()
+		if cb != nil {
+			cb(set, rejected)
+		}
+		return nil
+	}
+	if err := reloadSkills(); err != nil {
 		return fmt.Errorf("memuat skill: %w", err)
 	}
-	for _, r := range rejected {
-		log.Warn("skill ditolak", "sumber", r.Source, "alasan", r.Reason)
+	currentSkills := func() *skills.Set {
+		skillMu.Lock()
+		defer skillMu.Unlock()
+		return skillSet
 	}
-	log.Info("skill dimuat", "jumlah", len(skillSet.List()), "ditolak", len(rejected))
-	loop.SetSkills(skillSet)
+
+	// Penyusun draf skill (evolusi terkendali): draf dari pola permintaan,
+	// aktif hanya setelah pemilik menyetujui.
+	drafter := evolve.New(st, gw, evolve.Config{
+		SkillsDir: cfg.SkillsDir, Tier: cfg.SkillDraftTier, MonthlyCapIDR: cfg.MonthlyCapIDR,
+	}, log)
+	drafter.Tools = func() []string {
+		var names []string
+		for _, t := range toolReg.List() {
+			names = append(names, t.Name())
+		}
+		return names
+	}
+	drafter.Current = currentSkills
+	drafter.Reload = reloadSkills
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -168,6 +211,7 @@ func run() error {
 			return fmt.Errorf("kanal Telegram: %w", err)
 		}
 		router := channel.NewRouter(st, loop, mem, nil, log)
+		router.Commands = drafter.HandleCommand
 		notifyTargets = append(notifyTargets, tg)
 		go func() {
 			for {
@@ -197,6 +241,7 @@ func run() error {
 		}
 		waStatus = wa // status selalu terekspos, termasuk saat gagal terhubung
 		router := channel.NewRouter(st, loop, mem, strings.Split(cfg.WhatsAppAllow, ","), log)
+		router.Commands = drafter.HandleCommand
 		notifyTargets = append(notifyTargets, wa)
 		go func() {
 			for {
@@ -253,11 +298,19 @@ func run() error {
 		}
 		sch.Notify = notify
 		evalRunner.Notify = notify
+		drafter.Notify = notify
 		gw.OnBudgetAlert = func(total, cap int) {
 			if err := notify(context.Background(), fmt.Sprintf("⚠️ Biaya API IDNBot bulan ini sudah Rp%d (80%% dari plafon Rp%d).", total, cap)); err != nil {
 				log.Warn("gagal mengirim alert biaya", "error", err)
 			}
 		}
+	}
+
+	if cfg.SkillDraftCron != "" {
+		if err := drafter.StartSchedule(ctx, cfg.SkillDraftCron); err != nil {
+			return fmt.Errorf("IDNBOT_SKILL_DRAFT_CRON tidak valid: %w", err)
+		}
+		log.Info("penyusunan draf skill terjadwal aktif", "cron", cfg.SkillDraftCron, "tier", cfg.SkillDraftTier)
 	}
 
 	// Jadwal evaluasi dimulai setelah Notify (kanal chat) terpasang.
@@ -269,7 +322,15 @@ func run() error {
 	}
 
 	apiServer := api.New(st, loop, toolReg, mem, waStatus, cfg.AuthToken, cfg.BackupDir, log)
-	apiServer.SetSkills(skillSet, rejected)
+	apiServer.SetSkills(currentSkills(), func() []skills.Rejected {
+		skillMu.Lock()
+		defer skillMu.Unlock()
+		return skillRejected
+	}())
+	skillMu.Lock()
+	onSkills = apiServer.SetSkills
+	skillMu.Unlock()
+	apiServer.SetSkillDrafter(drafter)
 	apiServer.SetEvaluator(evalRunner)
 	if tg != nil {
 		apiServer.SetTelegram(tg)

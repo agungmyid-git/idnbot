@@ -111,3 +111,19 @@ func TestTelegramConfig(t *testing.T) {
 		t.Fatalf("cfg=%+v err=%v", cfg, err)
 	}
 }
+
+func TestSkillDraftConfig(t *testing.T) {
+	if Default().SkillDraftTier != 2 || Default().SkillDraftCron != "" {
+		t.Fatal("default draf skill salah")
+	}
+	t.Setenv("IDNBOT_SKILL_DRAFT_CRON", "0 3 * * 1")
+	t.Setenv("IDNBOT_SKILL_DRAFT_TIER", "1")
+	cfg, err := Load()
+	if err != nil || cfg.SkillDraftCron != "0 3 * * 1" || cfg.SkillDraftTier != 1 {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_SKILL_DRAFT_TIER", "4")
+	if _, err := Load(); err == nil {
+		t.Fatal("tier 4 (flagship) tidak boleh untuk draf otomatis")
+	}
+}

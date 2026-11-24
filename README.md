@@ -49,13 +49,14 @@ Panduan lengkap: [docs/DEVELOPER.md](docs/DEVELOPER.md).
 - `internal/channel/` — kanal chat: router pesan + adaptor Telegram (kanal utama, Bot API long polling) + adaptor WhatsApp opsional (whatsmeow, pairing QR).
 - `internal/config/` — konfigurasi dari environment.
 - `internal/eval/` — REA v1: suite evaluasi per tier (kualitas, biaya, latensi) + usulan adaptasi yang menunggu keputusan pemilik; jadwal opsional.
+- `internal/evolve/` — evolusi terkendali: draf skill dari pola permintaan, disetujui pemilik via Telegram (`/skill_ok_<id>`), aktif tanpa restart, dapat dinonaktifkan.
 - `internal/gateway/` — provider model: Vikey/direct (OpenAI-compatible), Ollama lokal, mock; routing tier + failover + redaksi PII + pencatatan biaya.
 - `internal/memory/` — memori persisten pengguna (fakta/preferensi/instruksi) + retrieval hybrid FTS5 + vektor (embedding Ollama, opsional).
 - `internal/observability/` — logging JSON (slog).
 - `internal/policy/` — matriks permission (Owner/Operator/Viewer/Agent).
 - `internal/scheduler/` — tugas terjadwal (cron) + task run + laporan hasil.
 - `internal/skills/` — skill Markdown (FR-011): loader + validasi, pemilihan via pemicu, 3 skill bawaan.
-- `internal/store/` — SQLite (WAL, satu penulis) + migrasi (skema v5: + vektor memori, laporan evaluasi).
+- `internal/store/` — SQLite (WAL, satu penulis) + migrasi (skema v6: + vektor memori, laporan evaluasi, draf skill).
 - `internal/tee/` — Token Efficiency Engine: klasifikasi tier + plafon biaya.
 - `internal/tools/` — registry + executor tool (idempotency, timeout, batas output, JSON schema argumen) + tool bawaan: `time_now`, `echo`, `memory_save`, `memory_search`, `web_fetch` (opsional, wajib approval).
 - `docs/` — panduan developer.
