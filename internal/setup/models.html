@@ -218,7 +218,7 @@ function el(tag, attrs = {}, ...kids) {
 }
 function box(target, kind, text) { const t = $(target); t.innerHTML = ''; if (text) t.append(el('div', { class: 'msg ' + kind, text })); }
 let dirty = false;
-function markDirty() { dirty = true; rowError = null; $('save-note').style.color = ''; $('save-note').textContent = 'Ada perubahan yang belum disimpan.'; $('savebar').classList.add('show'); renderTiers(); }
+function markDirty() { dirty = true; rowError = null; $('save').disabled = false; $('save-note').style.color = ''; $('save-note').textContent = 'Ada perubahan yang belum disimpan.'; $('savebar').classList.add('show'); renderTiers(); }
 
 // ---------- Penyedia ----------
 function provName(id) { const p = providers.find(p => p.id === id); return p ? p.name : id; }
