@@ -44,6 +44,13 @@ func main() {
 			netx.ForceIPv4()
 		}
 		netx.Diagnose(os.Stdout, []string{"api.telegram.org", "api.anthropic.com"})
+		// Uji verifikasi token persis seperti halaman Setup, bila token
+		// tersedia (IDNBOT_TELEGRAM_TOKEN atau berkas konfigurasi).
+		if cfg, err := config.Load(); err == nil && cfg.TelegramToken != "" {
+			netx.TraceTelegramVerify(os.Stdout, "https://api.telegram.org", cfg.TelegramToken)
+		} else {
+			fmt.Println("\n(Uji verifikasi token dilewati — isi dulu: $env:IDNBOT_TELEGRAM_TOKEN = \"<token>\")")
+		}
 		return
 	}
 	// IDNBOT_IPV4=1: semua koneksi keluar lewat IPv4 (jaringan dengan IPv6
