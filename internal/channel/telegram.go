@@ -3,6 +3,7 @@ package channel
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -65,7 +66,7 @@ func NewTelegram(token string, allow []string, log *slog.Logger) (*Telegram, err
 	t := &Telegram{
 		token:    token,
 		baseURL:  "https://api.telegram.org",
-		client:   &http.Client{Timeout: 60 * time.Second},
+		client:   &http.Client{Timeout: 60 * time.Second, Transport: HTTP1Transport()},
 		allow:    map[string]bool{},
 		log:      log,
 		status:   "disconnected",
@@ -197,6 +198,21 @@ type tgMessage struct {
 		ID   int64  `json:"id"`
 		Type string `json:"type"`
 	} `json:"chat"`
+}
+
+// HTTP1Transport mengembalikan salinan transport bawaan (ikut pengaturan
+// IPv4/proxy) dengan HTTP/2 dimatikan. Bot API Telegram tidak butuh HTTP/2,
+// dan di sebagian jaringan kantor/sekolah permintaan POST lewat HTTP/2 ke
+// api.telegram.org tertahan tanpa balasan (terukur: TLS selesai dengan
+// proto=h2, permintaan terkirim, lalu timeout), sementara HTTP/1.1 lancar.
+func HTTP1Transport() *http.Transport {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.ForceAttemptHTTP2 = false
+	t.TLSNextProto = map[string]func(string, *tls.Conn) http.RoundTripper{}
+	if t.TLSClientConfig != nil {
+		t.TLSClientConfig.NextProtos = []string{"http/1.1"}
+	}
+	return t
 }
 
 // SetAPIBase mengganti base URL Bot API (untuk pengujian).

@@ -16,9 +16,9 @@ import (
 // halaman Setup (POST JSON ke /bot<token>/getMe lewat transport bawaan) dan
 // mencetak waktu tiap tahap — DNS, koneksi, TLS, kirim, balasan pertama —
 // agar terlihat di tahap mana koneksi macet. Token tidak pernah dicetak.
-func TraceTelegramVerify(w io.Writer, baseURL, token string) {
+func TraceTelegramVerify(w io.Writer, baseURL, token string, client *http.Client, label string) {
 	redact := func(s string) string { return strings.ReplaceAll(s, token, "<token>") }
-	fmt.Fprintln(w, "\n--- Uji verifikasi token (sama dengan halaman Setup) ---")
+	fmt.Fprintf(w, "\n--- Uji verifikasi token — %s ---\n", label)
 	start := time.Now()
 	mark := func(stage string, extra ...any) {
 		msg := fmt.Sprintf("%6.2f dtk  %s", time.Since(start).Seconds(), stage)
@@ -56,7 +56,7 @@ func TraceTelegramVerify(w io.Writer, baseURL, token string) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		mark("GAGAL:", err)
 		return
