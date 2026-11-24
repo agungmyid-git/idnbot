@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="140" alt="IDNBot"></p>
+
 # IDNBot — My Independent Bot
 
 Asisten/agen AI mandiri: **ultralight, supersmart, effortless, provider-agnostic**.

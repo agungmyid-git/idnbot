@@ -74,6 +74,11 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.Handle("GET /assets/", assetHandler())
+	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		r2 := r.Clone(r.Context())
+		r2.URL.Path = "/assets/favicon.ico"
+		assetHandler().ServeHTTP(w, r2)
+	})
 	s.mux.HandleFunc("POST /api/v1/shutdown", s.limit(s.auth(s.handleShutdown)))
 	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
 	s.mux.HandleFunc("POST /api/v1/chat", s.limit(s.auth(s.handleChat)))
