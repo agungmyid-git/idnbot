@@ -369,6 +369,11 @@ func TestAuth(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("token benar seharusnya 200, dapat %d", rec.Code)
 	}
+	// Halaman dashboard tampil tanpa token (berisi layar login, tanpa data).
+	rec = doReq(t, s, http.MethodGet, "/", "")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `id="login"`) {
+		t.Fatalf("halaman dashboard harus tampil agar bisa login, dapat %d", rec.Code)
+	}
 	// Health tetap publik.
 	rec = doReq(t, s, http.MethodGet, "/healthz", "")
 	if rec.Code != http.StatusOK {

@@ -61,7 +61,10 @@ type Server struct {
 // (hanya untuk pengembangan lokal).
 func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, authToken, backupDir string, log *slog.Logger) *Server {
 	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
-	s.mux.HandleFunc("GET /{$}", s.limit(s.auth(s.handleDashboard)))
+	// Halaman dashboard sendiri tidak berisi data (semua data lewat API yang
+	// wajib token), jadi disajikan tanpa token agar layar login di dalamnya
+	// tampil — sebelumnya browser hanya menerima JSON 401.
+	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
 	s.mux.HandleFunc("POST /api/v1/chat", s.limit(s.auth(s.handleChat)))
