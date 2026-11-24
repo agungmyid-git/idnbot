@@ -83,9 +83,18 @@ func run() error {
 	if err := tools.RegisterBuiltins(toolReg); err != nil {
 		return err
 	}
-	ex := tools.NewExecutor(st, toolReg, log)
 	mem := memory.New(st)
+	if err := tools.RegisterMemoryTools(toolReg, mem); err != nil {
+		return err
+	}
+	if cfg.WebFetchEnabled {
+		if err := toolReg.Register(tools.NewWebFetchTool()); err != nil {
+			return err
+		}
+	}
+	ex := tools.NewExecutor(st, toolReg, log)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, cfg.MonthlyCapIDR, cfg.TaskCapIDR, cfg.ComplexTaskCapIDR, log)
+	loop.SetMaxSteps(cfg.MaxSteps)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

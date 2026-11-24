@@ -32,6 +32,9 @@ func (echoTool) Description() string    { return "Mengembalikan teks yang diberi
 func (echoTool) Risk() policy.Risk      { return policy.RiskLow }
 func (echoTool) Timeout() time.Duration { return 5 * time.Second }
 func (echoTool) MaxOutputBytes() int    { return 4096 }
+func (echoTool) Parameters() map[string]any {
+	return ObjectSchema(map[string][2]string{"text": {"string", "Teks yang dikembalikan"}}, "text")
+}
 func (echoTool) Execute(ctx context.Context, args map[string]any) (string, error) {
 	text, ok := args["text"].(string)
 	if !ok {

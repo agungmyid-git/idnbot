@@ -46,6 +46,8 @@ Konfigurasi lewat environment:
 | `IDNBOT_WHATSAPP_ALLOW` | — (kosong) | Nomor yang boleh mengobrol (dipisah koma); kosong = hanya pesan dari diri sendiri |
 | `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |
 | `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
+| `IDNBOT_MAX_STEPS` | `10` | Batas pemanggilan model per task (1–100), total lintas resume setelah approval |
+| `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval |
 
 **Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
 ditolak (fail-closed) agar biaya tidak tercatat tanpa dasar. Tarif diambil
@@ -113,10 +115,33 @@ Tidak ada framework web, ORM, atau framework agen — sesuai ADR-001
 
 1. Buat tipe baru yang mengimplementasikan `tools.Tool` (`Name()`,
    `Description()`, `Risk()`, `Timeout()`, `MaxOutputBytes()`, `Execute()`).
-2. Daftarkan di `tools.RegisterBuiltins()` (atau registry terpisah).
-3. Tentukan kelas risikonya dengan jujur: tool yang mengubah state eksternal
-   adalah Medium/High dan otomatis masuk antrean approval.
-4. Tambahkan test di `internal/tools/`.
+2. Bila tool menerima argumen, implementasikan juga `Parameters()`
+   (antarmuka `tools.Parameterized`) yang mengembalikan JSON schema
+   argumen — helper `tools.ObjectSchema()`. Tanpa schema, model tidak tahu
+   cara memanggil tool.
+3. Daftarkan di `tools.RegisterBuiltins()` (atau registry terpisah, mis.
+   `tools.RegisterMemoryTools()`).
+4. Tentukan kelas risikonya dengan jujur: tool yang mengubah state eksternal
+   atau bisa mengirim data ke luar adalah Medium/High dan otomatis masuk
+   antrean approval.
+5. Kembalikan error yang jelas: error tool dikirim balik ke model sebagai
+   hasil tool (model dapat memperbaiki argumen); setelah 3 kegagalan per
+   task, task dihentikan.
+6. Tambahkan test di `internal/tools/`.
+
+Tool bawaan: `time_now`, `echo`, `memory_save` (fakta/preferensi saja —
+bukan instruksi, agar konten injeksi tidak bisa menanam instruksi
+permanen), `memory_search`, dan `web_fetch` (opsional, risiko menengah).
+
+## Format percakapan agen
+
+Agent loop mengirim percakapan terstruktur (`gateway.Message`: system /
+user / assistant dengan `tool_calls` / tool dengan `tool_call_id`) ke
+provider, bukan teks datar. Saat task berhenti menunggu approval,
+percakapan + ID tool call tertunda dipersist sebagai JSON di
+`tasks.context` (versi 2); konteks lama berupa teks datar tetap bisa
+di-resume. Provider berbasis teks (mock) menerima `Request.Prompt` hasil
+`gateway.Flatten()`.
 
 ## Menambah endpoint
 

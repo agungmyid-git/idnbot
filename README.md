@@ -42,7 +42,7 @@ Panduan lengkap: [docs/DEVELOPER.md](docs/DEVELOPER.md).
 ## Tata letak
 
 - `cmd/idnbot/` — entrypoint (satu proses).
-- `internal/agent/` — agent loop: state task kanonis, tool, approval, resume; konteks dari riwayat sesi + memori.
+- `internal/agent/` — agent loop: percakapan terstruktur (assistant/tool), state task kanonis, tool (error dikembalikan ke model), approval, resume; konteks dari riwayat sesi + memori.
 - `internal/api/` — HTTP server REST `/api/v1` (chat, tasks, approvals, costs, tools, schedules, sessions, memory, export, audit, WhatsApp, backup) + dashboard P0 (HTML terekam) + autentikasi Bearer.
 - `internal/benchmark/` — suite benchmark Thread 08: injeksi prompt (FR-022) + memori (FR-013).
 - `internal/channel/` — kanal chat: router pesan + adaptor WhatsApp (whatsmeow, pairing QR).
@@ -54,7 +54,7 @@ Panduan lengkap: [docs/DEVELOPER.md](docs/DEVELOPER.md).
 - `internal/scheduler/` — tugas terjadwal (cron) + task run + laporan hasil.
 - `internal/store/` — SQLite (WAL, satu penulis) + migrasi (skema v3).
 - `internal/tee/` — Token Efficiency Engine: klasifikasi tier + plafon biaya.
-- `internal/tools/` — registry + executor tool (idempotency, timeout, batas output).
+- `internal/tools/` — registry + executor tool (idempotency, timeout, batas output, JSON schema argumen) + tool bawaan: `time_now`, `echo`, `memory_save`, `memory_search`, `web_fetch` (opsional, wajib approval).
 - `docs/` — panduan developer.
 - `deploy/` — artefak deployment VPS (systemd unit, Caddyfile, install.sh, backup.sh, contoh env).
 
