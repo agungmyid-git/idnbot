@@ -98,11 +98,24 @@ Buat **ikon IDNBot di Desktop** dan **jalan otomatis saat Windows menyala**
 
 ```powershell
 $dir = (Get-Location).Path
+Copy-Item "$HOME\idnbot\internal\api\assets\favicon.ico" "$dir\idnbot.ico" -Force -ErrorAction SilentlyContinue
 $ws  = New-Object -ComObject WScript.Shell
 $d = $ws.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\IDNBot.lnk")
-$d.TargetPath = "$dir\idnbot-bg.exe"; $d.Arguments = "open"; $d.WorkingDirectory = $dir; $d.Save()
+$d.TargetPath = "$dir\idnbot-bg.exe"; $d.Arguments = "open"; $d.WorkingDirectory = $dir
+$d.IconLocation = "$dir\idnbot.ico"; $d.Save()
 $s = $ws.CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\IDNBot.lnk")
 $s.TargetPath = "$dir\idnbot-bg.exe"; $s.WorkingDirectory = $dir; $s.Save()
+```
+
+Sudah punya ikon Desktop dari versi sebelumnya? Ganti gambarnya dengan logo
+IDNBot (jalankan dari folder tempat `idnbot-bg.exe` berada):
+
+```powershell
+$dir = (Get-Location).Path
+Copy-Item "$HOME\idnbot\internal\api\assets\favicon.ico" "$dir\idnbot.ico" -Force
+$ws = New-Object -ComObject WScript.Shell
+$d = $ws.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\IDNBot.lnk")
+$d.IconLocation = "$dir\idnbot.ico"; $d.Save()
 ```
 
 Cara pakai sehari-hari:
