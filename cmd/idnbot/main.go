@@ -3,8 +3,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -61,24 +63,73 @@ func main() {
 	if os.Getenv("IDNBOT_IPV4") == "1" {
 		netx.ForceIPv4()
 	}
+	// `idnbot open` (dipakai shortcut Desktop): buka dashboard di browser.
+	openDashboard := len(os.Args) > 1 && os.Args[1] == "open"
+
+	// Satu IDNBot saja per komputer: bila sudah berjalan, cukup buka
+	// dashboard-nya (dua bot dengan token yang sama saling bentrok di
+	// Telegram).
+	if cfg, err := config.Load(); err == nil {
+		if url, ok := runningInstance(cfg.Port, cfg.PortExplicit); ok {
+			openBrowser(url)
+			return
+		}
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	// IDNBot memuat ulang dirinya sendiri (tanpa restart proses) setelah
 	// konfigurasi disimpan lewat halaman Setup/Pengaturan.
 	for first := true; ; first = false {
-		err := run(ctx, first)
+		err := run(ctx, first, first && openDashboard, stop)
 		if errors.Is(err, setup.ErrRestart) && ctx.Err() == nil {
 			continue
 		}
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "idnbot:", err)
-			os.Exit(1)
+			fatal(err)
 		}
 		return
 	}
 }
 
-func run(parent context.Context, firstRun bool) error {
+// fatal melaporkan galat fatal ke stderr, dan juga ke berkas log bila
+// IDNBot berjalan tanpa terminal (agar penyebab berhenti tetap terbaca).
+func fatal(err error) {
+	fmt.Fprintln(os.Stderr, "idnbot:", err)
+	if !observability.StdoutUsable() {
+		fmt.Fprintf(observability.LogOutput(), "{\"time\":%q,\"level\":\"ERROR\",\"msg\":\"idnbot berhenti karena galat\",\"error\":%q}\n",
+			time.Now().Format(time.RFC3339), err.Error())
+	}
+	os.Exit(1)
+}
+
+// runningInstance mencari IDNBot yang sudah berjalan di port bawaan (dan
+// port cadangannya) lewat /healthz. Mengembalikan URL dashboard-nya.
+func runningInstance(port int, explicit bool) (string, bool) {
+	tries := 20
+	if explicit {
+		tries = 1
+	}
+	client := &http.Client{Timeout: 700 * time.Millisecond}
+	for i := 0; i < tries; i++ {
+		base := fmt.Sprintf("http://127.0.0.1:%d", port+i)
+		resp, err := client.Get(base + "/healthz")
+		if err != nil {
+			continue
+		}
+		var h struct {
+			App string `json:"app"`
+		}
+		json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&h)
+		resp.Body.Close()
+		if h.App == "idnbot" {
+			return fmt.Sprintf("http://localhost:%d/", port+i), true
+		}
+	}
+	return "", false
+}
+
+func run(parent context.Context, firstRun, openDashboard bool, quit func()) error {
 	ctx, cancelRun := context.WithCancel(parent)
 	defer cancelRun()
 	var restartRequested atomic.Bool
@@ -435,6 +486,7 @@ func run(parent context.Context, firstRun bool) error {
 	skillMu.Unlock()
 	apiServer.SetSkillDrafter(drafter)
 	apiServer.SetEvaluator(evalRunner)
+	apiServer.SetShutdown(quit)
 	if tg != nil {
 		apiServer.SetTelegram(tg)
 	}
@@ -479,6 +531,12 @@ func run(parent context.Context, firstRun bool) error {
 	}
 	log.Info("dashboard IDNBot", "url", fmt.Sprintf("http://localhost:%d", port))
 	setupURL := fmt.Sprintf("http://localhost:%d/setup", port)
+	if openDashboard && !cfg.NeedsSetup() {
+		go func() {
+			time.Sleep(700 * time.Millisecond)
+			openBrowser(fmt.Sprintf("http://localhost:%d/", port))
+		}()
+	}
 	if cfg.NeedsSetup() {
 		log.Warn("IDNBot belum dikonfigurasi — buka halaman setup di browser", "url", setupURL)
 		if firstRun && os.Getenv("IDNBOT_NO_BROWSER") != "1" {

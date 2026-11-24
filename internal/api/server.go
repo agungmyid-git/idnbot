@@ -50,6 +50,7 @@ type Server struct {
 	evals     *eval.Runner
 	tg        TelegramStatusProvider
 	drafter   *evolve.Drafter
+	shutdown  func()
 	backupDir string
 	startedAt time.Time
 	log       *slog.Logger
@@ -66,6 +67,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	// tampil — sebelumnya browser hanya menerima JSON 401.
 	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
+	s.mux.HandleFunc("POST /api/v1/shutdown", s.limit(s.auth(s.handleShutdown)))
 	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
 	s.mux.HandleFunc("POST /api/v1/chat", s.limit(s.auth(s.handleChat)))
 	s.mux.HandleFunc("GET /api/v1/tasks", s.limit(s.auth(s.handleListTasks)))
@@ -129,7 +131,29 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "database tidak dapat dijangkau", "")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	// "app" dipakai IDNBot yang baru dijalankan untuk mengenali instance yang
+	// sudah berjalan (cegah dua bot dengan token yang sama).
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "app": "idnbot"})
+}
+
+// SetShutdown memasang fungsi untuk menghentikan IDNBot dari dashboard
+// (berguna saat berjalan tanpa terminal).
+func (s *Server) SetShutdown(fn func()) { s.shutdown = fn }
+
+func (s *Server) handleShutdown(w http.ResponseWriter, r *http.Request) {
+	if s.shutdown == nil {
+		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "penghentian dari dashboard tidak aktif", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "system:shutdown", "idnbot", "dari dashboard", "")
+	writeJSON(w, http.StatusAccepted, map[string]any{"ok": true, "message": "IDNBot dihentikan"})
+	if fl, ok := w.(http.Flusher); ok {
+		fl.Flush()
+	}
+	go func() {
+		time.Sleep(500 * time.Millisecond)
+		s.shutdown()
+	}()
 }
 
 func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
