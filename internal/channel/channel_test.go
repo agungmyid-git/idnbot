@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,7 +16,9 @@ import (
 )
 
 // fakeChannel adalah kanal tiruan untuk pengujian router.
+// Send dipanggil dari goroutine router, jadi akses ke sent dilindungi mutex.
 type fakeChannel struct {
+	mu     sync.Mutex
 	sent   []sentMessage
 	selfID string
 }
@@ -27,8 +30,17 @@ type sentMessage struct {
 func (f *fakeChannel) Name() string   { return "fake" }
 func (f *fakeChannel) SelfID() string { return f.selfID }
 func (f *fakeChannel) Send(ctx context.Context, to, text string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.sent = append(f.sent, sentMessage{to, text})
 	return nil
+}
+
+// Sent mengembalikan salinan pesan terkirim secara aman terhadap race.
+func (f *fakeChannel) Sent() []sentMessage {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]sentMessage(nil), f.sent...)
 }
 
 func testRouter(t *testing.T, allow []string) (*Router, *store.Store, *fakeChannel) {
@@ -71,9 +83,9 @@ func waitFor(t *testing.T, cond func() bool) {
 func TestRouterSelfMessage(t *testing.T) {
 	r, _, fake := testRouter(t, nil)
 	r.Handle(context.Background(), fake, Message{Channel: "whatsapp", From: "628000000001", Text: "halo", IsSelf: true})
-	waitFor(t, func() bool { return len(fake.sent) == 1 })
-	if !strings.Contains(fake.sent[0].text, "gema") {
-		t.Fatalf("balasan: %s", fake.sent[0].text)
+	waitFor(t, func() bool { return len(fake.Sent()) == 1 })
+	if !strings.Contains(fake.Sent()[0].text, "gema") {
+		t.Fatalf("balasan: %s", fake.Sent()[0].text)
 	}
 }
 
@@ -81,7 +93,7 @@ func TestRouterUnknownSenderIgnored(t *testing.T) {
 	r, st, fake := testRouter(t, nil)
 	r.Handle(context.Background(), fake, Message{Channel: "whatsapp", From: "628999999999", Text: "halo", IsSelf: false})
 	time.Sleep(200 * time.Millisecond)
-	if len(fake.sent) != 0 {
+	if len(fake.Sent()) != 0 {
 		t.Fatal("pengirim tak diizinkan seharusnya diabaikan")
 	}
 	tasks, _ := st.ListTasks(10)
@@ -93,15 +105,15 @@ func TestRouterUnknownSenderIgnored(t *testing.T) {
 func TestRouterAllowlist(t *testing.T) {
 	r, _, fake := testRouter(t, []string{"628111111111"})
 	r.Handle(context.Background(), fake, Message{Channel: "whatsapp", From: "628111111111", Text: "halo", IsSelf: false})
-	waitFor(t, func() bool { return len(fake.sent) == 1 })
+	waitFor(t, func() bool { return len(fake.Sent()) == 1 })
 }
 
 func TestRouterRemember(t *testing.T) {
 	r, st, fake := testRouter(t, nil)
 	r.Handle(context.Background(), fake, Message{Channel: "whatsapp", From: "628000000001", Text: "ingat: saya suka teh", IsSelf: true})
-	waitFor(t, func() bool { return len(fake.sent) == 1 })
-	if !strings.Contains(fake.sent[0].text, "Dicatat") {
-		t.Fatalf("balasan ingat: %s", fake.sent[0].text)
+	waitFor(t, func() bool { return len(fake.Sent()) == 1 })
+	if !strings.Contains(fake.Sent()[0].text, "Dicatat") {
+		t.Fatalf("balasan ingat: %s", fake.Sent()[0].text)
 	}
 	mems, _ := st.ListMemories(10)
 	if len(mems) != 1 || mems[0].Content != "saya suka teh" {
