@@ -66,6 +66,42 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
+	if version < 4 {
+		if err := migrateV4(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (4)`); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// migrateV4 menambah tabel embedding memori (M1 v0.2, FR-014): vektor
+// float32 little-endian per memori + model pembuatnya. Hapus memori ikut
+// menghapus vektornya; ubah isi memori membuang vektor lama (dihitung
+// ulang oleh layanan memori / backfill).
+func migrateV4(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS memory_embeddings (
+			memory_id TEXT PRIMARY KEY,
+			model TEXT NOT NULL,
+			dims INTEGER NOT NULL,
+			vec BLOB NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TRIGGER IF NOT EXISTS memories_embed_ad AFTER DELETE ON memories BEGIN
+			DELETE FROM memory_embeddings WHERE memory_id = old.id;
+		END`,
+		`CREATE TRIGGER IF NOT EXISTS memories_embed_au AFTER UPDATE OF content ON memories BEGIN
+			DELETE FROM memory_embeddings WHERE memory_id = old.id;
+		END`,
+	}
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

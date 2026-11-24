@@ -143,3 +143,32 @@ func TestFlatten(t *testing.T) {
 		t.Fatalf("Flatten:\n%q\nwant\n%q", got, want)
 	}
 }
+
+func TestOllamaEmbedder(t *testing.T) {
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/embed" {
+			t.Errorf("path: %s", r.URL.Path)
+		}
+		b, _ := io.ReadAll(r.Body)
+		json.Unmarshal(b, &got)
+		w.Write([]byte(`{"model":"e","embeddings":[[0.1,0.2,0.3]]}`))
+	}))
+	defer srv.Close()
+	e := NewOllamaEmbedder(srv.URL, "qwen3-embedding:0.6b")
+	v, err := e.Embed(context.Background(), "halo")
+	if err != nil || len(v) != 3 || v[2] != 0.3 {
+		t.Fatalf("v=%v err=%v", v, err)
+	}
+	if got["model"] != "qwen3-embedding:0.6b" || got["input"] != "halo" {
+		t.Fatalf("request: %v", got)
+	}
+	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(404)
+		w.Write([]byte(`{"error":"model not found"}`))
+	}))
+	defer bad.Close()
+	if _, err := NewOllamaEmbedder(bad.URL, "x").Embed(context.Background(), "halo"); err == nil {
+		t.Fatal("HTTP 404 harus error")
+	}
+}

@@ -41,7 +41,17 @@ bekerja multi-langkah dengan baik.
 - Belum: uji live dengan model berbayar dan Ollama dengan tool (butuh VPS/
   API key); perencanaan/verifikasi jawaban.
 
-### M1 — Retrieval vektor (FR-014) + tutup DEF-001
+### M1 — Retrieval vektor (FR-014) + tutup DEF-001 — TERIMPLEMENTASI (24 Nov 2026)
+Embedding Ollama lokal (`IDNBOT_EMBED=1`), migrasi v4 `memory_embeddings`,
+pencarian hybrid FTS5 + kosinus (RRF), degradasi anggun ke FTS5, backfill
+saat start + tiap jam. **Penyimpangan dari desain:** pencarian vektor brute
+force di Go, bukan sqlite-vec — tanpa dependensi baru; cukup untuk ribuan
+memori; sqlite-vec saat skala menuntut (O-08 tetap terbuka). Benchmark
+memori mock + embedder konsep: 10/10 (FTS5 saja: 8/10). **Belum:** benchmark
+dengan model embedding nyata + kalibrasi ambang `IDNBOT_EMBED_MIN_SIM`
+(butuh Ollama) — DEF-001 ditutup setelah itu.
+
+Rancangan awal:
 - Tambah sqlite-vec untuk embedding memori/dokumen; retrieval gabungan
   FTS5 + vektor (hybrid) sehingga "apa pekerjaan saya?" menemukan fakta
   "pengembang perangkat lunak".

@@ -62,6 +62,15 @@ type Config struct {
 	// SkillsDir adalah direktori skill Markdown tambahan (*.md atau
 	// */SKILL.md). Default "skills"; tidak ada = hanya skill bawaan.
 	SkillsDir string
+	// EmbedEnabled mengaktifkan retrieval memori hybrid (FTS5 + vektor)
+	// lewat embedding Ollama lokal (IDNBOT_EMBED=1). Model harus sudah
+	// di-pull di Ollama.
+	EmbedEnabled bool
+	// EmbedModel adalah model embedding Ollama. Default qwen3-embedding:0.6b.
+	EmbedModel string
+	// EmbedMinSim adalah ambang kemiripan kosinus hasil vektor (0–1).
+	// Default 0.5; kalibrasi dengan benchmark memori live.
+	EmbedMinSim float64
 }
 
 // Default mengembalikan konfigurasi bawaan.
@@ -81,6 +90,8 @@ func Default() Config {
 		BackupDir:         "backups",
 		MaxSteps:          10,
 		SkillsDir:         "skills",
+		EmbedModel:        "qwen3-embedding:0.6b",
+		EmbedMinSim:       0.5,
 	}
 }
 
@@ -155,6 +166,17 @@ func Load() (Config, error) {
 	cfg.WebFetchEnabled = os.Getenv("IDNBOT_WEB_FETCH") == "1"
 	if v := os.Getenv("IDNBOT_SKILLS_DIR"); v != "" {
 		cfg.SkillsDir = v
+	}
+	cfg.EmbedEnabled = os.Getenv("IDNBOT_EMBED") == "1"
+	if v := os.Getenv("IDNBOT_EMBED_MODEL"); v != "" {
+		cfg.EmbedModel = v
+	}
+	if v := os.Getenv("IDNBOT_EMBED_MIN_SIM"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil || f < 0 || f > 1 {
+			return Config{}, fmt.Errorf("IDNBOT_EMBED_MIN_SIM tidak valid (0–1): %q", v)
+		}
+		cfg.EmbedMinSim = f
 	}
 	return cfg, nil
 }

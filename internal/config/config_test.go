@@ -68,3 +68,21 @@ func TestMaxStepsAndWebFetch(t *testing.T) {
 		}
 	}
 }
+
+func TestEmbedConfig(t *testing.T) {
+	d := Default()
+	if d.EmbedEnabled || d.EmbedModel != "qwen3-embedding:0.6b" || d.EmbedMinSim != 0.5 {
+		t.Fatalf("default embed: %+v", d)
+	}
+	t.Setenv("IDNBOT_EMBED", "1")
+	t.Setenv("IDNBOT_EMBED_MODEL", "nomic-embed-text")
+	t.Setenv("IDNBOT_EMBED_MIN_SIM", "0.4")
+	cfg, err := Load()
+	if err != nil || !cfg.EmbedEnabled || cfg.EmbedModel != "nomic-embed-text" || cfg.EmbedMinSim != 0.4 {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_EMBED_MIN_SIM", "2")
+	if _, err := Load(); err == nil {
+		t.Fatal("ambang >1 harus ditolak")
+	}
+}
