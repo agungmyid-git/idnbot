@@ -21,7 +21,7 @@ go test ./...     # verifikasi: semua test harus lulus
 ## Menjalankan
 
 ```sh
-make run          # build + jalankan di 127.0.0.1:8080
+make run          # build + jalankan di 127.0.0.1:47200
 ```
 
 Konfigurasi lewat environment:
@@ -30,7 +30,7 @@ Konfigurasi lewat environment:
 |---|---|---|
 | `IDNBOT_CONFIG_PATH` | `idnbot.config.json` | Berkas konfigurasi yang ditulis halaman Setup (env selalu menang atasnya) |
 | `IDNBOT_NO_BROWSER` | — | `1` = jangan buka browser otomatis saat belum dikonfigurasi |
-| `IDNBOT_PORT` | `8080` | Port HTTP API (bind localhost) |
+| `IDNBOT_PORT` | `47200` | Port HTTP API (bind localhost). Tanpa nilai eksplisit dan port terpakai, IDNBot mencoba hingga 20 port berikutnya; dengan nilai eksplisit (mis. VPS di belakang Caddy) tidak ada fallback |
 | `IDNBOT_DB_PATH` | `idnbot.db` | Path berkas SQLite (`:memory:` untuk in-memory) |
 | `IDNBOT_LOG_LEVEL` | `info` | Level log: debug, info, warn, error |
 | `IDNBOT_VIKEY_API_KEY` | — (kosong) | Kunci API Vikey.ai; kosong = provider vikey nonaktif |
@@ -70,13 +70,13 @@ dari halaman harga resmi provider — jangan mengarang angka. Tier lokal
 Cek server:
 
 ```sh
-curl localhost:8080/healthz
-curl -X POST localhost:8080/api/v1/chat \
+curl localhost:47200/healthz
+curl -X POST localhost:47200/api/v1/chat \
   -H 'Content-Type: application/json' \
   -d '{"message":"halo"}'
-curl localhost:8080/api/v1/tasks
-curl localhost:8080/api/v1/costs
-curl localhost:8080/api/v1/tools
+curl localhost:47200/api/v1/tasks
+curl localhost:47200/api/v1/costs
+curl localhost:47200/api/v1/tools
 ```
 
 ## Perintah make
@@ -224,9 +224,9 @@ Usulan **tidak pernah diterapkan otomatis** (larangan self-modification):
 pemilik memutuskan lewat API, lalu mengubah konfigurasi sendiri.
 
 ```sh
-curl -X POST localhost:8080/api/v1/evals/run          # mulai (async)
-curl localhost:8080/api/v1/evals                      # daftar + laporan
-curl -X POST localhost:8080/api/v1/evals/<id>/decide \
+curl -X POST localhost:47200/api/v1/evals/run          # mulai (async)
+curl localhost:47200/api/v1/evals                      # daftar + laporan
+curl -X POST localhost:47200/api/v1/evals/<id>/decide \
   -H 'Content-Type: application/json' -d '{"decision":"accepted"}'
 ```
 
@@ -385,4 +385,4 @@ chat Telegram pemilik (bila kanal aktif).
 - **`go.mod requires go >= 1.27.4`** — Go lokal terlalu tua; perbarui ke 1.27.4.
 - **Test store gagal** — pastikan tidak ada proses lain yang mengunci berkas
   `.db`; test memakai `:memory:` sehingga seharusnya tidak terjadi.
-- **Port 8080 dipakai** — jalankan dengan `IDNBOT_PORT=9090 make run`.
+- **Port 47200 dipakai** — IDNBot otomatis memakai port berikutnya (lihat log `dashboard IDNBot`); untuk port tetap: `IDNBOT_PORT=47300 make run`.

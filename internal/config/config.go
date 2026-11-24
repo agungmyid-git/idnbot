@@ -10,8 +10,14 @@ import (
 
 // Config adalah konfigurasi runtime IDNBot.
 type Config struct {
-	// Port HTTP API (bind localhost). Default 8080.
+	// Port HTTP API (bind localhost). Default 47200 — sengaja tidak memakai
+	// port umum (8080, 8000, 3000, …) yang sering sudah terpakai aplikasi
+	// lain. Bila tidak diatur eksplisit dan port terpakai, IDNBot mencoba
+	// port berikutnya (lihat PortExplicit).
 	Port int
+	// PortExplicit: port diatur lewat IDNBOT_PORT — tidak ada fallback ke
+	// port lain (penting di VPS, karena Caddy mengarah ke port ini).
+	PortExplicit bool
 	// DBPath adalah path berkas SQLite. Default idnbot.db.
 	// Nilai ":memory:" memakai database in-memory (untuk test).
 	DBPath string
@@ -110,10 +116,13 @@ type Config struct {
 	SkillDraftTier int
 }
 
+// DefaultPort adalah port bawaan dashboard/API IDNBot.
+const DefaultPort = 47200
+
 // Default mengembalikan konfigurasi bawaan.
 func Default() Config {
 	return Config{
-		Port:              8080,
+		Port:              DefaultPort,
 		DBPath:            "idnbot.db",
 		LogLevel:          "info",
 		VikeyBaseURL:      "https://api.vikey.ai/v1",
@@ -154,6 +163,7 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("IDNBOT_PORT tidak valid: %q", v)
 		}
 		cfg.Port = p
+		cfg.PortExplicit = true
 	}
 	if v := os.Getenv("IDNBOT_DB_PATH"); v != "" {
 		cfg.DBPath = v

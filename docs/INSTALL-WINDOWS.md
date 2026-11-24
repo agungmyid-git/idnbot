@@ -61,7 +61,7 @@ cd "$HOME\IDNBot"
 .\idnbot.exe
 ```
 
-Browser terbuka otomatis ke **http://localhost:8080/setup** — ikuti 5
+Browser terbuka otomatis ke **http://localhost:47200/setup** — ikuti 5
 langkahnya (token bot Telegram, pemilik, model AI, plafon, simpan). Bila
 browser tidak terbuka, buka alamat itu secara manual.
 
@@ -113,7 +113,7 @@ Konfigurasi (`idnbot.config.json`) dan data (`idnbot.db`) di
 | Gejala | Solusi |
 |---|---|
 | `git`/`go` tidak dikenali | Tutup dan buka lagi PowerShell setelah `winget install`. |
-| `bind: Only one usage of each socket address` | Port 8080 terpakai. Jalankan dengan port lain: `$env:IDNBOT_PORT = "8081"; .\idnbot.exe`, lalu buka `http://localhost:8081/setup`. |
+| Port 47200 sudah terpakai | IDNBot otomatis memakai port berikutnya (47201, 47202, …) — lihat alamatnya di baris log `dashboard IDNBot`. Untuk port tetap: `$env:IDNBOT_PORT = "47300"; .\idnbot.exe`, lalu buka `http://localhost:47300/setup`. |
 | Bot Telegram tidak membalas | Pastikan hanya **satu** IDNBot yang berjalan dengan token yang sama (laptop *atau* VPS). Cek status di dashboard → bagian Telegram. |
 | Lupa token dashboard | Hentikan IDNBot, buka `$HOME\IDNBot\idnbot.config.json` di Notepad, lihat `auth_token`. |
 | Ingin mulai dari nol | Hentikan IDNBot, hapus `idnbot.config.json` (dan `idnbot.db` bila ingin menghapus riwayat) di `$HOME\IDNBot`, jalankan lagi. |

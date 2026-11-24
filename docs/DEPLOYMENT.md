@@ -48,7 +48,7 @@ CGO_ENABLED=0 go build -o idnbot ./cmd/idnbot
 sudo ./deploy/install.sh ./idnbot
 sudo nano /etc/idnbot/idnbot.env   # isi IDNBOT_AUTH_TOKEN + kunci API + tarif
 sudo systemctl enable --now idnbot
-curl localhost:8080/healthz        # {"status":"ok"}
+curl localhost:47200/healthz        # {"status":"ok"}
 ```
 
 ## 3. TLS + domain (opsional, untuk dashboard jarak jauh)
@@ -59,7 +59,7 @@ curl localhost:8080/healthz        # {"status":"ok"}
 4. Buka `https://idnbot.example.com` — masuk dengan token.
 
 Tanpa domain, dashboard diakses lewat SSH tunnel:
-`ssh -L 8080:127.0.0.1:8080 root@<vps>` lalu buka `http://localhost:8080`.
+`ssh -L 47200:127.0.0.1:47200 root@<vps>` lalu buka `http://localhost:47200`.
 
 ## 4. Kanal Telegram (kanal utama)
 
@@ -83,7 +83,7 @@ token di env, restart.
 
 ## 5. Verifikasi pasca-deploy
 
-- `curl localhost:8080/healthz` → ok
+- `curl localhost:47200/healthz` → ok
 - Dashboard: login token, kirim chat "halo", cek task completed.
 - `POST /api/v1/backup` → backup dibuat.
 - Kirim pesan ke bot Telegram → bot membalas; kirim tugas berisiko (mis.
