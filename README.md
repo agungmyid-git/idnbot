@@ -50,7 +50,7 @@ Panduan lengkap: [docs/DEVELOPER.md](docs/DEVELOPER.md).
 - `internal/config/` — konfigurasi dari environment.
 - `internal/eval/` — REA v1: suite evaluasi per tier (kualitas, biaya, latensi) + usulan adaptasi yang menunggu keputusan pemilik; jadwal opsional.
 - `internal/evolve/` — evolusi terkendali: draf skill dari pola permintaan, disetujui pemilik via Telegram (`/skill_ok_<id>`), aktif tanpa restart, dapat dinonaktifkan.
-- `internal/gateway/` — provider model: Vikey/direct (OpenAI-compatible), Ollama lokal, mock; routing tier + failover + redaksi PII + pencatatan biaya.
+- `internal/gateway/` — provider model: Claude (SDK resmi Anthropic), Vikey/direct (OpenAI-compatible), Ollama lokal (opsional), mock; routing tier + failover + redaksi PII + pencatatan biaya.
 - `internal/memory/` — memori persisten pengguna (fakta/preferensi/instruksi) + retrieval hybrid FTS5 + vektor (embedding Ollama, opsional).
 - `internal/observability/` — logging JSON (slog).
 - `internal/policy/` — matriks permission (Owner/Operator/Viewer/Agent).

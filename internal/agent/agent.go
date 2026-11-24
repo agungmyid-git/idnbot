@@ -348,7 +348,8 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				comp.ToolCalls[i].ID = "call_" + newID()
 			}
 		}
-		msgs = append(msgs, gateway.Message{Role: gateway.RoleAssistant, Content: comp.Reply, ToolCalls: comp.ToolCalls})
+		msgs = append(msgs, gateway.Message{Role: gateway.RoleAssistant, Content: comp.Reply, ToolCalls: comp.ToolCalls,
+			Raw: comp.Raw, RawProvider: comp.RawProvider})
 		for _, tc := range comp.ToolCalls {
 			args := map[string]any{}
 			if strings.TrimSpace(tc.Arguments) != "" {

@@ -61,6 +61,10 @@ type Completion struct {
 	Reply     string
 	ToolCalls []ToolCall
 	Usage     Usage
+	// Raw/RawProvider: isi asli pesan assistant untuk diputar ulang ke
+	// provider yang sama (lihat Message.Raw). Kosong untuk provider lain.
+	Raw         json.RawMessage
+	RawProvider string
 }
 
 // Provider adalah antarmuka umum penyedia model (ADR-003).
@@ -103,22 +107,65 @@ type TierRoute struct {
 	Fallback []TierRoute
 }
 
-// DefaultRoutes adalah pemetaan tier → provider/model bawaan.
-// ID model mengikuti nama yang terdokumentasi di Vikey (mis. "GPT-5.6 Luna"
-// → "gpt-5.6-luna") dan belum terverifikasi terhadap API Vikey — verifikasi
-// saat pertama dipakai; ID yang salah menghasilkan error jelas dari API.
+// DefaultRoutes adalah pemetaan tier → provider/model bawaan: tier 0 di
+// Ollama lokal, tier 1–4 di Vikey dengan fallback API langsung.
 // ollamaModel kosong berarti memakai "qwen3:4b".
 func DefaultRoutes(ollamaModel string) map[int]TierRoute {
-	if ollamaModel == "" {
-		ollamaModel = "qwen3:4b"
+	return BuildRoutes(RouteOptions{LocalModel: true, OllamaModel: ollamaModel, Providers: []string{"vikey", "direct"}})
+}
+
+// RouteOptions mengatur pembangunan route tier.
+type RouteOptions struct {
+	// LocalModel: tier 0 memakai Ollama lokal. false = tier 0 memakai route
+	// tier 1 (model API termurah) — untuk server kecil tanpa model lokal.
+	LocalModel  bool
+	OllamaModel string
+	// Providers adalah provider API yang aktif, urut prioritas. Provider
+	// pertama melayani semua tier; provider kedua menjadi fallback (maks 1,
+	// sesuai aturan failover ≤1 retry tambahan).
+	Providers []string
+}
+
+// APIModels memetakan provider API → tier → ID model.
+//
+// ID model Vikey/direct mengikuti nama yang terdokumentasi di Vikey (mis.
+// "GPT-5.6 Luna" → "gpt-5.6-luna") dan belum terverifikasi terhadap API
+// Vikey — ID yang salah menghasilkan error jelas dari API.
+//
+// Anthropic (Claude): tier 1 Haiku 5.5, tier 2 Sonnet 5.5, tier 3 Opus 5.5,
+// tier 4 Fable 5.2 (flagship — tidak pernah dipilih otomatis).
+var APIModels = map[string]map[int]string{
+	"vikey":     {1: "gpt-5.6-luna", 2: "deepseek-flash", 3: "gpt-5.6-sol", 4: "gpt-5.6-terra"},
+	"direct":    {1: "gpt-6-luna", 2: "deepseek-flash", 3: "gpt-6-sol", 4: "gpt-6-astra"},
+	"anthropic": {1: "claude-haiku-5-5", 2: "claude-sonnet-5-5", 3: "claude-opus-5-5", 4: "claude-fable-5-2"},
+}
+
+// BuildRoutes membangun route tier 0–4 dari opsi.
+func BuildRoutes(o RouteOptions) map[int]TierRoute {
+	providers := o.Providers
+	if len(providers) == 0 {
+		// Tanpa provider API: pertahankan route bawaan agar mode
+		// terdegradasi (mock-local) tetap berlaku dan terlihat.
+		providers = []string{"vikey", "direct"}
 	}
-	return map[int]TierRoute{
-		0: {Provider: "ollama", Model: ollamaModel, Fallback: []TierRoute{{Provider: "mock-local", Model: "mock"}}},
-		1: {Provider: "vikey", Model: "gpt-5.6-luna", Fallback: []TierRoute{{Provider: "direct", Model: "gpt-6-luna"}}},
-		2: {Provider: "vikey", Model: "deepseek-flash", Fallback: []TierRoute{{Provider: "direct", Model: "deepseek-flash"}}},
-		3: {Provider: "vikey", Model: "gpt-5.6-sol", Fallback: []TierRoute{{Provider: "direct", Model: "gpt-6-sol"}}},
-		4: {Provider: "vikey", Model: "gpt-5.6-terra", Fallback: []TierRoute{{Provider: "direct", Model: "gpt-6-astra"}}},
+	routes := map[int]TierRoute{}
+	for tier := 1; tier <= 4; tier++ {
+		r := TierRoute{Provider: providers[0], Model: APIModels[providers[0]][tier]}
+		if len(providers) > 1 {
+			r.Fallback = []TierRoute{{Provider: providers[1], Model: APIModels[providers[1]][tier]}}
+		}
+		routes[tier] = r
 	}
+	if o.LocalModel {
+		model := o.OllamaModel
+		if model == "" {
+			model = "qwen3:4b"
+		}
+		routes[0] = TierRoute{Provider: "ollama", Model: model, Fallback: []TierRoute{{Provider: "mock-local", Model: "mock"}}}
+	} else {
+		routes[0] = routes[1]
+	}
+	return routes
 }
 
 // Rate adalah tarif satu model dalam rupiah per 1 juta token.

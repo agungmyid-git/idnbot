@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -55,32 +56,63 @@ func run() error {
 		log.Info("task terhenti restart ditutup sebagai gagal", "count", n)
 	}
 
-	// Gateway: mock selalu ada; Ollama lokal; Vikey/direct hanya bila kunci
-	// API dikonfigurasi.
+	// Gateway: mock selalu ada; Ollama lokal bila IDNBOT_LOCAL_MODEL≠0;
+	// provider API (Vikey, Anthropic, direct) hanya bila API key diisi.
 	reg := gateway.NewRegistry()
 	if err := reg.Register(gateway.MockProvider{}); err != nil {
 		return err
 	}
-	if err := reg.Register(gateway.NewOllamaClient(cfg.OllamaBaseURL)); err != nil {
-		return err
+	if cfg.LocalModel {
+		if err := reg.Register(gateway.NewOllamaClient(cfg.OllamaBaseURL)); err != nil {
+			return err
+		}
 	}
+	var apiProviders []string
 	if cfg.VikeyAPIKey != "" {
 		if err := reg.Register(gateway.NewOpenAICompatibleClient("vikey", cfg.VikeyBaseURL, cfg.VikeyAPIKey)); err != nil {
 			return err
 		}
-		log.Info("provider vikey aktif")
+		apiProviders = append(apiProviders, "vikey")
+	}
+	if cfg.AnthropicAPIKey != "" {
+		if err := reg.Register(gateway.NewAnthropicClient(cfg.AnthropicAPIKey)); err != nil {
+			return err
+		}
+		apiProviders = append(apiProviders, "anthropic")
 	}
 	if cfg.DirectAPIKey != "" {
 		if err := reg.Register(gateway.NewOpenAICompatibleClient("direct", cfg.DirectBaseURL, cfg.DirectAPIKey)); err != nil {
 			return err
 		}
-		log.Info("provider direct aktif")
+		apiProviders = append(apiProviders, "direct")
 	}
-	rates, err := gateway.ParseRates(cfg.RatesJSON)
+	if cfg.PrimaryProvider != "" {
+		idx := slices.Index(apiProviders, cfg.PrimaryProvider)
+		if idx < 0 {
+			return fmt.Errorf("IDNBOT_PRIMARY_PROVIDER=%s tetapi API key provider itu kosong", cfg.PrimaryProvider)
+		}
+		apiProviders = append([]string{cfg.PrimaryProvider}, slices.Delete(slices.Clone(apiProviders), idx, idx+1)...)
+	}
+	if len(apiProviders) == 0 && !cfg.LocalModel {
+		log.Warn("tidak ada provider API dan model lokal dimatikan — semua jawaban memakai mock-local (mode terdegradasi)")
+	}
+	rates := gateway.ClaudeRates(cfg.USDToIDR)
+	explicit, err := gateway.ParseRates(cfg.RatesJSON)
 	if err != nil {
 		return err
 	}
-	gw := gateway.NewGateway(reg, gateway.DefaultRoutes(cfg.OllamaModel), rates, st, log)
+	for model, r := range explicit {
+		rates[model] = r // IDNBOT_RATES selalu menang atas tarif turunan kurs
+	}
+	if cfg.AnthropicAPIKey != "" && cfg.USDToIDR == 0 {
+		log.Warn("provider anthropic aktif tanpa IDNBOT_USD_IDR — panggilan Claude ditolak kecuali tarifnya ada di IDNBOT_RATES")
+	}
+	routes := gateway.BuildRoutes(gateway.RouteOptions{
+		LocalModel: cfg.LocalModel, OllamaModel: cfg.OllamaModel, Providers: apiProviders,
+	})
+	log.Info("provider model", "api", apiProviders, "model_lokal", cfg.LocalModel,
+		"tier1", routes[1].Provider+"/"+routes[1].Model, "tier3", routes[3].Provider+"/"+routes[3].Model)
+	gw := gateway.NewGateway(reg, routes, rates, st, log)
 	gw.MonthlyCapIDR = cfg.MonthlyCapIDR
 
 	toolReg := tools.NewRegistry()
@@ -230,7 +262,6 @@ func run() error {
 			}
 		}()
 	}
-
 
 	// Pembersihan retensi harian (angka PROVISIONAL sampai pemilik
 	// memutuskan kebijakan final).

@@ -25,6 +25,21 @@ type Config struct {
 	DirectAPIKey string
 	// DirectBaseURL adalah base URL API langsung. Default https://api.openai.com/v1.
 	DirectBaseURL string
+	// AnthropicAPIKey adalah API key Claude dari Claude Console
+	// (platform.claude.com). Kosong = provider anthropic tidak aktif.
+	// Langganan Claude Pro/Max di claude.ai TIDAK memberi akses API.
+	AnthropicAPIKey string
+	// PrimaryProvider memilih provider API utama: vikey, anthropic, atau
+	// direct. Kosong = provider pertama yang punya API key (urutan: vikey,
+	// anthropic, direct). Provider aktif berikutnya menjadi fallback.
+	PrimaryProvider string
+	// USDToIDR adalah kurs Rp per 1 USD untuk menghitung tarif Claude dari
+	// harga resmi USD. 0 = tarif Claude harus diisi lewat IDNBOT_RATES.
+	USDToIDR int
+	// LocalModel: tier 0 memakai model lokal Ollama (default true).
+	// IDNBOT_LOCAL_MODEL=0 → tier 0 memakai model API termurah dan Ollama
+	// tidak dipakai untuk chat — untuk server kecil (1 vCPU / 1 GB).
+	LocalModel bool
 	// OllamaBaseURL adalah base URL Ollama lokal. Default http://localhost:11434.
 	OllamaBaseURL string
 	// OllamaModel adalah model Ollama tier 0. Default "qwen3:4b".
@@ -96,6 +111,7 @@ func Default() Config {
 		DirectBaseURL:     "https://api.openai.com/v1",
 		OllamaBaseURL:     "http://localhost:11434",
 		OllamaModel:       "qwen3:4b",
+		LocalModel:        true,
 		MonthlyCapIDR:     100000,
 		TaskCapIDR:        500,
 		ComplexTaskCapIDR: 1500,
@@ -132,6 +148,23 @@ func Load() (Config, error) {
 	cfg.DirectAPIKey = os.Getenv("IDNBOT_DIRECT_API_KEY")
 	if v := os.Getenv("IDNBOT_DIRECT_BASE_URL"); v != "" {
 		cfg.DirectBaseURL = v
+	}
+	cfg.AnthropicAPIKey = os.Getenv("IDNBOT_ANTHROPIC_API_KEY")
+	switch v := strings.TrimSpace(os.Getenv("IDNBOT_PRIMARY_PROVIDER")); v {
+	case "", "vikey", "anthropic", "direct":
+		cfg.PrimaryProvider = v
+	default:
+		return Config{}, fmt.Errorf("IDNBOT_PRIMARY_PROVIDER tidak valid (vikey/anthropic/direct): %q", v)
+	}
+	if v := os.Getenv("IDNBOT_USD_IDR"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1000 || n > 1000000 {
+			return Config{}, fmt.Errorf("IDNBOT_USD_IDR tidak valid (kurs Rp per USD, mis. 16500): %q", v)
+		}
+		cfg.USDToIDR = n
+	}
+	if v := os.Getenv("IDNBOT_LOCAL_MODEL"); v != "" {
+		cfg.LocalModel = v != "0"
 	}
 	if v := os.Getenv("IDNBOT_OLLAMA_BASE_URL"); v != "" {
 		cfg.OllamaBaseURL = v

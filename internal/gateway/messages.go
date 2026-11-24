@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"encoding/json"
 	"strings"
 )
 
@@ -22,6 +23,12 @@ type Message struct {
 	ToolCallID string     `json:"tool_call_id,omitempty"`
 	// Name adalah nama tool untuk pesan bertipe tool.
 	Name string `json:"name,omitempty"`
+	// Raw adalah isi asli pesan assistant dari provider (RawProvider),
+	// dikirim ulang APA ADANYA ke provider yang sama. Dipakai Anthropic:
+	// blok thinking harus diputar ulang tanpa diubah (bertanda tangan).
+	// Provider lain memakai Content/ToolCalls dan mengabaikan Raw.
+	Raw         json.RawMessage `json:"raw,omitempty"`
+	RawProvider string          `json:"raw_provider,omitempty"`
 }
 
 // Conversation mengembalikan percakapan request. Bila Messages kosong,
@@ -71,6 +78,10 @@ func Flatten(msgs []Message) string {
 
 // redactMessages menyamarkan PII di semua isi pesan (untuk provider
 // non-lokal). Slice baru dikembalikan; masukan tidak diubah.
+//
+// Raw tidak diubah: isinya keluaran provider API yang sama, yang dihasilkan
+// dari masukan yang SUDAH diredaksi; mengubahnya merusak tanda tangan blok
+// thinking Anthropic.
 func redactMessages(msgs []Message) []Message {
 	out := make([]Message, len(msgs))
 	for i, m := range msgs {
