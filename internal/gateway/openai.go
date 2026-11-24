@@ -170,6 +170,42 @@ func (c *OpenAICompatibleClient) Complete(ctx context.Context, req Request) (Com
 	return comp, nil
 }
 
+// ListModels mengembalikan ID model dari GET {base}/models (format OpenAI).
+func (c *OpenAICompatibleClient) ListModels(ctx context.Context) ([]string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/models", nil)
+	if err != nil {
+		return nil, err
+	}
+	if c.apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("provider %s: HTTP %d: %s", c.name, resp.StatusCode, truncate(string(data), 200))
+	}
+	var parsed struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(data, &parsed); err != nil {
+		return nil, fmt.Errorf("provider %s: daftar model tidak valid: %w", c.name, err)
+	}
+	var ids []string
+	for _, m := range parsed.Data {
+		ids = append(ids, m.ID)
+	}
+	return ids, nil
+}
+
 func truncate(s string, n int) string {
 	if len(s) <= n {
 		return s

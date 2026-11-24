@@ -31,7 +31,9 @@ browser otomatis membuka **http://localhost:8080/setup**. Ikuti 5 langkah:
    token dashboard yang ditampilkan.
 
 Konfigurasi tersimpan di `idnbot.config.json` (izin 0600). Ubah kapan saja
-lewat **⚙ Pengaturan** di dashboard. Environment variable (`IDNBOT_*`) tetap
+lewat **⚙ Pengaturan** di dashboard; daftarkan penyedia dan model lain
+(OpenRouter, DeepSeek, Groq, OpenAI, Gemini, Ollama, …) beserta tier dan
+harganya lewat **🧠 Model AI**. Environment variable (`IDNBOT_*`) tetap
 didukung dan selalu menang — cara deployment VPS tidak berubah.
 
 **Dari kode sumber** (Go 1.27.4):

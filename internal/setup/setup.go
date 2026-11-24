@@ -59,6 +59,9 @@ type Service struct {
 	TestModel func(ctx context.Context, provider, apiKey string) (string, error)
 	// NewTelegram membuat adaptor Telegram (dapat diganti untuk pengujian).
 	NewTelegram func(token string) (*channel.Telegram, error)
+	// ClientFor membuat klien model untuk satu penyedia (menu Model; dapat
+	// diganti untuk pengujian).
+	ClientFor func(p config.ProviderConf) gateway.Provider
 
 	mu         sync.Mutex
 	capToken   string
@@ -73,6 +76,7 @@ type Service struct {
 func New(ctx context.Context, cfg config.Config, restart func(), log *slog.Logger) *Service {
 	s := &Service{cfg: cfg, restart: restart, log: log, ctx: ctx}
 	s.TestModel = defaultTestModel
+	s.ClientFor = defaultClientFor
 	s.NewTelegram = func(token string) (*channel.Telegram, error) {
 		return channel.NewTelegram(token, nil, log)
 	}
@@ -90,6 +94,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/setup/telegram/senders", s.guard(s.handleSenders))
 	mux.HandleFunc("POST /api/v1/setup/test-model", s.guard(s.handleTestModel))
 	mux.HandleFunc("POST /api/v1/setup/save", s.guard(s.handleSave))
+	s.registerModelRoutes(mux)
 }
 
 // guard menegakkan aturan akses: mode setup → loopback langsung saja;

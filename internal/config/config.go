@@ -73,6 +73,10 @@ type Config struct {
 	ConfigPath string
 	// SetupDone: halaman Setup pernah diselesaikan (dari berkas konfigurasi).
 	SetupDone bool
+	// Providers/Models: penyedia tambahan dan daftar model per tier dari
+	// menu Model (berkas konfigurasi).
+	Providers []ProviderConf
+	Models    []ModelConf
 	// BackupDir adalah direktori berkas backup SQLite. Default "backups".
 	BackupDir string
 	// MaxSteps adalah batas pemanggilan model per task (total lintas

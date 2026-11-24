@@ -12,20 +12,57 @@ import (
 
 // OllamaClient adalah klien HTTP untuk Ollama lokal (tier 0, biaya Rp0).
 type OllamaClient struct {
+	name       string
 	baseURL    string
 	httpClient *http.Client
 }
 
 // NewOllamaClient membuat klien Ollama (baseURL mis. "http://localhost:11434").
 func NewOllamaClient(baseURL string) *OllamaClient {
+	return NewOllamaClientNamed("ollama", baseURL)
+}
+
+// NewOllamaClientNamed membuat klien Ollama dengan nama (ID penyedia)
+// tertentu, mis. Ollama di komputer lain di jaringan rumah.
+func NewOllamaClientNamed(name, baseURL string) *OllamaClient {
 	return &OllamaClient{
+		name:       name,
 		baseURL:    baseURL,
 		httpClient: &http.Client{Timeout: 300 * time.Second},
 	}
 }
 
 // Name mengembalikan nama provider.
-func (c *OllamaClient) Name() string { return "ollama" }
+func (c *OllamaClient) Name() string { return c.name }
+
+// ListModels mengembalikan model yang sudah di-pull di Ollama.
+func (c *OllamaClient) ListModels(ctx context.Context) ([]string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/tags", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("ollama: HTTP %d", resp.StatusCode)
+	}
+	var parsed struct {
+		Models []struct {
+			Name string `json:"name"`
+		} `json:"models"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&parsed); err != nil {
+		return nil, fmt.Errorf("ollama: respons tidak valid: %w", err)
+	}
+	var ids []string
+	for _, m := range parsed.Models {
+		ids = append(ids, m.Name)
+	}
+	return ids, nil
+}
 
 type ollamaChatRequest struct {
 	Model    string          `json:"model"`
@@ -121,7 +158,7 @@ func (c *OllamaClient) Complete(ctx context.Context, req Request) (Completion, e
 	comp := Completion{
 		Reply: parsed.Message.Content,
 		Usage: Usage{
-			Provider:     "ollama",
+			Provider:     c.name,
 			Model:        req.Model,
 			InputTokens:  parsed.PromptEvalCount,
 			OutputTokens: parsed.EvalCount,

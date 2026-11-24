@@ -210,6 +210,8 @@ type Gateway struct {
 	// MonthlyCapIDR adalah plafon biaya bulanan (Rp). Bila > 0, gateway
 	// memeriksa alert 80% setelah mencatat biaya.
 	MonthlyCapIDR int
+	// local adalah provider yang berjalan lokal (tanpa redaksi, biaya Rp0).
+	local map[string]bool
 	// OnBudgetAlert dipanggil sekali per bulan saat total biaya melewati
 	// 80% plafon. Parameter: total bulan ini, plafon.
 	OnBudgetAlert func(total, cap int)
@@ -217,8 +219,13 @@ type Gateway struct {
 
 // NewGateway membuat Gateway.
 func NewGateway(reg *Registry, routes map[int]TierRoute, rates RateTable, st *store.Store, log *slog.Logger) *Gateway {
-	return &Gateway{registry: reg, routes: routes, rates: rates, store: st, log: log}
+	return &Gateway{registry: reg, routes: routes, rates: rates, store: st, log: log,
+		local: map[string]bool{"ollama": true, "mock-local": true}}
 }
+
+// MarkLocal menandai provider sebagai lokal (mis. Ollama tambahan yang
+// didaftarkan lewat menu Model): tanpa redaksi PII dan biaya Rp0.
+func (g *Gateway) MarkLocal(provider string) { g.local[provider] = true }
 
 // ErrNoRate berarti tarif model belum dikonfigurasi — panggilan berbayar
 // ditolak agar biaya tidak tercatat tanpa dasar (D-012).
@@ -275,7 +282,7 @@ func (g *Gateway) Complete(ctx context.Context, taskID string, tier int, req Req
 		}
 		r := req
 		r.Model = att.Model
-		if !isLocal(att.Provider) {
+		if !g.local[att.Provider] {
 			r.Prompt = Redact(r.Prompt)
 			if len(r.Messages) > 0 {
 				r.Messages = redactMessages(r.Messages)
@@ -328,7 +335,7 @@ func (g *Gateway) checkBudgetAlert() {
 
 // cost menghitung biaya dari tarif. Provider lokal (ollama/mock) selalu Rp0.
 func (g *Gateway) cost(provider, model string, inTok, outTok int) (int, error) {
-	if provider == "ollama" || model == "mock" {
+	if g.local[provider] || model == "mock" {
 		return 0, nil
 	}
 	rate, ok := g.rates[model]
@@ -336,12 +343,6 @@ func (g *Gateway) cost(provider, model string, inTok, outTok int) (int, error) {
 		return 0, fmt.Errorf("%w: %s (atur lewat IDNBOT_RATES)", ErrNoRate, model)
 	}
 	return (inTok*rate.InputPer1M + outTok*rate.OutputPer1M) / 1_000_000, nil
-}
-
-// isLocal mengembalikan true untuk provider yang berjalan lokal (tanpa data
-// keluar ke pihak ketiga).
-func isLocal(provider string) bool {
-	return provider == "ollama" || provider == "mock-local"
 }
 
 var (

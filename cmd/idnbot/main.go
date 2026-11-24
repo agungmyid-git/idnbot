@@ -17,6 +17,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
+
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/api"
 	"github.com/agungmyid-git/idnbot/internal/channel"
@@ -130,12 +132,67 @@ func run(parent context.Context, firstRun bool) error {
 	if cfg.AnthropicAPIKey != "" && cfg.USDToIDR == 0 {
 		log.Warn("provider anthropic aktif tanpa IDNBOT_USD_IDR — panggilan Claude ditolak kecuali tarifnya ada di IDNBOT_RATES")
 	}
-	routes := gateway.BuildRoutes(gateway.RouteOptions{
-		LocalModel: cfg.LocalModel, OllamaModel: cfg.OllamaModel, Providers: apiProviders,
-	})
-	log.Info("provider model", "api", apiProviders, "model_lokal", cfg.LocalModel,
-		"tier1", routes[1].Provider+"/"+routes[1].Model, "tier3", routes[3].Provider+"/"+routes[3].Model)
+	// Penyedia tambahan dari menu Model.
+	var localProviders []string
+	for _, p := range cfg.Providers {
+		var prov gateway.Provider
+		switch p.Type {
+		case config.ProviderAnthropic:
+			var opts []option.RequestOption
+			if p.BaseURL != "" {
+				opts = append(opts, option.WithBaseURL(p.BaseURL))
+			}
+			prov = gateway.NewAnthropicClientNamed(p.ID, p.APIKey, opts...)
+		case config.ProviderOllama:
+			prov = gateway.NewOllamaClientNamed(p.ID, p.BaseURL)
+			localProviders = append(localProviders, p.ID)
+		case config.ProviderOpenAI:
+			prov = gateway.NewOpenAICompatibleClient(p.ID, p.BaseURL, p.APIKey)
+		default:
+			log.Warn("penyedia dengan jenis tak dikenal dilewati", "id", p.ID, "jenis", p.Type)
+			continue
+		}
+		if err := reg.Register(prov); err != nil {
+			log.Warn("penyedia dilewati", "id", p.ID, "error", err)
+		}
+	}
+	// Daftar model dari menu Model (bila ada model aktif) menentukan route
+	// tier dan tarifnya; selain itu route bawaan dari provider aktif.
+	var entries []gateway.ModelEntry
+	var priced []gateway.PricedModel
+	for _, m := range cfg.Models {
+		if !m.Enabled {
+			continue
+		}
+		entries = append(entries, gateway.ModelEntry{Provider: m.Provider, Model: m.Model, Tier: m.Tier})
+		priced = append(priced, gateway.PricedModel{Model: m.Model, InputPrice: m.InputPrice, OutputPrice: m.OutputPrice, Currency: m.Currency})
+		if m.Provider == "ollama" && !cfg.LocalModel {
+			if _, err := reg.Get("ollama"); err != nil {
+				reg.Register(gateway.NewOllamaClient(cfg.OllamaBaseURL))
+			}
+		}
+	}
+	routes, sources := gateway.BuildRoutesFromModels(entries)
+	if routes == nil {
+		routes = gateway.BuildRoutes(gateway.RouteOptions{
+			LocalModel: cfg.LocalModel, OllamaModel: cfg.OllamaModel, Providers: apiProviders,
+		})
+		log.Info("provider model (bawaan)", "api", apiProviders, "model_lokal", cfg.LocalModel,
+			"tier1", routes[1].Provider+"/"+routes[1].Model, "tier3", routes[3].Provider+"/"+routes[3].Model)
+	} else {
+		for model, r := range gateway.ModelRates(priced, cfg.USDToIDR) {
+			if _, explicitRate := explicit[model]; !explicitRate {
+				rates[model] = r
+			}
+		}
+		for _, src := range sources {
+			log.Info("route tier (menu Model)", "tier", src.Tier, "model", src.Primary, "cadangan", src.Fallback, "dari_tier", src.From)
+		}
+	}
 	gw := gateway.NewGateway(reg, routes, rates, st, log)
+	for _, id := range localProviders {
+		gw.MarkLocal(id)
+	}
 	gw.MonthlyCapIDR = cfg.MonthlyCapIDR
 
 	toolReg := tools.NewRegistry()

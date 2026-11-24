@@ -23,6 +23,40 @@ type File struct {
 	LocalModel      *bool  `json:"local_model,omitempty"`
 	MonthlyCapIDR   int    `json:"monthly_cap_idr,omitempty"`
 	AuthToken       string `json:"auth_token,omitempty"`
+	// Providers dan Models diisi menu Model di dashboard: penyedia
+	// tambahan (selain bawaan) dan daftar model per tier beserta harganya.
+	// Bila Models berisi model aktif, routing tier memakai daftar ini.
+	Providers []ProviderConf `json:"providers,omitempty"`
+	Models    []ModelConf    `json:"models,omitempty"`
+}
+
+// Jenis penyedia model.
+const (
+	ProviderAnthropic = "anthropic" // Claude (Messages API, SDK resmi)
+	ProviderOpenAI    = "openai"    // OpenAI-compatible (OpenRouter, Vikey, DeepSeek, Groq, …)
+	ProviderOllama    = "ollama"    // Ollama lokal (gratis, tanpa data keluar)
+)
+
+// ProviderConf adalah penyedia model yang didaftarkan pemilik.
+type ProviderConf struct {
+	ID      string `json:"id"`   // slug unik, mis. "openrouter"
+	Name    string `json:"name"` // nama tampilan
+	Type    string `json:"type"` // anthropic | openai | ollama
+	BaseURL string `json:"base_url,omitempty"`
+	APIKey  string `json:"api_key,omitempty"`
+}
+
+// ModelConf adalah satu model yang dipakai IDNBot.
+type ModelConf struct {
+	Provider string `json:"provider"` // ID penyedia (bawaan atau terdaftar)
+	Model    string `json:"model"`    // ID model persis seperti di API penyedia
+	Tier     int    `json:"tier"`     // 0 ringan/lokal, 1 murah, 2 menengah, 3 kuat, 4 flagship (manual)
+	// Harga per 1 juta token. Currency "USD" dikonversi dengan kurs
+	// (usd_idr); "IDR" dipakai langsung. 0 = gratis (mis. model lokal).
+	InputPrice  float64 `json:"input_price"`
+	OutputPrice float64 `json:"output_price"`
+	Currency    string  `json:"currency"`
+	Enabled     bool    `json:"enabled"`
 }
 
 // ConfigPath mengembalikan path berkas konfigurasi.
@@ -100,6 +134,8 @@ func (f File) apply(c *Config) {
 	if f.MonthlyCapIDR > 0 {
 		c.MonthlyCapIDR = f.MonthlyCapIDR
 	}
+	c.Providers = f.Providers
+	c.Models = f.Models
 }
 
 // EnvLocked mengembalikan nama kolom berkas konfigurasi yang nilainya

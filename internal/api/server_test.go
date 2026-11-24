@@ -108,8 +108,14 @@ func TestChatAsync(t *testing.T) {
 	if task.State != "completed" {
 		t.Fatalf("state: %s (%s)", task.State, task.Error)
 	}
-	// Pesan asisten tersimpan di sesi.
-	msgs, _ := st.Messages(resp.SessionID)
+	// Pesan asisten tersimpan di sesi — ditulis handler sesaat SETELAH task
+	// selesai, jadi tunggu sebentar (tanpa ini test sesekali gagal).
+	var msgs []store.Message
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if msgs, _ = st.Messages(resp.SessionID); len(msgs) >= 2 {
+			break
+		}
+	}
 	if len(msgs) != 2 || msgs[1].Role != "assistant" {
 		t.Fatalf("pesan sesi: %+v", msgs)
 	}
