@@ -36,7 +36,6 @@
   .badge.waiting_approval { background: #fef3c7; color: #92400e; }
   .badge.running, .badge.queued { background: #dbeafe; color: #1e40af; }
   .muted { color: var(--muted); font-size: 13px; }
-  #wa-qr { max-width: 220px; display: none; border: 1px solid var(--border); border-radius: 8px; }
   @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -127,10 +126,7 @@
   </section>
 
   <section class="card wide">
-    <h2>WhatsApp (opsional)</h2>
-    <p class="muted" id="wa-status">memuat…</p>
-    <img id="wa-qr" alt="Kode QR WhatsApp">
-    <p class="muted">Bila kode QR muncul, pindai dengan WhatsApp di ponsel (Perangkat tertaut). Laporan tugas terjadwal dikirim ke chat diri sendiri.</p>
+    <h2>Data</h2>
     <p><button class="secondary" id="export-btn">Unduh ekspor data (JSON)</button> <button class="secondary" id="backup-btn">Buat backup database</button> <span class="muted" id="backup-msg"></span></p>
   </section>
 </main>
@@ -171,10 +167,9 @@ async function refresh() {
     $('health').textContent = 'status: ' + h.status;
   } catch { $('health').textContent = 'status: tidak dapat dijangkau'; }
   try {
-    const [tasks, costs, apprs, mems, scheds, wa, tg] = await Promise.all([
+    const [tasks, costs, apprs, mems, scheds, tg] = await Promise.all([
       api('/api/v1/tasks'), api('/api/v1/costs'), api('/api/v1/approvals'),
-      api('/api/v1/memory'), api('/api/v1/schedules'), api('/api/v1/whatsapp/status'),
-      api('/api/v1/telegram/status'),
+      api('/api/v1/memory'), api('/api/v1/schedules'), api('/api/v1/telegram/status'),
     ]);
     $('tg-status').textContent = 'Telegram: ' + tg.status + (tg.bot ? ' ' + tg.bot : '') +
       (tg.owner ? ' — pemilik ' + tg.owner : (tg.status === 'not_configured' ? '' : ' — allowlist kosong')) +
@@ -203,16 +198,6 @@ async function refresh() {
     $('schedules').innerHTML = (scheds.schedules || []).map(s =>
       '<div style="margin-bottom:6px"><b>' + esc(s.name) + '</b> <span class="muted">' + esc(s.cron_expr) + ' → ' + esc(s.next_run_at) + '</span><br><span class="muted">' + esc(s.prompt) + '</span></div>'
     ).join('') || '<span class="muted">belum ada jadwal</span>';
-    $('wa-status').textContent = 'WhatsApp: ' + wa.status + (wa.phone ? ' (' + wa.phone + ')' : '');
-    if (wa.status === 'pairing') {
-      // QR dimuat lewat fetch (agar header Authorization terkirim).
-      fetch('/api/v1/whatsapp/qr', { headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {} })
-        .then(r => r.ok ? r.blob() : null)
-        .then(b => { if (b) { $('wa-qr').src = URL.createObjectURL(b); $('wa-qr').style.display = 'block'; } })
-        .catch(() => {});
-    } else {
-      $('wa-qr').style.display = 'none';
-    }
   } catch (e) { console.error(e); }
 }
 

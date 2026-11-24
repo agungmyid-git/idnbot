@@ -283,7 +283,7 @@ func Propose(rep *Report) string {
 	return strings.Join(lines, "\n") + "\nUsulan tidak diterapkan otomatis: setujui/tolak di /api/v1/evals, lalu ubah konfigurasi secara manual bila disetujui."
 }
 
-// Summary merender laporan singkat (untuk WhatsApp/log).
+// Summary merender laporan singkat (untuk Telegram/log).
 func Summary(rep *Report, proposal string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "📊 Evaluasi IDNBot %s\n", rep.RunID)

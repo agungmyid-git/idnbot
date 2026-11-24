@@ -43,9 +43,6 @@ Konfigurasi lewat environment:
 | `IDNBOT_RATES` | — (kosong) | Tarif model JSON, mis. `{"gpt-5.6-luna":{"input_per_1m":1080,"output_per_1m":5400}}` |
 | `IDNBOT_TELEGRAM_TOKEN` | — (kosong) | Token bot dari @BotFather (RAHASIA); kosong = kanal Telegram nonaktif. Kanal utama |
 | `IDNBOT_TELEGRAM_ALLOW` | — (kosong) | User ID Telegram (angka, dipisah koma) yang boleh mengobrol; ID pertama = pemilik (tujuan laporan/alert). Kirim `/id` ke bot untuk melihat ID |
-| `IDNBOT_WHATSAPP` | `0` | `1` mengaktifkan kanal WhatsApp |
-| `IDNBOT_WHATSAPP_DB` | `whatsapp.db` | Path database sesi WhatsApp (kredensial perangkat tertaut) |
-| `IDNBOT_WHATSAPP_ALLOW` | — (kosong) | Nomor yang boleh mengobrol (dipisah koma); kosong = hanya pesan dari diri sendiri |
 | `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |
 | `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
 | `IDNBOT_MAX_STEPS` | `10` | Batas pemanggilan model per task (1–100), total lintas resume setelah approval |
@@ -205,7 +202,7 @@ curl -X POST localhost:8080/api/v1/evals/<id>/decide \
   -H 'Content-Type: application/json' -d '{"decision":"accepted"}'
 ```
 
-Laporan ringkas dikirim ke self-chat WhatsApp bila kanal aktif.
+Laporan ringkas dikirim ke chat Telegram pemilik bila kanal aktif.
 
 ## Draf skill otomatis (evolusi terkendali tahap 2)
 
@@ -270,16 +267,13 @@ Memori pengguna disimpan di tabel `memories` dan dicari lewat FTS5
 (memori 90 hari, pesan 30 hari) bersifat PROVISIONAL — kebijakan retensi
 final belum diputuskan pemilik; pembersihan berjalan harian.
 
-## WhatsApp
+## Telegram
 
-Aktifkan dengan `IDNBOT_WHATSAPP=1`. Saat pertama kali berjalan, Core
-menampilkan kode QR di dashboard (atau `GET /api/v1/whatsapp/qr`); pindai
-dengan WhatsApp di ponsel (Perangkat tertaut). Sesi tersimpan di
-`IDNBOT_WHATSAPP_DB` sehingga pairing hanya sekali. Pesan hanya diproses
-dari diri sendiri (self-chat) atau nomor di `IDNBOT_WHATSAPP_ALLOW`;
-pengirim lain diabaikan. Laporan tugas terjadwal dikirim ke chat diri
-sendiri. Approval dapat dijawab dari WhatsApp dengan membalas `setuju`
-atau `tolak`.
+Kanal chat satu-satunya (WhatsApp dihapus 24 Nov 2026 — keputusan pemilik;
+biner 19 MB → 11,7 MB). Lihat `docs/DEPLOYMENT.md` bagian 4 untuk membuat
+bot di @BotFather, mengisi `IDNBOT_TELEGRAM_TOKEN` dan
+`IDNBOT_TELEGRAM_ALLOW`. Approval dijawab dengan membalas `setuju`/`tolak`;
+draf skill diputuskan dengan `/skill_ok_<id>` / `/skill_no_<id>`.
 
 ## Autentikasi
 
@@ -307,7 +301,7 @@ Lihat `docs/DEPLOYMENT.md` dan `docs/RUNBOOK.md` untuk deployment VPS.
 biaya API bulan ini, jumlah panggilan provider, approval menunggu, memori,
 dan uptime. Saat total biaya bulan ini mencapai 80% `IDNBOT_MONTHLY_CAP`,
 gateway memanggil alert sekali per bulan — di deployment, alert dikirim ke
-self-chat WhatsApp (bila terhubung).
+chat Telegram pemilik (bila kanal aktif).
 
 ## Troubleshooting
 

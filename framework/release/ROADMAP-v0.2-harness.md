@@ -103,7 +103,9 @@ saja, tanpa dependensi baru), hanya chat pribadi dari user ID di
 `IDNBOT_TELEGRAM_ALLOW`, `/id` untuk mengetahui user ID, approval via
 balasan, pesan panjang dipecah, token disamarkan di log/error. Laporan
 terjadwal, alert biaya, dan laporan evaluasi dikirim ke chat pemilik.
-WhatsApp tetap opsional (default nonaktif). **Belum:** verifikasi live.
+Kanal WhatsApp kemudian DIHAPUS (keputusan pemilik 24 Nov 2026): biner
+19 MB → 11,7 MB, dependensi langsung tinggal SQLite (menutup DEF-007).
+**Belum:** verifikasi live.
 
 Rancangan awal:
 - Adopsi pola kanal WhatsApp (router + allowlist + approval via balasan).

@@ -1,4 +1,4 @@
-// Package channel menghubungkan kanal chat (Telegram, WhatsApp) ke agent loop:
+// Package channel menghubungkan kanal chat (Telegram) ke agent loop:
 // pesan masuk diarahkan ke task, balasan dikirim kembali lewat kanal yang
 // sama. Pesan hanya diproses dari pengirim yang diizinkan (diri sendiri
 // atau daftar allowlist) — pengirim lain diabaikan.
@@ -19,8 +19,8 @@ import (
 
 // Message adalah satu pesan masuk dari kanal chat.
 type Message struct {
-	Channel string // "telegram" atau "whatsapp"
-	From    string // pengirim (user ID Telegram / nomor telepon WhatsApp)
+	Channel string // mis. "telegram"
+	From    string // pengirim (user ID Telegram)
 	Text    string
 	IsSelf  bool // dikirim dari akun bot sendiri (self-chat)
 }
@@ -181,8 +181,8 @@ func sessionPrefix(channel string) string {
 	switch channel {
 	case "telegram":
 		return "tg:"
-	case "whatsapp", "":
-		return "wa:"
+	case "whatsapp":
+		return "wa:" // sesi lama (kanal WhatsApp sudah dihapus)
 	default:
 		return channel + ":"
 	}

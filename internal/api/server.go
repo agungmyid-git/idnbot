@@ -19,7 +19,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/skip2/go-qrcode"
 
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/channel"
@@ -35,14 +34,6 @@ import (
 //go:embed dashboard.html
 var dashboardHTML []byte
 
-// WhatsAppStatus menyediakan status dan kode QR kanal WhatsApp
-// (diimplementasikan oleh channel.WhatsApp; nil bila kanal nonaktif).
-type WhatsAppStatus interface {
-	Status() string
-	Phone() string
-	QRCode() string
-}
-
 // TelegramStatusProvider menyediakan status kanal Telegram
 // (diimplementasikan oleh channel.Telegram).
 type TelegramStatusProvider interface {
@@ -55,7 +46,6 @@ type Server struct {
 	loop      *agent.Loop
 	toolReg   *tools.Registry
 	mem       *memory.Service
-	wa        WhatsAppStatus
 	authToken string
 	skills    atomic.Pointer[skillsState]
 	evals     *eval.Runner
@@ -70,8 +60,8 @@ type Server struct {
 
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
 // (hanya untuk pengembangan lokal).
-func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, wa WhatsAppStatus, authToken, backupDir string, log *slog.Logger) *Server {
-	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, wa: wa, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
+func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, authToken, backupDir string, log *slog.Logger) *Server {
+	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
 	s.mux.HandleFunc("GET /{$}", s.limit(s.auth(s.handleDashboard)))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
@@ -103,8 +93,6 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/export", s.limit(s.auth(s.handleExport)))
 	s.mux.HandleFunc("GET /api/v1/audit", s.limit(s.auth(s.handleAudit)))
 	s.mux.HandleFunc("GET /api/v1/telegram/status", s.limit(s.auth(s.handleTelegramStatus)))
-	s.mux.HandleFunc("GET /api/v1/whatsapp/status", s.limit(s.auth(s.handleWhatsAppStatus)))
-	s.mux.HandleFunc("GET /api/v1/whatsapp/qr", s.limit(s.auth(s.handleWhatsAppQR)))
 	s.mux.HandleFunc("POST /api/v1/backup", s.limit(s.auth(s.handleBackup)))
 	s.mux.HandleFunc("GET /api/v1/backups", s.limit(s.auth(s.handleListBackups)))
 	return s
@@ -697,32 +685,6 @@ func (s *Server) handleTelegramStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.tg.Status())
 }
 
-func (s *Server) handleWhatsAppStatus(w http.ResponseWriter, r *http.Request) {
-	if s.wa == nil {
-		writeJSON(w, http.StatusOK, map[string]any{"status": "not_configured", "phone": ""})
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": s.wa.Status(), "phone": s.wa.Phone()})
-}
-
-func (s *Server) handleWhatsAppQR(w http.ResponseWriter, r *http.Request) {
-	if s.wa == nil {
-		writeError(w, http.StatusNotFound, "NOT_FOUND", "kanal WhatsApp tidak aktif", "")
-		return
-	}
-	code := s.wa.QRCode()
-	if code == "" {
-		writeError(w, http.StatusNotFound, "NOT_FOUND", "tidak ada kode QR (sudah terhubung atau belum pairing)", "")
-		return
-	}
-	png, err := qrcode.Encode(code, qrcode.Medium, 256)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat kode QR", "")
-		return
-	}
-	w.Header().Set("Content-Type", "image/png")
-	w.Write(png)
-}
 
 // maxBackups adalah jumlah backup yang dipertahankan (yang lama dihapus).
 const maxBackups = 7
