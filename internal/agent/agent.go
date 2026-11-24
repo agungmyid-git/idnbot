@@ -269,10 +269,24 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 		msgs = closeDanglingToolCalls(msgs)
 		comp, err := l.gateway.Complete(ctx, taskID, tier, gateway.Request{Messages: msgs, Tools: toolDefs})
 		if err != nil {
+			if ctx.Err() != nil {
+				l.store.FinishTask(taskID, store.StateCancelled, "", "task dibatalkan")
+				return "", context.Canceled
+			}
+			if next, ok := l.escalate(taskID, step, tier, "provider gagal: "+truncate(err.Error(), 150)); ok {
+				tier = next
+				continue
+			}
 			l.store.FinishTask(taskID, store.StateFailed, "", "provider gagal: "+err.Error())
 			return "", err
 		}
 		l.store.AddStep(taskID, step, "model_call", fmt.Sprintf("provider %s tier %d", comp.Usage.Provider, tier))
+		if len(comp.ToolCalls) == 0 && strings.TrimSpace(comp.Reply) == "" {
+			if next, ok := l.escalate(taskID, step, tier, "balasan kosong"); ok {
+				tier = next
+				continue
+			}
+		}
 		if len(comp.ToolCalls) == 0 {
 			if err := l.store.FinishTask(taskID, store.StateCompleted, comp.Reply, ""); err != nil {
 				return "", err
@@ -299,6 +313,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 					if toolErrors >= l.maxToolErrors {
 						return l.failTooManyToolErrors(taskID)
 					}
+					tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors)
 					continue
 				}
 			}
@@ -335,6 +350,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				if toolErrors >= l.maxToolErrors {
 					return l.failTooManyToolErrors(taskID)
 				}
+				tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors)
 				continue
 			}
 			l.store.AddStep(taskID, step, "tool_call", tc.Name)
@@ -343,6 +359,42 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 	}
 	l.store.FinishTask(taskID, store.StateFailed, "", "batas langkah tercapai")
 	return "", fmt.Errorf("batas langkah tercapai (%d)", l.maxSteps)
+}
+
+// maxAutoTier adalah tier tertinggi yang boleh dicapai lewat eskalasi
+// otomatis. Tier 4 (flagship) hanya atas permintaan eksplisit (ADR-003).
+const maxAutoTier = tee.TierStrong
+
+// escalate menaikkan tier task satu tingkat (maks maxAutoTier) bila model
+// pada tier sekarang tidak memadai: provider gagal, balasan kosong, atau
+// tool gagal berulang. Plafon biaya tetap berlaku. Mengembalikan tier baru
+// dan true bila eskalasi terjadi.
+func (l *Loop) escalate(taskID string, step, tier int, reason string) (int, bool) {
+	if tier >= maxAutoTier {
+		return tier, false
+	}
+	next := tier + 1
+	if err := l.store.UpdateTaskTier(taskID, next); err != nil {
+		l.log.Error("gagal menyimpan tier eskalasi", "error", err)
+	}
+	detail := fmt.Sprintf("tier %d → %d (%s)", tier, next, reason)
+	l.store.AddStep(taskID, step, "escalate", detail)
+	l.store.AddAuditEntry("agent", "task:escalate", taskID, detail, taskID)
+	l.log.Info("eskalasi tier", "task_id", taskID, "dari", tier, "ke", next, "alasan", reason)
+	return next, true
+}
+
+// maybeEscalateOnToolErrors menaikkan tier satu kali saat kegagalan tool
+// mendekati batas (satu sebelum task dihentikan): model yang lebih kuat
+// mendapat kesempatan terakhir memperbaiki pemanggilan tool.
+func (l *Loop) maybeEscalateOnToolErrors(taskID string, step, tier, toolErrors int) int {
+	if toolErrors != l.maxToolErrors-1 {
+		return tier
+	}
+	if next, ok := l.escalate(taskID, step, tier, fmt.Sprintf("%d kegagalan tool", toolErrors)); ok {
+		return next
+	}
+	return tier
 }
 
 func (l *Loop) failTooManyToolErrors(taskID string) (string, error) {
