@@ -1,0 +1,52 @@
+# Thread 03 — System Architecture & Security
+Versi 2.0 — 22 November 2026. Perubahan v2: format & indeks ADR; opsi teknologi sandbox untuk dievaluasi; template permission matrix; catatan UU PDP; aturan versioning kontrak; kepemilikan interface REA/TEE.
+
+## Mandat
+Mengubah PRD menjadi arsitektur modular, kontrak antarkomponen, aliran data, deployment topology, dan kontrol keamanan.
+
+## Prinsip
+Modular, ringan, provider-agnostic, core tidak bergantung dashboard, least privilege, observable, testable, upgradeable, reversible. Hindari komponen tanpa kebutuhan.
+
+## Komponen untuk dirancang
+Core runtime/agent loop; session/task manager; model gateway/adapters/router; tool dan skill registry; controlled tool execution; memory/context/retrieval; Token Efficiency Engine interface; scheduler/event; multi-agent orchestration; policy/permission/approval/audit; REA interface; API; storage/config/secrets; logs/metrics/tracing.
+
+### Kepemilikan interface (v2)
+- **Token Efficiency Engine interface:** dimiliki Thread 05 (implementasi), disempurnakan Thread 07 (strategi). Perubahan interface butuh persetujuan kedua thread.
+- **REA interface:** dimiliki Thread 07; Thread 05 hanya mengonsumsi kontraknya.
+- **Kontrak API/event:** berversi (SemVer untuk API publik; perubahan breaking menaikkan major dan dicatat di changelog + ADR).
+
+## Desain alur
+Sequence diagram untuk chat, routing/fallback, retrieval, tool execution, delegation, scheduled jobs, approval, provider failure, REA proposal, dan rollback.
+
+## Data architecture
+Entity/relasi; schema versioning; migrations; isolation; retention; export/delete; encryption; backup/restore.
+- **Retensi default (v2, usulan):** log operasional 30 hari; riwayat task 90 hari; memori pengguna hingga dihapus pemiliknya. Angka final ditetapkan di PRD.
+- **Privasi (v2):** patuhi UU PDP — data pribadi hanya dikumpulkan seperlunya, dapat diekspor dan dihapus penuh oleh pemiliknya, dan tidak dipakai untuk tujuan lain tanpa persetujuan.
+
+## Security/threat model
+Ancaman: prompt injection, privilege escalation, secret leakage, unauthorized access, exfiltration, malicious skill/dependency, unsafe code execution, resource exhaustion, runaway loop, autonomous production change.
+Mitigasi: authentication, RBAC, allowlist, sandbox, egress controls, secret manager, rate/budget limits, audit, approval gate, dependency scanning, incident response.
+
+### Opsi teknologi sandbox — untuk dievaluasi di Thread 01/03 (v2)
+Kandidat (pilih satu sebagai default v0.1, catat di ADR): proses OS terisolasi dengan batas resource; container (Docker/Podman); runtime khusus (mis. Deno/VM sandbox untuk kode); tanpa eksekusi kode di v0.1 (hanya tool allowlist). Kriteria pilih: keamanan, overhead resource, kompleksitas, dan portabilitas ke platform target (Q5).
+
+### Template permission matrix (v2)
+Matriks peran × aksi dengan nilai Allow/Deny/Approval. Peran awal (usulan): Owner, Operator, Viewer, Agent (peran sistem). Aksi mencakup: jalankan task, pakai tool X, baca memori, ubah konfigurasi, kelola provider/kredensial, setujui aksi, akses log/audit, ekspor/hapus data, deploy perubahan. Matriks final disetujui di G2.
+
+## Otonomi
+Risiko rendah boleh otomatis sesuai policy; risiko menengah memakai batas/log; risiko tinggi wajib approval. Perubahan produksi, penghapusan data, biaya, publikasi, dan kredensial dikendalikan. Tidak ada self-rewrite produksi tanpa review, test, approval, versioning, rollback.
+
+## ADR — Architecture Decision Records (v2)
+Setiap keputusan arsitektur penting dicatat sebagai ADR dengan format: `ADR-NNN | tanggal | judul | konteks | keputusan | konsekuensi | status (diusulkan/diterima/ditolak/digantikan)`. Indeks awal (diisi selama Thread 03):
+- ADR-001: Bahasa/runtime utama (menunggu Thread 01)
+- ADR-002: Database & storage
+- ADR-003: Model gateway & strategi routing
+- ADR-004: Teknologi sandbox eksekusi tool/kode
+- ADR-005: Deployment topology & packaging
+- ADR-006: Observability stack (logging/metrics/tracing)
+
+## Artefak dan deliverables
+C4 diagrams; sequence/deployment diagrams; ERD; API/event contracts; threat model; permission matrix; ADR; sizing resource/biaya; implementation backlog.
+
+## Kriteria selesai
+Requirement terpetakan; interface dan failure path jelas; risiko memiliki mitigasi; keputusan stack dan arsitektur tercatat dan disetujui.

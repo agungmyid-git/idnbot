@@ -1,0 +1,183 @@
+# Thread 00 — Project Control Center
+Versi 5.0 — 22 November 2026. Perubahan v5 (penyempurnaan lanjutan): **konsolidasi** — isi v2 dan tambahan v3 dilebur ke dalam satu batang tubuh per thread (tidak ada lagi seksi lampiran "Penyempurnaan vX"); 8 konflik v2↔v3 diselesaikan dan dicatat di CHANGELOG-v4; baru: kebijakan pemeliharaan framework, RACI mode solo, definisi reviewer, roadmap eksekusi G0→G1, risiko R-10, keputusan D-008–D-010, glosarium diperluas.
+
+## Mandat
+Pusat kendali seluruh proyek IDNBot: visi, roadmap, dependensi, keputusan, risiko, status, dan handover. Pekerjaan substantif tetap dilakukan pada thread bidang masing-masing.
+
+## Identitas
+IDNBot = My Independent Bot. Produk diarahkan menjadi asisten/agen AI yang ultralight, supersmart, effortless, hemat biaya, provider-agnostic, aman, dan terus berkembang secara terkendali.
+
+## Versi framework vs versi produk (v5)
+- **Versi framework** (v1, v2, v3, v4, v5, …) adalah versi dokumen kerja ini. **Versi produk** (v0.1, v0.x, v1.0) adalah versi perangkat lunak IDNBot. Keduanya tidak berhubungan: framework v5 mengatur pembangunan produk v0.1.
+- Setiap dokumen mencantumkan versi framework-nya di baris pertama. Perubahan framework mengikuti kebijakan pemeliharaan di akhir dokumen ini.
+
+## Peta thread resmi
+00 Project Control Center; 01 Research & Technical Audit; 02 Product Requirements & Strategy; 03 System Architecture & Security; 04 Development Environment & Foundation; 05 Core Development; 06 Dashboard & UX; 07 Intelligence & Evolution Engine; 08 Testing, Deployment & Release.
+Dokumen pendukung (bukan thread): `TEMPLATES.md` (template + contoh terisi), `README-INDEX-v5.md` (indeks paket), `CHANGELOG-v5.md` (riwayat perubahan framework).
+
+## Kepemilikan lintas thread
+- **REA (Research, Evaluation & Adaptation): pemilik tunggal Thread 07.** Thread 01 melakukan riset awal dan menyerahkan pipeline REA ke 07 setelah G1; Thread 02, 05, dan 08 cukup merujuk ke 07, bukan mendefinisikan ulang.
+- **Token Efficiency Engine: dibangun Thread 05, disempurnakan Thread 07.** Thread 05 memiliki implementasi dan kontrak interface; Thread 07 memiliki strategi routing, benchmarking, dan proposal penyempurnaan. Perubahan interface butuh persetujuan kedua thread.
+- **Mock provider: kontrak dimiliki Thread 04** (skeleton + kontrak adapter); Thread 05 mengimplementasikan perilaku mock sesuai kontrak itu. Satu sumber kebenaran, tidak ada kontrak mock kedua.
+- **Template dan contoh kerja: dimiliki Thread 00** (`TEMPLATES.md`); thread lain merujuk, bukan menyalin.
+
+## Tata kelola
+- Setiap thread mengikuti mandat, dependensi, deliverables, dan kriteria selesai.
+- Bedakan fakta terverifikasi, asumsi, hipotesis, dan keputusan.
+- Catat perubahan scope beserta alasan dan dampaknya.
+- Jangan menyatakan selesai hanya karena diskusi berhenti.
+- Buat handover bila thread dilanjutkan di percakapan lain (format di bawah).
+- Setiap klaim faktual memakai label: **terverifikasi** (sumber primer + tanggal), **parsial** (sebagian terverifikasi), **tidak tersedia** (dicari, tidak ditemukan), atau **belum terverifikasi**.
+- **Status yang diizinkan:** `PROPOSED`, `IN PROGRESS`, `BLOCKED`, `IN REVIEW`, `APPROVED`, `REJECTED`, `DEPRECATED`. Hindari label "selesai" tanpa bukti dan reviewer.
+
+### Urutan otoritas (bila ada konflik antar-dokumen)
+1. Keputusan terbaru berstatus disetujui di Decision Log.
+2. Requirement/ADR yang disetujui.
+3. Dokumen thread terbaru yang telah disetujui.
+4. Draf, asumsi, dan usulan.
+Tanggal file yang lebih baru tidak otomatis mengalahkan keputusan yang belum dicabut.
+
+## Gerbang proyek
+G0 discovery; G1 PRD; G2 arsitektur/security; G3 engineering ready; G4 core alpha; G5 feature complete; G6 release candidate; G7 production release.
+
+### Definisi gerbang, bukti, dan kriteria lulus
+Sebuah gerbang lulus hanya bila artefak buktinya ada, diverifikasi, dan dicatat di sini. Verifikator adalah pemilik thread terkait + pemilik Thread 00 (dua pasang mata; bila proyek solo, verifikasi dilakukan lewat checklist tertulis dan bukti artefak, bukan dari ingatan). Template catatan gate review: `TEMPLATES.md` (T6).
+
+| Gerbang | Definisi | Artefak bukti wajib | Verifikator | Kriteria lulus |
+|---|---|---|---|---|
+| G0 discovery | Persona awal, tujuan, konteks penggunaan, platform kandidat, dan masalah utama dipahami | Laporan riset Thread 01 + jawaban discovery Thread 02 (Q1–Q8) | 00 + 01 + 02 | Semua area riset utama berlabel; tidak ada pertanyaan discovery kritis yang belum dijawab. Belum berarti PRD final |
+| G1 product baseline | PRD v0.1, scope, requirement IDs, metrik, dan out-of-scope disetujui | PRD + requirement register + scope rilis + matriks prioritas | 00 + 02 | PRD dapat dipakai engineering & QA tanpa menebak; target angka ditetapkan (final atau sementara berlabel) |
+| G2 architecture baseline | ADR, diagram, kontrak, threat model, permission matrix, dan data lifecycle disetujui | C4 + sequence/deployment diagrams + ERD + kontrak API/event + threat model + permission matrix + ADR stack | 00 + 03 | Semua requirement terpetakan; failure path jelas; setiap risiko arsitektur punya mitigasi |
+| G3 engineering ready | Repository, CI, environment, mock contract, dan quick start teruji | Repo + toolchain terkunci + CI hijau + mock provider + developer guide | 00 + 04 | Developer baru bisa setup dari dokumentasi; build/test reproducible |
+| G4 core alpha | Jalur inti berjalan end-to-end dengan test otomatis | Core v0.1 end-to-end + Token Efficiency Engine + test kritis lulus | 00 + 05 | Satu task end-to-end berjalan; provider dapat diganti tanpa mengubah business logic; biaya tercatat |
+| G5 feature complete / UX validated | Scope rilis terimplementasi, usability dan integrasi utama diuji | Semua fitur scope v0.1 + UI P0 + scheduler + multi-agent sesuai scope | 00 + 05 + 06 | Acceptance criteria tiap requirement terpenuhi; tidak ada fitur scope v0.1 yang tertunda tanpa keputusan |
+| G6 release candidate | Acceptance, security, benchmark, backup/restore, upgrade/rollback, dan runbook diperiksa | Test reports + benchmark + security assessment + defect register bersih dari blocker/critical | 00 + 08 | Semua acceptance gate lulus; risiko residual diterima eksplisit dan tercatat |
+| G7 production release | Deployment disetujui, monitoring aktif, pemilik operasi ditetapkan, periode observasi awal selesai | Deployment guide + monitoring aktif + backup/restore & rollback teruji + release notes | 00 + 08 | Deployment repeatable; restore & rollback teruji; owner operasi jelas |
+
+### Definition of Done lintas-thread
+Sebuah deliverable baru dianggap selesai jika: file/artefak tersedia dan memiliki versi; reviewer/penanggung jawab disebut; acceptance criteria diperiksa; bukti (test, benchmark, sumber, atau keputusan) dilampirkan; risiko dan keterbatasan dicatat; dependensi dan thread penerima diperbarui.
+
+#### Aturan keputusan gerbang
+- Setiap gate menghasilkan satu catatan `PASS`, `PASS WITH CONDITIONS`, atau `FAIL`; status bersyarat wajib memiliki pemilik, tenggat, dan bukti penutupan.
+- Tidak boleh meluluskan gate dengan blocker/critical terbuka. Temuan high hanya dapat diterima melalui risk acceptance tertulis oleh pemilik yang berwenang dan tidak boleh menyangkut pelanggaran hukum, kebocoran aktif, atau kontrol keamanan wajib yang gagal.
+- Bukti harus menunjuk artefak yang dapat diperiksa (commit, laporan test, benchmark, ADR, konfigurasi non-secret). Pernyataan "sudah dites" tanpa bukti bukan bukti.
+- Gate bukan sekadar rapat status. Keputusan, pengecualian, dan syarat harus tercatat sebelum pekerjaan pada gate berikutnya dianggap dimulai.
+
+## Traceability wajib
+Setiap requirement harus dapat ditelusuri: `Requirement ID → desain/ADR → modul/PR → test case → hasil/bukti → status release`. Requirement tanpa test atau alasan pengecualian tidak boleh dianggap terpenuhi. Template matriks: `TEMPLATES.md` (T5).
+
+### Pengelolaan perubahan
+Perubahan scope, target angka, interface, lisensi, atau kewenangan otonomi harus memiliki change request: alasan, alternatif, dampak biaya/resource/security, thread terdampak, keputusan, dan tanggal berlaku. Breaking change wajib memperbarui kontrak, test, migration, dan changelog. Template: `TEMPLATES.md` (T4).
+
+## Format laporan
+Status; tujuan; pekerjaan selesai; bukti; keputusan; risiko; dependensi; pekerjaan tersisa; langkah berikutnya.
+
+## Decision log
+ID, tanggal, konteks, opsi, keputusan, alasan, dampak, thread terdampak, status.
+
+| ID | Tanggal | Keputusan | Alasan | Thread terdampak | Status |
+|---|---|---|---|---|---|
+| D-001 | 2026-11-22 | Token Efficiency Engine wajib sejak v0.1, lengkap dengan quality guardrail dan eskalasi | Efisiensi biaya adalah nilai inti produk; tanpa guardrail, optimasi bisa merusak kualitas | 02, 05, 07, 08 | Berlaku |
+| D-002 | 2026-11-22 | Core tidak bergantung pada dashboard | Core harus bisa jalan headless (CLI/API/scheduler); dashboard adalah lapisan opsional | 03, 05, 06 | Berlaku |
+| D-003 | 2026-11-22 | Tidak ada self-rewrite produksi tanpa review, test, approval, versioning, dan rollback | Mencegah perubahan otonom yang tidak terkendali | 03, 05, 07, 08 | Berlaku |
+| D-004 | 2026-11-22 | Provider-agnostic: provider/model dapat diganti tanpa mengubah business logic | Menghindari vendor lock-in; memungkinkan routing biaya/kualitas | 03, 05 | Berlaku |
+| D-005 | 2026-11-22 | REA dimiliki Thread 07; Token Efficiency Engine dibangun 05 dan disempurnakan 07 | Menghindari definisi ganda dan konflik kepemilikan lintas thread | 01, 02, 05, 07, 08 | Berlaku |
+| D-006 | 2026-11-22 | Bahasa dokumen framework: Bahasa Indonesia | Bahasa kerja pemilik proyek; keputusan bahasa UI produk masih terbuka (lihat Q3 discovery) | Semua | Berlaku |
+| D-007 | 2026-11-22 | Target angka v0.1 memakai nilai sementara berlabel hingga divalidasi baseline Thread 01 | Gerbang tidak boleh diblokir ketiadaan baseline, tapi angka tanpa validasi tidak boleh dianggap final | 01, 02, 08 | Berlaku (diperkuat D-010) |
+| D-008 | 2026-11-22 | Versi framework dibedakan dari versi produk; perubahan framework mengikuti kebijakan pemeliharaan framework | Mencegah kebingungan antara "framework version" dan "produk v0.1"; perubahan dokumen harus terkendali seperti perubahan kode | Semua | Berlaku |
+| D-009 | 2026-11-22 | Sinyal rollback (penurunan task success, kenaikan error/biaya) adalah pemicu investigasi, bukan perintah rollback otomatis | Ambang mentah dapat terpicu fluktuasi provider atau sampel kecil; keputusan rollback oleh operator sesuai runbook, kecuali containment segera untuk Sev-1 | 07, 08 | Berlaku |
+| D-010 | 2026-11-22 | Target angka menjadi acceptance final hanya setelah: Q1–Q5 dijawab, platform dipilih, baseline Thread 01 tersedia, dan pemilik proyek menyetujui | Satu syarat saja tidak cukup; keempatnya bersama-sama memberi dasar yang dapat dipertanggungjawabkan | 01, 02, 08 | Berlaku |
+
+## Risk register
+Probabilitas (R/S/T = Rendah/Sedang/Tinggi), dampak (R/S/T), mitigasi, pemilik, status.
+
+| ID | Risiko | Prob. | Dampak | Mitigasi | Pemilik | Status |
+|---|---|---|---|---|---|---|
+| R-01 | Biaya model membengkak (penggunaan tak terkendali) | S | T | Token Efficiency Engine + budget limit + alert biaya + telemetry per task | 05, 07 | Terbuka |
+| R-02 | Vendor lock-in (provider/model/framework) | S | S | Adapter contract provider-agnostic; evaluasi lisensi di Thread 01 | 01, 03 | Terbuka |
+| R-03 | Kebocoran data / secret | R | T | Secret manager; redaction di log; enkripsi; audit akses; tidak ada secret di repo | 03, 04 | Terbuka |
+| R-04 | Prompt injection | T | T | Validasi input; pemisahan instruksi/data; allowlist tool; approval aksi konsekuensial; regression test injeksi | 03, 05, 08 | Terbuka |
+| R-05 | Tool misuse / runaway loop | S | T | Timeout, budget langkah, loop detection, cancellation, rate/concurrency limit | 05 | Terbuka |
+| R-06 | Perubahan otonom yang merusak produksi | R | T | Larangan self-rewrite (D-003); sandbox; approval sesuai risiko; rollback teruji | 07, 08 | Terbuka |
+| R-07 | Resource exhaustion (CPU/RAM/disk) | S | S | Budget resource; observability; load/soak test; graceful degradation | 05, 08 | Terbuka |
+| R-08 | Kehilangan data (korupsi, hapus tak sengaja) | R | T | Backup terjadwal + uji restore; soft delete untuk data kritis; migration teruji | 03, 08 | Terbuka |
+| R-09 | Kompleksitas berlebihan (over-engineering) | T | S | Prinsip "hindari komponen tanpa kebutuhan"; scope v0.1 minimum; review scope tiap gerbang | 00, 02, 03 | Terbuka |
+| R-10 | Framework bloat / drift dokumentasi (aturan ganda, kontradiksi antar-thread) | S | S | Aturan konsolidasi: integrasi, bukan lampiran berlapis; satu glosarium; audit referensi silang tiap versi framework | 00 | Terbuka |
+
+## Lisensi & distribusi (BELUM DIPUTUSKAN)
+Keputusan ini memengaruhi audit lisensi Thread 01 dan arsitektur Thread 03, jadi harus diputuskan **sebelum G1**. Opsi: (a) open source (lisensi permissive, mis. MIT/Apache-2.0); (b) source-available / tertutup; (c) freemium (core gratis, fitur lanjutan berbayar). Pertanyaan terkait: apakah IDNBot untuk pemakaian pribadi saja atau didistribusikan ke publik (lihat Q2 discovery, Thread 02). Sampai diputuskan, Thread 01 menilai kandidat dengan asumsi **distribusi publik mungkin terjadi** (pilih lisensi yang kompatibel dengan ketiga opsi bila memungkinkan).
+
+## Anggaran & jadwal target (BELUM DIISI)
+- **Anggaran pengembangan:** belum ditetapkan. Sebelum G1, isi sekurang-kurangnya batas maksimum biaya model/API per bulan dan perkiraan biaya infrastruktur (VPS/domain/penyimpanan/monitoring bila ada).
+- Nilai Q6 boleh berstatus `provisional`, tetapi tidak boleh kosong saat G1. Status provisional berarti angka sementara yang disetujui sebagai batas eksperimen, bukan komitmen biaya jangka panjang.
+- Catat mata uang, periode, pajak/biaya tambahan, siapa yang berwenang menaikkan limit, dan perilaku sistem saat limit tercapai. Default aman: hentikan atau minta approval; jangan menaikkan limit otomatis.
+- **Jadwal target per gerbang:** belum ditetapkan. Isi setelah jawaban discovery (Thread 02) tersedia. Format: `Gerbang — target tanggal — pemilik`.
+- Aturan: tanggal target boleh berubah hanya lewat keputusan tercatat di decision log beserta alasannya; keterlambatan bukan kegagalan bila dicatat dan scope disesuaikan.
+
+## Pemilik, RACI & ritme kerja
+- **Pemilik proyek:** Agung (pengambil keputusan akhir, verifikator gerbang).
+- **Pemilik per thread:** isi nama saat thread dimulai (format: `Thread 0X — pemilik — mulai tanggal`).
+
+### RACI mode solo (default hingga tim terbentuk)
+| Aktivitas | Responsible | Accountable | Consulted | Informed |
+|---|---|---|---|---|
+| Keputusan produk & scope | Agung | Agung | — | (log) |
+| Approval gerbang G0–G7 | Pemilik thread | Agung | — | (log) |
+| Approval proposal REA | Thread 07 | Agung | Thread 01/03 bila relevan | (log) |
+| Penanganan insiden Sev-1/Sev-2 | Agung | Agung | — | (postmortem) |
+| Rilis produksi (GO/NO-GO) | Thread 08 | Agung | — | (release notes) |
+Bila tim terbentuk, ganti default ini dengan RACI bernama; perubahan dicatat di decision log.
+
+### Reviewer untuk proyek solo
+Tidak ada reviewer kedua bukan berarti tanpa review. Setiap deliverable melewati **self-review checklist**: Definition of Done terpenuhi; bukti dilampirkan; perubahan dicatat di changelog; tidak ada secret/kredensial dalam artefak. **Review eksternal wajib** (oleh orang kompeten di luar penulis) untuk: perubahan autentikasi/otorisasi/sandbox; interpretasi lisensi atau hukum yang berdampak distribusi; perubahan yang menaikkan kewenangan agen atau akses data; dan risk acceptance atas temuan security critical/high.
+
+- **Ritme:** checkpoint singkat tiap thread selesai satu deliverable; review antar-thread sebelum tiap gerbang; Thread 00 diperbarui setiap ada keputusan, perubahan scope, atau risiko baru — bukan hanya di akhir proyek.
+
+## Kepatuhan privasi
+Bila IDNBot menyimpan data pengguna (termasuk memori percakapan), patuhi UU Perlindungan Data Pribadi (UU PDP) Indonesia: persetujuan, hak akses/hapus, retensi minimal, dan keamanan data. Thread 03 memasukkan ini ke threat model; Thread 08 menguji alur export/delete. Catatan UU PDP adalah checklist kepatuhan yang perlu ditinjau sesuai konteks pemrosesan; dokumen ini bukan pernyataan bahwa sistem otomatis telah patuh hukum.
+
+## Roadmap eksekusi G0→G1 (v5)
+Urutan kerja konkret menuju gerbang pertama:
+1. Jawab discovery Q1–Q8 (Thread 02); Q1–Q5 wajib dijawab. Q6–Q8 boleh berstatus sementara, tetapi Q6 wajib memiliki angka batas sementara sebelum G1.
+2. Jalankan Thread 01: riset + audit kandidat + pengukuran baseline.
+3. Putuskan lisensi/distribusi dan isi anggaran pengembangan (bagian di atas).
+4. Susun PRD, requirement register, dan scope v0.1 (Thread 02).
+5. Gate review G0, lalu G1 — masing-masing dengan artefak bukti dan catatan keputusan.
+
+## Glosarium
+- **REA** — Research, Evaluation & Adaptation: siklus riset berkelanjutan untuk menemukan, menilai, dan mengadopsi kapabilitas baru secara terkendali.
+- **Token Efficiency Engine (TEE)** — subsistem routing model, budgeting konteks/token, caching, dan akuntansi biaya per task.
+- **Gerbang (G0–G7)** — titik keputusan proyek; lulus hanya dengan artefak bukti yang diverifikasi.
+- **Handover** — dokumen serah-terima saat thread dilanjutkan di percakapan/sesi lain.
+- **Sandbox** — lingkungan eksekusi terisolasi untuk kode, tool, dan eksperimen.
+- **MoSCoW/RICE** — metode prioritisasi requirement (Must/Should/Could/Won't; Reach-Impact-Confidence-Effort).
+- **ADR** — Architecture Decision Record: catatan keputusan arsitektur beserta konteks dan konsekuensi.
+- **Quality guardrail** — ambang kualitas minimum; bila optimasi menurunkannya, optimasi dibatalkan atau dieskalasi.
+- **Trust boundary** — batas antara zona kepercayaan berbeda (mis. Core vs provider eksternal); semua yang melintasinya divalidasi.
+- **Hard gate** — syarat yang tidak dapat dikompensasi skor lain; gagal di sini berarti ditolak (berlaku untuk keamanan, privasi, lisensi, provenance di REA).
+- **Change request** — permohonan perubahan tercatat untuk scope, target, interface, lisensi, atau otonomi.
+- **Traceability** — kemampuan menelusuri requirement hingga desain, kode, test, bukti, dan status rilis.
+- **Canary** — rollout bertahap ke sebagian kecil pengguna/sistem untuk observasi sebelum peluncuran penuh.
+- **RPO / RTO** — Recovery Point Objective (maksimum kehilangan data yang dapat diterima) / Recovery Time Objective (target waktu pemulihan).
+- **Evidence bundle** — paket bukti rilis (manifest, checksum, laporan test/keamanan, approval, log deployment, instruksi rollback).
+- **Smoke test** — uji awal skala kecil untuk mendeteksi masalah besar; bukan bukti statistik.
+- **Reviewer** — pihak yang memeriksa deliverable terhadap Definition of Done; pada proyek solo dapat berupa self-review checklist, kecuali untuk hal yang wajib review eksternal (lihat atas).
+
+## Format handover
+Setiap handover antar-percakapan/sesi memakai format ini (ringkasan: `TEMPLATES.md` (T10)):
+1. **Konteks:** thread, gerbang saat ini, ringkasan 3–5 kalimat.
+2. **Keputusan yang sudah dibuat:** ID decision log + ringkasan.
+3. **Pekerjaan selesai + bukti:** deliverable dan lokasi artefaknya.
+4. **Pekerjaan berjalan:** status terakhir dan langkah berikutnya yang konkret.
+5. **Risiko/asumsi terbuka:** ID risk register + asumsi yang belum terverifikasi.
+6. **File terkait:** daftar path file yang relevan.
+
+## Kebijakan pemeliharaan framework
+- **Penomoran versi:** `vX.Y`. Mayor (X) naik saat restrukturisasi/konsolidasi atau perubahan aturan tata kelola; minor (Y) naik saat penambahan klarifikasi tanpa restrukturisasi.
+- **Aturan konsolidasi:** setiap versi baru mengintegrasikan perubahan ke batang tubuh dokumen. Dilarang menambah seksi lampiran "Penyempurnaan vX" berlapis; satu dokumen, satu batang tubuh.
+- **Changelog:** setiap versi framework wajib memiliki berkas changelog bernomor versi yang mencatat dasar, perubahan per thread, konflik yang diselesaikan, dan isu yang masih terbuka.
+- **Audit konsistensi:** setiap versi baru memeriksa referensi silang antar-thread, konsistensi angka, dan duplikasi aturan. Hasil audit dicatat di changelog.
+- **Otoritas:** kebijakan ini tunduk pada urutan otoritas di atas; mengubah kebijakan ini sendiri memerlukan keputusan di decision log.
+
+## Kriteria selesai
+Thread ini aktif sepanjang proyek. Setiap gerbang hanya dilewati setelah keluaran thread terkait diverifikasi dan keputusan penting tercatat.
