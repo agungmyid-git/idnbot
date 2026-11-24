@@ -333,8 +333,10 @@ func (s *Service) handleModelsSave(w http.ResponseWriter, r *http.Request) {
 		case !ok:
 			writeErr(w, http.StatusUnprocessableEntity, label+": penyedia "+m.Provider+" tidak terdaftar.")
 			return
-		case m.Model == "" || len(m.Model) > 200 || strings.ContainsAny(m.Model, " \t\r\n"):
-			writeErr(w, http.StatusUnprocessableEntity, label+": ID model wajib diisi, tanpa spasi.")
+		case m.Model == "" || len(m.Model) > 200 || strings.ContainsAny(m.Model, "\t\r\n"):
+			// Spasi di tengah diizinkan: sebagian gateway (mis. Vikey) memakai
+			// nama model berspasi. Baris baru/tab tetap ditolak.
+			writeErr(w, http.StatusUnprocessableEntity, label+": ID model wajib diisi (satu baris, maks. 200 karakter).")
 			return
 		case m.Tier < 0 || m.Tier > 4:
 			writeErr(w, http.StatusUnprocessableEntity, label+": tier harus 0–4.")
