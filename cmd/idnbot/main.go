@@ -47,7 +47,10 @@ func main() {
 		// Uji verifikasi token persis seperti halaman Setup, bila token
 		// tersedia (IDNBOT_TELEGRAM_TOKEN atau berkas konfigurasi).
 		if cfg, err := config.Load(); err == nil && cfg.TelegramToken != "" {
-			netx.TraceTelegramVerify(os.Stdout, "https://api.telegram.org", cfg.TelegramToken)
+			netx.TraceTelegramVerify(os.Stdout, "https://api.telegram.org", cfg.TelegramToken,
+				&http.Client{Transport: channel.HTTP1Transport()}, "HTTP/1.1 (yang dipakai IDNBot)")
+			netx.TraceTelegramVerify(os.Stdout, "https://api.telegram.org", cfg.TelegramToken,
+				http.DefaultClient, "HTTP/2 (pembanding)")
 		} else {
 			fmt.Println("\n(Uji verifikasi token dilewati — isi dulu: $env:IDNBOT_TELEGRAM_TOKEN = \"<token>\")")
 		}

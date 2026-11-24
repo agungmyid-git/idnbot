@@ -17,7 +17,7 @@ func TestTraceTelegramVerify(t *testing.T) {
 	}))
 	defer srv.Close()
 	var out bytes.Buffer
-	TraceTelegramVerify(&out, srv.URL, "123:RAHASIA")
+	TraceTelegramVerify(&out, srv.URL, "123:RAHASIA", http.DefaultClient, "uji")
 	s := out.String()
 	if strings.Contains(s, "RAHASIA") {
 		t.Fatalf("token bocor ke keluaran:\n%s", s)

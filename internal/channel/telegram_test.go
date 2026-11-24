@@ -2,6 +2,7 @@ package channel
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -218,4 +219,39 @@ func TestTelegramRouterEndToEnd(t *testing.T) {
 		t.Fatalf("riwayat sesi tg:111: %+v %v", msgs, err)
 	}
 	time.Sleep(10 * time.Millisecond)
+}
+
+// Klien Telegram memakai HTTP/1.1 walau server menawarkan HTTP/2 (di
+// sebagian jaringan kantor POST lewat HTTP/2 ke api.telegram.org tertahan).
+func TestTelegramUsesHTTP1(t *testing.T) {
+	var proto string
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proto = r.Proto
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"ok":true,"result":{"username":"uji_bot"}}`))
+	}))
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	defer srv.Close()
+	// Pastikan server memang mendukung h2 (klien bawaan httptest memakai h2).
+	if resp, err := srv.Client().Get(srv.URL); err != nil || resp.Proto != "HTTP/2.0" {
+		t.Fatalf("server uji harus h2: %v %v", resp, err)
+	}
+	tr := HTTP1Transport()
+	if tr.ForceAttemptHTTP2 || tr.TLSNextProto == nil {
+		t.Fatal("HTTP/2 harus dimatikan")
+	}
+	if tr.TLSClientConfig == nil {
+		tr.TLSClientConfig = &tls.Config{}
+	}
+	tr.TLSClientConfig.RootCAs = srv.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs
+	tg, _ := NewTelegram(testToken, nil, slog.Default())
+	tg.SetAPIBase(srv.URL)
+	tg.client.Transport = tr
+	if bot, err := tg.Verify(context.Background()); err != nil || bot != "@uji_bot" {
+		t.Fatalf("verify: %q %v", bot, err)
+	}
+	if proto != "HTTP/1.1" {
+		t.Fatalf("klien Telegram memakai %s, seharusnya HTTP/1.1", proto)
+	}
 }
