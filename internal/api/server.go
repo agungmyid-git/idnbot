@@ -21,6 +21,7 @@ import (
 	"github.com/skip2/go-qrcode"
 
 	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/channel"
 	"github.com/agungmyid-git/idnbot/internal/eval"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
@@ -40,6 +41,12 @@ type WhatsAppStatus interface {
 	QRCode() string
 }
 
+// TelegramStatusProvider menyediakan status kanal Telegram
+// (diimplementasikan oleh channel.Telegram).
+type TelegramStatusProvider interface {
+	Status() channel.TelegramStatus
+}
+
 // Server adalah HTTP server IDNBot.
 type Server struct {
 	store          *store.Store
@@ -51,6 +58,7 @@ type Server struct {
 	skills         *skills.Set
 	skillsRejected []skills.Rejected
 	evals          *eval.Runner
+	tg             TelegramStatusProvider
 	backupDir      string
 	startedAt      time.Time
 	log            *slog.Logger
@@ -88,6 +96,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("DELETE /api/v1/memory/{id}", s.limit(s.auth(s.handleDeleteMemory)))
 	s.mux.HandleFunc("GET /api/v1/export", s.limit(s.auth(s.handleExport)))
 	s.mux.HandleFunc("GET /api/v1/audit", s.limit(s.auth(s.handleAudit)))
+	s.mux.HandleFunc("GET /api/v1/telegram/status", s.limit(s.auth(s.handleTelegramStatus)))
 	s.mux.HandleFunc("GET /api/v1/whatsapp/status", s.limit(s.auth(s.handleWhatsAppStatus)))
 	s.mux.HandleFunc("GET /api/v1/whatsapp/qr", s.limit(s.auth(s.handleWhatsAppQR)))
 	s.mux.HandleFunc("POST /api/v1/backup", s.limit(s.auth(s.handleBackup)))
@@ -582,6 +591,17 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"entries": entries})
+}
+
+// SetTelegram memasang status kanal Telegram untuk dashboard/API.
+func (s *Server) SetTelegram(tg TelegramStatusProvider) { s.tg = tg }
+
+func (s *Server) handleTelegramStatus(w http.ResponseWriter, r *http.Request) {
+	if s.tg == nil {
+		writeJSON(w, http.StatusOK, channel.TelegramStatus{Status: "not_configured"})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.tg.Status())
 }
 
 func (s *Server) handleWhatsAppStatus(w http.ResponseWriter, r *http.Request) {

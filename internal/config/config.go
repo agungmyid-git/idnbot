@@ -49,6 +49,14 @@ type Config struct {
 	// WhatsAppAllow adalah nomor telepon (tanpa +, dipisah koma) yang boleh
 	// mengobrol dengan bot. Kosong = hanya pesan dari diri sendiri.
 	WhatsAppAllow string
+	// TelegramToken adalah token bot Telegram dari @BotFather (rahasia).
+	// Kosong = kanal Telegram nonaktif. Kanal utama untuk chat, approval,
+	// laporan terjadwal, alert biaya, dan laporan evaluasi.
+	TelegramToken string
+	// TelegramAllow adalah user ID Telegram (angka, dipisah koma) yang boleh
+	// mengobrol. ID pertama = pemilik (tujuan laporan/alert). Kosong = semua
+	// pesan diabaikan (kirim /id ke bot untuk melihat user ID).
+	TelegramAllow string
 	// AuthToken adalah token Bearer untuk dashboard + API. Kosong = tanpa
 	// autentikasi (hanya untuk pengembangan lokal; WAJIB diisi di VPS).
 	AuthToken string
@@ -159,6 +167,8 @@ func Load() (Config, error) {
 		cfg.WhatsAppDBPath = v
 	}
 	cfg.WhatsAppAllow = os.Getenv("IDNBOT_WHATSAPP_ALLOW")
+	cfg.TelegramToken = os.Getenv("IDNBOT_TELEGRAM_TOKEN")
+	cfg.TelegramAllow = os.Getenv("IDNBOT_TELEGRAM_ALLOW")
 	cfg.AuthToken = os.Getenv("IDNBOT_AUTH_TOKEN")
 	if v := os.Getenv("IDNBOT_BACKUP_DIR"); v != "" {
 		cfg.BackupDir = v

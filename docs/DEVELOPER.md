@@ -41,6 +41,8 @@ Konfigurasi lewat environment:
 | `IDNBOT_TASK_CAP` | `500` | Plafon biaya per task (Rp) |
 | `IDNBOT_COMPLEX_TASK_CAP` | `1500` | Plafon biaya tugas kompleks (Rp) — di antara plafon task dan ini task jalan + catatan audit; di atasnya task minta approval (plafon yang diusulkan = 2×) |
 | `IDNBOT_RATES` | — (kosong) | Tarif model JSON, mis. `{"gpt-5.6-luna":{"input_per_1m":1080,"output_per_1m":5400}}` |
+| `IDNBOT_TELEGRAM_TOKEN` | — (kosong) | Token bot dari @BotFather (RAHASIA); kosong = kanal Telegram nonaktif. Kanal utama |
+| `IDNBOT_TELEGRAM_ALLOW` | — (kosong) | User ID Telegram (angka, dipisah koma) yang boleh mengobrol; ID pertama = pemilik (tujuan laporan/alert). Kirim `/id` ke bot untuk melihat ID |
 | `IDNBOT_WHATSAPP` | `0` | `1` mengaktifkan kanal WhatsApp |
 | `IDNBOT_WHATSAPP_DB` | `whatsapp.db` | Path database sesi WhatsApp (kredensial perangkat tertaut) |
 | `IDNBOT_WHATSAPP_ALLOW` | — (kosong) | Nomor yang boleh mengobrol (dipisah koma); kosong = hanya pesan dari diri sendiri |

@@ -32,7 +32,19 @@
 
 ## Insiden
 
-### WhatsApp terputus
+### Telegram tidak membalas
+- Cek status di dashboard (bagian Telegram) atau `GET /api/v1/telegram/status`.
+- `error` + "Unauthorized": token salah/dicabut → ganti
+  `IDNBOT_TELEGRAM_TOKEN`, restart. Core mencoba ulang tiap 5 menit.
+- `error` lain: cek jaringan VPS (`curl -I https://api.telegram.org`);
+  polling di-retry otomatis dengan jeda bertambah (maks ~1 menit).
+- `connected` tapi pesan diabaikan: user ID belum di
+  `IDNBOT_TELEGRAM_ALLOW` (kirim `/id` ke bot), atau pesan dikirim dari
+  grup (hanya chat pribadi yang diproses). Cek log "pesan Telegram diabaikan".
+- Hanya SATU proses boleh memakai token yang sama (dua proses polling →
+  error "Conflict" dari Telegram).
+
+### WhatsApp terputus (bila diaktifkan)
 - Cek status di dashboard. Core me-retry tiap 30 detik secara otomatis.
 - Bila status tetap `disconnected` > 10 menit: cek jaringan VPS
   (`curl -I https://web.whatsapp.com`), restart service.
