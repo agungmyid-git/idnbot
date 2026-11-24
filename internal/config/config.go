@@ -59,6 +59,9 @@ type Config struct {
 	// WebFetchEnabled mendaftarkan tool web_fetch (IDNBOT_WEB_FETCH=1).
 	// Setiap fetch tetap wajib approval pemilik (risiko menengah).
 	WebFetchEnabled bool
+	// SkillsDir adalah direktori skill Markdown tambahan (*.md atau
+	// */SKILL.md). Default "skills"; tidak ada = hanya skill bawaan.
+	SkillsDir string
 }
 
 // Default mengembalikan konfigurasi bawaan.
@@ -77,6 +80,7 @@ func Default() Config {
 		WhatsAppDBPath:    "whatsapp.db",
 		BackupDir:         "backups",
 		MaxSteps:          10,
+		SkillsDir:         "skills",
 	}
 }
 
@@ -149,5 +153,8 @@ func Load() (Config, error) {
 		cfg.MaxSteps = n
 	}
 	cfg.WebFetchEnabled = os.Getenv("IDNBOT_WEB_FETCH") == "1"
+	if v := os.Getenv("IDNBOT_SKILLS_DIR"); v != "" {
+		cfg.SkillsDir = v
+	}
 	return cfg, nil
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
@@ -39,17 +40,19 @@ type WhatsAppStatus interface {
 
 // Server adalah HTTP server IDNBot.
 type Server struct {
-	store     *store.Store
-	loop      *agent.Loop
-	toolReg   *tools.Registry
-	mem       *memory.Service
-	wa        WhatsAppStatus
-	authToken string
-	backupDir string
-	startedAt time.Time
-	log       *slog.Logger
-	mux       *http.ServeMux
-	limiter   *rateLimiter
+	store          *store.Store
+	loop           *agent.Loop
+	toolReg        *tools.Registry
+	mem            *memory.Service
+	wa             WhatsAppStatus
+	authToken      string
+	skills         *skills.Set
+	skillsRejected []skills.Rejected
+	backupDir      string
+	startedAt      time.Time
+	log            *slog.Logger
+	mux            *http.ServeMux
+	limiter        *rateLimiter
 }
 
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
@@ -67,6 +70,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/approvals/{id}/decide", s.limit(s.auth(s.handleDecideApproval)))
 	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
+	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.mux.HandleFunc("GET /api/v1/schedules", s.limit(s.auth(s.handleListSchedules)))
 	s.mux.HandleFunc("POST /api/v1/schedules", s.limit(s.auth(s.handleCreateSchedule)))
 	s.mux.HandleFunc("GET /api/v1/sessions", s.limit(s.auth(s.handleListSessions)))
@@ -307,6 +311,24 @@ func (s *Server) handleListTools(w http.ResponseWriter, r *http.Request) {
 		out = append(out, toolInfo{Name: t.Name(), Description: t.Description(), Risk: int(t.Risk())})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"tools": out})
+}
+
+// SetSkills memasang daftar skill (dan skill yang ditolak) untuk endpoint
+// GET /api/v1/skills.
+func (s *Server) SetSkills(set *skills.Set, rejected []skills.Rejected) {
+	s.skills, s.skillsRejected = set, rejected
+}
+
+func (s *Server) handleListSkills(w http.ResponseWriter, r *http.Request) {
+	list := s.skills.List()
+	if list == nil {
+		list = []*skills.Skill{}
+	}
+	rejected := s.skillsRejected
+	if rejected == nil {
+		rejected = []skills.Rejected{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"skills": list, "rejected": rejected})
 }
 
 func (s *Server) handleListSchedules(w http.ResponseWriter, r *http.Request) {

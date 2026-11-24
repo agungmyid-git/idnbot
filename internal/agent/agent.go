@@ -18,6 +18,7 @@ import (
 
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tee"
 	"github.com/agungmyid-git/idnbot/internal/tools"
@@ -45,6 +46,7 @@ type Loop struct {
 	// dikembalikan ke model agar dapat memperbaiki diri, tetapi bila
 	// gagal berulang task dihentikan.
 	maxToolErrors int
+	skills        *skills.Set
 	log           *slog.Logger
 
 	mu      sync.Mutex
@@ -67,6 +69,9 @@ func (l *Loop) SetMaxSteps(n int) {
 		l.maxSteps = n
 	}
 }
+
+// SetSkills memasang kumpulan skill Markdown (FR-011). nil = tanpa skill.
+func (l *Loop) SetSkills(set *skills.Set) { l.skills = set }
 
 // Run menjalankan task (sudah dibuat di DB, state queued) sampai terminal.
 // Mengembalikan jawaban akhir task.
@@ -102,7 +107,11 @@ func (l *Loop) Run(ctx context.Context, taskID string) (string, error) {
 	if err := l.store.AddStep(taskID, 0, "classify", fmt.Sprintf("tier %d (%s)", tier, reason)); err != nil {
 		l.log.Error("gagal mencatat langkah", "error", err)
 	}
-	return l.runLoop(ctx, task, l.buildMessages(task), tier, 1)
+	skill, why := l.skills.Select(task.Prompt)
+	if skill != nil {
+		l.store.AddStep(taskID, 0, "skill", fmt.Sprintf("%s (%s)", skill.Name, why))
+	}
+	return l.runLoop(ctx, task, l.buildMessages(task, skill), tier, 1, skill)
 }
 
 // Resume melanjutkan task yang menunggu approval setelah keputusan dibuat.
@@ -135,6 +144,7 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	// LatestApprovedBudgetApproval); loop langsung dilanjutkan.
 	saved := decodeContext(task.Context, task.Prompt)
 	msgs := saved.Messages
+	skill := l.skills.Get(saved.Skill)
 	if appr.Action != "budget:continue" {
 		toolName := strings.TrimPrefix(appr.Action, "tool:")
 		var args map[string]any
@@ -157,7 +167,7 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	if err := l.store.UpdateTaskState(taskID, store.StateRunning); err != nil {
 		return "", err
 	}
-	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID))
+	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), skill)
 }
 
 // nextStep mengembalikan nomor langkah berikutnya berdasarkan langkah yang
@@ -216,9 +226,13 @@ func (l *Loop) Cancel(taskID string) bool {
 // runLoop adalah badan loop: panggil provider dengan percakapan
 // terstruktur, eksekusi tool bila diminta (hasil/error dikembalikan ke model
 // sebagai pesan tool), ulangi sampai jawaban akhir atau batas langkah.
-func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Message, tier, startStep int) (string, error) {
+func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Message, tier, startStep int, skill *skills.Skill) (string, error) {
 	taskID := task.ID
-	toolDefs := l.toolDefs()
+	toolDefs := l.toolDefs(skill)
+	skillName := ""
+	if skill != nil {
+		skillName = skill.Name
+	}
 	toolErrors := 0
 	for step := startStep; step <= l.maxSteps; step++ {
 		select {
@@ -261,7 +275,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				return "", err
 			}
 			l.store.AddStep(taskID, step, "approval_requested", "budget:continue")
-			l.store.SetTaskContext(taskID, encodeContext(savedContext{Messages: msgs}))
+			l.store.SetTaskContext(taskID, encodeContext(savedContext{Messages: msgs, Skill: skillName}))
 			l.store.UpdateTaskState(taskID, store.StateWaitingApproval)
 			l.log.Warn("task menunggu approval budget", "task_id", taskID, "terpakai_idr", spent, "plafon_idr", effCap, "diusulkan_idr", proposed)
 			return "", ErrWaitingApproval
@@ -317,7 +331,12 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 					continue
 				}
 			}
-			output, err := l.executor.Execute(ctx, taskID, tc.Name, args, taskID+":"+tc.ID)
+			var output string
+			if skill.AllowsTool(tc.Name) {
+				output, err = l.executor.Execute(ctx, taskID, tc.Name, args, taskID+":"+tc.ID)
+			} else {
+				err = fmt.Errorf("tool %q tidak diizinkan oleh skill %s", tc.Name, skill.Name)
+			}
 			if errors.Is(err, tools.ErrApprovalRequired) {
 				// Buat approval dan hentikan loop — task menunggu manusia.
 				// Simpan percakapan penuh + ID tool call yang tertunda agar
@@ -329,7 +348,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 					return "", err
 				}
 				l.store.AddStep(taskID, step, "approval_requested", tc.Name)
-				l.store.SetTaskContext(taskID, encodeContext(savedContext{Messages: msgs, PendingCallID: tc.ID, PendingTool: tc.Name}))
+				l.store.SetTaskContext(taskID, encodeContext(savedContext{Messages: msgs, PendingCallID: tc.ID, PendingTool: tc.Name, Skill: skillName}))
 				l.store.UpdateTaskState(taskID, store.StateWaitingApproval)
 				return "", ErrWaitingApproval
 			}
@@ -414,9 +433,14 @@ func truncate(s string, n int) string {
 	return s[:n] + "…"
 }
 
-func (l *Loop) toolDefs() []gateway.ToolDef {
+// toolDefs mengembalikan definisi tool untuk provider; saat skill aktif
+// hanya tool yang diizinkan skill yang ditawarkan.
+func (l *Loop) toolDefs(skill *skills.Skill) []gateway.ToolDef {
 	var out []gateway.ToolDef
 	for _, t := range l.toolReg.List() {
+		if !skill.AllowsTool(t.Name()) {
+			continue
+		}
 		out = append(out, gateway.ToolDef{Name: t.Name(), Description: t.Description(), Parameters: tools.ParamsOf(t)})
 	}
 	return out

@@ -13,6 +13,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
@@ -422,5 +423,22 @@ func TestMetrics(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("metrik tidak memuat %q:\n%s", want, body)
 		}
+	}
+}
+
+func TestListSkills(t *testing.T) {
+	s, _ := testServer(t)
+	rec := doReq(t, s, "GET", "/api/v1/skills", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"skills":[]`) {
+		t.Fatalf("tanpa skill: %d %s", rec.Code, rec.Body.String())
+	}
+	set, rejected, err := skills.Load("", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SetSkills(set, rejected)
+	rec = doReq(t, s, "GET", "/api/v1/skills", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"name":"ringkasan-pagi"`) {
+		t.Fatalf("daftar skill: %d %s", rec.Code, rec.Body.String())
 	}
 }

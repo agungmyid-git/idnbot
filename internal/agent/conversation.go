@@ -6,6 +6,7 @@ import (
 
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 )
 
@@ -20,6 +21,8 @@ type savedContext struct {
 	// approval; hasilnya ditempelkan dengan ID ini saat Resume.
 	PendingCallID string `json:"pending_call_id,omitempty"`
 	PendingTool   string `json:"pending_tool,omitempty"`
+	// Skill adalah nama skill aktif (dipilih ulang dari Set saat Resume).
+	Skill string `json:"skill,omitempty"`
 }
 
 func encodeContext(c savedContext) string {
@@ -50,8 +53,11 @@ func decodeContext(raw, prompt string) savedContext {
 // buildMessages menyusun percakapan awal task: memori relevan (FR-013)
 // sebagai pesan system, riwayat sesi (FR-012) sebagai pesan user/assistant,
 // lalu prompt saat ini.
-func (l *Loop) buildMessages(task *store.Task) []gateway.Message {
+func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill) []gateway.Message {
 	var msgs []gateway.Message
+	if skill != nil {
+		msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: skill.Instructions()})
+	}
 	if l.mem != nil {
 		if mems, err := l.mem.Search(task.Prompt, 5); err == nil && len(mems) > 0 {
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: memory.FormatContext(mems)})
