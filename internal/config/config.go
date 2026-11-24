@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // Config adalah konfigurasi runtime IDNBot.
@@ -71,6 +72,11 @@ type Config struct {
 	// EmbedMinSim adalah ambang kemiripan kosinus hasil vektor (0–1).
 	// Default 0.5; kalibrasi dengan benchmark memori live.
 	EmbedMinSim float64
+	// EvalCron adalah jadwal evaluasi REA (cron 5 kolom, mis. "0 2 * * 0"
+	// = Minggu 02:00). Kosong = hanya manual via POST /api/v1/evals/run.
+	EvalCron string
+	// EvalTiers adalah tier yang dievaluasi. Default 0,1,2,3.
+	EvalTiers []int
 }
 
 // Default mengembalikan konfigurasi bawaan.
@@ -92,6 +98,7 @@ func Default() Config {
 		SkillsDir:         "skills",
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
+		EvalTiers:         []int{0, 1, 2, 3},
 	}
 }
 
@@ -177,6 +184,18 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("IDNBOT_EMBED_MIN_SIM tidak valid (0–1): %q", v)
 		}
 		cfg.EmbedMinSim = f
+	}
+	cfg.EvalCron = strings.TrimSpace(os.Getenv("IDNBOT_EVAL_CRON"))
+	if v := os.Getenv("IDNBOT_EVAL_TIERS"); v != "" {
+		var tiers []int
+		for _, p := range strings.Split(v, ",") {
+			n, err := strconv.Atoi(strings.TrimSpace(p))
+			if err != nil || n < 0 || n > 4 {
+				return Config{}, fmt.Errorf("IDNBOT_EVAL_TIERS tidak valid (0–4, dipisah koma): %q", v)
+			}
+			tiers = append(tiers, n)
+		}
+		cfg.EvalTiers = tiers
 	}
 	return cfg, nil
 }

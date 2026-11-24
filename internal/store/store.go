@@ -74,6 +74,23 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
+	if version < 5 {
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS eval_runs (
+			id TEXT PRIMARY KEY,
+			status TEXT NOT NULL DEFAULT 'running',
+			report TEXT NOT NULL DEFAULT '',
+			proposal TEXT NOT NULL DEFAULT '',
+			proposal_status TEXT NOT NULL DEFAULT 'none',
+			decided_by TEXT NOT NULL DEFAULT '',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (5)`); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
