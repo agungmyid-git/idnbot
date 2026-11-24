@@ -1,0 +1,499 @@
+// Package setup menyediakan halaman Setup/Pengaturan IDNBot di dashboard:
+// pemilik mengisi token bot Telegram, API key model, kurs, dan plafon lewat
+// browser — tanpa menyunting berkas env. Hasilnya ditulis ke berkas
+// konfigurasi (0600) lalu IDNBot memuat ulang dirinya sendiri.
+//
+// Keamanan:
+//   - Mode setup (belum pernah dikonfigurasi): hanya dapat diakses dari
+//     komputer yang sama (loopback) dan bukan lewat reverse proxy.
+//   - Setelah dikonfigurasi: halaman berubah menjadi Pengaturan dan wajib
+//     token dashboard (Bearer), yang dibuat otomatis saat setup.
+//   - Rahasia tidak pernah dikirim balik utuh ke browser (hanya tersamar);
+//     kolom rahasia yang dikosongkan berarti "pakai nilai lama".
+//   - Nilai yang diatur lewat environment variable ditandai terkunci.
+package setup
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/agungmyid-git/idnbot/internal/channel"
+	"github.com/agungmyid-git/idnbot/internal/config"
+	"github.com/agungmyid-git/idnbot/internal/gateway"
+)
+
+//go:embed setup.html
+var setupHTML []byte
+
+// Candidate adalah pengirim pesan ke bot yang dapat dijadikan pemilik.
+type Candidate struct {
+	ID   string    `json:"id"`
+	Name string    `json:"name"`
+	Text string    `json:"text"`
+	At   time.Time `json:"at"`
+}
+
+// Service melayani halaman dan API setup.
+type Service struct {
+	cfg     config.Config
+	restart func()
+	log     *slog.Logger
+	ctx     context.Context
+
+	// TestModel menguji API key dengan satu panggilan kecil. Dapat diganti
+	// untuk pengujian.
+	TestModel func(ctx context.Context, provider, apiKey string) (string, error)
+	// NewTelegram membuat adaptor Telegram (dapat diganti untuk pengujian).
+	NewTelegram func(token string) (*channel.Telegram, error)
+
+	mu         sync.Mutex
+	capToken   string
+	capCancel  context.CancelFunc
+	candidates []Candidate
+	saved      bool
+}
+
+// New membuat layanan setup. cfg adalah konfigurasi yang sedang berjalan;
+// restart dipanggil setelah konfigurasi disimpan (IDNBot memuat ulang
+// dirinya); ctx membatasi umur goroutine deteksi pemilik.
+func New(ctx context.Context, cfg config.Config, restart func(), log *slog.Logger) *Service {
+	s := &Service{cfg: cfg, restart: restart, log: log, ctx: ctx}
+	s.TestModel = defaultTestModel
+	s.NewTelegram = func(token string) (*channel.Telegram, error) {
+		return channel.NewTelegram(token, nil, log)
+	}
+	return s
+}
+
+// SetupMode melaporkan apakah IDNBot belum pernah dikonfigurasi.
+func (s *Service) SetupMode() bool { return s.cfg.NeedsSetup() }
+
+// Register memasang rute setup ke mux.
+func (s *Service) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /setup", s.handlePage)
+	mux.HandleFunc("GET /api/v1/setup/status", s.guard(s.handleStatus))
+	mux.HandleFunc("POST /api/v1/setup/telegram", s.guard(s.handleTelegram))
+	mux.HandleFunc("GET /api/v1/setup/telegram/senders", s.guard(s.handleSenders))
+	mux.HandleFunc("POST /api/v1/setup/test-model", s.guard(s.handleTestModel))
+	mux.HandleFunc("POST /api/v1/setup/save", s.guard(s.handleSave))
+}
+
+// guard menegakkan aturan akses: mode setup → loopback langsung saja;
+// sudah dikonfigurasi → token dashboard wajib.
+func (s *Service) guard(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.SetupMode() {
+			if !isDirectLoopback(r) {
+				writeErr(w, http.StatusForbidden, "Halaman setup hanya dapat dibuka dari komputer yang menjalankan IDNBot (http://localhost).")
+				return
+			}
+		} else {
+			want := s.cfg.AuthToken
+			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+			if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+				writeErr(w, http.StatusUnauthorized, "Masuk ke dashboard dulu (token tidak valid).")
+				return
+			}
+		}
+		next(w, r)
+	}
+}
+
+// isDirectLoopback: koneksi dari loopback dan tidak diteruskan proxy.
+func isDirectLoopback(r *http.Request) bool {
+	if r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Forwarded") != "" || r.Header.Get("X-Real-Ip") != "" {
+		return false
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func (s *Service) handlePage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Write(setupHTML)
+}
+
+// Mask menyamarkan rahasia: "sk-ant-api03-abcd…wxyz" → "sk-ant…wxyz".
+func Mask(secret string) string {
+	if secret == "" {
+		return ""
+	}
+	if len(secret) <= 10 {
+		return "••••"
+	}
+	return secret[:6] + "…" + secret[len(secret)-4:]
+}
+
+type statusResponse struct {
+	SetupMode     bool     `json:"setup_mode"`
+	TelegramToken string   `json:"telegram_token"`
+	TelegramAllow string   `json:"telegram_allow"`
+	Provider      string   `json:"provider"`
+	AnthropicKey  string   `json:"anthropic_key"`
+	VikeyKey      string   `json:"vikey_key"`
+	USDToIDR      int      `json:"usd_idr"`
+	MonthlyCapIDR int      `json:"monthly_cap_idr"`
+	LocalModel    bool     `json:"local_model"`
+	EnvLocked     []string `json:"env_locked"`
+	ConfigPath    string   `json:"config_path"`
+	HasAuthToken  bool     `json:"has_auth_token"`
+}
+
+func (s *Service) handleStatus(w http.ResponseWriter, r *http.Request) {
+	c := s.cfg
+	provider := c.PrimaryProvider
+	if provider == "" {
+		switch {
+		case c.AnthropicAPIKey != "":
+			provider = "anthropic"
+		case c.VikeyAPIKey != "":
+			provider = "vikey"
+		}
+	}
+	locked := config.EnvLocked()
+	if locked == nil {
+		locked = []string{}
+	}
+	writeJSON(w, http.StatusOK, statusResponse{
+		SetupMode: s.SetupMode(), TelegramToken: Mask(c.TelegramToken), TelegramAllow: c.TelegramAllow,
+		Provider: provider, AnthropicKey: Mask(c.AnthropicAPIKey), VikeyKey: Mask(c.VikeyAPIKey),
+		USDToIDR: c.USDToIDR, MonthlyCapIDR: c.MonthlyCapIDR, LocalModel: c.LocalModel,
+		EnvLocked: locked, ConfigPath: c.ConfigPath, HasAuthToken: c.AuthToken != "",
+	})
+}
+
+// handleTelegram memeriksa token bot dan (bila token berbeda dari bot yang
+// sedang berjalan) mulai mendengarkan pesan masuk untuk mendeteksi pemilik.
+func (s *Service) handleTelegram(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "Permintaan tidak valid.")
+		return
+	}
+	token := strings.TrimSpace(req.Token)
+	if token == "" {
+		token = s.cfg.TelegramToken // kosong = pakai token yang tersimpan
+	}
+	if token == "" {
+		writeErr(w, http.StatusUnprocessableEntity, "Tempel token bot dari @BotFather.")
+		return
+	}
+	tg, err := s.NewTelegram(token)
+	if err != nil {
+		writeErr(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	bot, err := tg.Verify(ctx)
+	if err != nil {
+		writeErr(w, http.StatusUnprocessableEntity, "Token tidak diterima Telegram. Periksa lagi token dari @BotFather. ("+err.Error()+")")
+		return
+	}
+	listening := false
+	if token != s.cfg.TelegramToken || s.SetupMode() {
+		// Bot yang sedang berjalan memakai token lain (atau belum ada):
+		// aman mendengarkan dengan token ini untuk mendeteksi pemilik.
+		s.startCapture(token, tg)
+		listening = true
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"bot": bot, "listening": listening})
+}
+
+func (s *Service) startCapture(token string, tg *channel.Telegram) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.capToken == token && s.capCancel != nil {
+		return
+	}
+	if s.capCancel != nil {
+		s.capCancel()
+	}
+	s.candidates = nil
+	ctx, cancel := context.WithTimeout(s.ctx, 30*time.Minute)
+	s.capToken, s.capCancel = token, cancel
+	tg.OnStranger = func(id, name, text string) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		for i, c := range s.candidates {
+			if c.ID == id {
+				s.candidates[i].Text, s.candidates[i].At = trimText(text), time.Now()
+				return
+			}
+		}
+		if len(s.candidates) < 10 {
+			s.candidates = append(s.candidates, Candidate{ID: id, Name: name, Text: trimText(text), At: time.Now()})
+		}
+	}
+	go func() {
+		if err := tg.Start(ctx, func(context.Context, channel.Message) {}); err != nil && s.log != nil {
+			s.log.Warn("deteksi pemilik Telegram berhenti", "error", err)
+		}
+	}()
+}
+
+func (s *Service) stopCapture() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.capCancel != nil {
+		s.capCancel()
+		s.capCancel, s.capToken = nil, ""
+	}
+}
+
+func trimText(t string) string {
+	if r := []rune(t); len(r) > 60 {
+		return string(r[:60]) + "…"
+	}
+	return t
+}
+
+func (s *Service) handleSenders(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	list := append([]Candidate{}, s.candidates...)
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"senders": list})
+}
+
+// handleTestModel menguji API key dengan satu pesan kecil.
+func (s *Service) handleTestModel(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Provider string `json:"provider"`
+		APIKey   string `json:"api_key"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "Permintaan tidak valid.")
+		return
+	}
+	key := strings.TrimSpace(req.APIKey)
+	if key == "" {
+		key = s.existingKey(req.Provider)
+	}
+	if key == "" {
+		writeErr(w, http.StatusUnprocessableEntity, "Tempel API key dulu.")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	defer cancel()
+	reply, err := s.TestModel(ctx, req.Provider, key)
+	if err != nil {
+		writeErr(w, http.StatusUnprocessableEntity, "Uji koneksi gagal: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "reply": trimText(reply)})
+}
+
+func (s *Service) existingKey(provider string) string {
+	switch provider {
+	case "anthropic":
+		return s.cfg.AnthropicAPIKey
+	case "vikey":
+		return s.cfg.VikeyAPIKey
+	}
+	return ""
+}
+
+func defaultTestModel(ctx context.Context, provider, key string) (string, error) {
+	var p gateway.Provider
+	var model string
+	switch provider {
+	case "anthropic":
+		p, model = gateway.NewAnthropicClient(key), gateway.APIModels["anthropic"][1]
+	case "vikey":
+		p, model = gateway.NewOpenAICompatibleClient("vikey", "https://api.vikey.ai/v1", key), gateway.APIModels["vikey"][1]
+	default:
+		return "", fmt.Errorf("provider %q tidak dikenal", provider)
+	}
+	c, err := p.Complete(ctx, gateway.Request{Model: model, Prompt: "Uji koneksi IDNBot. Balas hanya dengan: OK"})
+	if err != nil {
+		return "", err
+	}
+	return c.Reply, nil
+}
+
+type saveRequest struct {
+	TelegramToken string `json:"telegram_token"`
+	OwnerID       string `json:"owner_id"`
+	ExtraIDs      string `json:"extra_ids"`
+	Provider      string `json:"provider"`
+	APIKey        string `json:"api_key"`
+	USDToIDR      int    `json:"usd_idr"`
+	MonthlyCapIDR int    `json:"monthly_cap_idr"`
+	LocalModel    bool   `json:"local_model"`
+}
+
+// handleSave memvalidasi, menulis berkas konfigurasi, lalu memicu muat
+// ulang. Token dashboard dibuat sekali (saat belum ada) dan dikembalikan
+// satu kali ini saja.
+func (s *Service) handleSave(w http.ResponseWriter, r *http.Request) {
+	var req saveRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "Permintaan tidak valid.")
+		return
+	}
+	s.mu.Lock()
+	if s.saved {
+		s.mu.Unlock()
+		writeErr(w, http.StatusConflict, "Konfigurasi sudah disimpan — IDNBot sedang memuat ulang.")
+		return
+	}
+	s.mu.Unlock()
+
+	f, _, err := config.ReadFile(s.cfg.ConfigPath)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	// Telegram.
+	if t := strings.TrimSpace(req.TelegramToken); t != "" {
+		f.TelegramToken = t
+	} else if f.TelegramToken == "" {
+		f.TelegramToken = s.cfg.TelegramToken
+	}
+	if f.TelegramToken == "" && !slices.Contains(config.EnvLocked(), "telegram_token") {
+		writeErr(w, http.StatusUnprocessableEntity, "Token bot Telegram wajib diisi.")
+		return
+	}
+	ids, err := parseIDs(req.OwnerID, req.ExtraIDs)
+	if err != nil {
+		writeErr(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	if len(ids) == 0 && !slices.Contains(config.EnvLocked(), "telegram_allow") {
+		writeErr(w, http.StatusUnprocessableEntity, "Pilih pemilik bot (kirim pesan ke bot, lalu klik namamu) atau isi user ID.")
+		return
+	}
+	if len(ids) > 0 {
+		f.TelegramAllow = strings.Join(ids, ",")
+	}
+	// Model.
+	switch req.Provider {
+	case "anthropic", "vikey":
+	default:
+		writeErr(w, http.StatusUnprocessableEntity, "Pilih penyedia model AI (Claude atau Vikey).")
+		return
+	}
+	f.PrimaryProvider = req.Provider
+	key := strings.TrimSpace(req.APIKey)
+	switch req.Provider {
+	case "anthropic":
+		if key != "" {
+			f.AnthropicAPIKey = key
+		} else if f.AnthropicAPIKey == "" {
+			f.AnthropicAPIKey = s.cfg.AnthropicAPIKey
+		}
+		if f.AnthropicAPIKey == "" && !slices.Contains(config.EnvLocked(), "anthropic_api_key") {
+			writeErr(w, http.StatusUnprocessableEntity, "API key Claude wajib diisi.")
+			return
+		}
+		if req.USDToIDR < 1000 || req.USDToIDR > 1000000 {
+			writeErr(w, http.StatusUnprocessableEntity, "Isi kurs Rp per 1 USD (mis. 16500) — dipakai menghitung biaya Claude.")
+			return
+		}
+	case "vikey":
+		if key != "" {
+			f.VikeyAPIKey = key
+		} else if f.VikeyAPIKey == "" {
+			f.VikeyAPIKey = s.cfg.VikeyAPIKey
+		}
+		if f.VikeyAPIKey == "" && !slices.Contains(config.EnvLocked(), "vikey_api_key") {
+			writeErr(w, http.StatusUnprocessableEntity, "API key Vikey wajib diisi.")
+			return
+		}
+	}
+	if req.USDToIDR > 0 {
+		f.USDToIDR = req.USDToIDR
+	}
+	if req.MonthlyCapIDR < 1000 {
+		writeErr(w, http.StatusUnprocessableEntity, "Plafon biaya bulanan minimal Rp1.000.")
+		return
+	}
+	f.MonthlyCapIDR = req.MonthlyCapIDR
+	local := req.LocalModel
+	f.LocalModel = &local
+	// Token dashboard: dibuat sekali, dikembalikan sekali.
+	newToken := ""
+	if f.AuthToken == "" && s.cfg.AuthToken == "" {
+		b := make([]byte, 24)
+		if _, err := rand.Read(b); err != nil {
+			writeErr(w, http.StatusInternalServerError, "Gagal membuat token dashboard.")
+			return
+		}
+		newToken = hex.EncodeToString(b)
+		f.AuthToken = newToken
+	}
+	f.SetupDone = true
+	if err := config.WriteFile(s.cfg.ConfigPath, f); err != nil {
+		writeErr(w, http.StatusInternalServerError, "Gagal menyimpan konfigurasi: "+err.Error())
+		return
+	}
+	s.mu.Lock()
+	s.saved = true
+	s.mu.Unlock()
+	s.stopCapture()
+	if s.log != nil {
+		s.log.Info("konfigurasi disimpan lewat halaman setup; memuat ulang", "path", s.cfg.ConfigPath)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "auth_token": newToken})
+	if fl, ok := w.(http.Flusher); ok {
+		fl.Flush()
+	}
+	go func() {
+		// Beri waktu respons terkirim sebelum server dimuat ulang.
+		time.Sleep(700 * time.Millisecond)
+		s.restart()
+	}()
+}
+
+func parseIDs(owner, extra string) ([]string, error) {
+	var out []string
+	for _, part := range append([]string{owner}, strings.Split(extra, ",")...) {
+		p := strings.TrimSpace(part)
+		if p == "" {
+			continue
+		}
+		if _, err := strconv.ParseInt(p, 10, 64); err != nil {
+			return nil, fmt.Errorf("user ID Telegram %q harus berupa angka", p)
+		}
+		if !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, code int, msg string) {
+	writeJSON(w, code, map[string]any{"error": msg})
+}
+
+// ErrRestart menandai bahwa IDNBot perlu dimuat ulang (konfigurasi baru).
+var ErrRestart = errors.New("konfigurasi berubah — memuat ulang")

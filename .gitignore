@@ -16,3 +16,5 @@ backups/
 # Coverage
 coverage.out
 coverage.html
+/dist/
+idnbot.config.json

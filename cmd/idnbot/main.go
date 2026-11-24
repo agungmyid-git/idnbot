@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -24,19 +27,39 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/observability"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
+	"github.com/agungmyid-git/idnbot/internal/setup"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
 
 func main() {
-	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "idnbot:", err)
-		os.Exit(1)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	// IDNBot memuat ulang dirinya sendiri (tanpa restart proses) setelah
+	// konfigurasi disimpan lewat halaman Setup/Pengaturan.
+	for first := true; ; first = false {
+		err := run(ctx, first)
+		if errors.Is(err, setup.ErrRestart) && ctx.Err() == nil {
+			continue
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "idnbot:", err)
+			os.Exit(1)
+		}
+		return
 	}
 }
 
-func run() error {
+func run(parent context.Context, firstRun bool) error {
+	ctx, cancelRun := context.WithCancel(parent)
+	defer cancelRun()
+	var restartRequested atomic.Bool
+	requestRestart := func() {
+		restartRequested.Store(true)
+		cancelRun()
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -189,9 +212,6 @@ func run() error {
 	drafter.Current = currentSkills
 	drafter.Reload = reloadSkills
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	// Evaluator REA (M3): loop terpisah dengan tool bawaan risiko rendah
 	// saja dan tanpa memori pengguna — evaluasi tidak bisa memicu approval
 	// atau mengubah/terpengaruh memori. Biaya tetap tunduk pada plafon.
@@ -336,9 +356,22 @@ func run() error {
 	if tg != nil {
 		apiServer.SetTelegram(tg)
 	}
+	// Halaman Setup/Pengaturan. Saat belum dikonfigurasi, "/" diarahkan ke
+	// /setup (hanya dari komputer lokal).
+	setupSvc := setup.New(ctx, cfg, requestRestart, log)
+	top := http.NewServeMux()
+	setupSvc.Register(top)
+	apiHandler := apiServer.Handler()
+	top.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if setupSvc.SetupMode() && r.URL.Path == "/" {
+			http.Redirect(w, r, "/setup", http.StatusFound)
+			return
+		}
+		apiHandler.ServeHTTP(w, r)
+	}))
 	srv := &http.Server{
 		Addr:         fmt.Sprintf("127.0.0.1:%d", cfg.Port),
-		Handler:      apiServer.Handler(),
+		Handler:      top,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
 	}
@@ -356,9 +389,38 @@ func run() error {
 	if cfg.AuthToken == "" {
 		log.Warn("autentikasi dashboard/API nonaktif (IDNBOT_AUTH_TOKEN kosong) — jangan ekspos ke internet")
 	}
+	setupURL := fmt.Sprintf("http://localhost:%d/setup", cfg.Port)
+	if cfg.NeedsSetup() {
+		log.Warn("IDNBot belum dikonfigurasi — buka halaman setup di browser", "url", setupURL)
+		if firstRun && os.Getenv("IDNBOT_NO_BROWSER") != "1" {
+			go func() {
+				time.Sleep(700 * time.Millisecond)
+				openBrowser(setupURL)
+			}()
+		}
+	}
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("server HTTP: %w", err)
 	}
+	if restartRequested.Load() {
+		log.Info("konfigurasi baru disimpan — memuat ulang IDNBot")
+		return setup.ErrRestart
+	}
 	log.Info("idnbot berhenti")
 	return nil
+}
+
+// openBrowser membuka URL di browser bawaan (best-effort; diam bila gagal,
+// mis. di server tanpa layar).
+func openBrowser(url string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	case "darwin":
+		cmd = exec.Command("open", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	_ = cmd.Start()
 }

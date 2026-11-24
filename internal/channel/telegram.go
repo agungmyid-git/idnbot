@@ -33,6 +33,11 @@ type Telegram struct {
 	owner   string
 	log     *slog.Logger
 
+	// OnStranger (opsional) dipanggil untuk pesan pribadi dari pengirim di
+	// luar allowlist (termasuk /start) — dipakai halaman Setup untuk
+	// mendeteksi pemilik. Pesan tidak diteruskan ke agen.
+	OnStranger func(id, name, text string)
+
 	mu       sync.Mutex
 	status   string // "disconnected", "connected", "error"
 	botName  string
@@ -172,13 +177,31 @@ type tgUpdate struct {
 type tgMessage struct {
 	Text string `json:"text"`
 	From *struct {
-		ID    int64 `json:"id"`
-		IsBot bool  `json:"is_bot"`
+		ID        int64  `json:"id"`
+		IsBot     bool   `json:"is_bot"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
+		Username  string `json:"username"`
 	} `json:"from"`
 	Chat struct {
 		ID   int64  `json:"id"`
 		Type string `json:"type"`
 	} `json:"chat"`
+}
+
+// SetAPIBase mengganti base URL Bot API (untuk pengujian).
+func (t *Telegram) SetAPIBase(url string) { t.baseURL = url }
+
+// Verify memeriksa token lewat getMe dan mengembalikan username bot
+// (tanpa memulai polling).
+func (t *Telegram) Verify(ctx context.Context) (string, error) {
+	var me struct {
+		Username string `json:"username"`
+	}
+	if err := t.call(ctx, "getMe", map[string]any{}, &me); err != nil {
+		return "", err
+	}
+	return "@" + me.Username, nil
 }
 
 // Start memverifikasi token (getMe) lalu menjalankan long polling sampai
@@ -255,6 +278,13 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 		return // stiker/foto/berkas belum didukung
 	}
 	from := strconv.FormatInt(m.From.ID, 10)
+	if !t.allow[from] && t.OnStranger != nil {
+		name := strings.TrimSpace(m.From.FirstName + " " + m.From.LastName)
+		if m.From.Username != "" {
+			name += " (@" + m.From.Username + ")"
+		}
+		t.OnStranger(from, strings.TrimSpace(name), text)
+	}
 	cmd := strings.ToLower(strings.SplitN(text, " ", 2)[0])
 	cmd = strings.SplitN(cmd, "@", 2)[0] // "/id@namabot"
 	switch cmd {

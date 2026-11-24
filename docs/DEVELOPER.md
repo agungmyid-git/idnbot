@@ -28,6 +28,8 @@ Konfigurasi lewat environment:
 
 | Variabel | Default | Arti |
 |---|---|---|
+| `IDNBOT_CONFIG_PATH` | `idnbot.config.json` | Berkas konfigurasi yang ditulis halaman Setup (env selalu menang atasnya) |
+| `IDNBOT_NO_BROWSER` | — | `1` = jangan buka browser otomatis saat belum dikonfigurasi |
 | `IDNBOT_PORT` | `8080` | Port HTTP API (bind localhost) |
 | `IDNBOT_DB_PATH` | `idnbot.db` | Path berkas SQLite (`:memory:` untuk in-memory) |
 | `IDNBOT_LOG_LEVEL` | `info` | Level log: debug, info, warn, error |
@@ -292,6 +294,27 @@ Memori pengguna disimpan di tabel `memories` dan dicari lewat FTS5
 `POST /api/v1/memory`, atau perintah chat `ingat: ...`. Angka retensi
 (memori 90 hari, pesan 30 hari) bersifat PROVISIONAL — kebijakan retensi
 final belum diputuskan pemilik; pembersihan berjalan harian.
+
+## Halaman Setup & Pengaturan
+
+`internal/setup`: wizard 5 langkah di `/setup` (Telegram → pemilik →
+model AI → biaya & mode → simpan). Menulis `idnbot.config.json`
+(`IDNBOT_CONFIG_PATH`, izin 0600, atomik) lalu memicu muat ulang internal
+(`main` menjalankan `run()` dalam loop; `setup.ErrRestart`) — tanpa
+restart proses.
+
+- **Mode setup** (`Config.NeedsSetup()`: belum pernah disimpan dan tidak
+  ada token Telegram / API key dari env): `/` dialihkan ke `/setup`, API
+  setup hanya menerima koneksi loopback langsung (header proxy ditolak),
+  dan browser dibuka otomatis saat start pertama (`IDNBOT_NO_BROWSER=1`
+  mematikannya).
+- **Setelah setup**: halaman menjadi Pengaturan dan wajib token dashboard
+  (dibuat otomatis 48 heks, ditampilkan sekali).
+- Pemilik dideteksi dari pesan pertama ke bot (`Telegram.OnStranger`);
+  token diverifikasi lewat `getMe`; API key diuji dengan satu pesan kecil.
+- Rahasia hanya dikirim ke browser dalam bentuk tersamar; kolom rahasia
+  kosong = pakai nilai lama. Kolom yang diatur env ditandai terkunci.
+- Urutan sumber konfigurasi: bawaan → `idnbot.config.json` → env.
 
 ## Telegram
 
