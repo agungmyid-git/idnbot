@@ -36,6 +36,9 @@ lewat **⚙ Pengaturan** di dashboard; daftarkan penyedia dan model lain
 harganya lewat **🧠 Model AI**. Environment variable (`IDNBOT_*`) tetap
 didukung dan selalu menang — cara deployment VPS tidak berubah.
 
+**Windows lewat PowerShell:** ikuti [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md)
+(pasang Git + Go dengan winget, clone, build, jalankan).
+
 **Dari kode sumber** (Go 1.27.4):
 
 ```sh
