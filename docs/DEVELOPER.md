@@ -48,6 +48,9 @@ Konfigurasi lewat environment:
 | `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
 | `IDNBOT_MAX_STEPS` | `10` | Batas pemanggilan model per task (1–100), total lintas resume setelah approval |
 | `IDNBOT_SKILLS_DIR` | `skills` | Direktori skill Markdown tambahan (`*.md` atau `*/SKILL.md`); tidak ada = hanya skill bawaan |
+| `IDNBOT_EMBED` | `0` | `1` mengaktifkan retrieval memori hybrid (FTS5 + vektor) via embedding Ollama lokal |
+| `IDNBOT_EMBED_MODEL` | `qwen3-embedding:0.6b` | Model embedding Ollama (wajib `ollama pull` dulu); ganti model = backfill ulang otomatis |
+| `IDNBOT_EMBED_MIN_SIM` | `0.5` | Ambang kemiripan kosinus hasil vektor (0–1); kalibrasi dengan benchmark live |
 | `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval |
 
 **Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
@@ -161,6 +164,19 @@ tools: web_fetch
   di direktori menimpa skill bawaan bernama sama.
 - Agen tidak memiliki tool untuk menulis skill (larangan self-modification).
 
+## Retrieval memori hybrid (M1)
+
+Dengan `IDNBOT_EMBED=1`, setiap memori di-embed saat disimpan/dikoreksi
+(Ollama `POST /api/embed`, lokal, Rp0). Pencarian menggabungkan FTS5 (kata
+persis) dan kemiripan kosinus (makna) dengan reciprocal rank fusion. Bila
+Ollama tidak tersedia: simpan tetap berhasil, pencarian memakai FTS5 saja,
+dan backfill (saat start + tiap jam) mengisi vektor yang hilang. Pencarian
+vektor brute force (cukup untuk skala memori pribadi); sqlite-vec
+dipertimbangkan bila skala menuntut (O-08).
+
+Benchmark live: `IDNBOT_BENCH_OLLAMA_URL=http://localhost:11434 go test
+-run TestMemoryBenchmarkHybrid -v ./internal/benchmark/`.
+
 ## Format percakapan agen
 
 Agent loop mengirim percakapan terstruktur (`gateway.Message`: system /
@@ -179,9 +195,10 @@ di-resume. Provider berbasis teks (mock) menerima `Request.Prompt` hasil
 
 ## Database
 
-Skema SQLite versi 3 (migrasi otomatis di `internal/store/store.go`):
+Skema SQLite versi 4 (migrasi otomatis di `internal/store/store.go`):
 v1 (sesi/pesan/biaya), v2 (task/tool/approval/scheduler/audit), v3 (memori +
-FTS5 + kolom konteks task). Semua waktu yang ditulis aplikasi disimpan
+FTS5 + kolom konteks task), v4 (`memory_embeddings` — vektor memori; ikut
+terhapus saat memori dihapus, dibuang saat isi memori diubah). Semua waktu yang ditulis aplikasi disimpan
 sebagai UTC `"2006-01-02 15:04:05"` (sama dengan CURRENT_TIMESTAMP) —
 driver modernc mengembalikan DATETIME sebagai RFC3339 saat di-scan ke
 string, jadi format tercampur merusak perbandingan SQL.

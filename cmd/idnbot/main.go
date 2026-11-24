@@ -85,6 +85,10 @@ func run() error {
 		return err
 	}
 	mem := memory.New(st)
+	if cfg.EmbedEnabled {
+		mem.SetEmbedder(gateway.NewOllamaEmbedder(cfg.OllamaBaseURL, cfg.EmbedModel), cfg.EmbedMinSim, log)
+		log.Info("retrieval memori hybrid aktif", "model", cfg.EmbedModel, "ambang", cfg.EmbedMinSim)
+	}
 	if err := tools.RegisterMemoryTools(toolReg, mem); err != nil {
 		return err
 	}
@@ -111,6 +115,27 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Backfill embedding memori di latar: saat start lalu tiap jam (mengisi
+	// memori lama dan yang gagal di-embed saat Ollama tidak tersedia).
+	if cfg.EmbedEnabled {
+		go func() {
+			ticker := time.NewTicker(time.Hour)
+			defer ticker.Stop()
+			for {
+				if n, err := mem.Backfill(ctx); err != nil {
+					log.Warn("backfill embedding tertunda", "terisi", n, "error", err)
+				} else if n > 0 {
+					log.Info("backfill embedding selesai", "terisi", n)
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+				}
+			}
+		}()
+	}
 
 	// Scheduler berjalan di latar (cek tiap 1 menit).
 	sch := scheduler.New(st, loop, time.Minute, log)
