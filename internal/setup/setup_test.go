@@ -21,7 +21,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/config"
 )
 
-const botToken = "777:TOKEN-BOT-RAHASIA"
+const botToken = "7770001234:AAH-TOKEN_BOT_RAHASIA_abcdefghijklm"
 
 // fakeBot meniru Bot API: getMe dan getUpdates (update sekali kirim).
 type fakeBot struct {
@@ -132,7 +132,7 @@ func TestConfiguredModeRequiresToken(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(body, `"setup_mode":false`) {
 		t.Fatalf("dengan token: %d %s", w.Code, body)
 	}
-	if strings.Contains(body, "abcdefghijklmnop") || strings.Contains(body, "TOKEN-BOT-RAHASIA") || !strings.Contains(body, "sk-ant…mnop") {
+	if strings.Contains(body, "abcdefghijklmnop") || strings.Contains(body, "TOKEN_BOT_RAHASIA") || !strings.Contains(body, "sk-ant…mnop") {
 		t.Fatalf("rahasia harus tersamar: %s", body)
 	}
 }
@@ -140,7 +140,7 @@ func TestConfiguredModeRequiresToken(t *testing.T) {
 func TestTelegramVerifyAndOwnerDetection(t *testing.T) {
 	bot := &fakeBot{}
 	f := newFixture(t, setupMode(), bot)
-	if w := f.do(t, "POST", "/api/v1/setup/telegram", `{"token":"777:SALAH"}`, nil); w.Code != 422 || strings.Contains(w.Body.String(), "SALAH") {
+	if w := f.do(t, "POST", "/api/v1/setup/telegram", `{"token":"7770001234:AAH-salah-salah-salah-salah-salah1"}`, nil); w.Code != 422 || strings.Contains(w.Body.String(), "SALAH") {
 		t.Fatalf("token salah: %d %s", w.Code, w.Body.String())
 	}
 	w := f.do(t, "POST", "/api/v1/setup/telegram", `{"token":"`+botToken+`"}`, nil)
@@ -291,13 +291,29 @@ func TestTelegramNetworkErrorNotBlamedOnToken(t *testing.T) {
 	}
 	w := f.do(t, "POST", "/api/v1/setup/telegram", `{"token":"`+botToken+`"}`, nil)
 	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "tidak bisa menghubungi server Telegram") ||
-		strings.Contains(w.Body.String(), "ditolak") || strings.Contains(w.Body.String(), "TOKEN-BOT-RAHASIA") {
+		strings.Contains(w.Body.String(), "ditolak") || strings.Contains(w.Body.String(), "TOKEN_BOT_RAHASIA") {
 		t.Fatalf("galat jaringan: %d %s", w.Code, w.Body.String())
 	}
 	bot := &fakeBot{}
 	f2 := newFixture(t, setupMode(), bot)
-	w = f2.do(t, "POST", "/api/v1/setup/telegram", `{"token":"777:SALAH"}`, nil)
+	w = f2.do(t, "POST", "/api/v1/setup/telegram", `{"token":"7770001234:AAH-salah-salah-salah-salah-salah1"}`, nil)
 	if w.Code != 422 || !strings.Contains(w.Body.String(), "Token ditolak Telegram") {
 		t.Fatalf("token salah: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestCleanBotTokenAndFormat(t *testing.T) {
+	want := "7770001234:AAH-TOKEN_BOT_RAHASIA_abcdefghijklm"
+	for _, raw := range []string{want, " " + want + "\n", `"` + want + `"`, "bot" + want, "7770001234:AAH-TOKEN_BOT_\nRAHASIA_abcdefghijklm", "“" + want + "”"} {
+		if got := CleanBotToken(raw); got != want || !botTokenRe.MatchString(got) {
+			t.Errorf("CleanBotToken(%q) = %q", raw, got)
+		}
+	}
+	f := newFixture(t, setupMode(), nil)
+	for _, bad := range []string{"Use this token to access the HTTP API", "7770001234", "7770001234:pendek", "https://t.me/IDNbotAa_bot"} {
+		w := f.do(t, "POST", "/api/v1/setup/telegram", `{"token":"`+bad+`"}`, nil)
+		if w.Code != 422 || !strings.Contains(w.Body.String(), "Format token tidak dikenali") {
+			t.Errorf("%q: %d %s", bad, w.Code, w.Body.String())
+		}
 	}
 }
