@@ -45,7 +45,7 @@
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius: 12px;
   --radius-sm: 8px;
-  --sidebar-w: 232px;
+  --sidebar-w: 244px;
 }
 
 * { box-sizing: border-box; }
@@ -79,10 +79,10 @@ h1, h2, h3 { line-height: 1.25; }
   position: sticky; top: 0; height: 100vh; background: var(--sidebar-bg);
   border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 18px 14px;
 }
-.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; text-decoration: none; color: var(--text); }
+.brand { display: flex; align-items: center; gap: 8px; padding: 4px 4px 18px; text-decoration: none; color: var(--text); }
 .logo { width: 36px; height: 36px; flex: none; display: block; object-fit: contain; }
 .brand b { font-size: 16px; display: block; }
-.brand span { font-size: 12px; color: var(--muted); }
+.brand .tagline { font-size: 10.5px; color: var(--muted); display: block; white-space: nowrap; letter-spacing: -.1px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a {
   display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--radius-sm);
