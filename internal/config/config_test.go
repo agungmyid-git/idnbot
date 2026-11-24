@@ -4,7 +4,7 @@ import "testing"
 
 func TestDefault(t *testing.T) {
 	cfg := Default()
-	if cfg.Port != 8080 || cfg.DBPath != "idnbot.db" || cfg.LogLevel != "info" {
+	if cfg.Port != 47200 || cfg.PortExplicit || cfg.DBPath != "idnbot.db" || cfg.LogLevel != "info" {
 		t.Fatalf("default tidak sesuai: %+v", cfg)
 	}
 	if cfg.MonthlyCapIDR != 100000 || cfg.TaskCapIDR != 500 {
@@ -149,5 +149,13 @@ func TestProviderConfig(t *testing.T) {
 	t.Setenv("IDNBOT_USD_IDR", "16,5")
 	if _, err := Load(); err == nil {
 		t.Fatal("kurs tidak valid harus ditolak")
+	}
+}
+
+func TestPortExplicit(t *testing.T) {
+	t.Setenv("IDNBOT_PORT", "47200")
+	cfg, err := Load()
+	if err != nil || cfg.Port != 47200 || !cfg.PortExplicit {
+		t.Fatalf("port eksplisit: %+v %v", cfg.Port, err)
 	}
 }

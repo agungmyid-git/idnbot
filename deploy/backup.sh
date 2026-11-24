@@ -11,7 +11,7 @@ if [ -f "$ENV_FILE" ]; then
   TOKEN=$(grep '^IDNBOT_AUTH_TOKEN=' "$ENV_FILE" | cut -d= -f2- | tr -d '"'"'"'')
 fi
 PORT=$(grep '^IDNBOT_PORT=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
-PORT="${PORT:-8080}"
+PORT="${PORT:-47200}"
 
 if [ -z "$TOKEN" ]; then
   echo "IDNBOT_AUTH_TOKEN kosong di $ENV_FILE" >&2

@@ -8,7 +8,7 @@
 | Start/stop/restart | `sudo systemctl start\|stop\|restart idnbot` |
 | Log (live) | `sudo journalctl -u idnbot -f` |
 | Log (1 jam terakhir) | `sudo journalctl -u idnbot --since "1 hour ago"` |
-| Health | `curl localhost:8080/healthz` |
+| Health | `curl localhost:47200/healthz` |
 | Backup manual | `sudo -u idnbot /opt/idnbot/backup.sh` atau `POST /api/v1/backup` |
 | Daftar backup | `GET /api/v1/backups` |
 

@@ -33,4 +33,4 @@ systemctl daemon-reload
 echo "terpasang. Langkah berikut:"
 echo "  1. sudo nano /etc/idnbot/idnbot.env   # isi token + kunci API"
 echo "  2. sudo systemctl enable --now idnbot"
-echo "  3. curl localhost:8080/healthz"
+echo "  3. curl localhost:47200/healthz"

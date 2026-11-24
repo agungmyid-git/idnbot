@@ -21,7 +21,7 @@ Versi terbaru: v19.
 
 **Tanpa memasang Go:** unduh biner untuk sistemmu (`make dist` menghasilkan
 `idnbot-<versi>-<os>-<arch>` untuk Windows, Mac, Linux), jalankan, lalu
-browser otomatis membuka **http://localhost:8080/setup**. Ikuti 5 langkah:
+browser otomatis membuka **http://localhost:47200/setup**. Ikuti 5 langkah:
 
 1. Tempel token bot Telegram dari @BotFather → klik **Periksa**.
 2. Kirim "halo" ke bot-mu → klik namamu (**Ini saya**) sebagai pemilik.
@@ -48,12 +48,12 @@ make build
 ./idnbot
 ```
 
-Lalu buka dashboard di http://localhost:8080 — chat, status task, biaya,
+Lalu buka dashboard di http://localhost:47200 — chat, status task, biaya,
 antrean approval, memori, jadwal, dan status Telegram. Atau lewat API:
 
 ```sh
-curl localhost:8080/healthz
-curl -X POST localhost:8080/api/v1/chat \
+curl localhost:47200/healthz
+curl -X POST localhost:47200/api/v1/chat \
   -H 'Content-Type: application/json' \
   -d '{"message":"halo"}'
 ```

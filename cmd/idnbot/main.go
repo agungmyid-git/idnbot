@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -427,7 +428,6 @@ func run(parent context.Context, firstRun bool) error {
 		apiHandler.ServeHTTP(w, r)
 	}))
 	srv := &http.Server{
-		Addr:         fmt.Sprintf("127.0.0.1:%d", cfg.Port),
 		Handler:      top,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
@@ -446,7 +446,15 @@ func run(parent context.Context, firstRun bool) error {
 	if cfg.AuthToken == "" {
 		log.Warn("autentikasi dashboard/API nonaktif (IDNBOT_AUTH_TOKEN kosong) — jangan ekspos ke internet")
 	}
-	setupURL := fmt.Sprintf("http://localhost:%d/setup", cfg.Port)
+	ln, port, err := listen(cfg.Port, cfg.PortExplicit)
+	if err != nil {
+		return err
+	}
+	if port != cfg.Port {
+		log.Warn("port bawaan terpakai aplikasi lain — memakai port berikutnya", "port_bawaan", cfg.Port, "port", port)
+	}
+	log.Info("dashboard IDNBot", "url", fmt.Sprintf("http://localhost:%d", port))
+	setupURL := fmt.Sprintf("http://localhost:%d/setup", port)
 	if cfg.NeedsSetup() {
 		log.Warn("IDNBot belum dikonfigurasi — buka halaman setup di browser", "url", setupURL)
 		if firstRun && os.Getenv("IDNBOT_NO_BROWSER") != "1" {
@@ -456,7 +464,7 @@ func run(parent context.Context, firstRun bool) error {
 			}()
 		}
 	}
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("server HTTP: %w", err)
 	}
 	if restartRequested.Load() {
@@ -465,6 +473,28 @@ func run(parent context.Context, firstRun bool) error {
 	}
 	log.Info("idnbot berhenti")
 	return nil
+}
+
+// listen membuka port HTTP di 127.0.0.1. Bila port tidak diatur eksplisit
+// dan sedang terpakai, mencoba hingga 20 port berikutnya.
+func listen(port int, explicit bool) (net.Listener, int, error) {
+	tries := 20
+	if explicit {
+		tries = 1
+	}
+	var lastErr error
+	for i := 0; i < tries; i++ {
+		p := port + i
+		ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p))
+		if err == nil {
+			return ln, p, nil
+		}
+		lastErr = err
+	}
+	if explicit {
+		return nil, 0, fmt.Errorf("port %d terpakai (IDNBOT_PORT) — pilih port lain: %w", port, lastErr)
+	}
+	return nil, 0, fmt.Errorf("port %d–%d terpakai semua — atur IDNBOT_PORT: %w", port, port+tries-1, lastErr)
 }
 
 // openBrowser membuka URL di browser bawaan (best-effort; diam bila gagal,
