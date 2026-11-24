@@ -77,23 +77,53 @@ cd "$HOME\idnbot-app"
 .\idnbot.exe
 ```
 
-## 6. (Opsional) Jalan otomatis saat Windows menyala
+## 6. Jalankan tanpa terminal (ikon Desktop + otomatis saat Windows menyala)
 
-Membuat shortcut di folder Startup (jendela berjalan dalam keadaan minimize):
+Buat versi **tanpa jendela** (`idnbot-bg.exe`) di folder yang sama dengan
+`idnbot.exe` dan konfigurasinya. `idnbot.exe` biasa tetap dipakai untuk
+`diag` dan pemakaian lewat terminal.
 
 ```powershell
-$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\IDNBot.lnk")
-$lnk.TargetPath = "$HOME\idnbot-app\idnbot.exe"
-$lnk.WorkingDirectory = "$HOME\idnbot-app"
-$lnk.WindowStyle = 7
-$lnk.Save()
+cd $HOME\idnbot-app        # ganti bila IDNBot-mu dijalankan dari folder lain
+$env:CGO_ENABLED = "0"
+go build -ldflags "-H=windowsgui" -o idnbot-bg.exe $HOME\idnbot\cmd\idnbot
 ```
 
-Membatalkan:
+(Bila menjalankan IDNBot langsung dari folder kode `$HOME\idnbot`, cukup
+`cd $HOME\idnbot` lalu `go build -ldflags "-H=windowsgui" -o idnbot-bg.exe ./cmd/idnbot`,
+dan pakai `$HOME\idnbot` di perintah shortcut di bawah.)
+
+Buat **ikon IDNBot di Desktop** dan **jalan otomatis saat Windows menyala**
+(sekali saja):
+
+```powershell
+$dir = (Get-Location).Path
+$ws  = New-Object -ComObject WScript.Shell
+$d = $ws.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\IDNBot.lnk")
+$d.TargetPath = "$dir\idnbot-bg.exe"; $d.Arguments = "open"; $d.WorkingDirectory = $dir; $d.Save()
+$s = $ws.CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\IDNBot.lnk")
+$s.TargetPath = "$dir\idnbot-bg.exe"; $s.WorkingDirectory = $dir; $s.Save()
+```
+
+Cara pakai sehari-hari:
+
+- **Ikon IDNBot di Desktop** — klik dua kali: IDNBot menyala di latar
+  (tanpa jendela) dan dashboard terbuka di browser. Bila IDNBot **sudah**
+  menyala, ikon hanya membuka dashboard — tidak pernah menjalankan bot kedua.
+- **Saat Windows menyala** — IDNBot menyala sendiri di latar.
+- **Menghentikan** — dashboard → tombol **⏻ Hentikan** (kanan atas).
+- **Log** — tanpa terminal, log ditulis ke `idnbot.log` di folder yang sama.
+
+Membatalkan jalan otomatis / menghapus ikon:
 
 ```powershell
 Remove-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\IDNBot.lnk"
+Remove-Item "$([Environment]::GetFolderPath('Desktop'))\IDNBot.lnk"
 ```
+
+Catatan: IDNBot hanya membalas Telegram selama komputer menyala dan
+terhubung internet. Untuk bot yang selalu aktif 24 jam, jalankan di VPS
+(`docs/DEPLOYMENT.md`).
 
 ## 7. Memperbarui IDNBot
 
@@ -104,8 +134,12 @@ cd $HOME\idnbot
 git pull
 $env:CGO_ENABLED = "0"
 go build -o idnbot.exe ./cmd/idnbot
-Copy-Item .\idnbot.exe "$HOME\idnbot-app\" -Force
+go build -ldflags "-H=windowsgui" -o idnbot-bg.exe ./cmd/idnbot
+Copy-Item .\idnbot.exe, .\idnbot-bg.exe "$HOME\idnbot-app\" -Force
 ```
+
+Hentikan IDNBot dulu (dashboard → ⏻ Hentikan) sebelum menyalin, karena
+Windows tidak mengizinkan menimpa program yang sedang berjalan.
 
 Konfigurasi (`idnbot.config.json`) dan data (`idnbot.db`) di
 `$HOME\idnbot-app` tidak tersentuh.

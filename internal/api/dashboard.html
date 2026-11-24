@@ -56,6 +56,7 @@
   <span class="health" id="health">memeriksa…</span>
   <a href="/models" class="settings-link">🧠 Model AI</a>
   <a href="/setup" class="settings-link">⚙ Pengaturan</a>
+  <button class="secondary" id="quit-btn" title="Hentikan IDNBot (berguna bila berjalan tanpa terminal)">⏻ Hentikan</button>
 </header>
 <main>
   <section class="card wide">
@@ -160,6 +161,14 @@ $('login-btn').onclick = async () => {
   $('login').style.display = 'none';
   $('login-error').style.display = 'none';
   refresh();
+};
+$('quit-btn').onclick = async () => {
+  if (!confirm('Hentikan IDNBot? Bot tidak akan membalas pesan Telegram sampai dijalankan lagi.')) return;
+  try {
+    await api('/api/v1/shutdown', { method: 'POST' });
+    document.body.innerHTML = '<div style="max-width:520px;margin:80px auto;font-family:system-ui;padding:0 16px">' +
+      '<h2>IDNBot dihentikan</h2><p>Jalankan lagi lewat ikon <b>IDNBot</b> di Desktop (atau <code>idnbot.exe</code>), lalu muat ulang halaman ini.</p></div>';
+  } catch (e) { alert('Gagal menghentikan: ' + e.message); }
 };
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function badge(state) { return '<span class="badge ' + esc(state) + '">' + esc(state) + '</span>'; }

@@ -542,3 +542,24 @@ func TestSkillProposalEndpoints(t *testing.T) {
 		t.Fatalf("nonaktifkan: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestHealthIdentifiesAndShutdown(t *testing.T) {
+	s, _ := testServer(t)
+	rec := doReq(t, s, http.MethodGet, "/healthz", "")
+	if !strings.Contains(rec.Body.String(), `"app":"idnbot"`) {
+		t.Fatalf("healthz harus mengenalkan diri: %s", rec.Body.String())
+	}
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/shutdown", ""); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("tanpa fungsi shutdown: %d", rec.Code)
+	}
+	done := make(chan struct{})
+	s.SetShutdown(func() { close(done) })
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/shutdown", ""); rec.Code != http.StatusAccepted {
+		t.Fatalf("shutdown: %d", rec.Code)
+	}
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("fungsi shutdown tidak dipanggil")
+	}
+}

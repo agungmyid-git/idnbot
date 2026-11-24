@@ -32,6 +32,8 @@ dist:
 		echo "build $$out"; \
 		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch $(GO) build -trimpath -ldflags="-s -w" -o "$$out" ./cmd/idnbot || exit 1; \
 	done
+	@echo "build dist/idnbot-$(VERSION)-windows-amd64-bg.exe (tanpa jendela)"
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w -H=windowsgui" -o "dist/idnbot-$(VERSION)-windows-amd64-bg.exe" ./cmd/idnbot
 	cd dist && sha256sum idnbot-$(VERSION)-* > SHA256SUMS.txt
 
 clean:
