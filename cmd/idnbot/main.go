@@ -331,7 +331,7 @@ func run(parent context.Context, firstRun bool) error {
 				if err == nil {
 					return
 				}
-				log.Error("Telegram gagal terhubung (cek IDNBOT_TELEGRAM_TOKEN), coba lagi dalam 5 menit", "error", err)
+				log.Error("Telegram gagal terhubung (token salah, atau jaringan/proxy memblokir api.telegram.org) — coba lagi dalam 5 menit", "error", err)
 				select {
 				case <-ctx.Done():
 					return

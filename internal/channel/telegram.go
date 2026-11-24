@@ -152,13 +152,23 @@ func (t *Telegram) call(ctx context.Context, method string, payload any, out any
 		if r.Parameters.RetryAfter > 0 {
 			return &retryAfterError{after: time.Duration(r.Parameters.RetryAfter) * time.Second, desc: r.Description}
 		}
-		return fmt.Errorf("telegram %s: %s", method, t.redact(r.Description))
+		return &APIError{Method: method, Description: t.redact(r.Description)}
 	}
 	if out != nil {
 		return json.Unmarshal(r.Result, out)
 	}
 	return nil
 }
+
+// APIError adalah penolakan dari server Telegram (mis. token salah →
+// "Unauthorized"). Galat lain dari call adalah gangguan jaringan (tidak
+// sampai ke Telegram).
+type APIError struct {
+	Method      string
+	Description string
+}
+
+func (e *APIError) Error() string { return "telegram " + e.Method + ": " + e.Description }
 
 type retryAfterError struct {
 	after time.Duration
