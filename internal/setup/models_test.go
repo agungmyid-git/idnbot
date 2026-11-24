@@ -124,7 +124,7 @@ func TestModelsSaveValidation(t *testing.T) {
 		"model ganda":      `{"providers":[` + prov + `],"models":` + m(`,{"provider":"openrouter","model":"deepseek/deepseek-chat","tier":2,"input_price":1,"currency":"USD","enabled":true}`) + `}`,
 		"tanpa aktif":      `{"providers":[` + prov + `],"models":[{"provider":"openrouter","model":"x","tier":1,"input_price":1,"currency":"USD","enabled":false}]}`,
 		"mata uang":        `{"providers":[` + prov + `],"models":[{"provider":"openrouter","model":"x","tier":1,"input_price":1,"currency":"EUR","enabled":true}]}`,
-		"spasi di ID":      `{"providers":[` + prov + `],"models":[{"provider":"openrouter","model":"a b","tier":1,"input_price":1,"currency":"USD","enabled":true}]}`,
+		"baris baru di ID": `{"providers":[` + prov + `],"models":[{"provider":"openrouter","model":"a\nb","tier":1,"input_price":1,"currency":"USD","enabled":true}]}`,
 	}
 	for label, body := range bad {
 		if w := f.do(t, "POST", "/api/v1/models-config/save", body, auth); w.Code != 422 {
@@ -180,6 +180,17 @@ func TestModelsSaveAndKeepKey(t *testing.T) {
 	file, _, _ = config.ReadFile(f.path)
 	if file.Providers[0].APIKey != "sk-or-rahasia" {
 		t.Fatalf("kunci lama harus dipertahankan: %+v", file.Providers)
+	}
+}
+
+// Nama model berspasi (gaya sebagian gateway) diterima; mata uang Rp untuk
+// Vikey tanpa kurs diterima.
+func TestModelsSaveVikeyRupiahWithSpaces(t *testing.T) {
+	f, auth := configured(t)
+	f.svc.cfg.VikeyAPIKey = "vk-uji-1234567890"
+	body := `{"providers":[],"models":[{"provider":"vikey","model":"DeepSeek V3.2 Flash","tier":1,"input_price":1500,"output_price":6000,"currency":"IDR","enabled":true}]}`
+	if w := f.do(t, "POST", "/api/v1/models-config/save", body, auth); w.Code != 200 {
+		t.Fatalf("simpan Vikey: %d %s", w.Code, w.Body.String())
 	}
 }
 
