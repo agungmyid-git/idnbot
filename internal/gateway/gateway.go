@@ -342,7 +342,16 @@ func (g *Gateway) cost(provider, model string, inTok, outTok int) (int, error) {
 	if !ok {
 		return 0, fmt.Errorf("%w: %s (atur lewat IDNBOT_RATES)", ErrNoRate, model)
 	}
-	return (inTok*rate.InputPer1M + outTok*rate.OutputPer1M) / 1_000_000, nil
+	// Dibulatkan KE ATAS ke rupiah penuh: dengan pembulatan ke bawah, chat
+	// pendek pada model murah (< Rp1) tercatat Rp0 selamanya, sehingga
+	// plafon biaya tidak pernah tercapai walau tagihan nyata bertambah.
+	// Pembulatan ke atas melebihkan paling banyak Rp1 per panggilan — aman
+	// terhadap plafon.
+	total := inTok*rate.InputPer1M + outTok*rate.OutputPer1M
+	if total <= 0 {
+		return 0, nil
+	}
+	return (total + 999_999) / 1_000_000, nil
 }
 
 var (

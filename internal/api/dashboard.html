@@ -182,7 +182,7 @@ async function refresh() {
     $('stat-approvals').textContent = (apprs.approvals || []).length;
     $('stat-memory').textContent = (mems.memories || []).length;
     $('tasks-body').innerHTML = (tasks.tasks || []).slice(0, 10).map(t =>
-      '<tr><td>' + esc(t.prompt.slice(0, 60)) + '</td><td>' + badge(t.state) + '</td><td>Rp' + '</td><td>' +
+      '<tr><td>' + esc(t.prompt.slice(0, 60)) + '</td><td>' + badge(t.state) + '</td><td>Rp' + (t.cost_idr || 0).toLocaleString('id-ID') + '</td><td>' +
       (t.state === 'running' || t.state === 'queued' ? '<button class="secondary" onclick="cancelTask(\'' + t.id + '\')">Batal</button>' : '') + '</td></tr>'
     ).join('') || '<tr><td colspan="4" class="muted">belum ada task</td></tr>';
     $('costs-body').innerHTML = (costs.records || []).slice(0, 10).map(c =>

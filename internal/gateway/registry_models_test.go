@@ -93,3 +93,21 @@ func TestMarkLocal(t *testing.T) {
 		t.Fatalf("provider lokal harus Rp0: %d %v", c, err)
 	}
 }
+
+// Biaya dibulatkan ke atas: chat pendek pada model murah tidak boleh
+// tercatat Rp0 (plafon tidak akan pernah tercapai).
+func TestCostRoundsUp(t *testing.T) {
+	g := NewGateway(NewRegistry(), nil, RateTable{"murah": {InputPer1M: 5500, OutputPer1M: 22000}, "gratis": {}}, nil, nil)
+	if c, _ := g.cost("vikey", "murah", 650, 80); c != 6 { // 5,335 → 6
+		t.Fatalf("650+80 token: Rp%d, seharusnya Rp6", c)
+	}
+	if c, _ := g.cost("vikey", "murah", 10, 1); c != 1 { // 0,077 → 1
+		t.Fatalf("chat sangat pendek: Rp%d, seharusnya Rp1", c)
+	}
+	if c, _ := g.cost("vikey", "murah", 0, 0); c != 0 {
+		t.Fatalf("tanpa token: Rp%d", c)
+	}
+	if c, _ := g.cost("openrouter", "gratis", 5000, 500); c != 0 {
+		t.Fatalf("model gratis: Rp%d", c)
+	}
+}
