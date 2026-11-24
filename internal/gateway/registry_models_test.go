@@ -111,3 +111,40 @@ func TestCostRoundsUp(t *testing.T) {
 		t.Fatalf("model gratis: Rp%d", c)
 	}
 }
+
+func TestListModelsPriced(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"data":[
+			{"id":"a/murah","pricing":{"prompt":"0.0000003","completion":"0.0000012"}},
+			{"id":"b/gratis:free","pricing":{"prompt":"0","completion":"0"}},
+			{"id":"c/variabel","pricing":{"prompt":"-1","completion":"-1"}},
+			{"id":"d/tanpa-harga"}]}`))
+	}))
+	defer srv.Close()
+	ids, prices, err := NewOpenAICompatibleClient("or", srv.URL, "k").ListModelsPriced(context.Background())
+	if err != nil || len(ids) != 4 {
+		t.Fatalf("%v %v", ids, err)
+	}
+	if p := prices["a/murah"]; p != [2]float64{0.3, 1.2} {
+		t.Fatalf("harga a: %v", p)
+	}
+	if _, ok := prices["b/gratis:free"]; !ok {
+		t.Fatal("harga 0 tetap tercatat")
+	}
+	if _, ok := prices["c/variabel"]; ok {
+		t.Fatal("harga negatif harus diabaikan")
+	}
+	if _, ok := prices["d/tanpa-harga"]; ok {
+		t.Fatal("model tanpa harga tidak boleh punya harga")
+	}
+}
+
+func TestModelRatesUnpriced(t *testing.T) {
+	r := ModelRates([]PricedModel{{Model: "tanpa-harga", Currency: "USD"}, {Model: "usd", InputPrice: 1, OutputPrice: 2, Currency: "USD"}}, 0)
+	if rate, ok := r["tanpa-harga"]; !ok || rate != (Rate{}) {
+		t.Fatalf("model tanpa harga harus bertarif 0: %v %v", rate, ok)
+	}
+	if _, ok := r["usd"]; ok {
+		t.Fatal("harga USD tanpa kurs tetap tidak boleh dikarang")
+	}
+}

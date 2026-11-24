@@ -578,15 +578,17 @@ func (s *Service) applySetupAI(f *config.File, ai setupAI, usdIDR int) string {
 	if model == "" || len(model) > 200 || strings.ContainsAny(model, "\t\r\n") {
 		return "Isi ID model (satu baris, mis. deepseek/deepseek-chat)."
 	}
+	// Harga opsional: tanpa harga, biaya model ini tercatat Rp0 dan tidak
+	// terkena plafon bulanan (ditandai di dashboard).
 	cur := ai.Currency
+	if cur == "" {
+		cur = "USD"
+	}
 	if cur != "USD" && cur != "IDR" {
 		return "Mata uang harga harus USD atau IDR."
 	}
 	if ai.InputPrice < 0 || ai.OutputPrice < 0 || ai.InputPrice > 1e7 || ai.OutputPrice > 1e7 {
 		return "Harga tidak wajar."
-	}
-	if p.Type != config.ProviderOllama && ai.InputPrice == 0 && ai.OutputPrice == 0 && !strings.HasSuffix(model, ":free") {
-		return "Isi harga per 1 juta token (lihat halaman harga penyedia) agar plafon biaya bekerja. Harga 0 hanya untuk Ollama atau model gratis (akhiran :free)."
 	}
 	if cur == "USD" && (ai.InputPrice > 0 || ai.OutputPrice > 0) && (usdIDR < 1000 || usdIDR > 1000000) && f.USDToIDR == 0 && s.cfg.USDToIDR == 0 {
 		return "Harga dalam USD butuh kurs — isi kurs Rp per 1 USD (mis. 16500)."

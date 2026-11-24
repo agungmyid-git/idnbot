@@ -119,7 +119,6 @@ func TestModelsSaveValidation(t *testing.T) {
 		"URL salah":        `{"providers":[{"id":"or","type":"openai","base_url":"openrouter.ai"}],"models":[]}`,
 		"claude tanpa key": `{"providers":[{"id":"claude-2","type":"anthropic"}],"models":` + m("") + `}`,
 		"penyedia hilang":  `{"providers":[],"models":` + m("") + `}`,
-		"harga nol":        `{"providers":[` + prov + `],"models":[{"provider":"openrouter","model":"x","tier":1,"currency":"USD","enabled":true}]}`,
 		"tier salah":       `{"providers":[` + prov + `],"models":[{"provider":"openrouter","model":"x","tier":7,"input_price":1,"currency":"USD","enabled":true}]}`,
 		"model ganda":      `{"providers":[` + prov + `],"models":` + m(`,{"provider":"openrouter","model":"deepseek/deepseek-chat","tier":2,"input_price":1,"currency":"USD","enabled":true}`) + `}`,
 		"tanpa aktif":      `{"providers":[` + prov + `],"models":[{"provider":"openrouter","model":"x","tier":1,"input_price":1,"currency":"USD","enabled":false}]}`,

@@ -11,6 +11,12 @@ type ModelLister interface {
 	ListModels(ctx context.Context) ([]string, error)
 }
 
+// ModelPricer diimplementasikan provider yang daftar modelnya memuat harga
+// (USD per 1 juta token), dipakai untuk mengisi harga otomatis.
+type ModelPricer interface {
+	ListModelsPriced(ctx context.Context) ([]string, map[string][2]float64, error)
+}
+
 // ModelEntry adalah satu model terdaftar untuk routing.
 type ModelEntry struct {
 	Provider string
@@ -86,6 +92,12 @@ func ModelRates(models []PricedModel, usdToIDR int) RateTable {
 	out := RateTable{}
 	for _, m := range models {
 		in, outP := m.InputPrice, m.OutputPrice
+		if in == 0 && outP == 0 {
+			// Harga tidak diisi: model tetap bisa dipakai, biayanya Rp0
+			// (tidak terkena plafon; ditandai di dashboard).
+			out[m.Model] = Rate{}
+			continue
+		}
 		if m.Currency == "USD" {
 			if usdToIDR <= 0 {
 				continue

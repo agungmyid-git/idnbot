@@ -39,6 +39,7 @@
   .mrow .acts { display: flex; gap: 4px; justify-content: flex-end; }
   .mrow .status { grid-column: 1 / -1; font-size: 12px; display: none; padding: 2px 4px; }
   .mrow .status.show { display: block; }
+  .status.warn { color: var(--warn); }
   .status.ok { color: var(--ok); } .status.bad { color: var(--bad); } .status.info { color: var(--accent); }
   .switch { width: 20px; height: 20px; accent-color: var(--accent); }
   .tiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -77,7 +78,7 @@
 <div class="page">
   <div class="page-head"><div>
     <h1>Model AI</h1>
-    <p>Daftarkan penyedia dan model yang dipakai IDNBot, beserta harganya. Perubahan berlaku setelah disimpan — tanpa restart.</p>
+    <p>Daftarkan penyedia dan model yang dipakai IDNBot (harga opsional). Perubahan berlaku setelah disimpan — tanpa restart.</p>
   </div></div>
 
   <div id="login" class="card hidden">
@@ -139,7 +140,7 @@
           <li><b>Penyedia</b> — layanan tempat model berjalan (harus didaftarkan dulu di atas).</li>
           <li><b>ID model</b> — nama persis seperti di API penyedia, mis. <code>claude-haiku-5-5</code>, <code>deepseek/deepseek-chat</code>, <code>qwen3:4b</code>. Pakai tombol <i>Ambil daftar model</i> agar tidak salah ketik.</li>
           <li><b>Tier</b> — kapan model dipakai: 0 pesan sangat singkat, 1 obrolan biasa, 2 analisis/ringkasan, 3 kode & tugas berat, 4 flagship (hanya bila diminta). Tier kosong mewarisi tier terdekat.</li>
-          <li><b>Harga</b> — per 1 juta token masukan & keluaran, dari halaman harga penyedia (USD atau Rupiah). Dipakai menghitung biaya dan menegakkan plafon bulanan. Model lokal (Ollama) = 0.</li>
+          <li><b>Harga</b> (opsional) — per 1 juta token masukan & keluaran, dari halaman harga penyedia (USD atau Rupiah). Dipakai menghitung biaya dan menegakkan plafon bulanan; tanpa harga, biaya model tidak dihitung. Harga Claude dan OpenRouter terisi otomatis.</li>
           <li><b>Aktif</b> — matikan untuk menyimpan model tanpa memakainya.</li>
         </ul>
       </details>
@@ -262,6 +263,7 @@ async function fetchList(id, draft, chipsId, fromForm) {
     const r = await api('/api/v1/models-config/list', { method: 'POST', body: JSON.stringify({ provider: draft || providerInput(id) }) });
     const key = fromForm ? '__form' : id;
     modelLists[key] = r.models;
+    listPrices[key] = r.prices || {};
     target.innerHTML = '';
     if (!r.models.length) { target.append(el('span', { class: 'help', text: 'Penyedia tidak mengembalikan model.' })); return; }
     const filter = el('input', { type: 'text', placeholder: 'Saring ' + r.models.length + ' model…', style: 'width:100%;margin-bottom:6px' });
@@ -280,7 +282,10 @@ async function fetchList(id, draft, chipsId, fromForm) {
 }
 
 // ---------- Model ----------
+const listPrices = {};   // harga dari daftar model penyedia (USD / 1 jt token), mis. OpenRouter
 function knownPrice(provider, model) {
+  const lp = (listPrices[provider] || {})[model];
+  if (lp) return lp;
   return provType(provider) === 'anthropic' && data.known_prices[model] ? data.known_prices[model] : null;
 }
 // Mata uang bawaan: Ollama gratis (Rp0), Vikey menagih dalam rupiah,
@@ -324,6 +329,9 @@ function renderModels() {
     const on = el('label', { class: 'on-label' }, onBox, el('span', { text: 'Aktif' }));
     const status = el('div', { class: 'status' });
     if (rowError && rowError.i === i) { status.className = 'status show bad'; status.textContent = '✕ ' + rowError.msg; }
+    else if (m.enabled && !m.input_price && !m.output_price && provType(m.provider) !== 'ollama' && !m.model.endsWith(':free') && m.model) {
+      status.className = 'status show warn'; status.textContent = 'Harga kosong — biaya model ini tidak dihitung dan tidak terkena plafon bulanan.';
+    }
     const acts = el('div', { class: 'acts' },
       el('button', { class: 'icon', text: 'Uji', title: 'Kirim pesan uji ke model', onclick: () => testModel(m, status) }),
       el('button', { class: 'icon', text: '↑', title: 'Naikkan prioritas', onclick: () => { if (i > 0) { [models[i - 1], models[i]] = [models[i], models[i - 1]]; renderModels(); markDirty(); } } }),
