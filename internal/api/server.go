@@ -5,7 +5,7 @@ package api
 import (
 	"context"
 	"crypto/rand"
-	_ "embed"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -32,6 +32,12 @@ import (
 
 //go:embed dashboard.html
 var dashboardHTML []byte
+
+// assetsFS berisi CSS/JS bersama semua halaman (dashboard, Model AI,
+// Pengaturan): satu sistem desain, tema terang/gelap, sidebar.
+//
+//go:embed assets
+var assetsFS embed.FS
 
 // TelegramStatusProvider menyediakan status kanal Telegram
 // (diimplementasikan oleh channel.Telegram).
@@ -67,6 +73,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	// tampil — sebelumnya browser hanya menerima JSON 401.
 	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
+	s.mux.Handle("GET /assets/", assetHandler())
 	s.mux.HandleFunc("POST /api/v1/shutdown", s.limit(s.auth(s.handleShutdown)))
 	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
 	s.mux.HandleFunc("POST /api/v1/chat", s.limit(s.auth(s.handleChat)))
@@ -120,6 +127,17 @@ func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 
 // Handler mengembalikan http.Handler server.
 func (s *Server) Handler() http.Handler { return s.mux }
+
+// assetHandler menyajikan aset bersama (publik — tanpa data). Cache singkat
+// agar perpindahan menu cepat tetapi pembaruan biner cepat terlihat.
+func assetHandler() http.Handler {
+	fs := http.FileServerFS(assetsFS)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		fs.ServeHTTP(w, r)
+	})
+}
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

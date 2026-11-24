@@ -111,7 +111,7 @@ Cara pakai sehari-hari:
   (tanpa jendela) dan dashboard terbuka di browser. Bila IDNBot **sudah**
   menyala, ikon hanya membuka dashboard — tidak pernah menjalankan bot kedua.
 - **Saat Windows menyala** — IDNBot menyala sendiri di latar.
-- **Menghentikan** — dashboard → tombol **⏻ Hentikan** (kanan atas).
+- **Menghentikan** — dashboard → tombol **⏻ Hentikan** (kiri bawah, di bawah menu).
 - **Log** — tanpa terminal, log ditulis ke `idnbot.log` di folder yang sama.
 
 Membatalkan jalan otomatis / menghapus ikon:
