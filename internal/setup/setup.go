@@ -25,6 +25,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -138,6 +139,18 @@ func (s *Service) handlePage(w http.ResponseWriter, r *http.Request) {
 	w.Write(setupHTML)
 }
 
+// botTokenRe adalah format token bot Telegram: <id bot>:<35 karakter>.
+var botTokenRe = regexp.MustCompile(`^[0-9]{5,15}:[A-Za-z0-9_-]{30,50}$`)
+
+// CleanBotToken membersihkan kesalahan tempel yang umum: spasi/baris baru
+// (termasuk di tengah), tanda kutip, dan awalan "bot" dari URL API.
+func CleanBotToken(raw string) string {
+	t := strings.Join(strings.Fields(raw), "")
+	t = strings.Trim(t, "\"'`“”‘’")
+	t = strings.TrimPrefix(t, "bot")
+	return t
+}
+
 // Mask menyamarkan rahasia: "sk-ant-api03-abcd…wxyz" → "sk-ant…wxyz".
 func Mask(secret string) string {
 	if secret == "" {
@@ -197,9 +210,14 @@ func (s *Service) handleTelegram(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "Permintaan tidak valid.")
 		return
 	}
-	token := strings.TrimSpace(req.Token)
+	token := CleanBotToken(req.Token)
 	if token == "" {
 		token = s.cfg.TelegramToken // kosong = pakai token yang tersimpan
+	} else if !botTokenRe.MatchString(token) {
+		writeErr(w, http.StatusUnprocessableEntity, fmt.Sprintf(
+			"Format token tidak dikenali (panjang %d karakter). Token yang benar berbentuk 1234567890:AAH… (±46 karakter, tanpa spasi/tanda kutip). "+
+				"Salin ulang lewat @BotFather → /mybots → pilih bot → API Token.", len(token)))
+		return
 	}
 	if token == "" {
 		writeErr(w, http.StatusUnprocessableEntity, "Tempel token bot dari @BotFather.")
@@ -216,7 +234,14 @@ func (s *Service) handleTelegram(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var apiErr *channel.APIError
 		if errors.As(err, &apiErr) {
-			writeErr(w, http.StatusUnprocessableEntity, "Token ditolak Telegram — periksa lagi token dari @BotFather. ("+apiErr.Description+")")
+			hint := "periksa lagi token dari @BotFather"
+			switch apiErr.Description {
+			case "Not Found":
+				hint = "Telegram tidak mengenali token ini — biasanya token terpotong atau ada karakter lain ikut tersalin. Salin ulang lewat @BotFather → /mybots → pilih bot → API Token"
+			case "Unauthorized":
+				hint = "token sudah tidak berlaku (mungkin sudah di-/revoke) — pakai token terbaru dari @BotFather"
+			}
+			writeErr(w, http.StatusUnprocessableEntity, "Token ditolak Telegram: "+hint+". ("+apiErr.Description+")")
 		} else {
 			writeErr(w, http.StatusBadGateway, "Komputer ini tidak bisa menghubungi server Telegram (api.telegram.org) — token belum diperiksa. "+
 				"Kemungkinan jaringan kantor/sekolah memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. "+
@@ -379,7 +404,11 @@ func (s *Service) handleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Telegram.
-	if t := strings.TrimSpace(req.TelegramToken); t != "" {
+	if t := CleanBotToken(req.TelegramToken); t != "" {
+		if !botTokenRe.MatchString(t) {
+			writeErr(w, http.StatusUnprocessableEntity, "Format token bot Telegram tidak dikenali — salin ulang dari @BotFather.")
+			return
+		}
 		f.TelegramToken = t
 	} else if f.TelegramToken == "" {
 		f.TelegramToken = s.cfg.TelegramToken
