@@ -8,6 +8,10 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.11.2
+- Pesan error halaman tidak lagi menampilkan catatan wajar browser
+  (transisi halaman yang dibatalkan, mis. "Transition was aborted").
+
 ## 0.11.1
 - Menu Agent: tombol Simpan selalu memberi tanggapan ("Menyimpan…", lalu
   pesan berhasil atau alasan gagal yang jelas); nama kosong ditolak dengan
