@@ -179,7 +179,7 @@ function shortTime(s) {
 }
 const newID = p => p + Math.random().toString(36).slice(2, 18);
 // Cuplikan tanpa tanda Markdown (untuk daftar percakapan).
-const plainText = t => { const d = document.createElement('div'); d.innerHTML = IDN.markdown(t); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+const plainText = t => { const d = document.createElement('div'); d.innerHTML = IDN.markdown(t); return (d.textContent || '').replace(/(^|\s)#{1,6}(?=\s|…|$)/g, '$1').replace(/\*\*|__|~~|`/g, '').replace(/\s+/g, ' ').trim(); };
 const isTelegram = id => id.startsWith('tg:');
 
 let agents = {}, agentList = [], threads = [], busy = false;
