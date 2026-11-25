@@ -1,6 +1,6 @@
 // Package version menyimpan nomor versi IDNBot (Semantic Versioning):
 //
-//	MAYOR.MINOR.PATCH, mis. 0.9.1
+//	MAYOR.MINOR.PATCH, mis. 0.10.0
 //	- PATCH (0.9.0 → 0.9.1): perbaikan kecil / tampilan, tanpa fitur baru.
 //	- MINOR (0.9.x → 0.10.0): fitur baru yang kompatibel dengan konfigurasi lama.
 //	- MAYOR (0.x → 1.0.0): perubahan besar; 1.0.0 = rilis stabil pertama.
@@ -11,9 +11,9 @@ package version
 import "runtime/debug"
 
 // Number adalah versi IDNBot saat ini.
-const Number = "0.9.1"
+const Number = "0.10.0"
 
-// String mengembalikan versi untuk ditampilkan, mis. "v0.9.1".
+// String mengembalikan versi untuk ditampilkan, mis. "v0.10.0".
 func String() string { return "v" + Number }
 
 // Commit mengembalikan commit Git biner (7 karakter) bila tersedia — untuk

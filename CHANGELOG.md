@@ -8,6 +8,20 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.10.0
+- Menu **Memori**: semua memori (sampai 1000 terbaru) dengan pencarian kata,
+  filter jenis (fakta/preferensi/instruksi), ubah, hapus, tambah; statistik;
+  **Uji ingatan** untuk melihat memori yang dipakai IDNBot bagi suatu pesan;
+  penjelasan batasan.
+- Menu **Tools**: daftar tool beserta tingkat risikonya; sakelar tool
+  opsional (Baca halaman web); daftar tool berikutnya (PDF, Obsidian,
+  GitHub, MCP).
+- **Pengaturan lanjutan** pindah dari environment variable ke dashboard:
+  batas langkah agen, pencarian memori vektor (Ollama), jadwal evaluasi,
+  jadwal & tier draf skill. Disimpan ke konfigurasi lalu IDNBot dimuat
+  ulang otomatis; environment variable tetap menang bila diisi.
+- Beranda menampilkan 5 memori terbaru (kelola di menu Memori).
+
 ## 0.9.1
 - Lebar halaman sama di semua menu: ruang scrollbar selalu disediakan, jadi
   kotak tidak bergeser saat pindah dari halaman panjang ke halaman pendek
