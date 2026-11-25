@@ -23,6 +23,8 @@ type fakeBotAPI struct {
 	updates []map[string]any
 	sent    []map[string]any
 	badTok  bool
+	// rejectHTML meniru Telegram yang menolak format (entitas tidak valid).
+	rejectHTML bool
 }
 
 func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
@@ -47,6 +49,11 @@ func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
 			f.updates = nil
 			w.Write([]byte(`{"ok":true,"result":` + string(res) + `}`))
 		case "sendMessage", "sendChatAction":
+			if f.rejectHTML && body["parse_mode"] != nil {
+				w.WriteHeader(400)
+				w.Write([]byte(`{"ok":false,"description":"Bad Request: can't parse entities: unexpected end tag"}`))
+				return
+			}
 			body["_method"] = method
 			f.sent = append(f.sent, body)
 			w.Write([]byte(`{"ok":true,"result":{}}`))
@@ -253,5 +260,26 @@ func TestTelegramUsesHTTP1(t *testing.T) {
 	}
 	if proto != "HTTP/1.1" {
 		t.Fatalf("klien Telegram memakai %s, seharusnya HTTP/1.1", proto)
+	}
+}
+
+func TestTelegramSendFormatted(t *testing.T) {
+	api := &fakeBotAPI{}
+	tg := newTestTelegram(t, api, "111")
+	if err := tg.Send(context.Background(), "111", "**Penting**: cek *jadwal*"); err != nil {
+		t.Fatal(err)
+	}
+	m := api.messages()[0]
+	if m["parse_mode"] != "HTML" || m["text"] != "<b>Penting</b>: cek <i>jadwal</i>" {
+		t.Fatalf("format: %+v", m)
+	}
+	// Format ditolak → dikirim ulang sebagai teks polos (tanpa tanda **).
+	api2 := &fakeBotAPI{rejectHTML: true}
+	tg2 := newTestTelegram(t, api2, "111")
+	if err := tg2.Send(context.Background(), "111", "**Penting**: cek"); err != nil {
+		t.Fatal(err)
+	}
+	if m := api2.messages(); len(m) != 1 || m[0]["text"] != "Penting: cek" || m[0]["parse_mode"] != nil {
+		t.Fatalf("cadangan polos: %+v", m)
 	}
 }

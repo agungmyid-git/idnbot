@@ -8,6 +8,17 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.12.0
+- **Format jawaban**: Markdown dari model kini tampil rapi di Chat —
+  tebal, miring, coret, judul, daftar bertingkat (termasuk daftar centang),
+  kutipan, tabel, kode & blok kode, garis, dan tautan (hanya http/https/
+  mailto; HTML di jawaban selalu di-escape).
+- **Telegram**: jawaban dikirim dengan format Telegram (tebal, miring, coret,
+  kode, kutipan, tautan); judul → tebal, daftar → •, tabel → blok rata
+  monospace. Bila Telegram menolak format, dikirim ulang sebagai teks polos
+  tanpa tanda Markdown.
+- IDNBot mengetahui versinya sendiri (disebut dalam instruksi dasar).
+
 ## 0.11.3
 - Kinerja saat data besar: indeks database baru (migrasi v8) untuk pesan,
   tugas, biaya, langkah, approval, audit, dan memori; daftar percakapan

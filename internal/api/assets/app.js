@@ -75,7 +75,96 @@
     if (m !== 'unauthorized' && !benign(r.name, m)) showError(m);
   });
 
+
+  // ---------- Markdown → HTML aman (untuk balasan model) ----------
+  // Semua teks di-escape dulu; hanya pola Markdown yang diubah jadi tag.
+  // Tautan hanya http(s)/mailto. Mendukung: judul, tebal, miring, coret,
+  // kode, blok kode, kutipan, daftar (bertingkat), tabel, garis, tautan.
+  const escMd = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function inline(raw) {
+    const keep = [];
+    const hold = html => '\u0000' + (keep.push(html) - 1) + '\u0000';
+    let s = raw.replace(/`([^`\n]+)`/g, (_, c) => hold('<code>' + escMd(c) + '</code>'));
+    s = s.replace(/\[([^\]\n]+)\]\(\s*(https?:\/\/[^\s)]+|mailto:[^\s)]+)\s*\)/g,
+      (_, t, u) => hold('<a href="' + escMd(u) + '" target="_blank" rel="noopener noreferrer">' + inline(t) + '</a>'));
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g,
+      (_, pre, u) => pre + hold('<a href="' + escMd(u) + '" target="_blank" rel="noopener noreferrer">' + escMd(u) + '</a>'));
+    s = escMd(s);
+    s = s.replace(/\*\*\*([^*\n]+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+      .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^\w])__([^_\n]+?)__(?=[^\w]|$)/g, '$1<strong>$2</strong>')
+      .replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?=[^*\w]|$)/g, '$1<em>$2</em>')
+      .replace(/(^|[^\w])_([^_\s][^_\n]*?)_(?=[^\w]|$)/g, '$1<em>$2</em>')
+      .replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
+  }
+  function markdown(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let i = 0;
+    const isList = l => /^\s*([-*+]|\d+[.)])\s+/.test(l);
+    const isTableSep = l => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l) && l.includes('-');
+    const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^\s*```/.test(line)) {                       // blok kode
+        const code = []; i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
+        i++;
+        out.push('<pre><code>' + escMd(code.join('\n')) + '</code></pre>');
+        continue;
+      }
+      if (!line.trim()) { i++; continue; }
+      let m;
+      if ((m = line.match(/^\s*(#{1,6})\s+(.*?)\s*#*\s*$/))) {   // judul
+        const lv = Math.min(6, m[1].length + 2);
+        out.push('<h' + lv + '>' + inline(m[2]) + '</h' + lv + '>'); i++; continue;
+      }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
+      if (/^\s*>/.test(line)) {                         // kutipan
+        const q = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, ''));
+        out.push('<blockquote>' + markdown(q.join('\n')) + '</blockquote>'); continue;
+      }
+      if (line.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {   // tabel
+        const head = cells(line); i += 2;
+        let html = '<div class="md-table"><table><thead><tr>' + head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>';
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+          html += '<tr>' + cells(lines[i++]).map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>';
+        }
+        out.push(html + '</tbody></table></div>'); continue;
+      }
+      if (isList(line)) {                               // daftar (bertingkat)
+        const stack = []; let html = '';
+        while (i < lines.length && (isList(lines[i]) || (lines[i].trim() && /^\s{2,}\S/.test(lines[i]) && stack.length))) {
+          const l = lines[i];
+          const lm = l.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+          if (!lm) { html += '<br>' + inline(l.trim()); i++; continue; }   // lanjutan item
+          const indent = lm[1].replace(/\t/g, '    ').length, tag = /\d/.test(lm[2]) ? 'ol' : 'ul';
+          while (stack.length && indent < stack[stack.length - 1].indent) html += '</li></' + stack.pop().tag + '>';
+          const top = stack[stack.length - 1];
+          if (!top || indent > top.indent) {
+            const start = tag === 'ol' && parseInt(lm[2], 10) > 1 ? ' start="' + parseInt(lm[2], 10) + '"' : '';
+            html += '<' + tag + start + '>'; stack.push({ indent, tag });
+          } else html += '</li>';
+          const task = lm[3].match(/^\[([ xX])\]\s+(.*)$/);
+          html += '<li>' + (task ? (task[1] === ' ' ? '☐ ' : '☑ ') + inline(task[2]) : inline(lm[3]));
+          i++;
+        }
+        while (stack.length) html += '</li></' + stack.pop().tag + '>';
+        out.push(html); continue;
+      }
+      const para = [];                                  // paragraf
+      while (i < lines.length && lines[i].trim() && !/^\s*(```|#{1,6}\s|>)/.test(lines[i]) && !isList(lines[i]) &&
+             !(lines[i].includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1]))) para.push(lines[i++]);
+      if (!para.length) { out.push('<p>' + inline(lines[i++]) + '</p>'); continue; }
+      out.push('<p>' + para.map(inline).join('<br>') + '</p>');
+    }
+    return out.join('');
+  }
+
   const IDN = window.IDN = {
+    markdown,
     token() { try { return sessionStorage.getItem('idnbot-token') || ''; } catch { return ''; } },
     setToken(t) { try { sessionStorage.setItem('idnbot-token', t); } catch {} },
     headers(extra) { const t = IDN.token(); return Object.assign({}, extra || {}, t ? { Authorization: 'Bearer ' + t } : {}); },
