@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/version"
 	"io"
 	"net"
 	"net/http"
@@ -533,7 +534,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		srv.Shutdown(shutdownCtx)
 	}()
 
-	log.Info("idnbot berjalan", "port", cfg.Port, "db", cfg.DBPath,
+	log.Info("idnbot berjalan", "versi", version.String(), "port", cfg.Port, "db", cfg.DBPath,
 		"monthly_cap_idr", cfg.MonthlyCapIDR, "task_cap_idr", cfg.TaskCapIDR,
 		"complex_task_cap_idr", cfg.ComplexTaskCapIDR,
 		"telegram", cfg.TelegramToken != "", "auth", cfg.AuthToken != "")
