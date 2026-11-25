@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.11.1
+- Menu Agent: tombol Simpan selalu memberi tanggapan ("Menyimpan…", lalu
+  pesan berhasil atau alasan gagal yang jelas); nama kosong ditolak dengan
+  pesan.
+- Semua halaman: error JavaScript ditampilkan sebagai pesan di pojok kanan
+  bawah (memudahkan melacak masalah di browser pengguna).
+
 ## 0.11.0
 - **Tim agent** (menu Agent): buat agent dengan nama, ikon, peran, dan
   instruksi sendiri (ada templat Penulis, Peneliti, Keuangan, Penerjemah,

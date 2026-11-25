@@ -49,6 +49,22 @@
     setTheme(root.dataset.theme);
   }
 
+  // Error JavaScript ditampilkan sebagai pesan kecil di pojok, agar masalah
+  // di browser pengguna terlihat (bukan tombol yang diam saja).
+  function showError(text) {
+    let box = document.getElementById('idn-error');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'idn-error';
+      box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:100;max-width:420px;padding:10px 14px;border-radius:10px;' +
+        'background:var(--bad-soft);color:var(--bad);font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.15);cursor:pointer';
+      box.title = 'Klik untuk menutup'; box.onclick = () => box.remove();
+      document.body.appendChild(box);
+    }
+    box.textContent = '⚠ Terjadi kesalahan di halaman: ' + text;
+  }
+  window.addEventListener('error', e => showError(e.message || 'tidak diketahui'));
+  window.addEventListener('unhandledrejection', e => { const m = e.reason && e.reason.message; if (m !== 'unauthorized') showError(m || String(e.reason)); });
+
   const IDN = window.IDN = {
     token() { try { return sessionStorage.getItem('idnbot-token') || ''; } catch { return ''; } },
     setToken(t) { try { sessionStorage.setItem('idnbot-token', t); } catch {} },
