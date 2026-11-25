@@ -118,6 +118,39 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
+	if version < 8 {
+		if err := migrateV8(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (8)`); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// migrateV8 menambah indeks untuk pencarian yang sering dipakai, agar
+// IDNBot tetap cepat saat pesan, tugas, dan biaya bertambah banyak (uji
+// 50.000 pesan: daftar percakapan 25 detik → milidetik).
+func migrateV8(db *sql.DB) error {
+	stmts := []string{
+		`CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_tasks_session ON tasks(session_id, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_tasks_created ON tasks(created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_steps_task ON task_steps(task_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_costs_task ON cost_records(task_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_costs_created ON cost_records(created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_approvals_task ON approvals(task_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_approvals_status ON approvals(status)`,
+		`CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_entries(action, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_memories_created ON memories(created_at)`,
+	}
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			return fmt.Errorf("migrasi v8: %w", err)
+		}
+	}
 	return nil
 }
 

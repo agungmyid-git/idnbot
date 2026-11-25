@@ -375,35 +375,44 @@ type SessionSummary struct {
 // ListSessionSummaries mengembalikan percakapan yang punya pesan — serta
 // grup yang baru dibuat — terbaru dulu (berdasarkan pesan terakhir).
 func (s *Store) ListSessionSummaries(limit int) ([]SessionSummary, error) {
+	// Ambil sesi terbaru dulu (memakai indeks), baru isi ringkasannya —
+	// tetap cepat walau pesan berjumlah puluhan ribu.
 	rows, err := s.DB.Query(`
-		SELECT s.id, s.channel,
-		  COALESCE((SELECT content FROM messages WHERE session_id = s.id AND role = 'user' ORDER BY created_at, rowid LIMIT 1), ''),
-		  COALESCE((SELECT content FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
-		  COALESCE((SELECT role FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
-		  COALESCE((SELECT agent_id FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
-		  (SELECT COUNT(*) FROM messages WHERE session_id = s.id),
-		  COALESCE((SELECT MAX(created_at) FROM messages WHERE session_id = s.id), s.started_at),
+		WITH recent AS (
+		  SELECT session_id, MAX(created_at) AS last_at, COUNT(*) AS n
+		  FROM messages GROUP BY session_id
+		)
+		SELECT s.id, s.channel, COALESCE(r.n, 0), COALESCE(r.last_at, s.started_at),
 		  s.kind, s.agent_id, s.members, s.title
-		FROM sessions s
-		WHERE EXISTS (SELECT 1 FROM messages WHERE session_id = s.id) OR s.kind = 'group'
-		ORDER BY 8 DESC, s.rowid DESC LIMIT ?`, limit)
+		FROM sessions s LEFT JOIN recent r ON r.session_id = s.id
+		WHERE r.n > 0 OR s.kind = 'group'
+		ORDER BY 4 DESC, s.rowid DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := []SessionSummary{}
 	for rows.Next() {
 		var x SessionSummary
 		var members string
-		if err := rows.Scan(&x.ID, &x.Channel, &x.Title, &x.LastMessage, &x.LastRole, &x.LastAgent, &x.MessageCount, &x.LastActiveAt,
-			&x.Kind, &x.AgentID, &members, &x.GroupTitle); err != nil {
+		if err := rows.Scan(&x.ID, &x.Channel, &x.MessageCount, &x.LastActiveAt, &x.Kind, &x.AgentID, &members, &x.GroupTitle); err != nil {
+			rows.Close()
 			return nil, err
 		}
 		x.Members = splitList(members)
-		x.Title, x.LastMessage = clip(x.Title, 80), clip(x.LastMessage, 120)
 		out = append(out, x)
 	}
-	return out, rows.Err()
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range out {
+		x := &out[i]
+		s.DB.QueryRow(`SELECT content FROM messages WHERE session_id = ? AND role = 'user' ORDER BY created_at, rowid LIMIT 1`, x.ID).Scan(&x.Title)
+		s.DB.QueryRow(`SELECT content, role, agent_id FROM messages WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1`, x.ID).
+			Scan(&x.LastMessage, &x.LastRole, &x.LastAgent)
+		x.Title, x.LastMessage = clip(x.Title, 80), clip(x.LastMessage, 120)
+	}
+	return out, nil
 }
 
 // clip memotong teks ke n rune dalam satu baris.
