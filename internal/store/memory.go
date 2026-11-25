@@ -344,3 +344,53 @@ func (s *Store) CleanupExpired() (CleanupReport, error) {
 	rep.AuditEntries = n
 	return rep, nil
 }
+
+// SessionSummary adalah satu percakapan untuk daftar chat: kanal, judul
+// (pesan pertama pemilik), pesan terakhir, dan waktu aktivitas terakhir.
+type SessionSummary struct {
+	ID           string `json:"id"`
+	Channel      string `json:"channel"`
+	Title        string `json:"title"`
+	LastMessage  string `json:"last_message"`
+	LastRole     string `json:"last_role"`
+	MessageCount int    `json:"message_count"`
+	LastActiveAt string `json:"last_active_at"`
+}
+
+// ListSessionSummaries mengembalikan percakapan yang punya pesan, terbaru
+// dulu (berdasarkan pesan terakhir).
+func (s *Store) ListSessionSummaries(limit int) ([]SessionSummary, error) {
+	rows, err := s.DB.Query(`
+		SELECT s.id, s.channel,
+		  COALESCE((SELECT content FROM messages WHERE session_id = s.id AND role = 'user' ORDER BY created_at, rowid LIMIT 1), ''),
+		  COALESCE((SELECT content FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
+		  COALESCE((SELECT role FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
+		  (SELECT COUNT(*) FROM messages WHERE session_id = s.id),
+		  COALESCE((SELECT MAX(created_at) FROM messages WHERE session_id = s.id), s.last_active_at)
+		FROM sessions s
+		WHERE EXISTS (SELECT 1 FROM messages WHERE session_id = s.id)
+		ORDER BY 7 DESC, s.rowid DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []SessionSummary{}
+	for rows.Next() {
+		var x SessionSummary
+		if err := rows.Scan(&x.ID, &x.Channel, &x.Title, &x.LastMessage, &x.LastRole, &x.MessageCount, &x.LastActiveAt); err != nil {
+			return nil, err
+		}
+		x.Title, x.LastMessage = clip(x.Title, 80), clip(x.LastMessage, 120)
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// clip memotong teks ke n rune dalam satu baris.
+func clip(t string, n int) string {
+	t = strings.Join(strings.Fields(t), " ")
+	if r := []rune(t); len(r) > n {
+		return string(r[:n]) + "…"
+	}
+	return t
+}

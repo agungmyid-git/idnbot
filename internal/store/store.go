@@ -314,16 +314,17 @@ func (s *Store) AddCostRecord(id, taskID, provider string, tier int, model strin
 
 // Message adalah satu pesan dalam sesi.
 type Message struct {
-	ID        string
-	SessionID string
-	Role      string
-	Content   string
+	ID        string `json:"id"`
+	SessionID string `json:"session_id"`
+	Role      string `json:"role"`
+	Content   string `json:"content"`
+	CreatedAt string `json:"created_at"`
 }
 
 // Messages mengembalikan pesan-pesan sesi terurut waktu.
 func (s *Store) Messages(sessionID string) ([]Message, error) {
 	rows, err := s.DB.Query(
-		`SELECT id, session_id, role, content FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
+		`SELECT id, session_id, role, content, created_at FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
 		sessionID,
 	)
 	if err != nil {
@@ -333,7 +334,7 @@ func (s *Store) Messages(sessionID string) ([]Message, error) {
 	var out []Message
 	for rows.Next() {
 		var m Message
-		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content); err != nil {
+		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

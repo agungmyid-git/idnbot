@@ -81,7 +81,7 @@
 <aside id="sidebar"></aside>
 <script src="/assets/app.js"></script>
 <main class="main">
-<div class="page narrow">
+<div class="page">
   <div class="page-head"><div>
     <div class="wizard-brand"><img class="logo" src="/assets/logo.png" alt=""><h1 id="title">Selamat datang di IDNBot</h1></div>
     <p id="subtitle">Siapkan asisten pribadimu dalam beberapa menit — tanpa menyunting berkas apa pun.</p>
@@ -465,6 +465,7 @@ async function init() {
     document.body.querySelector('.page').insertAdjacentHTML('beforeend', '<div class="card"><h2>Tidak dapat membuka setup</h2><p class="lead" id="err"></p></div>');
     $('err').textContent = e.message; return;
   }
+  if (st.setup_mode) document.querySelector('.page').classList.add('narrow');
   if (!st.setup_mode) {
     IDN.showSidebar();
     $('title').textContent = 'Pengaturan IDNBot';
