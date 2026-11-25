@@ -46,6 +46,9 @@ var memoryHTML []byte
 //go:embed tools.html
 var toolsHTML []byte
 
+//go:embed about.html
+var aboutHTML []byte
+
 // page menyajikan halaman HTML statis (tanpa data; data lewat API ber-token).
 func page(html []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -100,6 +103,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /chat", s.limit(page(chatHTML)))
 	s.mux.HandleFunc("GET /memory", s.limit(page(memoryHTML)))
 	s.mux.HandleFunc("GET /tools", s.limit(page(toolsHTML)))
+	s.mux.HandleFunc("GET /about", s.limit(page(aboutHTML)))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.Handle("GET /assets/", assetHandler())
 	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {

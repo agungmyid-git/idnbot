@@ -101,6 +101,9 @@ h1, h2, h3 { line-height: 1.25; }
 .sidebar-foot .row { gap: 6px; }
 .sidebar-foot button { flex: 1; }
 .menu-btn { display: none; }
+.sidebar-foot .nav { margin: -4px 0 2px; }
+.credit { font-size: 11px; color: var(--muted); text-decoration: none; text-align: center; padding-top: 2px; }
+.credit:hover { color: var(--accent); }
 
 .main { padding: 28px 32px 64px; min-width: 0; }
 .page { max-width: 1120px; margin: 0 auto; }
