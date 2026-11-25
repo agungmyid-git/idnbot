@@ -266,21 +266,29 @@ function open(a) {
 }
 $('close-btn').onclick = () => { cur = null; $('editor').classList.add('hidden'); renderList(); };
 $('save-btn').onclick = async () => {
-  const pick = n => document.querySelector('input[name=' + n + ']:checked').value === 'pick';
-  const body = {
-    id: cur ? cur.id : '', name: $('f-name').value.trim(), emoji: $('f-emoji').value.trim(), role: $('f-role').value.trim(),
-    instructions: $('f-instr').value.trim(), model: $('f-model').value,
-    skills: pick('skmode') ? [...document.querySelectorAll('#f-skills input:checked')].map(i => i.value) : [],
-    tools: pick('tlmode') ? [...document.querySelectorAll('#f-tools input:checked')].map(i => i.value) : [],
-    memory_mode: document.querySelector('input[name=mem]:checked').value,
-    monthly_cap_idr: Number($('f-cap').value) || 0, enabled: $('f-enabled').checked,
-  };
-  const m = $('ed-msg');
+  const m = $('ed-msg'), btn = $('save-btn');
+  const show = (kind, text) => { m.className = 'msg ' + kind; m.textContent = text; m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  if (!$('f-name').value.trim()) { show('bad', 'Isi nama agent dulu.'); $('f-name').focus(); return; }
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
   try {
+    const pick = n => (document.querySelector('input[name=' + n + ']:checked') || {}).value === 'pick';
+    const memEl = document.querySelector('input[name=mem]:checked');
+    const body = {
+      id: cur ? cur.id : '', name: $('f-name').value.trim(), emoji: $('f-emoji').value.trim(), role: $('f-role').value.trim(),
+      instructions: $('f-instr').value.trim(), model: $('f-model').value || '',
+      skills: pick('skmode') ? [...document.querySelectorAll('#f-skills input:checked')].map(i => i.value) : [],
+      tools: pick('tlmode') ? [...document.querySelectorAll('#f-tools input:checked')].map(i => i.value) : [],
+      memory_mode: memEl ? memEl.value : 'shared',
+      monthly_cap_idr: Math.max(0, Math.round(Number($('f-cap').value) || 0)), enabled: $('f-enabled').checked,
+    };
     const r = await api('/api/v1/agents', { method: 'POST', body: JSON.stringify(body) });
-    m.className = 'msg ok'; m.textContent = '✓ Tersimpan. Panggil di Chat dengan @' + r.agent.id + '.';
     await load(r.agent.id);
-  } catch (e) { if (e.message !== 'unauthorized') { m.className = 'msg bad'; m.textContent = e.message; } }
+    show('ok', '✓ Tersimpan. Panggil di Chat dengan @' + r.agent.id + '.');
+  } catch (e) {
+    if (e.message !== 'unauthorized') show('bad', 'Gagal menyimpan: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan';
+  }
 };
 $('del-btn').onclick = async () => {
   if (!cur || !confirm('Hapus agent ' + cur.name + '? Riwayat chat dan biayanya tetap tersimpan.')) return;
