@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.11.3
+- Kinerja saat data besar: indeks database baru (migrasi v8) untuk pesan,
+  tugas, biaya, langkah, approval, audit, dan memori; daftar percakapan
+  dihitung dengan satu agregasi. Uji 20.000 memori, 50.000 pesan, 50 agent,
+  100 skill: daftar percakapan 25 detik → 0,015 detik; RAM ±26–32 MB.
+
 ## 0.11.2
 - Pesan error halaman tidak lagi menampilkan catatan wajar browser
   (transisi halaman yang dibatalkan, mis. "Transition was aborted").
