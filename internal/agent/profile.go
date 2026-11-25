@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"slices"
 	"strings"
 	"time"
@@ -42,7 +43,7 @@ func agentAllowsTool(a *store.Agent, name string) bool {
 	if a.MemoryMode == store.MemoryOff && slices.Contains(memoryTools, name) {
 		return false
 	}
-	return len(a.Tools) == 0 || slices.Contains(a.Tools, name)
+	return len(a.Tools) == 0 || slices.Contains(a.Tools, name) || name == skills.ReadToolName
 }
 
 func agentAllowsSkill(a *store.Agent) func(string) bool {

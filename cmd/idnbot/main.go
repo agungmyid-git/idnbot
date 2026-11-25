@@ -346,6 +346,10 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		defer skillMu.Unlock()
 		return skillSet
 	}
+	// Tool untuk membaca bagian skill panjang (hanya ditawarkan saat skill aktif).
+	if err := toolReg.Register(tools.NewSkillReadTool(currentSkills)); err != nil {
+		return err
+	}
 
 	// Penyusun draf skill (evolusi terkendali): draf dari pola permintaan,
 	// aktif hanya setelah pemilik menyetujui.
