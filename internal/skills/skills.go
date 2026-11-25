@@ -303,14 +303,21 @@ func (s *Set) List() []*Skill {
 // pesan (seri → nama terurut). Mengembalikan nil bila tidak ada yang cocok.
 // Pemilihan deterministik dan tanpa biaya model.
 func (s *Set) Select(message string) (*Skill, string) {
+	return s.SelectAllowed(message, nil)
+}
+
+// SelectAllowed seperti Select, tetapi hanya mempertimbangkan skill yang
+// diizinkan allow (nil = semua) — dipakai agent dengan daftar skill sendiri.
+func (s *Set) SelectAllowed(message string, allow func(string) bool) (*Skill, string) {
 	if s == nil {
 		return nil, ""
 	}
+	ok := func(sk *Skill) bool { return sk != nil && (allow == nil || allow(sk.Name)) }
 	msg := strings.ToLower(strings.TrimSpace(message))
 	if strings.HasPrefix(msg, "/") {
 		name := strings.Fields(msg[1:])
 		if len(name) > 0 {
-			if sk := s.Get(name[0]); sk != nil {
+			if sk := s.Get(name[0]); ok(sk) {
 				return sk, "dipanggil eksplisit"
 			}
 		}
@@ -319,7 +326,7 @@ func (s *Set) Select(message string) (*Skill, string) {
 	bestScore := 0
 	var bestHits []string
 	for _, sk := range s.List() {
-		if !sk.Enabled {
+		if !sk.Enabled || !ok(sk) {
 			continue
 		}
 		score := 0

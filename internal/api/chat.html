@@ -11,45 +11,71 @@
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <style>
   .chat-shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: calc(100vh - 150px); min-height: 460px; padding: 0; overflow: hidden; }
-  /* Kiri: daftar agent / percakapan */
-  .threads { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+  /* Kiri: daftar percakapan */
+  .threads { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; background: var(--surface); position: relative; }
   .threads-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 14px 10px; }
   .threads-head b { font-size: 14px; }
   .thread-list { overflow-y: auto; flex: 1; padding: 0 8px 10px; }
   .thread { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border-radius: var(--radius-sm); cursor: pointer; text-align: left; background: transparent; border: 0; color: var(--text); font-weight: 400; }
   .thread:hover { background: var(--surface-2); }
   .thread.active { background: var(--accent-soft); }
-  .thread .av { width: 36px; height: 36px; flex: none; }
   .thread .body { min-width: 0; flex: 1; }
   .thread .top { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
-  .thread .name { font-weight: 650; font-size: 14px; }
+  .thread .name { font-weight: 650; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .thread .time { font-size: 11px; color: var(--muted); white-space: nowrap; }
   .thread .title { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .thread .last { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chan { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); margin-left: 4px; vertical-align: 1px; }
   .chan.tg { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .chan.grp { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .av { width: 36px; height: 36px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 19px; flex: none; overflow: hidden; }
+  .av img { width: 30px; height: 30px; }
+  .av.sm { width: 22px; height: 22px; font-size: 12px; border-radius: 7px; }
+  .av.sm img { width: 18px; height: 18px; }
+  /* Menu chat baru */
+  .newmenu { position: absolute; top: 50px; right: 12px; left: 12px; z-index: 5; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 6px; max-height: 60vh; overflow-y: auto; }
+  .newmenu .lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 8px 4px; }
+  .newmenu button { display: flex; gap: 10px; align-items: center; width: 100%; background: transparent; color: var(--text); border: 0; padding: 8px; font-weight: 500; justify-content: flex-start; text-align: left; }
+  .newmenu button:hover { background: var(--surface-2); }
+  .newmenu small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
   /* Kanan: percakapan */
   .conv { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .conv-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
-  .conv-head img { width: 36px; height: 36px; }
+  .conv-head .who { flex: 1; min-width: 0; }
   .conv-head .who b { display: block; font-size: 15px; }
-  .conv-head .who span { font-size: 12px; color: var(--muted); }
+  .conv-head .who span { font-size: 12px; color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .back-btn { display: none; }
   .log { flex: 1; overflow-y: auto; padding: 18px 16px; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
-  .bubble { max-width: min(78%, 680px); padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .bubble.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
-  .bubble.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-  .bubble.sys { align-self: center; background: transparent; color: var(--muted); font-size: 12px; padding: 0; }
+  .msgrow { display: flex; gap: 8px; align-items: flex-end; max-width: min(82%, 700px); }
+  .msgrow.me { align-self: flex-end; }
+  .msgrow.bot { align-self: flex-start; }
+  .bubble { padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+  .me .bubble { background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
+  .bot .bubble { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .bubble .from { display: block; font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
   .bubble .t { display: block; font-size: 10.5px; opacity: .65; margin-top: 3px; text-align: right; }
+  .sys { align-self: center; color: var(--muted); font-size: 12px; text-align: center; max-width: 80%; }
   .typing { display: inline-flex; gap: 4px; }
   .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
   @keyframes blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
-  .composer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface); align-items: flex-end; }
-  .composer textarea { flex: 1; resize: none; max-height: 160px; min-height: 42px; line-height: 1.45; }
+  .mentions { display: flex; gap: 6px; align-items: center; padding: 8px 16px 0; background: var(--surface); border-top: 1px solid var(--border); overflow-x: auto; }
+  .mentions span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .mention { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  .mention:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+  .composer { display: flex; gap: 8px; padding: 10px 16px 12px; background: var(--surface); align-items: flex-end; }
+  .composer textarea { flex: 1; resize: none; max-height: 160px; min-height: 42px; line-height: 1.45; font: inherit; font-size: 14px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; }
+  .composer textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .ro-note { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); background: var(--surface); }
-  .empty-conv { margin: auto; text-align: center; color: var(--muted); max-width: 340px; }
+  .empty-conv { margin: auto; text-align: center; color: var(--muted); max-width: 380px; }
+  .empty-conv .big { font-size: 46px; margin-bottom: 6px; }
   .empty-conv img { width: 64px; height: 64px; margin-bottom: 8px; }
+  /* Dialog grup */
+  .modal { position: fixed; inset: 0; background: rgba(10,14,22,.45); z-index: 40; display: grid; place-items: center; padding: 16px; }
+  .modal .card { width: 100%; max-width: 460px; }
+  .modal label.mem { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: var(--radius-sm); font-weight: 500; cursor: pointer; }
+  .modal label.mem:hover { background: var(--surface-2); }
+  .modal .members { max-height: 280px; overflow-y: auto; margin: 6px 0 12px; }
   @media (max-width: 760px) {
     .chat-shell { grid-template-columns: 1fr; height: calc(100vh - 170px); }
     .chat-shell .conv { display: none; }
@@ -66,29 +92,45 @@
   <main class="main">
     <div class="page">
       <div class="page-head">
-        <div><h1>Chat</h1><p>Mengobrol dengan agent IDNBot. Awali pesan dengan <code>ingat:</code> untuk menyimpan memori.</p></div>
+        <div><h1>Chat</h1><p>Mengobrol dengan agent — panggil agent lain kapan saja dengan <code>@nama</code>, atau buat grup. Awali dengan <code>ingat:</code> untuk menyimpan memori.</p></div>
       </div>
       <section class="card chat-shell" id="shell">
         <div class="threads">
-          <div class="threads-head"><b>Agent &amp; percakapan</b><button class="small" id="new-btn">+ Chat baru</button></div>
+          <div class="threads-head"><b>Percakapan</b><button class="small" id="new-btn">+ Chat baru</button></div>
+          <div class="newmenu hidden" id="newmenu"></div>
           <div class="thread-list" id="threads"><div class="empty" style="padding:10px">memuat…</div></div>
         </div>
         <div class="conv">
           <div class="conv-head">
             <button class="icon small back-btn" id="back-btn" aria-label="Kembali">←</button>
-            <img src="/assets/logo.png" alt="">
-            <div class="who"><b>IDNBot</b><span id="conv-sub">Percakapan baru</span></div>
+            <div id="conv-av"></div>
+            <div class="who"><b id="conv-name">IDNBot</b><span id="conv-sub">Percakapan baru</span></div>
+            <button class="ghost small hidden" id="edit-group">Anggota</button>
           </div>
           <div class="log" id="log"></div>
+          <div class="mentions" id="mentions"></div>
           <div class="composer" id="composer">
             <textarea id="input" rows="1" placeholder="Tulis pesan…" title="Enter untuk kirim, Shift+Enter untuk baris baru"></textarea>
             <button id="send">Kirim</button>
           </div>
-          <div class="ro-note hidden" id="ro-note">Percakapan Telegram hanya bisa dibaca di sini — balas lewat aplikasi Telegram.</div>
+          <div class="ro-note hidden" id="ro-note">Percakapan Telegram hanya bisa dibaca di sini — balas lewat aplikasi Telegram (panggil agent dengan @nama juga bisa di sana).</div>
         </div>
       </section>
     </div>
   </main>
+</div>
+
+<div class="modal hidden" id="group-modal">
+  <div class="card">
+    <h2 id="gm-title">Grup baru</h2>
+    <p class="lead">Semua anggota menjawab bergiliran — agent berikutnya melihat jawaban agent sebelumnya. Sebut <code>@nama</code> agar hanya agent itu yang menjawab.</p>
+    <label for="gm-name">Nama grup</label>
+    <input type="text" id="gm-name" maxlength="60" placeholder="mis. Tim Konten" style="width:100%;margin:4px 0 10px">
+    <label>Anggota (minimal 2)</label>
+    <div class="members" id="gm-members"></div>
+    <div class="msg bad hidden" id="gm-msg"></div>
+    <div class="row" style="justify-content:flex-end"><button class="ghost" id="gm-cancel">Batal</button><button id="gm-save">Simpan grup</button></div>
+  </div>
 </div>
 
 <div id="login" class="login-overlay hidden">
@@ -104,130 +146,212 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-};
-const newSession = () => 'sess_' + Math.random().toString(36).slice(2, 18);
-let current = store.get('idnbot-session') || newSession();
-let threads = [];
-let busy = false;
-
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else if (v != null && v !== false) e.setAttribute(k, v); });
+  kids.flat().forEach(k => k != null && e.append(k));
+  return e;
+}
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 async function api(path, opts) {
   opts = opts || {};
-  opts.headers = IDN.headers(opts.headers);
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
   const r = await fetch(path, opts);
   if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
-  if (!r.ok) { let m = 'HTTP ' + r.status; try { const b = await r.json(); m = (b.error && (b.error.message || b.error)) || m; } catch {} throw new Error(m); }
-  return r.json();
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) throw new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status));
+  return body;
 }
 $('login-btn').onclick = async () => {
   const token = $('login-token').value.trim();
-  if (!token) return;
   const r = await fetch('/api/v1/sessions', { headers: { Authorization: 'Bearer ' + token } });
   if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
-  IDN.setToken(token);
-  $('login').classList.add('hidden');
-  start();
+  IDN.setToken(token); $('login').classList.add('hidden'); start();
 };
 $('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
 
-// Waktu dari SQLite (UTC, "YYYY-MM-DD HH:MM:SS") → waktu lokal singkat.
-function parseTime(s) { if (!s) return null; const d = new Date(s.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z')); return isNaN(d) ? null : d; }
+function parseTime(s) { if (!s) return null; const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z')); return isNaN(d) ? null : d; }
 function shortTime(s) {
   const d = parseTime(s); if (!d) return '';
-  const now = new Date();
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 }
+const newID = p => p + Math.random().toString(36).slice(2, 18);
 const isTelegram = id => id.startsWith('tg:');
 
+let agents = {}, agentList = [], threads = [], busy = false;
+let cur = { id: store.get('idnbot-session') || newID('sess_'), kind: 'direct', agent_id: 'idnbot', members: [], title: '' };
+
+function agentOf(id) { return agents[id || 'idnbot'] || { id: id || 'idnbot', name: id || 'IDNBot', emoji: '🤖', role: '' }; }
+function avatar(id, small) {
+  const a = agentOf(id);
+  if (a.id === 'idnbot' && !a.emoji) return el('div', { class: 'av' + (small ? ' sm' : '') }, el('img', { src: '/assets/logo.png', alt: '' }));
+  return el('div', { class: 'av' + (small ? ' sm' : ''), text: a.emoji || '🤖' });
+}
+function groupAvatar() { return el('div', { class: 'av', text: '👥' }); }
+const displayName = a => (a.emoji ? a.emoji + ' ' : '') + a.name;
+
+// ---------- Daftar percakapan ----------
 function renderThreads() {
   const box = $('threads'); box.innerHTML = '';
   let list = threads.slice();
-  if (!list.some(t => t.id === current)) list.unshift({ id: current, channel: 'dashboard', title: '', last_message: '', last_active_at: '' });
+  if (!list.some(t => t.id === cur.id)) list.unshift({ id: cur.id, channel: 'dashboard', kind: cur.kind, agent_id: cur.agent_id, members: cur.members, group_title: cur.title, title: '', last_message: '' });
   list.forEach(t => {
-    const b = document.createElement('button'); b.className = 'thread' + (t.id === current ? ' active' : '');
-    const av = document.createElement('img'); av.className = 'av'; av.src = '/assets/logo.png'; av.alt = '';
-    const body = document.createElement('div'); body.className = 'body';
-    const top = document.createElement('div'); top.className = 'top';
-    const name = document.createElement('span'); name.className = 'name'; name.textContent = 'IDNBot';
-    const chan = document.createElement('span'); chan.className = 'chan' + (isTelegram(t.id) ? ' tg' : ''); chan.textContent = isTelegram(t.id) ? 'Telegram' : 'Web';
-    name.appendChild(chan);
-    const time = document.createElement('span'); time.className = 'time'; time.textContent = shortTime(t.last_active_at);
-    top.append(name, time);
-    const title = document.createElement('div'); title.className = 'title'; title.textContent = t.title || 'Percakapan baru';
-    const last = document.createElement('div'); last.className = 'last';
-    last.textContent = t.last_message ? (t.last_role === 'user' ? 'Kamu: ' : '') + t.last_message : 'Belum ada pesan';
-    body.append(top, title, last);
-    b.append(av, body);
-    b.onclick = () => openThread(t.id);
+    const grp = t.kind === 'group', tg = isTelegram(t.id);
+    const a = agentOf(t.agent_id);
+    const name = el('span', { class: 'name', text: grp ? (t.group_title || 'Grup') : a.name });
+    const chan = el('span', { class: 'chan' + (tg ? ' tg' : grp ? ' grp' : ''), text: tg ? 'Telegram' : grp ? t.members.length + ' agent' : 'Web' });
+    let last = 'Belum ada pesan';
+    if (t.last_message) last = (t.last_role === 'user' ? 'Kamu: ' : (grp || (t.last_agent && t.last_agent !== t.agent_id) ? agentOf(t.last_agent).name + ': ' : '')) + t.last_message;
+    const b = el('button', { class: 'thread' + (t.id === cur.id ? ' active' : ''), onclick: () => openThread(t) },
+      grp ? groupAvatar() : avatar(t.agent_id),
+      el('div', { class: 'body' },
+        el('div', { class: 'top' }, el('span', { style: 'min-width:0;display:flex;align-items:baseline' }, name, chan), el('span', { class: 'time', text: shortTime(t.last_active_at) })),
+        el('div', { class: 'title', text: t.title || (grp ? t.members.map(m => agentOf(m).name).join(', ') : 'Percakapan baru') }),
+        el('div', { class: 'last', text: last })));
     box.appendChild(b);
   });
 }
 
-function addBubble(who, text, at) {
-  const d = document.createElement('div'); d.className = 'bubble ' + who;
-  d.textContent = text;
-  if (at && who !== 'sys') { const t = document.createElement('span'); t.className = 't'; t.textContent = shortTime(at); d.appendChild(t); }
-  $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight;
-  return d;
+// ---------- Menu chat baru ----------
+function renderNewMenu() {
+  const m = $('newmenu'); m.innerHTML = '';
+  m.append(el('div', { class: 'lbl', text: 'Chat dengan agent' }));
+  agentList.filter(a => a.enabled).forEach(a => m.append(el('button', { onclick: () => { hideMenu(); startDirect(a.id); } },
+    avatar(a.id, true), el('div', {}, a.name, el('small', { text: a.role || '@' + a.id })))));
+  m.append(el('div', { class: 'lbl', text: 'Tim' }));
+  m.append(el('button', { onclick: () => { hideMenu(); openGroupModal(null); } }, el('div', { class: 'av sm', text: '👥' }), el('div', {}, 'Grup baru', el('small', { text: 'Beberapa agent dalam satu percakapan' }))));
+  m.append(el('button', { onclick: () => { location.href = '/agents'; } }, el('div', { class: 'av sm', text: '＋' }), el('div', {}, 'Kelola agent', el('small', { text: 'Buat agent baru di menu Agent' }))));
+}
+function hideMenu() { $('newmenu').classList.add('hidden'); }
+$('new-btn').onclick = e => { e.stopPropagation(); renderNewMenu(); $('newmenu').classList.toggle('hidden'); };
+document.addEventListener('click', e => { if (!$('newmenu').contains(e.target)) hideMenu(); });
+
+function startDirect(agentId) {
+  openThread({ id: newID('sess_'), kind: 'direct', agent_id: agentId, members: [], group_title: '' });
+}
+
+// ---------- Grup ----------
+let editingGroup = null;
+function openGroupModal(g) {
+  editingGroup = g;
+  $('gm-title').textContent = g ? 'Anggota grup' : 'Grup baru';
+  $('gm-name').value = g ? g.title : '';
+  const box = $('gm-members'); box.innerHTML = '';
+  agentList.filter(a => a.enabled || (g && g.members.includes(a.id))).forEach(a => {
+    const cb = el('input', { type: 'checkbox', value: a.id }); cb.checked = g ? g.members.includes(a.id) : false;
+    box.append(el('label', { class: 'mem' }, cb, avatar(a.id, true), el('div', {}, a.name, el('div', { class: 'muted', style: 'font-size:12px', text: a.role || '@' + a.id }))));
+  });
+  $('gm-msg').classList.add('hidden');
+  $('group-modal').classList.remove('hidden'); $('gm-name').focus();
+}
+$('gm-cancel').onclick = () => $('group-modal').classList.add('hidden');
+$('gm-save').onclick = async () => {
+  const members = [...document.querySelectorAll('#gm-members input:checked')].map(i => i.value);
+  try {
+    const r = await api('/api/v1/groups', { method: 'POST', body: JSON.stringify({ id: editingGroup ? editingGroup.id : '', title: $('gm-name').value.trim(), members }) });
+    $('group-modal').classList.add('hidden');
+    await loadThreads();
+    openThread({ id: r.session.id, kind: 'group', agent_id: r.session.agent_id, members: r.session.members, group_title: r.session.title });
+  } catch (e) { if (e.message !== 'unauthorized') { $('gm-msg').textContent = e.message; $('gm-msg').classList.remove('hidden'); } }
+};
+$('edit-group').onclick = () => openGroupModal({ id: cur.id, title: cur.title, members: cur.members });
+
+// ---------- Percakapan ----------
+function addRow(who, text, at, agentId) {
+  const log = $('log');
+  if (who === 'sys') { const d = el('div', { class: 'sys', text }); log.append(d); log.scrollTop = log.scrollHeight; return d; }
+  const bubble = el('div', { class: 'bubble' });
+  const showFrom = who === 'bot' && (cur.kind === 'group' || (agentId && agentId !== cur.agent_id));
+  if (showFrom) bubble.append(el('span', { class: 'from', text: displayName(agentOf(agentId)) }));
+  const body = el('span', { class: 'text' }); body.textContent = text; bubble.append(body);
+  if (at) bubble.append(el('span', { class: 't', text: shortTime(at) }));
+  const row = el('div', { class: 'msgrow ' + who }, who === 'bot' && cur.kind === 'group' ? avatar(agentId, true) : null, bubble);
+  log.append(row); log.scrollTop = log.scrollHeight;
+  return row;
 }
 function emptyState() {
-  $('log').innerHTML = '<div class="empty-conv"><img src="/assets/logo.png" alt=""><div><b>Mulai mengobrol dengan IDNBot</b></div><div style="font-size:13px;margin-top:4px">Tanya apa saja, minta ringkasan, atau simpan catatan dengan <code>ingat:</code>.</div></div>';
+  const log = $('log'); log.innerHTML = '';
+  if (cur.kind === 'group') {
+    log.append(el('div', { class: 'empty-conv' }, el('div', { class: 'big', text: '👥' }), el('b', { text: cur.title }),
+      el('div', { style: 'font-size:13px;margin-top:4px', text: 'Anggota: ' + cur.members.map(m => agentOf(m).name).join(', ') + '. Semua menjawab bergiliran; sebut @nama untuk satu agent saja.' })));
+    return;
+  }
+  const a = agentOf(cur.agent_id);
+  log.append(el('div', { class: 'empty-conv' }, a.id === 'idnbot' && !a.emoji ? el('img', { src: '/assets/logo.png', alt: '' }) : el('div', { class: 'big', text: a.emoji || '🤖' }),
+    el('div', {}, el('b', { text: 'Mulai mengobrol dengan ' + a.name })),
+    el('div', { style: 'font-size:13px;margin-top:4px', text: a.role || 'Tanya apa saja, minta ringkasan, atau simpan catatan dengan ingat:' })));
 }
-
-async function openThread(id) {
-  current = id; store.set('idnbot-session', id);
-  $('shell').classList.add('open');
-  renderThreads();
-  const tg = isTelegram(id);
+function renderHead() {
+  const grp = cur.kind === 'group', tg = isTelegram(cur.id);
+  $('conv-av').innerHTML = ''; $('conv-av').append(grp ? groupAvatar() : avatar(cur.agent_id));
+  const a = agentOf(cur.agent_id);
+  $('conv-name').textContent = grp ? cur.title : a.name;
+  $('conv-sub').textContent = tg ? 'Percakapan lewat Telegram' : grp ? cur.members.map(m => agentOf(m).name).join(', ') : (a.role || 'Percakapan web');
+  $('edit-group').classList.toggle('hidden', !grp);
   $('composer').classList.toggle('hidden', tg); $('ro-note').classList.toggle('hidden', !tg);
-  updateSub();
+  // Tombol panggil agent (@nama).
+  const m = $('mentions'); m.innerHTML = '';
+  m.classList.toggle('hidden', tg);
+  m.append(el('span', { text: 'Panggil:' }));
+  agentList.filter(x => x.enabled).forEach(x => m.append(el('button', { class: 'mention', title: x.role || '', text: '@' + x.id, onclick: () => {
+    const t = $('input'); t.value = (t.value && !t.value.endsWith(' ') ? t.value + ' ' : t.value) + '@' + x.id + ' '; t.focus(); autosize();
+  } })));
+}
+async function openThread(t) {
+  cur = { id: t.id, kind: t.kind || 'direct', agent_id: t.agent_id || 'idnbot', members: t.members || [], title: t.group_title || '' };
+  store.set('idnbot-session', cur.id);
+  $('shell').classList.add('open');
+  renderThreads(); renderHead();
   $('log').innerHTML = '';
   try {
-    const d = await api('/api/v1/sessions/' + encodeURIComponent(id) + '/messages');
+    const d = await api('/api/v1/sessions/' + encodeURIComponent(cur.id) + '/messages');
     const msgs = (d.messages || []).filter(m => (m.role === 'user' || m.role === 'assistant') && (m.content || '').trim());
     if (!msgs.length) emptyState();
-    msgs.forEach(m => addBubble(m.role === 'user' ? 'me' : 'bot', m.content, m.created_at));
-  } catch (e) { if (e.message !== 'unauthorized') addBubble('sys', 'Gagal memuat percakapan: ' + e.message); }
-  if (!tg) $('input').focus();
-}
-
-function updateSub() {
-  const t = threads.find(x => x.id === current);
-  $('conv-sub').textContent = isTelegram(current) ? 'Percakapan lewat Telegram' : (t ? (t.message_count + ' pesan · Web') : 'Percakapan baru · Web');
+    msgs.forEach(m => addRow(m.role === 'user' ? 'me' : 'bot', m.content, m.created_at, m.agent_id || 'idnbot'));
+  } catch (e) { if (e.message !== 'unauthorized') addRow('sys', 'Gagal memuat percakapan: ' + e.message); }
+  if (!isTelegram(cur.id)) $('input').focus();
 }
 async function loadThreads() {
-  try { threads = (await api('/api/v1/sessions')).sessions || []; renderThreads(); updateSub(); }
+  try { threads = (await api('/api/v1/sessions')).sessions || []; renderThreads(); }
   catch (e) { if (e.message !== 'unauthorized') $('threads').innerHTML = '<div class="empty" style="padding:10px">Gagal memuat.</div>'; }
 }
+async function loadAgents() {
+  try { agentList = (await api('/api/v1/agents')).agents || []; agents = {}; agentList.forEach(a => agents[a.id] = a); } catch {}
+}
 
+async function waitTask(taskId, row) {
+  for (let i = 0; i < 120; i++) {
+    await new Promise(res => setTimeout(res, 1500));
+    const t = (await api('/api/v1/tasks/' + taskId)).task;
+    if (t.state === 'completed') return { text: t.result };
+    if (t.state === 'waiting_approval') return { sys: 'Menunggu persetujuanmu — buka Antrean approval di Beranda.' };
+    if (['failed', 'cancelled', 'rejected', 'expired'].includes(t.state)) return { sys: 'Gagal: ' + (t.error || t.state) };
+  }
+  return { sys: 'Masih memproses — jawabannya akan muncul di percakapan ini.' };
+}
 async function send() {
   const text = $('input').value.trim();
   if (!text || busy) return;
   busy = true; $('send').disabled = true;
   $('input').value = ''; autosize();
   if ($('log').querySelector('.empty-conv')) $('log').innerHTML = '';
-  addBubble('me', text, new Date().toISOString());
-  const wait = addBubble('bot', '');
-  wait.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  addRow('me', text, new Date().toISOString());
   try {
-    const r = await api('/api/v1/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: current, message: text }) });
-    if (r.reply) { wait.remove(); addBubble('bot', r.reply, new Date().toISOString()); }
+    const r = await api('/api/v1/chat', { method: 'POST', body: JSON.stringify({ session_id: cur.id, message: text, agent_id: cur.kind === 'direct' ? cur.agent_id : '' }) });
+    if (r.reply) addRow('bot', r.reply, new Date().toISOString(), cur.agent_id);
     else {
-      let done = false;
-      for (let i = 0; i < 90 && !done; i++) {
-        await new Promise(res => setTimeout(res, 1500));
-        const t = (await api('/api/v1/tasks/' + r.task_id)).task;
-        if (t.state === 'completed') { wait.remove(); addBubble('bot', t.result, new Date().toISOString()); done = true; }
-        else if (t.state === 'waiting_approval') { wait.remove(); addBubble('sys', 'Menunggu persetujuanmu — buka Antrean approval di Beranda.'); done = true; }
-        else if (['failed', 'cancelled', 'rejected', 'expired'].includes(t.state)) { wait.remove(); addBubble('sys', 'Gagal: ' + (t.error || t.state)); done = true; }
+      const ids = r.task_ids && r.task_ids.length ? r.task_ids : [r.task_id];
+      const who = r.agents && r.agents.length ? r.agents : [cur.agent_id];
+      for (let i = 0; i < ids.length; i++) {
+        const row = addRow('bot', '', null, who[i]);
+        row.querySelector('.text').innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+        const res = await waitTask(ids[i], row);
+        if (res.text != null) { row.querySelector('.text').textContent = res.text; row.querySelector('.bubble').append(el('span', { class: 't', text: shortTime(new Date().toISOString()) })); }
+        else { row.remove(); addRow('sys', displayName(agentOf(who[i])) + ' — ' + res.sys); }
       }
-      if (!done) { wait.remove(); addBubble('sys', 'IDNBot masih memproses — jawabannya akan muncul di percakapan ini.'); }
     }
-  } catch (e) { wait.remove(); if (e.message !== 'unauthorized') addBubble('sys', 'Gagal mengirim: ' + e.message); }
+  } catch (e) { if (e.message !== 'unauthorized') addRow('sys', 'Gagal mengirim: ' + e.message); }
   busy = false; $('send').disabled = false; $('input').focus();
   loadThreads();
 }
@@ -235,13 +359,20 @@ function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.hei
 $('input').addEventListener('input', autosize);
 $('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $('send').onclick = send;
-$('new-btn').onclick = () => { current = newSession(); openThread(current); };
 $('back-btn').onclick = () => $('shell').classList.remove('open');
 
 async function start() {
+  await loadAgents();
   await loadThreads();
-  if (!threads.some(t => t.id === current) && threads.length && !store.get('idnbot-session')) current = threads[0].id;
-  await openThread(current);
+  const want = new URLSearchParams(location.search).get('agent');
+  if (want && agents[want]) { startDirect(want); history.replaceState(null, '', '/chat'); return; }
+  const known = threads.find(t => t.id === cur.id);
+  if (known) await openThread(known);
+  else if (threads.length && !store.get('idnbot-session')) await openThread(threads[0]);
+  else {
+    try { const info = (await api('/api/v1/sessions/' + encodeURIComponent(cur.id) + '/info')).session; cur.kind = info.kind; cur.agent_id = info.agent_id; cur.members = info.members; cur.title = info.title; } catch {}
+    await openThread({ id: cur.id, kind: cur.kind, agent_id: cur.agent_id, members: cur.members, group_title: cur.title });
+  }
   if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open');
 }
 start();

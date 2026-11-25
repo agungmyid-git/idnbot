@@ -8,6 +8,20 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.11.0
+- **Tim agent** (menu Agent): buat agent dengan nama, ikon, peran, dan
+  instruksi sendiri (ada templat Penulis, Peneliti, Keuangan, Penerjemah,
+  Guru, Editor). Per agent: model AI (otomatis atau dipatok), skill dan tool
+  yang boleh dipakai, memori (bersama, pribadi, atau mati), plafon biaya
+  bulanan, status aktif, serta biaya & jumlah tugas bulan ini / total.
+- **Chat**: chat baru memilih agent; panggil agent lain di percakapan mana
+  pun dengan `@nama` (tombol "Panggil" di atas kotak pesan); **grup chat**
+  berisi beberapa agent yang menjawab bergiliran dan saling membaca jawaban.
+  Balasan menampilkan nama dan ikon agent.
+- **Telegram**: `@nama` di awal/di dalam pesan memanggil agent tersebut.
+- Database v7 (migrasi otomatis): tabel agent, penanda agent pada tugas,
+  pesan, dan sesi.
+
 ## 0.10.1
 - Halaman **Tentang IDNBot** (menu di bagian bawah sidebar): apa itu IDNBot,
   tiga prinsipnya, cara IDNBot membantu, daftar fitur (tautan ke menunya),

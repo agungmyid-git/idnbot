@@ -96,6 +96,7 @@ type RunOptions struct {
 type runOpts struct {
 	skill      *skills.Skill
 	noEscalate bool
+	agent      *store.Agent
 }
 
 // RunWith menjalankan task dengan opsi.
@@ -134,15 +135,20 @@ func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (str
 	if err := l.store.AddStep(taskID, 0, "classify", fmt.Sprintf("tier %d (%s)", tier, reason)); err != nil {
 		l.log.Error("gagal mencatat langkah", "error", err)
 	}
+	prof := l.profileFor(taskID)
+	if prof.ID != store.DefaultAgentID {
+		l.store.AddStep(taskID, 0, "agent", prof.Name)
+	}
 	var skill *skills.Skill
 	if !opts.NoSkills {
 		var why string
-		skill, why = l.skills.Load().Select(task.Prompt)
+		skill, why = l.skills.Load().SelectAllowed(task.Prompt, agentAllowsSkill(prof))
 		if skill != nil {
 			l.store.AddStep(taskID, 0, "skill", fmt.Sprintf("%s (%s)", skill.Name, why))
 		}
 	}
-	return l.runLoop(ctx, task, l.buildMessages(task, skill), tier, 1, runOpts{skill: skill, noEscalate: opts.NoEscalate})
+	noEsc := opts.NoEscalate || pinFor(prof) != nil
+	return l.runLoop(withAgentScope(ctx, prof), task, l.buildMessages(task, skill, prof), tier, 1, runOpts{skill: skill, noEscalate: noEsc, agent: prof})
 }
 
 // Resume melanjutkan task yang menunggu approval setelah keputusan dibuat.
@@ -176,6 +182,8 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	saved := decodeContext(task.Context, task.Prompt)
 	msgs := saved.Messages
 	skill := l.skills.Load().Get(saved.Skill)
+	prof := l.profileFor(taskID)
+	ctx = withAgentScope(ctx, prof)
 	if appr.Action != "budget:continue" {
 		toolName := strings.TrimPrefix(appr.Action, "tool:")
 		var args map[string]any
@@ -198,7 +206,7 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	if err := l.store.UpdateTaskState(taskID, store.StateRunning); err != nil {
 		return "", err
 	}
-	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), runOpts{skill: skill})
+	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), runOpts{skill: skill, agent: prof, noEscalate: pinFor(prof) != nil})
 }
 
 // nextStep mengembalikan nomor langkah berikutnya berdasarkan langkah yang
@@ -260,7 +268,8 @@ func (l *Loop) Cancel(taskID string) bool {
 func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Message, tier, startStep int, ro runOpts) (string, error) {
 	taskID := task.ID
 	skill := ro.skill
-	toolDefs := l.toolDefs(skill)
+	toolDefs := l.toolDefs(skill, ro.agent)
+	pin := pinFor(ro.agent)
 	skillName := ""
 	if skill != nil {
 		skillName = skill.Name
@@ -274,6 +283,10 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 		default:
 		}
 		if _, err := tee.CheckMonthlyBudget(l.store, l.monthlyCap); err != nil {
+			l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
+			return "", err
+		}
+		if err := l.checkAgentBudget(ro.agent); err != nil {
 			l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
 			return "", err
 		}
@@ -313,7 +326,7 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 			return "", ErrWaitingApproval
 		}
 		msgs = closeDanglingToolCalls(msgs)
-		comp, err := l.gateway.Complete(ctx, taskID, tier, gateway.Request{Messages: msgs, Tools: toolDefs})
+		comp, err := l.gateway.Complete(ctx, taskID, tier, gateway.Request{Messages: msgs, Tools: toolDefs, Pin: pin})
 		if err != nil {
 			if ctx.Err() != nil {
 				l.store.FinishTask(taskID, store.StateCancelled, "", "task dibatalkan")
@@ -365,10 +378,13 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				}
 			}
 			var output string
-			if skill.AllowsTool(tc.Name) {
-				output, err = l.executor.Execute(ctx, taskID, tc.Name, args, taskID+":"+tc.ID)
-			} else {
+			switch {
+			case !skill.AllowsTool(tc.Name):
 				err = fmt.Errorf("tool %q tidak diizinkan oleh skill %s", tc.Name, skill.Name)
+			case !agentAllowsTool(ro.agent, tc.Name):
+				err = fmt.Errorf("tool %q tidak diizinkan untuk agent %s", tc.Name, ro.agent.Name)
+			default:
+				output, err = l.executor.Execute(ctx, taskID, tc.Name, args, taskID+":"+tc.ID)
 			}
 			if errors.Is(err, tools.ErrApprovalRequired) {
 				// Buat approval dan hentikan loop — task menunggu manusia.
@@ -468,10 +484,10 @@ func truncate(s string, n int) string {
 
 // toolDefs mengembalikan definisi tool untuk provider; saat skill aktif
 // hanya tool yang diizinkan skill yang ditawarkan.
-func (l *Loop) toolDefs(skill *skills.Skill) []gateway.ToolDef {
+func (l *Loop) toolDefs(skill *skills.Skill, a *store.Agent) []gateway.ToolDef {
 	var out []gateway.ToolDef
 	for _, t := range l.toolReg.List() {
-		if !skill.AllowsTool(t.Name()) {
+		if !skill.AllowsTool(t.Name()) || !agentAllowsTool(a, t.Name()) {
 			continue
 		}
 		out = append(out, gateway.ToolDef{Name: t.Name(), Description: t.Description(), Parameters: tools.ParamsOf(t)})

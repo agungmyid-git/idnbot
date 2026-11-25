@@ -49,6 +49,9 @@ var toolsHTML []byte
 //go:embed about.html
 var aboutHTML []byte
 
+//go:embed agents.html
+var agentsHTML []byte
+
 // page menyajikan halaman HTML statis (tanpa data; data lewat API ber-token).
 func page(html []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -123,6 +126,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.registerSkillRoutes()
+	s.registerAgentRoutes()
 	s.mux.HandleFunc("GET /api/v1/skill-proposals", s.limit(s.auth(s.handleListSkillProposals)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/draft", s.limit(s.auth(s.handleDraftSkill)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/decide", s.limit(s.auth(s.handleDecideSkillProposal)))
@@ -252,6 +256,8 @@ type chatRequest struct {
 	SessionID string `json:"session_id"`
 	Message   string `json:"message"`
 	Channel   string `json:"channel"`
+	// AgentID memilih agent untuk percakapan baru (langsung).
+	AgentID string `json:"agent_id,omitempty"`
 }
 
 type chatResponse struct {
@@ -261,6 +267,9 @@ type chatResponse struct {
 	Reply      string `json:"reply"`
 	CostIDR    int    `json:"cost_idr"`
 	ApprovalID string `json:"approval_id,omitempty"`
+	// Untuk grup / @sebutan: satu task per agent yang menjawab (berurutan).
+	TaskIDs []string `json:"task_ids,omitempty"`
+	Agents  []string `json:"agents,omitempty"`
 }
 
 func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
@@ -284,6 +293,17 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan sesi", "")
 		return
 	}
+	if req.AgentID != "" {
+		// Percakapan langsung baru dengan agent pilihan.
+		if info := s.store.GetSessionInfo(req.SessionID); info.Kind == "direct" && info.AgentID != req.AgentID {
+			if msgs, _ := s.store.Messages(req.SessionID); len(msgs) == 0 {
+				if _, err := s.store.GetAgent(req.AgentID); err == nil {
+					info.AgentID = req.AgentID
+					s.store.ConfigureSession(info, req.Channel)
+				}
+			}
+		}
+	}
 	if err := s.store.AddMessage("msg_"+newID(), req.SessionID, "user", req.Message); err != nil {
 		s.log.Error("gagal menyimpan pesan pengguna", "error", err)
 	}
@@ -300,20 +320,65 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, chatResponse{SessionID: req.SessionID, State: "completed", Reply: reply})
 		return
 	}
-	taskID := "task_" + newID()
-	if err := s.store.CreateTask(taskID, req.SessionID, req.Message, 1); err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat task", "")
+	// Agent yang menjawab: yang disebut (@nama), semua anggota grup, atau
+	// agent percakapan ini. Dijalankan berurutan agar agent berikutnya
+	// melihat jawaban agent sebelumnya.
+	responders, err := s.responders(req.SessionID, req.Message)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "AGENT_UNAVAILABLE", err.Error(), "")
 		return
+	}
+	var taskIDs, agentIDs []string
+	for _, a := range responders {
+		taskID := "task_" + newID()
+		if err := s.store.CreateTask(taskID, req.SessionID, req.Message, 1); err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat task", "")
+			return
+		}
+		s.store.SetTaskAgent(taskID, a.ID)
+		taskIDs, agentIDs = append(taskIDs, taskID), append(agentIDs, a.ID)
 	}
 	// Async (G5): loop berjalan di latar; klien memantau via GET /tasks/{id}.
 	sessionID := req.SessionID
 	go func() {
-		_, _ = s.loop.Run(context.Background(), taskID)
-		if task, err := s.store.GetTask(taskID); err == nil && task.State == store.StateCompleted {
-			s.store.AddMessage("msg_"+newID(), sessionID, "assistant", task.Result)
+		for i, taskID := range taskIDs {
+			_, _ = s.loop.Run(context.Background(), taskID)
+			if task, err := s.store.GetTask(taskID); err == nil && task.State == store.StateCompleted {
+				s.store.AddAgentMessage("msg_"+newID(), sessionID, agentIDs[i], task.Result)
+			}
 		}
 	}()
-	writeJSON(w, http.StatusAccepted, chatResponse{SessionID: req.SessionID, TaskID: taskID, State: "queued"})
+	writeJSON(w, http.StatusAccepted, chatResponse{SessionID: req.SessionID, TaskID: taskIDs[0], State: "queued", TaskIDs: taskIDs, Agents: agentIDs})
+}
+
+// responders menentukan agent yang menjawab pesan di sebuah sesi.
+func (s *Server) responders(sessionID, message string) ([]store.Agent, error) {
+	list, err := s.store.ListAgents()
+	if err != nil {
+		return nil, err
+	}
+	if m := store.MentionedAgents(message, list); len(m) > 0 {
+		return m, nil
+	}
+	byID := map[string]store.Agent{}
+	for _, a := range list {
+		byID[a.ID] = a
+	}
+	info := s.store.GetSessionInfo(sessionID)
+	ids := []string{info.AgentID}
+	if info.Kind == "group" {
+		ids = info.Members
+	}
+	var out []store.Agent
+	for _, id := range ids {
+		if a, ok := byID[id]; ok && a.Enabled {
+			out = append(out, a)
+		}
+	}
+	if len(out) == 0 {
+		return nil, errors.New("agent percakapan ini nonaktif atau sudah dihapus — aktifkan di menu Agent atau mulai chat baru")
+	}
+	return out, nil
 }
 
 func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {

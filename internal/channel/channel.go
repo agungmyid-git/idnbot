@@ -97,36 +97,58 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		r.reply(ctx, ch, msg.From, "Dicatat: "+content)
 		return
 	}
-	// Task baru.
-	taskID := "task_" + newID()
-	if err := r.store.CreateTask(taskID, sessionID, msg.Text, 1); err != nil {
-		r.log.Error("gagal membuat task kanal", "error", err)
-		return
+	// Task baru: agent yang disebut (@nama) menjawab berurutan; tanpa
+	// sebutan → agent utama.
+	type job struct {
+		taskID string
+		agent  store.Agent
 	}
-	go func() {
-		_, runErr := r.loop.Run(context.Background(), taskID)
-		task, err := r.store.GetTask(taskID)
-		if err != nil {
+	var jobs []job
+	agents, _ := r.store.ListAgents()
+	targets := store.MentionedAgents(msg.Text, agents)
+	if len(targets) == 0 {
+		targets = []store.Agent{{ID: store.DefaultAgentID}}
+	}
+	for _, a := range targets {
+		taskID := "task_" + newID()
+		if err := r.store.CreateTask(taskID, sessionID, msg.Text, 1); err != nil {
+			r.log.Error("gagal membuat task kanal", "error", err)
 			return
 		}
-		switch task.State {
-		case store.StateCompleted:
-			r.store.AddMessage("msg_"+newID(), sessionID, "assistant", task.Result)
-			r.reply(context.Background(), ch, msg.From, task.Result)
-		case store.StateWaitingApproval:
-			appr, err := r.store.PendingApprovalForTask(taskID)
+		r.store.SetTaskAgent(taskID, a.ID)
+		jobs = append(jobs, job{taskID, a})
+	}
+	go func() {
+		for _, j := range jobs {
+			label := ""
+			if j.agent.ID != store.DefaultAgentID {
+				label = strings.TrimSpace(j.agent.Emoji+" "+j.agent.Name) + ":\n"
+			}
+			_, runErr := r.loop.Run(context.Background(), j.taskID)
+			task, err := r.store.GetTask(j.taskID)
 			if err != nil {
-				r.reply(context.Background(), ch, msg.From, "Tugas menunggu persetujuan di dashboard.")
+				continue
+			}
+			switch task.State {
+			case store.StateCompleted:
+				r.store.AddAgentMessage("msg_"+newID(), sessionID, j.agent.ID, task.Result)
+				r.reply(context.Background(), ch, msg.From, label+task.Result)
+			case store.StateWaitingApproval:
+				appr, err := r.store.PendingApprovalForTask(j.taskID)
+				if err != nil {
+					r.reply(context.Background(), ch, msg.From, label+"Tugas menunggu persetujuan di dashboard.")
+					return
+				}
+				r.reply(context.Background(), ch, msg.From,
+					label+"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju' atau 'tolak'.")
 				return
+			default:
+				errMsg := task.Error
+				if runErr != nil && errMsg == "" {
+					errMsg = runErr.Error()
+				}
+				r.reply(context.Background(), ch, msg.From, label+"Task "+task.State+": "+errMsg)
 			}
-			r.reply(context.Background(), ch, msg.From,
-				"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju' atau 'tolak'.")
-		default:
-			errMsg := task.Error
-			if runErr != nil && errMsg == "" {
-				errMsg = runErr.Error()
-			}
-			r.reply(context.Background(), ch, msg.From, "Task "+task.State+": "+errMsg)
 		}
 	}()
 }

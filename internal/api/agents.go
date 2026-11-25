@@ -1,0 +1,213 @@
+package api
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/agungmyid-git/idnbot/internal/store"
+)
+
+var agentIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,30}$`)
+var slugAgentRe = regexp.MustCompile(`[^a-z0-9]+`)
+
+func agentSlug(name string) string {
+	s := strings.Trim(slugAgentRe.ReplaceAllString(strings.ToLower(name), "-"), "-")
+	if len(s) > 30 {
+		s = strings.Trim(s[:30], "-")
+	}
+	if len(s) < 2 {
+		s = "agent-" + s
+	}
+	return strings.Trim(s, "-")
+}
+
+func (s *Server) registerAgentRoutes() {
+	s.mux.HandleFunc("GET /agents", s.limit(page(agentsHTML)))
+	s.mux.HandleFunc("GET /api/v1/agents", s.limit(s.auth(s.handleListAgents)))
+	s.mux.HandleFunc("POST /api/v1/agents", s.limit(s.auth(s.handleSaveAgent)))
+	s.mux.HandleFunc("DELETE /api/v1/agents/{id}", s.limit(s.auth(s.handleDeleteAgent)))
+	s.mux.HandleFunc("POST /api/v1/groups", s.limit(s.auth(s.handleSaveGroup)))
+	s.mux.HandleFunc("GET /api/v1/sessions/{id}/info", s.limit(s.auth(s.handleSessionInfo)))
+}
+
+// handleSaveGroup membuat (id kosong) atau mengubah grup chat: judul dan
+// anggota (minimal 2 agent).
+func (s *Server) handleSaveGroup(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ID      string   `json:"id"`
+		Title   string   `json:"title"`
+		Members []string `json:"members"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	req.Title = strings.TrimSpace(req.Title)
+	if req.Title == "" || utf8.RuneCountInString(req.Title) > 60 {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "beri nama grup (maks 60 karakter)", "")
+		return
+	}
+	var members []string
+	for _, id := range req.Members {
+		if _, err := s.store.GetAgent(id); err == nil && !containsStr(members, id) {
+			members = append(members, id)
+		}
+	}
+	if len(members) < 2 {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "pilih minimal 2 agent untuk grup", "")
+		return
+	}
+	if req.ID == "" {
+		req.ID = "grp_" + newID()
+	} else if info := s.store.GetSessionInfo(req.ID); info.Kind != "group" {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "grup tidak ditemukan", "")
+		return
+	}
+	info := store.SessionInfo{ID: req.ID, Kind: "group", AgentID: members[0], Members: members, Title: req.Title}
+	if err := s.store.ConfigureSession(info, "dashboard"); err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan grup", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"session": info})
+}
+
+func (s *Server) handleSessionInfo(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"session": s.store.GetSessionInfo(r.PathValue("id"))})
+}
+
+func containsStr(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+type agentView struct {
+	store.Agent
+	Usage store.AgentUsage `json:"usage"`
+}
+
+func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
+	list, err := s.store.ListAgents()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca agent", "")
+		return
+	}
+	usage, _ := s.store.AgentUsageSince(store.MonthStart(time.Now()))
+	out := make([]agentView, 0, len(list))
+	for _, a := range list {
+		out = append(out, agentView{Agent: a, Usage: usage[a.ID]})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"agents": out})
+}
+
+func cleanNames(in []string) []string {
+	out := []string{}
+	for _, v := range in {
+		v = strings.TrimSpace(v)
+		if v != "" && len(v) <= 64 && len(out) < 100 {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// handleSaveAgent membuat agent baru (id kosong) atau memperbarui agent.
+func (s *Server) handleSaveAgent(w http.ResponseWriter, r *http.Request) {
+	var a store.Agent
+	if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	a.Name, a.Emoji, a.Role = strings.TrimSpace(a.Name), strings.TrimSpace(a.Emoji), strings.TrimSpace(a.Role)
+	a.Instructions, a.Model = strings.TrimSpace(a.Instructions), strings.TrimSpace(a.Model)
+	a.Skills, a.Tools = cleanNames(a.Skills), cleanNames(a.Tools)
+	bad := func(msg string) { writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", msg, "") }
+	switch {
+	case a.Name == "" || utf8.RuneCountInString(a.Name) > 40:
+		bad("nama agent wajib diisi (maks 40 karakter)")
+		return
+	case utf8.RuneCountInString(a.Emoji) > 4:
+		bad("ikon cukup satu emoji")
+		return
+	case utf8.RuneCountInString(a.Role) > 200:
+		bad("peran maksimal 200 karakter")
+		return
+	case utf8.RuneCountInString(a.Instructions) > 4000:
+		bad("instruksi maksimal 4000 karakter")
+		return
+	case a.MemoryMode != store.MemoryShared && a.MemoryMode != store.MemoryPrivate && a.MemoryMode != store.MemoryOff:
+		bad("mode memori tidak dikenal")
+		return
+	case a.MonthlyCapIDR < 0 || a.MonthlyCapIDR > 100_000_000:
+		bad("plafon bulanan tidak wajar")
+		return
+	case a.Model != "" && !strings.Contains(a.Model, "/"):
+		bad("model harus berbentuk penyedia/model")
+		return
+	}
+	for _, t := range a.Tools {
+		if !s.knownTool(t) {
+			bad("tool tidak dikenal: " + t)
+			return
+		}
+	}
+	isNew := a.ID == ""
+	if isNew {
+		a.ID = agentSlug(a.Name)
+		base := a.ID
+		for i := 2; ; i++ {
+			if _, err := s.store.GetAgent(a.ID); errors.Is(err, sql.ErrNoRows) {
+				break
+			}
+			a.ID = base + "-" + itoa(i)
+		}
+	} else if !agentIDRe.MatchString(a.ID) {
+		bad("ID agent tidak valid")
+		return
+	} else if _, err := s.store.GetAgent(a.ID); err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "agent tidak ditemukan", "")
+		return
+	}
+	if a.ID == store.DefaultAgentID {
+		a.Enabled = true // agent utama selalu aktif
+	}
+	if err := s.store.SaveAgent(a); err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan agent", "")
+		return
+	}
+	action := "agent:update"
+	if isNew {
+		action = "agent:create"
+	}
+	s.store.AddAuditEntry("owner", action, a.ID, "saved", "")
+	saved, _ := s.store.GetAgent(a.ID)
+	writeJSON(w, http.StatusOK, map[string]any{"agent": saved})
+}
+
+func itoa(i int) string {
+	b, _ := json.Marshal(i)
+	return string(b)
+}
+
+func (s *Server) handleDeleteAgent(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if err := s.store.DeleteAgent(id); err != nil {
+		code := http.StatusUnprocessableEntity
+		if errors.Is(err, sql.ErrNoRows) {
+			code = http.StatusNotFound
+		}
+		writeError(w, code, "DELETE_FAILED", err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "agent:delete", id, "deleted", "")
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}

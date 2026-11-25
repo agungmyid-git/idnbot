@@ -47,6 +47,9 @@ type Request struct {
 	Prompt   string
 	Messages []Message
 	Tools    []ToolDef
+	// Pin memaksa penyedia+model tertentu (model pilihan agent); nil =
+	// routing tier biasa.
+	Pin *TierRoute
 }
 
 // ToolCall adalah satu pemanggilan tool dari provider.
@@ -242,6 +245,13 @@ var ErrNoRate = errors.New("tarif model belum dikonfigurasi")
 // gagal), melainkan fallback konfigurasi.
 func (g *Gateway) Complete(ctx context.Context, taskID string, tier int, req Request) (Completion, error) {
 	route, ok := g.routes[tier]
+	if req.Pin != nil {
+		// Model dipatok agent: tanpa routing tier dan tanpa cadangan.
+		route, ok = TierRoute{Provider: req.Pin.Provider, Model: req.Pin.Model}, true
+		if _, err := g.registry.Get(route.Provider); err != nil {
+			return Completion{}, fmt.Errorf("penyedia %q untuk model agent tidak terdaftar", route.Provider)
+		}
+	}
 	if !ok {
 		return Completion{}, fmt.Errorf("tier %d tidak dikonfigurasi", tier)
 	}

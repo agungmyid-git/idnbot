@@ -3,6 +3,7 @@ package store
 
 import (
 	"database/sql"
+	"fmt"
 
 	_ "modernc.org/sqlite"
 )
@@ -107,6 +108,50 @@ func migrate(db *sql.DB) error {
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (6)`); err != nil {
 			return err
+		}
+	}
+	if version < 7 {
+		if err := migrateV7(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (7)`); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// migrateV7 menambah tim agent: tabel agent, penanda agent pada task, pesan,
+// dan sesi, serta sesi grup (beberapa agent dalam satu percakapan).
+func migrateV7(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS agents (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			emoji TEXT NOT NULL DEFAULT '',
+			role TEXT NOT NULL DEFAULT '',
+			instructions TEXT NOT NULL DEFAULT '',
+			model TEXT NOT NULL DEFAULT '',
+			skills TEXT NOT NULL DEFAULT '',
+			tools TEXT NOT NULL DEFAULT '',
+			memory_mode TEXT NOT NULL DEFAULT 'shared',
+			monthly_cap_idr INTEGER NOT NULL DEFAULT 0,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`INSERT OR IGNORE INTO agents (id, name, emoji, role) VALUES ('idnbot', 'IDNBot', '', 'Asisten utama serba bisa')`,
+		`ALTER TABLE tasks ADD COLUMN agent_id TEXT NOT NULL DEFAULT 'idnbot'`,
+		`ALTER TABLE messages ADD COLUMN agent_id TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE sessions ADD COLUMN agent_id TEXT NOT NULL DEFAULT 'idnbot'`,
+		`ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'`,
+		`ALTER TABLE sessions ADD COLUMN members TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE sessions ADD COLUMN title TEXT NOT NULL DEFAULT ''`,
+		`CREATE INDEX IF NOT EXISTS idx_tasks_agent ON tasks(agent_id)`,
+	}
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			return fmt.Errorf("migrasi v7: %w", err)
 		}
 	}
 	return nil
@@ -319,12 +364,14 @@ type Message struct {
 	Role      string `json:"role"`
 	Content   string `json:"content"`
 	CreatedAt string `json:"created_at"`
+	// AgentID: agent yang menulis balasan ("" = agent utama / pesan lama).
+	AgentID string `json:"agent_id"`
 }
 
 // Messages mengembalikan pesan-pesan sesi terurut waktu.
 func (s *Store) Messages(sessionID string) ([]Message, error) {
 	rows, err := s.DB.Query(
-		`SELECT id, session_id, role, content, created_at FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
+		`SELECT id, session_id, role, content, created_at, agent_id FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
 		sessionID,
 	)
 	if err != nil {
@@ -334,7 +381,7 @@ func (s *Store) Messages(sessionID string) ([]Message, error) {
 	var out []Message
 	for rows.Next() {
 		var m Message
-		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt, &m.AgentID); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

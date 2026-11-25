@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"log/slog"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -121,6 +122,65 @@ func (s *Service) Save(kind, content string) (*store.Memory, error) {
 	}
 	s.indexMemory(id, content)
 	return s.store.GetMemory(id)
+}
+
+// Scope adalah lingkup memori agent yang sedang bekerja: pemilik memori yang
+// boleh dibaca, tujuan simpan, atau memori mati.
+type Scope struct {
+	Read  []string
+	Write string
+	Off   bool
+}
+
+type scopeKey struct{}
+
+// WithScope memasang lingkup memori agent pada context (dipakai tool memori).
+func WithScope(ctx context.Context, sc Scope) context.Context {
+	return context.WithValue(ctx, scopeKey{}, sc)
+}
+
+// ScopeFrom membaca lingkup memori dari context.
+func ScopeFrom(ctx context.Context) (Scope, bool) {
+	sc, ok := ctx.Value(scopeKey{}).(Scope)
+	return sc, ok
+}
+
+// SaveFor menyimpan memori milik pemilik tertentu (lihat Scope.Write).
+func (s *Service) SaveFor(owner, kind, content string) (*store.Memory, error) {
+	if owner == "" || owner == "owner" {
+		return s.Save(kind, content)
+	}
+	if kind != "fact" && kind != "preference" && kind != "instruction" {
+		kind = "fact"
+	}
+	id := "mem_" + newID()
+	if err := s.store.CreateMemoryFor(id, owner, kind, content, store.DefaultRetentionDays); err != nil {
+		return nil, err
+	}
+	s.indexMemory(id, content)
+	return s.store.GetMemory(id)
+}
+
+// SearchIn mencari memori yang pemiliknya termasuk owners.
+func (s *Service) SearchIn(query string, limit int, owners []string) ([]store.Memory, error) {
+	all, err := s.Search(query, limit*4)
+	if err != nil {
+		return nil, err
+	}
+	var out []store.Memory
+	for _, m := range all {
+		owner := m.UserID
+		if owner == "" {
+			owner = "owner"
+		}
+		if slices.Contains(owners, owner) {
+			out = append(out, m)
+			if len(out) == limit {
+				break
+			}
+		}
+	}
+	return out, nil
 }
 
 // List mengembalikan memori terbaru.
