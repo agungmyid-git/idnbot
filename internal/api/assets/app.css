@@ -49,7 +49,10 @@
 }
 
 * { box-sizing: border-box; }
-html { font-size: 15px; }
+/* Ruang scrollbar selalu disediakan: halaman pendek (mis. Pengaturan) dan
+   panjang (Beranda) sama lebarnya, jadi kotak tidak bergeser saat pindah
+   menu di Windows (scrollbar ±17 px). */
+html { font-size: 15px; scrollbar-gutter: stable; }
 body {
   margin: 0; font-family: var(--font); background: var(--bg); color: var(--text);
   line-height: 1.5; -webkit-font-smoothing: antialiased;

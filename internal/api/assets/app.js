@@ -60,7 +60,7 @@
       dot.className = 'dot ' + (ok ? 'ok' : 'bad');
       let ver = '';
       try { ver = (await r.json()).version || ''; } catch {}
-      txt.textContent = ok ? 'IDNBot berjalan' + (ver ? ' · versi ' + ver : '') : 'IDNBot bermasalah';
+      txt.textContent = ok ? 'IDNBot berjalan' + (ver ? ' · ' + ver : '') : 'IDNBot bermasalah';
     } catch { dot.className = 'dot bad'; txt.textContent = 'IDNBot tidak terjangkau'; }
   }
   document.addEventListener('DOMContentLoaded', () => {

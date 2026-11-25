@@ -10,14 +10,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/version"
 	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"sort"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -175,48 +174,8 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 	// "app" dipakai IDNBot yang baru dijalankan untuk mengenali instance yang
 	// sudah berjalan (cegah dua bot dengan token yang sama).
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "app": "idnbot", "version": Version()})
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "app": "idnbot", "version": version.String(), "commit": version.Commit()})
 }
-
-// Version mengembalikan versi biner: tag/commit Git yang dibuild (Go
-// menyematkannya otomatis saat build dari folder Git), ditampilkan di
-// sidebar agar mudah memastikan versi terbaru yang sedang berjalan.
-func Version() string {
-	versionOnce.Do(func() {
-		version = "dev"
-		bi, ok := debug.ReadBuildInfo()
-		if !ok {
-			return
-		}
-		if v := bi.Main.Version; v != "" && v != "(devel)" {
-			version = v
-		}
-		rev, dirty := "", false
-		for _, st := range bi.Settings {
-			switch st.Key {
-			case "vcs.revision":
-				rev = st.Value
-			case "vcs.modified":
-				dirty = st.Value == "true"
-			}
-		}
-		if rev != "" {
-			if len(rev) > 7 {
-				rev = rev[:7]
-			}
-			version = rev
-			if dirty {
-				version += "+ubahan"
-			}
-		}
-	})
-	return version
-}
-
-var (
-	versionOnce sync.Once
-	version     string
-)
 
 // noCache meminta browser selalu memeriksa ulang halaman HTML, agar
 // tampilan baru langsung terlihat setelah IDNBot diperbarui.

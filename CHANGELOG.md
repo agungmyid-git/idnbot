@@ -1,0 +1,25 @@
+# Catatan perubahan IDNBot
+
+Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
+
+- **PATCH** — perbaikan kecil atau tampilan (0.9.0 → 0.9.1).
+- **MINOR** — fitur baru yang tetap cocok dengan konfigurasi lama (0.9.x → 0.10.0).
+- **MAYOR** — perubahan besar; **1.0.0** = rilis stabil pertama.
+
+Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
+
+## 0.9.1
+- Lebar halaman sama di semua menu: ruang scrollbar selalu disediakan, jadi
+  kotak tidak bergeser saat pindah dari halaman panjang ke halaman pendek
+  (Pengaturan) di Windows.
+- Versi ditampilkan sebagai nomor versi (v0.9.1), bukan kode commit.
+
+## 0.9.0
+Versi bernomor pertama. Berisi semua fitur sejauh ini:
+- Agen dengan eskalasi tier, memori hybrid, skill Markdown, evaluasi berkala,
+  dan draf skill yang disetujui lewat Telegram.
+- Kanal Telegram; setup lewat browser (penyedia AI bebas, harga opsional).
+- Menu Model AI (penyedia & model, daftar model, harga otomatis OpenRouter/Claude).
+- Dashboard: Beranda, Chat (daftar percakapan), Skill (pasang dari GitHub,
+  tulis sendiri, aktif/mati, hapus), Model AI, Pengaturan; tema terang/gelap.
+- Berjalan tanpa terminal di Windows (idnbot-bg.exe), satu instance, port 47200.
