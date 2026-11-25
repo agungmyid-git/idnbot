@@ -40,6 +40,21 @@ var chatHTML []byte
 //go:embed skills.html
 var skillsHTML []byte
 
+//go:embed memory.html
+var memoryHTML []byte
+
+//go:embed tools.html
+var toolsHTML []byte
+
+// page menyajikan halaman HTML statis (tanpa data; data lewat API ber-token).
+func page(html []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		noCache(w)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(html)
+	}
+}
+
 // assetsFS berisi CSS/JS bersama semua halaman (dashboard, Model AI,
 // Pengaturan): satu sistem desain, tema terang/gelap, sidebar.
 //
@@ -82,11 +97,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	// tampil — sebelumnya browser hanya menerima JSON 401.
 	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
 	// Halaman Chat (tanpa data; data diambil lewat API ber-token).
-	s.mux.HandleFunc("GET /chat", s.limit(func(w http.ResponseWriter, r *http.Request) {
-		noCache(w)
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(chatHTML)
-	}))
+	s.mux.HandleFunc("GET /chat", s.limit(page(chatHTML)))
+	s.mux.HandleFunc("GET /memory", s.limit(page(memoryHTML)))
+	s.mux.HandleFunc("GET /tools", s.limit(page(toolsHTML)))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.Handle("GET /assets/", assetHandler())
 	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
@@ -661,7 +674,18 @@ func (s *Server) handleSessionMessages(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListMemory(w http.ResponseWriter, r *http.Request) {
-	mems, err := s.mem.List(100)
+	// ?q= mencari (kata kunci, plus vektor bila aktif); tanpa q = daftar
+	// terbaru (sampai 1000) untuk menu Memori.
+	var mems []store.Memory
+	var err error
+	if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" {
+		mems, err = s.mem.Search(q, 50)
+	} else {
+		mems, err = s.mem.List(1000)
+	}
+	if mems == nil {
+		mems = []store.Memory{}
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca memori", "")
 		return

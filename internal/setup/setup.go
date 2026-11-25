@@ -96,6 +96,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/setup/test-model", s.guard(s.handleTestModel))
 	mux.HandleFunc("POST /api/v1/setup/save", s.guard(s.handleSave))
 	s.registerModelRoutes(mux)
+	s.registerAdvancedRoutes(mux)
 }
 
 // guard menegakkan aturan akses: mode setup → loopback langsung saja;

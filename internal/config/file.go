@@ -28,6 +28,14 @@ type File struct {
 	// Bila Models berisi model aktif, routing tier memakai daftar ini.
 	Providers []ProviderConf `json:"providers,omitempty"`
 	Models    []ModelConf    `json:"models,omitempty"`
+	// Pengaturan lanjutan dari menu Tools (nil = pakai bawaan).
+	MaxSteps       int     `json:"max_steps,omitempty"`
+	WebFetch       *bool   `json:"web_fetch,omitempty"`
+	Embed          *bool   `json:"embed,omitempty"`
+	EmbedModel     string  `json:"embed_model,omitempty"`
+	EvalCron       *string `json:"eval_cron,omitempty"`
+	SkillDraftCron *string `json:"skill_draft_cron,omitempty"`
+	SkillDraftTier *int    `json:"skill_draft_tier,omitempty"`
 }
 
 // Jenis penyedia model.
@@ -136,6 +144,25 @@ func (f File) apply(c *Config) {
 	}
 	c.Providers = f.Providers
 	c.Models = f.Models
+	if f.MaxSteps > 0 {
+		c.MaxSteps = f.MaxSteps
+	}
+	if f.WebFetch != nil {
+		c.WebFetchEnabled = *f.WebFetch
+	}
+	if f.Embed != nil {
+		c.EmbedEnabled = *f.Embed
+	}
+	setStr(&c.EmbedModel, f.EmbedModel)
+	if f.EvalCron != nil {
+		c.EvalCron = *f.EvalCron
+	}
+	if f.SkillDraftCron != nil {
+		c.SkillDraftCron = *f.SkillDraftCron
+	}
+	if f.SkillDraftTier != nil {
+		c.SkillDraftTier = *f.SkillDraftTier
+	}
 }
 
 // EnvLocked mengembalikan nama kolom berkas konfigurasi yang nilainya
@@ -147,6 +174,9 @@ func EnvLocked() []string {
 		{"primary_provider", "IDNBOT_PRIMARY_PROVIDER"}, {"usd_idr", "IDNBOT_USD_IDR"},
 		{"local_model", "IDNBOT_LOCAL_MODEL"}, {"monthly_cap_idr", "IDNBOT_MONTHLY_CAP"},
 		{"auth_token", "IDNBOT_AUTH_TOKEN"},
+		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"embed", "IDNBOT_EMBED"},
+		{"embed_model", "IDNBOT_EMBED_MODEL"}, {"eval_cron", "IDNBOT_EVAL_CRON"},
+		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
 	}
 	var out []string
 	for _, p := range pairs {

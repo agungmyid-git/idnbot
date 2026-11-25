@@ -67,13 +67,8 @@
 
       <div class="grid grid-2" style="margin-bottom:16px">
         <section class="card">
-          <h2>Memori</h2>
-          <div id="memory-list"><div class="empty">memuat…</div></div>
-          <div class="form-grid">
-            <select id="memory-kind"><option value="fact">Fakta</option><option value="preference">Preferensi</option><option value="instruction">Instruksi</option></select>
-            <div></div>
-            <div class="full"><input type="text" id="memory-input" placeholder="Isi memori…"><button id="memory-add">Tambah</button></div>
-          </div>
+          <div class="row" style="justify-content:space-between"><h2 style="margin:0">Memori terbaru</h2><a href="/memory" class="muted" style="font-size:13px">Kelola semua →</a></div>
+          <div id="memory-list" style="margin-top:6px"><div class="empty">memuat…</div></div>
         </section>
         <section class="card">
           <h2>Jadwal</h2>
@@ -170,10 +165,9 @@ async function refresh() {
       '<div class="row"><button class="ok small" onclick="decide(\'' + esc(a.id) + '\',\'approved\')">Setujui</button>' +
       '<button class="ghost small danger" onclick="decide(\'' + esc(a.id) + '\',\'rejected\')">Tolak</button></div></div>'
     ).join('') || '<div class="empty">Tidak ada approval menunggu.</div>';
-    $('memory-list').innerHTML = (mems.memories || []).map(m =>
-      '<div class="list-item"><div><span class="mem-kind">' + esc(KIND[m.kind] || m.kind) + '</span>' + esc(m.content) + '</div>' +
-      '<button class="icon small" onclick="deleteMemory(\'' + esc(m.id) + '\')" title="Hapus">✕</button></div>'
-    ).join('') || '<div class="empty">Belum ada memori.</div>';
+    $('memory-list').innerHTML = (mems.memories || []).slice(0, 5).map(m =>
+      '<div class="list-item"><div><span class="mem-kind">' + esc(KIND[m.kind] || m.kind) + '</span>' + esc(m.content) + '</div></div>'
+    ).join('') || '<div class="empty">Belum ada memori. Tambahkan di menu <a href="/memory">Memori</a> atau tulis "ingat: …" di Chat.</div>';
     $('schedules').innerHTML = (scheds.schedules || []).map(s =>
       '<div class="list-item"><div><b>' + esc(s.name) + '</b> <span class="muted">' + esc(s.cron_expr) + '</span><div class="muted">' + esc(s.prompt) + '</div></div>' +
       '<span class="muted">berikutnya ' + esc(s.next_run_at) + '</span></div>'
@@ -186,18 +180,6 @@ async function decide(id, decision) {
   await api('/api/v1/approvals/' + id + '/decide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) });
   refresh();
 }
-async function deleteMemory(id) {
-  if (!confirm('Hapus memori ini?')) return;
-  await api('/api/v1/memory/' + id, { method: 'DELETE' });
-  refresh();
-}
-$('memory-add').onclick = async () => {
-  const content = $('memory-input').value.trim();
-  if (!content) return;
-  await api('/api/v1/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: $('memory-kind').value, content }) });
-  $('memory-input').value = '';
-  refresh();
-};
 $('sched-add').onclick = async () => {
   const name = $('sched-name').value.trim(), cron = $('sched-cron').value.trim(), prompt = $('sched-prompt').value.trim();
   if (!name || !cron || !prompt) return;

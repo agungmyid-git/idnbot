@@ -250,11 +250,15 @@ func Load() (Config, error) {
 		}
 		cfg.MaxSteps = n
 	}
-	cfg.WebFetchEnabled = os.Getenv("IDNBOT_WEB_FETCH") == "1"
+	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
+		cfg.WebFetchEnabled = v == "1"
+	}
 	if v := os.Getenv("IDNBOT_SKILLS_DIR"); v != "" {
 		cfg.SkillsDir = v
 	}
-	cfg.EmbedEnabled = os.Getenv("IDNBOT_EMBED") == "1"
+	if v := os.Getenv("IDNBOT_EMBED"); v != "" {
+		cfg.EmbedEnabled = v == "1"
+	}
 	if v := os.Getenv("IDNBOT_EMBED_MODEL"); v != "" {
 		cfg.EmbedModel = v
 	}
@@ -265,8 +269,12 @@ func Load() (Config, error) {
 		}
 		cfg.EmbedMinSim = f
 	}
-	cfg.EvalCron = strings.TrimSpace(os.Getenv("IDNBOT_EVAL_CRON"))
-	cfg.SkillDraftCron = strings.TrimSpace(os.Getenv("IDNBOT_SKILL_DRAFT_CRON"))
+	if v, ok := os.LookupEnv("IDNBOT_EVAL_CRON"); ok && v != "" {
+		cfg.EvalCron = strings.TrimSpace(v)
+	}
+	if v, ok := os.LookupEnv("IDNBOT_SKILL_DRAFT_CRON"); ok && v != "" {
+		cfg.SkillDraftCron = strings.TrimSpace(v)
+	}
 	if v := os.Getenv("IDNBOT_SKILL_DRAFT_TIER"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 0 || n > 3 {
