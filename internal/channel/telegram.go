@@ -339,30 +339,46 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 // maxTelegramText adalah batas aman panjang satu pesan (batas API 4096).
 const maxTelegramText = 4000
 
-// Send mengirim teks ke chat (user ID untuk chat pribadi). Teks panjang
-// dipecah; dikirim sebagai teks biasa (tanpa parse_mode) agar karakter
-// Markdown dari model tidak membuat pengiriman gagal.
+// Send mengirim teks ke chat (user ID untuk chat pribadi). Markdown dari
+// model diubah ke HTML Telegram (tebal, miring, kode, kutipan, tautan, …).
+// Teks panjang dipecah dulu, baru diubah per bagian; bila Telegram menolak
+// format (entitas tidak valid), bagian itu dikirim ulang sebagai teks polos.
 func (t *Telegram) Send(ctx context.Context, to, text string) error {
 	if strings.TrimSpace(text) == "" {
 		text = "(balasan kosong)"
 	}
-	for _, part := range splitText(text, maxTelegramText) {
-		payload := map[string]any{"chat_id": to, "text": part}
-		err := t.call(ctx, "sendMessage", payload, nil)
-		var ra *retryAfterError
-		if errors.As(err, &ra) && ra.after <= 30*time.Second {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(ra.after):
-			}
-			err = t.call(ctx, "sendMessage", payload, nil)
+	for _, part := range splitText(text, maxTelegramText-500) {
+		formatted := TelegramHTML(part)
+		payload := map[string]any{"chat_id": to, "text": formatted, "parse_mode": "HTML",
+			"link_preview_options": map[string]any{"is_disabled": true}}
+		if len(formatted) > maxTelegramText {
+			payload = map[string]any{"chat_id": to, "text": PlainText(part)}
+		}
+		err := t.send(ctx, payload)
+		var apiErr *APIError
+		if err != nil && errors.As(err, &apiErr) && strings.Contains(strings.ToLower(apiErr.Description), "parse") {
+			err = t.send(ctx, map[string]any{"chat_id": to, "text": PlainText(part)})
 		}
 		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// send memanggil sendMessage, menunggu sekali bila dibatasi (retry after).
+func (t *Telegram) send(ctx context.Context, payload map[string]any) error {
+	err := t.call(ctx, "sendMessage", payload, nil)
+	var ra *retryAfterError
+	if errors.As(err, &ra) && ra.after <= 30*time.Second {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(ra.after):
+		}
+		err = t.call(ctx, "sendMessage", payload, nil)
+	}
+	return err
 }
 
 // splitText memecah teks menjadi bagian ≤ n byte, sebisa mungkin di batas

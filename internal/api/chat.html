@@ -50,6 +50,7 @@
   .msgrow.me { align-self: flex-end; }
   .msgrow.bot { align-self: flex-start; }
   .bubble { padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+  .bubble .md { white-space: normal; }
   .me .bubble { background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
   .bot .bubble { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
   .bubble .from { display: block; font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
@@ -177,6 +178,8 @@ function shortTime(s) {
   return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 }
 const newID = p => p + Math.random().toString(36).slice(2, 18);
+// Cuplikan tanpa tanda Markdown (untuk daftar percakapan).
+const plainText = t => { const d = document.createElement('div'); d.innerHTML = IDN.markdown(t); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
 const isTelegram = id => id.startsWith('tg:');
 
 let agents = {}, agentList = [], threads = [], busy = false;
@@ -202,12 +205,12 @@ function renderThreads() {
     const name = el('span', { class: 'name', text: grp ? (t.group_title || 'Grup') : a.name });
     const chan = el('span', { class: 'chan' + (tg ? ' tg' : grp ? ' grp' : ''), text: tg ? 'Telegram' : grp ? t.members.length + ' agent' : 'Web' });
     let last = 'Belum ada pesan';
-    if (t.last_message) last = (t.last_role === 'user' ? 'Kamu: ' : (grp || (t.last_agent && t.last_agent !== t.agent_id) ? agentOf(t.last_agent).name + ': ' : '')) + t.last_message;
+    if (t.last_message) last = (t.last_role === 'user' ? 'Kamu: ' : (grp || (t.last_agent && t.last_agent !== t.agent_id) ? agentOf(t.last_agent).name + ': ' : '')) + plainText(t.last_message);
     const b = el('button', { class: 'thread' + (t.id === cur.id ? ' active' : ''), onclick: () => openThread(t) },
       grp ? groupAvatar() : avatar(t.agent_id),
       el('div', { class: 'body' },
         el('div', { class: 'top' }, el('span', { style: 'min-width:0;display:flex;align-items:baseline' }, name, chan), el('span', { class: 'time', text: shortTime(t.last_active_at) })),
-        el('div', { class: 'title', text: t.title || (grp ? t.members.map(m => agentOf(m).name).join(', ') : 'Percakapan baru') }),
+        el('div', { class: 'title', text: (t.title && plainText(t.title)) || (grp ? t.members.map(m => agentOf(m).name).join(', ') : 'Percakapan baru') }),
         el('div', { class: 'last', text: last })));
     box.appendChild(b);
   });
@@ -264,7 +267,9 @@ function addRow(who, text, at, agentId) {
   const bubble = el('div', { class: 'bubble' });
   const showFrom = who === 'bot' && (cur.kind === 'group' || (agentId && agentId !== cur.agent_id));
   if (showFrom) bubble.append(el('span', { class: 'from', text: displayName(agentOf(agentId)) }));
-  const body = el('span', { class: 'text' }); body.textContent = text; bubble.append(body);
+  const body = el('div', { class: 'text' + (who === 'bot' ? ' md' : '') });
+  if (who === 'bot') body.innerHTML = IDN.markdown(text); else body.textContent = text;
+  bubble.append(body);
   if (at) bubble.append(el('span', { class: 't', text: shortTime(at) }));
   const row = el('div', { class: 'msgrow ' + who }, who === 'bot' && cur.kind === 'group' ? avatar(agentId, true) : null, bubble);
   log.append(row); log.scrollTop = log.scrollHeight;
@@ -347,7 +352,7 @@ async function send() {
         const row = addRow('bot', '', null, who[i]);
         row.querySelector('.text').innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
         const res = await waitTask(ids[i], row);
-        if (res.text != null) { row.querySelector('.text').textContent = res.text; row.querySelector('.bubble').append(el('span', { class: 't', text: shortTime(new Date().toISOString()) })); }
+        if (res.text != null) { row.querySelector('.text').innerHTML = IDN.markdown(res.text); row.querySelector('.bubble').append(el('span', { class: 't', text: shortTime(new Date().toISOString()) })); }
         else { row.remove(); addRow('sys', displayName(agentOf(who[i])) + ' — ' + res.sys); }
       }
     }
