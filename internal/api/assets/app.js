@@ -62,8 +62,18 @@
     }
     box.textContent = '⚠ Terjadi kesalahan di halaman: ' + text;
   }
-  window.addEventListener('error', e => showError(e.message || 'tidak diketahui'));
-  window.addEventListener('unhandledrejection', e => { const m = e.reason && e.reason.message; if (m !== 'unauthorized') showError(m || String(e.reason)); });
+  // Abaikan catatan wajar browser: transisi halaman yang dibatalkan (klik
+  // menu cepat / halaman dimuat ulang) dan permintaan yang dibatalkan.
+  const benign = (name, msg) => name === 'AbortError' || name === 'InvalidStateError' ||
+    /transition|aborted|ResizeObserver/i.test(msg || '');
+  window.addEventListener('error', e => {
+    const err = e.error || {};
+    if (!benign(err.name, e.message)) showError(e.message || 'tidak diketahui');
+  });
+  window.addEventListener('unhandledrejection', e => {
+    const r = e.reason || {}, m = r.message || String(e.reason);
+    if (m !== 'unauthorized' && !benign(r.name, m)) showError(m);
+  });
 
   const IDN = window.IDN = {
     token() { try { return sessionStorage.getItem('idnbot-token') || ''; } catch { return ''; } },
