@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/store"
 	"strings"
 	"time"
 
@@ -49,7 +50,16 @@ func (t memorySaveTool) Execute(ctx context.Context, args map[string]any) (strin
 	if kind != "preference" {
 		kind = "fact"
 	}
-	m, err := t.mem.Save(kind, content)
+	var m *store.Memory
+	var err error
+	if sc, ok := memory.ScopeFrom(ctx); ok {
+		if sc.Off {
+			return "", fmt.Errorf("memori dimatikan untuk agent ini")
+		}
+		m, err = t.mem.SaveFor(sc.Write, kind, content)
+	} else {
+		m, err = t.mem.Save(kind, content)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -76,7 +86,16 @@ func (t memorySearchTool) Execute(ctx context.Context, args map[string]any) (str
 	if strings.TrimSpace(q) == "" {
 		return "", fmt.Errorf("argumen 'query' wajib diisi")
 	}
-	mems, err := t.mem.Search(q, 10)
+	var mems []store.Memory
+	var err error
+	if sc, ok := memory.ScopeFrom(ctx); ok {
+		if sc.Off {
+			return "memori dimatikan untuk agent ini", nil
+		}
+		mems, err = t.mem.SearchIn(q, 10, sc.Read)
+	} else {
+		mems, err = t.mem.Search(q, 10)
+	}
 	if err != nil {
 		return "", err
 	}

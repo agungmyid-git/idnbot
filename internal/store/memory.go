@@ -48,6 +48,16 @@ func (s *Store) CreateMemory(id, kind, content string, retentionDays int) error 
 	return err
 }
 
+// CreateMemoryFor menyimpan memori milik pemilik tertentu ("owner" =
+// memori utama, "agent:<id>" = memori pribadi agent).
+func (s *Store) CreateMemoryFor(id, userID, kind, content string, retentionDays int) error {
+	_, err := s.DB.Exec(
+		`INSERT INTO memories (id, user_id, kind, content, retention_days) VALUES (?, ?, ?, ?, ?)`,
+		id, userID, kind, content, retentionDays,
+	)
+	return err
+}
+
 // GetMemory mengambil memori berdasarkan ID.
 func (s *Store) GetMemory(id string) (*Memory, error) {
 	var m Memory
@@ -348,28 +358,35 @@ func (s *Store) CleanupExpired() (CleanupReport, error) {
 // SessionSummary adalah satu percakapan untuk daftar chat: kanal, judul
 // (pesan pertama pemilik), pesan terakhir, dan waktu aktivitas terakhir.
 type SessionSummary struct {
-	ID           string `json:"id"`
-	Channel      string `json:"channel"`
-	Title        string `json:"title"`
-	LastMessage  string `json:"last_message"`
-	LastRole     string `json:"last_role"`
-	MessageCount int    `json:"message_count"`
-	LastActiveAt string `json:"last_active_at"`
+	ID           string   `json:"id"`
+	Channel      string   `json:"channel"`
+	Title        string   `json:"title"`
+	LastMessage  string   `json:"last_message"`
+	LastRole     string   `json:"last_role"`
+	LastAgent    string   `json:"last_agent"`
+	MessageCount int      `json:"message_count"`
+	LastActiveAt string   `json:"last_active_at"`
+	Kind         string   `json:"kind"`
+	AgentID      string   `json:"agent_id"`
+	Members      []string `json:"members"`
+	GroupTitle   string   `json:"group_title"`
 }
 
-// ListSessionSummaries mengembalikan percakapan yang punya pesan, terbaru
-// dulu (berdasarkan pesan terakhir).
+// ListSessionSummaries mengembalikan percakapan yang punya pesan — serta
+// grup yang baru dibuat — terbaru dulu (berdasarkan pesan terakhir).
 func (s *Store) ListSessionSummaries(limit int) ([]SessionSummary, error) {
 	rows, err := s.DB.Query(`
 		SELECT s.id, s.channel,
 		  COALESCE((SELECT content FROM messages WHERE session_id = s.id AND role = 'user' ORDER BY created_at, rowid LIMIT 1), ''),
 		  COALESCE((SELECT content FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
 		  COALESCE((SELECT role FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
+		  COALESCE((SELECT agent_id FROM messages WHERE session_id = s.id ORDER BY created_at DESC, rowid DESC LIMIT 1), ''),
 		  (SELECT COUNT(*) FROM messages WHERE session_id = s.id),
-		  COALESCE((SELECT MAX(created_at) FROM messages WHERE session_id = s.id), s.last_active_at)
+		  COALESCE((SELECT MAX(created_at) FROM messages WHERE session_id = s.id), s.started_at),
+		  s.kind, s.agent_id, s.members, s.title
 		FROM sessions s
-		WHERE EXISTS (SELECT 1 FROM messages WHERE session_id = s.id)
-		ORDER BY 7 DESC, s.rowid DESC LIMIT ?`, limit)
+		WHERE EXISTS (SELECT 1 FROM messages WHERE session_id = s.id) OR s.kind = 'group'
+		ORDER BY 8 DESC, s.rowid DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -377,9 +394,12 @@ func (s *Store) ListSessionSummaries(limit int) ([]SessionSummary, error) {
 	out := []SessionSummary{}
 	for rows.Next() {
 		var x SessionSummary
-		if err := rows.Scan(&x.ID, &x.Channel, &x.Title, &x.LastMessage, &x.LastRole, &x.MessageCount, &x.LastActiveAt); err != nil {
+		var members string
+		if err := rows.Scan(&x.ID, &x.Channel, &x.Title, &x.LastMessage, &x.LastRole, &x.LastAgent, &x.MessageCount, &x.LastActiveAt,
+			&x.Kind, &x.AgentID, &members, &x.GroupTitle); err != nil {
 			return nil, err
 		}
+		x.Members = splitList(members)
 		x.Title, x.LastMessage = clip(x.Title, 80), clip(x.LastMessage, 120)
 		out = append(out, x)
 	}

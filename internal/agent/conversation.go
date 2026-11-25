@@ -53,32 +53,36 @@ func decodeContext(raw, prompt string) savedContext {
 // buildMessages menyusun percakapan awal task: memori relevan (FR-013)
 // sebagai pesan system, riwayat sesi (FR-012) sebagai pesan user/assistant,
 // lalu prompt saat ini.
-func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill) []gateway.Message {
+func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.Agent) []gateway.Message {
 	var msgs []gateway.Message
+	names := l.agentNames()
+	me := store.DefaultAgentID
+	if prof != nil {
+		me = prof.ID
+		if p := l.personaMessage(prof, l.store.GetSessionInfo(task.SessionID), names); p != "" {
+			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: p})
+		}
+	}
 	if skill != nil {
 		msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: skill.Instructions()})
 	}
 	if l.mem != nil {
-		if mems, err := l.mem.Search(task.Prompt, 5); err == nil && len(mems) > 0 {
+		var mems []store.Memory
+		var err error
+		if prof == nil {
+			mems, err = l.mem.Search(task.Prompt, 5)
+		} else if read, _, off := prof.MemoryScope(); !off {
+			mems, err = l.mem.SearchIn(task.Prompt, 5, read)
+		}
+		if err == nil && len(mems) > 0 {
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: memory.FormatContext(mems)})
 		}
 	}
-	if hist, err := l.store.Messages(task.SessionID); err == nil && len(hist) > 1 {
-		// Pesan terakhir adalah prompt saat ini (sudah disimpan handler);
-		// ambil hingga 10 pesan sebelumnya sebagai konteks.
-		start := len(hist) - 11
-		if start < 0 {
-			start = 0
-		}
-		for _, m := range hist[start : len(hist)-1] {
-			role := gateway.RoleUser
-			if m.Role == "assistant" {
-				role = gateway.RoleAssistant
-			}
-			msgs = append(msgs, gateway.Message{Role: role, Content: m.Content})
-		}
+	hist, err := l.store.Messages(task.SessionID)
+	if err != nil {
+		hist = nil
 	}
-	return append(msgs, gateway.Message{Role: gateway.RoleUser, Content: task.Prompt})
+	return append(msgs, historyMessages(hist, task.Prompt, me, names)...)
 }
 
 // closeDanglingToolCalls memastikan setiap tool call pada pesan assistant

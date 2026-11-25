@@ -1,0 +1,88 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/agungmyid-git/idnbot/internal/store"
+)
+
+func TestAgentsAndGroupChat(t *testing.T) {
+	s, st := testServer(t)
+	rec := doReq(t, s, http.MethodPost, "/api/v1/agents", `{"name":"Penulis Konten","emoji":"✍️","role":"menulis","memory_mode":"private","enabled":true}`)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"id":"penulis-konten"`) {
+		t.Fatalf("buat agent: %d %s", rec.Code, rec.Body.String())
+	}
+	bad := []string{
+		`{"name":"","memory_mode":"shared"}`,
+		`{"name":"X","memory_mode":"aneh"}`,
+		`{"name":"X","memory_mode":"shared","tools":["rm_rf"]}`,
+		`{"name":"X","memory_mode":"shared","model":"tanpa-garis-miring"}`,
+	}
+	for _, b := range bad {
+		if rec := doReq(t, s, http.MethodPost, "/api/v1/agents", b); rec.Code != 422 {
+			t.Errorf("%s: %d", b, rec.Code)
+		}
+	}
+	doReq(t, s, http.MethodPost, "/api/v1/agents", `{"name":"Editor","memory_mode":"shared","enabled":true}`)
+	if rec := doReq(t, s, http.MethodDelete, "/api/v1/agents/idnbot", ""); rec.Code != 422 {
+		t.Fatalf("agent utama tidak boleh dihapus: %d", rec.Code)
+	}
+	rec = doReq(t, s, http.MethodGet, "/api/v1/agents", "")
+	if !strings.Contains(rec.Body.String(), `"usage"`) || strings.Count(rec.Body.String(), `"id":`) != 3 {
+		t.Fatalf("daftar: %s", rec.Body.String())
+	}
+
+	// Grup dua agent: pesan tanpa sebutan → keduanya menjawab berurutan.
+	rec = doReq(t, s, http.MethodPost, "/api/v1/groups", `{"title":"Tim Konten","members":["penulis-konten","editor"]}`)
+	var g struct {
+		Session store.SessionInfo `json:"session"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &g)
+	if rec.Code != 200 || g.Session.Kind != "group" {
+		t.Fatalf("grup: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = doReq(t, s, http.MethodPost, "/api/v1/chat", `{"session_id":"`+g.Session.ID+`","message":"rencana minggu ini"}`)
+	var cr chatResponse
+	json.Unmarshal(rec.Body.Bytes(), &cr)
+	if len(cr.TaskIDs) != 2 || cr.Agents[0] != "penulis-konten" || cr.Agents[1] != "editor" {
+		t.Fatalf("penjawab grup: %+v", cr)
+	}
+	// Sebutan @editor → hanya Editor.
+	rec = doReq(t, s, http.MethodPost, "/api/v1/chat", `{"session_id":"`+g.Session.ID+`","message":"@editor periksa ya"}`)
+	json.Unmarshal(rec.Body.Bytes(), &cr)
+	if len(cr.TaskIDs) != 1 || cr.Agents[0] != "editor" {
+		t.Fatalf("sebutan: %+v", cr)
+	}
+	for _, id := range cr.TaskIDs {
+		waitTask(t, st, id)
+	}
+	// Balasan tersimpan dengan penanda agent.
+	var msgs []store.Message
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		msgs, _ = st.Messages(g.Session.ID)
+		if n := len(msgs); n > 0 && msgs[n-1].AgentID == "editor" {
+			break
+		}
+	}
+	if n := len(msgs); n == 0 || msgs[n-1].AgentID == "" {
+		t.Fatalf("pesan agent: %+v", msgs)
+	}
+	// Chat langsung baru dengan agent tertentu.
+	rec = doReq(t, s, http.MethodPost, "/api/v1/chat", `{"session_id":"sess_baru","agent_id":"editor","message":"halo"}`)
+	json.Unmarshal(rec.Body.Bytes(), &cr)
+	if cr.Agents[0] != "editor" || st.GetSessionInfo("sess_baru").AgentID != "editor" {
+		t.Fatalf("chat langsung: %+v", cr)
+	}
+}
+
+func TestMentionedAgents(t *testing.T) {
+	list := []store.Agent{{ID: "idnbot", Name: "IDNBot", Enabled: true}, {ID: "penulis", Name: "Penulis", Enabled: true}, {ID: "mati", Name: "Mati", Enabled: false}}
+	got := store.MentionedAgents("halo @Penulis dan @mati, email a@b.com", list)
+	if len(got) != 1 || got[0].ID != "penulis" {
+		t.Fatalf("%+v", got)
+	}
+}
