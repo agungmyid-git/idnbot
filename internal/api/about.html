@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Tentang</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .hero { display: flex; gap: 22px; align-items: center; }
+  .hero img { width: 96px; height: 96px; flex: none; }
+  .hero h1 { margin: 0; font-size: 26px; }
+  .hero .tag { color: var(--accent); font-weight: 650; margin: 2px 0 8px; letter-spacing: .2px; }
+  .hero p { margin: 0; color: var(--muted); line-height: 1.6; }
+  .points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+  .point { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--surface-2); }
+  .point b { display: block; margin-bottom: 4px; }
+  .point span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .uses { margin: 6px 0 0; padding-left: 20px; }
+  .uses li { margin: 6px 0; line-height: 1.55; }
+  .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .feat { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; text-decoration: none; color: var(--text); transition: border-color .12s, background .12s; }
+  a.feat:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .feat .ico { font-size: 20px; width: 28px; text-align: center; flex: none; }
+  .feat b { display: block; font-size: 14px; }
+  .feat span { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .fact { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .fact .label { font-size: 13px; color: var(--muted); }
+  .fact .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .fact .value a { text-decoration: none; }
+  @media (max-width: 960px) { .points, .features, .facts { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .points, .features, .facts { grid-template-columns: 1fr; } .hero { flex-direction: column; text-align: center; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <section class="card hero">
+        <img src="/assets/logo.png" alt="Logo IDNBot">
+        <div>
+          <h1>IDNBot — My Independent Bot</h1>
+          <div class="tag">Ultralight · Supersmart · Effortless</div>
+          <p>IDNBot adalah asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop, STB, atau VPS. Kamu mengobrol dengannya lewat Telegram atau dashboard ini; IDNBot mengingat hal penting tentangmu, mengerjakan tugas dengan bantuan model AI pilihanmu, dan selalu meminta izin sebelum melakukan hal yang berisiko.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Tiga prinsip IDNBot</h2>
+        <div class="points">
+          <div class="point"><b>🪶 Ultralight</b><span>Satu program kecil (±20 MB) yang memakai sekitar 20 MB RAM. Tidak perlu Docker, Python, atau database terpisah — cukup dijalankan.</span></div>
+          <div class="point"><b>🧠 Supersmart</b><span>Memakai model AI mana pun (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), mengingat konteks, memakai skill dan tool, serta naik ke model yang lebih kuat bila tugas sulit.</span></div>
+          <div class="point"><b>✨ Effortless</b><span>Diatur sepenuhnya dari browser: setup beberapa menit, tanpa menyunting berkas. Berjalan di latar dan menyala otomatis.</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Bagaimana IDNBot membantumu</h2>
+        <ul class="uses">
+          <li><b>Asisten harian di Telegram</b> — tanya apa saja, minta ringkasan, susun draf pesan atau email, kapan pun dari HP.</li>
+          <li><b>Mengenalmu dari waktu ke waktu</b> — preferensi, fakta, dan aturan kerjamu disimpan di Memori dan dipakai otomatis saat menjawab.</li>
+          <li><b>Mengerjakan tugas berulang</b> — jadwalkan perintah (mis. ringkasan pagi setiap hari) dan pasang skill untuk pekerjaan yang sering kamu minta.</li>
+          <li><b>Biaya terkendali</b> — tugas ringan memakai model murah, tugas berat memakai model kuat; plafon bulanan dan peringatan 80% mencegah tagihan membengkak.</li>
+          <li><b>Aman dan pribadi</b> — data tersimpan di perangkatmu; tindakan berisiko (mis. membuka internet) menunggu persetujuanmu; data pribadi disamarkan sebelum dikirim ke model AI.</li>
+          <li><b>Makin baik dengan sendirinya — tetap dalam kendalimu</b> — IDNBot mengevaluasi diri dan menyusun usulan skill baru, tetapi baru berlaku setelah kamu setujui.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Fitur</h2>
+        <p class="lead">Klik untuk membuka menunya.</p>
+        <div class="features">
+          <a class="feat" href="/chat"><span class="ico">💬</span><div><b>Chat</b><span>Mengobrol dari browser; riwayat percakapan Web dan Telegram.</span></div></a>
+          <div class="feat"><span class="ico">✈️</span><div><b>Telegram</b><span>Chat, persetujuan, laporan, dan peringatan biaya langsung ke HP.</span></div></div>
+          <a class="feat" href="/memory"><span class="ico">🗂️</span><div><b>Memori</b><span>Hal yang diingat IDNBot — lihat, ubah, dan uji ingatannya.</span></div></a>
+          <a class="feat" href="/skills"><span class="ico">🧩</span><div><b>Skill</b><span>Keahlian siap pakai; pasang dari GitHub atau tulis sendiri.</span></div></a>
+          <a class="feat" href="/tools"><span class="ico">🔧</span><div><b>Tools</b><span>Kemampuan agen (jam, memori, web) dan pengaturan lanjutan.</span></div></a>
+          <a class="feat" href="/models"><span class="ico">🧠</span><div><b>Model AI</b><span>Pilih penyedia dan model per tingkat, lengkap dengan harga.</span></div></a>
+          <a class="feat" href="/"><span class="ico">✅</span><div><b>Persetujuan</b><span>Tindakan berisiko menunggu izinmu di Beranda atau Telegram.</span></div></a>
+          <a class="feat" href="/"><span class="ico">💰</span><div><b>Biaya &amp; plafon</b><span>Biaya setiap jawaban dalam rupiah dan batas bulanan.</span></div></a>
+          <a class="feat" href="/"><span class="ico">⏰</span><div><b>Jadwal</b><span>Perintah otomatis dengan jadwal cron.</span></div></a>
+          <a class="feat" href="/tools"><span class="ico">📈</span><div><b>Evaluasi &amp; perbaikan diri</b><span>Uji kualitas berkala dan draf skill yang kamu setujui.</span></div></a>
+          <a class="feat" href="/setup"><span class="ico">⚙️</span><div><b>Pengaturan</b><span>Bot Telegram, pemilik, plafon biaya, mode ringan.</span></div></a>
+          <div class="feat"><span class="ico">🖥️</span><div><b>Di mana saja</b><span>Windows, Linux, macOS, STB Armbian, VPS — berjalan di latar.</span></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Informasi</h2>
+        <div class="facts">
+          <div class="fact"><div class="label">Versi yang berjalan</div><div class="value" id="ver">…</div><div class="muted" id="commit"></div></div>
+          <div class="fact"><div class="label">Status</div><div class="value" id="status">…</div><div class="muted" id="where"></div></div>
+          <div class="fact"><div class="label">Pengembang</div><div class="value"><a href="https://agung.my.id" target="_blank" rel="noopener">agung.my.id</a></div><div class="muted">IDNBot — My Independent Bot</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+(async () => {
+  try {
+    const h = await (await fetch('/healthz', { cache: 'no-store' })).json();
+    document.getElementById('ver').textContent = h.version || '—';
+    document.getElementById('commit').textContent = h.commit ? 'build ' + h.commit : '';
+    document.getElementById('status').textContent = h.status === 'ok' ? 'Berjalan' : 'Bermasalah';
+  } catch { document.getElementById('status').textContent = 'Tidak terjangkau'; }
+  document.getElementById('where').textContent = 'Dashboard: ' + location.host;
+})();
+</script>
+</body>
+</html>

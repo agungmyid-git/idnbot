@@ -37,9 +37,11 @@
       '<button class="icon menu-btn" id="menu-btn" aria-label="Menu">☰</button>' +
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="sidebar-foot">' +
+      '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
       '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
+      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');

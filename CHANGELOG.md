@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.10.1
+- Halaman **Tentang IDNBot** (menu di bagian bawah sidebar): apa itu IDNBot,
+  tiga prinsipnya, cara IDNBot membantu, daftar fitur (tautan ke menunya),
+  versi yang berjalan, dan pengembang (agung.my.id).
+- Keterangan "dikembangkan oleh agung.my.id" di bawah sidebar.
+
 ## 0.10.0
 - Menu **Memori**: semua memori (sampai 1000 terbaru) dengan pencarian kata,
   filter jenis (fakta/preferensi/instruksi), ubah, hapus, tambah; statistik;
