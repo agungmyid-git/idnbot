@@ -501,6 +501,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	onSkills = apiServer.SetSkills
 	skillMu.Unlock()
 	apiServer.SetSkillDrafter(drafter)
+	apiServer.SetSkillManager(cfg.SkillsDir, reloadSkills)
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetShutdown(quit)
 	apiServer.SetUnpriced(unpriced)

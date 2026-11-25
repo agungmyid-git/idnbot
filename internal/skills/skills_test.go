@@ -1,6 +1,9 @@
 package skills
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,5 +118,112 @@ func TestAllowsTool(t *testing.T) {
 	s := &Skill{Tools: []string{"time_now"}}
 	if !s.AllowsTool("time_now") || s.AllowsTool("echo") {
 		t.Fatal("pembatasan tool salah")
+	}
+}
+
+// SKILL.md bergaya repositori lain: description multi-baris, allowed-tools,
+// metadata bertingkat, tanpa pemicu.
+const foreignSkill = `---
+name: PDF Reader
+description: >
+  Membaca dan meringkas
+  dokumen PDF.
+license: MIT
+allowed-tools: Read, Bash
+metadata:
+  version: "1.0"
+---
+# PDF
+
+Gunakan python untuk mengekstrak teks lalu ringkas.
+`
+
+func TestNormalizeForeignSkill(t *testing.T) {
+	d, err := Normalize(foreignSkill, "", "https://github.com/x/y/blob/main/pdf/SKILL.md", func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	sk := d.Skill
+	if sk.Name != "pdf-reader" || sk.Description != "Membaca dan meringkas dokumen PDF." || len(sk.Triggers) != 1 || sk.Triggers[0] != "pdf reader" || sk.SourceURL == "" {
+		t.Fatalf("skill: %+v", sk)
+	}
+	if len(d.Warnings) != 3 {
+		t.Fatalf("peringatan (pemicu, allowed-tools, skrip): %v", d.Warnings)
+	}
+	d2, err := Normalize(foreignSkill, "baca pdf, ringkas pdf", "", nil)
+	if err != nil || strings.Join(d2.Skill.Triggers, "|") != "baca pdf|ringkas pdf" {
+		t.Fatalf("pemicu manual: %+v %v", d2, err)
+	}
+}
+
+func TestInstallDisableRemove(t *testing.T) {
+	dir := t.TempDir()
+	d, _ := Normalize(foreignSkill, "pdf", "", nil)
+	if _, err := Install(dir, d.Content, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Install(dir, d.Content, false); err == nil {
+		t.Fatal("pasang ganda tanpa replace harus ditolak")
+	}
+	if _, err := Install(dir, d.Content, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetEnabled(dir, "pdf-reader", false); err != nil {
+		t.Fatal(err)
+	}
+	set, rej, _ := Load(dir, nil)
+	sk := set.Lookup("pdf-reader")
+	if len(rej) != 0 || sk == nil || sk.Enabled || sk.Builtin || set.Get("pdf-reader") != nil {
+		t.Fatalf("dimatikan: %+v %v", sk, rej)
+	}
+	if got, _ := set.Select("tolong baca pdf ini"); got != nil && got.Name == "pdf-reader" {
+		t.Fatal("skill mati tidak boleh terpilih")
+	}
+	if b := set.Lookup("ringkasan-pagi"); b == nil || !b.Builtin || Remove(dir, b) == nil {
+		t.Fatal("skill bawaan tidak boleh dihapus")
+	}
+	if err := Remove(dir, sk); err != nil {
+		t.Fatal(err)
+	}
+	set, _, _ = Load(dir, nil)
+	if set.Lookup("pdf-reader") != nil {
+		t.Fatal("skill masih ada setelah dihapus")
+	}
+}
+
+func TestFetchGitHub(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/repos/o/r/git/trees/HEAD", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"tree":[{"path":"README.md","type":"blob"},{"path":"skills/pdf/SKILL.md","type":"blob"},{"path":"skills/git/SKILL.md","type":"blob"}]}`))
+	})
+	mux.HandleFunc("/o/r/HEAD/skills/pdf/SKILL.md", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(foreignSkill)) })
+	mux.HandleFunc("/o/r/main/pdf/SKILL.md", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(foreignSkill)) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	f := &Fetcher{Client: srv.Client(), RawBase: srv.URL, APIBase: srv.URL}
+	ctx := context.Background()
+	got, err := f.Fetch(ctx, "https://github.com/o/r")
+	if err != nil || len(got.Candidates) != 2 {
+		t.Fatalf("repo: %+v %v", got, err)
+	}
+	got, err = f.Fetch(ctx, "https://github.com/o/r/tree/HEAD/skills/pdf")
+	if err != nil || !strings.Contains(got.Content, "PDF Reader") {
+		t.Fatalf("folder: %+v %v", got, err)
+	}
+	got, err = f.Fetch(ctx, "https://github.com/o/r/blob/main/pdf/SKILL.md")
+	if err != nil || !strings.Contains(got.Content, "PDF Reader") || got.SourceURL != "https://github.com/o/r/blob/main/pdf/SKILL.md" {
+		t.Fatalf("berkas: %+v %v", got, err)
+	}
+	if _, err := f.Fetch(ctx, "http://github.com/o/r"); err == nil {
+		t.Fatal("http harus ditolak")
+	}
+}
+
+func TestFetchRejectsPrivate(t *testing.T) {
+	f := NewFetcher()
+	for _, u := range []string{"https://127.0.0.1/SKILL.md", "https://localhost/SKILL.md", "https://192.168.1.5/x.md"} {
+		if _, err := f.Fetch(context.Background(), u); err == nil {
+			t.Errorf("%s harus ditolak", u)
+		}
 	}
 }

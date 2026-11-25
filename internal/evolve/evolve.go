@@ -242,7 +242,7 @@ func (d *Drafter) validate(content string) (*skills.Skill, error) {
 	if err != nil {
 		return nil, err
 	}
-	if d.Current().Get(sk.Name) != nil {
+	if d.Current().Lookup(sk.Name) != nil {
 		return nil, fmt.Errorf("skill %q sudah ada", sk.Name)
 	}
 	if open, err := d.store.HasOpenSkillProposal(sk.Name); err != nil {
@@ -289,7 +289,7 @@ func (d *Drafter) Approve(id, by string) (*store.SkillProposal, error) {
 	if err != nil {
 		return nil, err
 	}
-	if d.Current().Get(sk.Name) != nil {
+	if d.Current().Lookup(sk.Name) != nil {
 		return nil, fmt.Errorf("skill %q sudah ada — draf tidak diterapkan", sk.Name)
 	}
 	if d.cfg.SkillsDir == "" {

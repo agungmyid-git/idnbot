@@ -44,6 +44,12 @@ type Skill struct {
 	Tools       []string `json:"tools"`
 	Body        string   `json:"-"`
 	Source      string   `json:"source"`
+	// Builtin: skill bawaan biner (tidak dapat dihapus, hanya dimatikan).
+	Builtin bool `json:"builtin"`
+	// Enabled: false bila dimatikan pemilik lewat menu Skill.
+	Enabled bool `json:"enabled"`
+	// URL asal skill yang dipasang dari tautan (kunci front matter "source").
+	SourceURL string `json:"source_url,omitempty"`
 }
 
 // AllowsTool melaporkan apakah tool boleh dipakai saat skill aktif.
@@ -97,32 +103,18 @@ func Parse(source, content string) (*Skill, error) {
 	}
 	front, body := rest[:end], rest[end+4:]
 	body = strings.TrimPrefix(body, "\n")
-	s := &Skill{Source: source, Body: strings.TrimSpace(body)}
-	for i, line := range strings.Split(front, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		key, val, ok := strings.Cut(line, ":")
-		if !ok {
-			return nil, fmt.Errorf("baris front matter %d tidak berformat 'kunci: nilai'", i+1)
-		}
-		key, val = strings.TrimSpace(strings.ToLower(key)), strings.TrimSpace(val)
-		switch key {
-		case "name":
-			s.Name = val
-		case "description":
-			s.Description = val
-		case "triggers":
-			for _, t := range splitList(val) {
-				s.Triggers = append(s.Triggers, strings.ToLower(t))
-			}
-		case "tools":
-			s.Tools = splitList(val)
-		default:
-			// Kunci tak dikenal diabaikan agar format dapat berkembang.
-		}
+	s := &Skill{Source: source, Body: strings.TrimSpace(body), Enabled: true}
+	fields, err := parseFront(front)
+	if err != nil {
+		return nil, err
 	}
+	s.Name = fields["name"].scalar()
+	s.Description = fields["description"].scalar()
+	s.SourceURL = fields["source"].scalar()
+	for _, t := range fields["triggers"].list() {
+		s.Triggers = append(s.Triggers, strings.ToLower(t))
+	}
+	s.Tools = fields["tools"].list()
 	switch {
 	case !nameRe.MatchString(s.Name):
 		return nil, fmt.Errorf("name %q tidak valid (huruf kecil, angka, tanda hubung)", s.Name)
@@ -130,10 +122,77 @@ func Parse(source, content string) (*Skill, error) {
 		return nil, errors.New("description wajib diisi")
 	case s.Body == "":
 		return nil, errors.New("isi langkah skill kosong")
-	case len(s.Body) > 8000:
-		return nil, errors.New("isi skill terlalu panjang (maks 8000 karakter)")
+	case len(s.Body) > MaxBody:
+		return nil, fmt.Errorf("isi skill terlalu panjang (maks %d karakter)", MaxBody)
 	}
 	return s, nil
+}
+
+// MaxBody adalah panjang maksimum isi skill (instruksi ikut masuk prompt
+// setiap kali skill aktif, jadi dibatasi agar biaya tetap wajar).
+const MaxBody = 20000
+
+// frontValue adalah nilai satu kunci front matter: teks satu baris, teks
+// lanjutan (YAML "|" / ">" atau baris menjorok), dan/atau item daftar "- x".
+type frontValue struct {
+	text  []string
+	items []string
+}
+
+func (v frontValue) scalar() string {
+	return strings.Trim(strings.TrimSpace(strings.Join(v.text, " ")), `"'`)
+}
+
+func (v frontValue) list() []string {
+	out := splitList(strings.Join(v.text, ","))
+	for _, it := range v.items {
+		if it = strings.Trim(strings.TrimSpace(it), `"'`); it != "" {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// parseFront membaca front matter bergaya YAML sederhana. Selain
+// "kunci: nilai", diterima juga nilai multi-baris (description: | atau >,
+// baris menjorok) dan daftar "- item" — format SKILL.md dari repositori
+// lain (mis. GitHub). Kunci tak dikenal (license, metadata, allowed-tools)
+// disimpan tetapi diabaikan pemanggil.
+func parseFront(front string) (map[string]frontValue, error) {
+	fields := map[string]frontValue{}
+	last := ""
+	for i, raw := range strings.Split(front, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		indented := raw != strings.TrimLeft(raw, " \t")
+		if indented || strings.HasPrefix(line, "- ") {
+			if last == "" {
+				continue
+			}
+			v := fields[last]
+			if strings.HasPrefix(line, "- ") {
+				v.items = append(v.items, strings.TrimPrefix(line, "- "))
+			} else {
+				v.text = append(v.text, line)
+			}
+			fields[last] = v
+			continue
+		}
+		key, val, ok := strings.Cut(line, ":")
+		if !ok {
+			return nil, fmt.Errorf("baris front matter %d tidak berformat 'kunci: nilai'", i+1)
+		}
+		last = strings.TrimSpace(strings.ToLower(key))
+		val = strings.TrimSpace(val)
+		v := frontValue{}
+		if val != "" && val != "|" && val != ">" && val != "|-" && val != ">-" {
+			v.text = []string{val}
+		}
+		fields[last] = v
+	}
+	return fields, nil
 }
 
 func splitList(v string) []string {
@@ -155,8 +214,16 @@ func splitList(v string) []string {
 func Load(dir string, knownTool func(string) bool) (*Set, []Rejected, error) {
 	set := &Set{skills: map[string]*Skill{}}
 	var rejected []Rejected
+	disabled := map[string]bool{}
+	for _, n := range ReadState(dir).Disabled {
+		disabled[n] = true
+	}
 	add := func(source, content string) {
 		s, err := Parse(source, content)
+		if err == nil {
+			s.Builtin = strings.HasPrefix(source, "bawaan:")
+			s.Enabled = !disabled[s.Name]
+		}
 		if err == nil {
 			for _, t := range s.Tools {
 				if knownTool != nil && !knownTool(t) {
@@ -201,8 +268,17 @@ func Load(dir string, knownTool func(string) bool) (*Set, []Rejected, error) {
 	return set, rejected, nil
 }
 
-// Get mengambil skill berdasarkan nama.
+// Get mengambil skill AKTIF berdasarkan nama (nil bila tidak ada atau
+// dimatikan).
 func (s *Set) Get(name string) *Skill {
+	if sk := s.Lookup(name); sk != nil && sk.Enabled {
+		return sk
+	}
+	return nil
+}
+
+// Lookup mengambil skill berdasarkan nama, aktif maupun dimatikan.
+func (s *Set) Lookup(name string) *Skill {
 	if s == nil {
 		return nil
 	}
@@ -234,7 +310,7 @@ func (s *Set) Select(message string) (*Skill, string) {
 	if strings.HasPrefix(msg, "/") {
 		name := strings.Fields(msg[1:])
 		if len(name) > 0 {
-			if sk := s.skills[name[0]]; sk != nil {
+			if sk := s.Get(name[0]); sk != nil {
 				return sk, "dipanggil eksplisit"
 			}
 		}
@@ -243,6 +319,9 @@ func (s *Set) Select(message string) (*Skill, string) {
 	bestScore := 0
 	var bestHits []string
 	for _, sk := range s.List() {
+		if !sk.Enabled {
+			continue
+		}
 		score := 0
 		var hits []string
 		for _, t := range sk.Triggers {
