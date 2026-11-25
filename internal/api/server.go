@@ -36,6 +36,9 @@ var dashboardHTML []byte
 //go:embed chat.html
 var chatHTML []byte
 
+//go:embed skills.html
+var skillsHTML []byte
+
 // assetsFS berisi CSS/JS bersama semua halaman (dashboard, Model AI,
 // Pengaturan): satu sistem desain, tema terang/gelap, sidebar.
 //
@@ -57,6 +60,7 @@ type Server struct {
 	authToken string
 	skills    atomic.Pointer[skillsState]
 	unpriced  atomic.Pointer[[]string]
+	skillMgr  *skillManager
 	evals     *eval.Runner
 	tg        TelegramStatusProvider
 	drafter   *evolve.Drafter
@@ -99,6 +103,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
+	s.registerSkillRoutes()
 	s.mux.HandleFunc("GET /api/v1/skill-proposals", s.limit(s.auth(s.handleListSkillProposals)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/draft", s.limit(s.auth(s.handleDraftSkill)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/decide", s.limit(s.auth(s.handleDecideSkillProposal)))
@@ -428,7 +433,12 @@ func (s *Server) handleListSkills(w http.ResponseWriter, r *http.Request) {
 	if rejected == nil {
 		rejected = []skills.Rejected{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"skills": list, "rejected": rejected})
+	tools := []string{}
+	for _, t := range s.toolReg.List() {
+		tools = append(tools, t.Name())
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"skills": list, "rejected": rejected,
+		"manageable": s.skillMgr != nil && s.skillMgr.dir != "", "tools": tools})
 }
 
 // SetSkillDrafter memasang penyusun draf skill untuk /api/v1/skill-proposals.

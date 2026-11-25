@@ -18,6 +18,7 @@
   const NAV = [
     { href: '/', ico: '🏠', label: 'Beranda' },
     { href: '/chat', ico: '💬', label: 'Chat' },
+    { href: '/skills', ico: '🧩', label: 'Skill' },
     { href: '/models', ico: '🧠', label: 'Model AI' },
     { href: '/setup', ico: '⚙️', label: 'Pengaturan' },
   ];

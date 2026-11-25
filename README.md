@@ -77,7 +77,7 @@ Panduan lengkap: [docs/DEVELOPER.md](docs/DEVELOPER.md).
 - `internal/observability/` — logging JSON (slog).
 - `internal/policy/` — matriks permission (Owner/Operator/Viewer/Agent).
 - `internal/scheduler/` — tugas terjadwal (cron) + task run + laporan hasil.
-- `internal/skills/` — skill Markdown (FR-011): loader + validasi, pemilihan via pemicu, 3 skill bawaan.
+- `internal/skills/` — skill Markdown (FR-011): loader + validasi, pemilihan via pemicu, 3 skill bawaan; menu **Skill** di dashboard untuk memasang skill dari tautan GitHub (repositori/folder/`SKILL.md`, kompatibel dengan format SKILL.md umum) atau tulisan sendiri, mengaktifkan/mematikan, dan menghapus — tanpa restart. Skill adalah instruksi; IDNBot tidak menjalankan skrip dari skill.
 - `internal/store/` — SQLite (WAL, satu penulis) + migrasi (skema v6: + vektor memori, laporan evaluasi, draf skill).
 - `internal/tee/` — Token Efficiency Engine: klasifikasi tier + plafon biaya.
 - `internal/tools/` — registry + executor tool (idempotency, timeout, batas output, JSON schema argumen) + tool bawaan: `time_now`, `echo`, `memory_save`, `memory_search`, `web_fetch` (opsional, wajib approval).
