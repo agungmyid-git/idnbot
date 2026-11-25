@@ -58,7 +58,9 @@
       const r = await fetch('/healthz', { cache: 'no-store' });
       const ok = r.ok;
       dot.className = 'dot ' + (ok ? 'ok' : 'bad');
-      txt.textContent = ok ? 'IDNBot berjalan' : 'IDNBot bermasalah';
+      let ver = '';
+      try { ver = (await r.json()).version || ''; } catch {}
+      txt.textContent = ok ? 'IDNBot berjalan' + (ver ? ' · versi ' + ver : '') : 'IDNBot bermasalah';
     } catch { dot.className = 'dot bad'; txt.textContent = 'IDNBot tidak terjangkau'; }
   }
   document.addEventListener('DOMContentLoaded', () => {

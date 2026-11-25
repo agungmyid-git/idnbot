@@ -30,6 +30,7 @@ func (s *Server) SetSkillManager(dir string, reload func() error) {
 
 func (s *Server) registerSkillRoutes() {
 	s.mux.HandleFunc("GET /skills", s.limit(func(w http.ResponseWriter, r *http.Request) {
+		noCache(w)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(skillsHTML)
 	}))

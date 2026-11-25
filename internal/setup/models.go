@@ -141,6 +141,7 @@ func (s *Service) registerModelRoutes(mux *http.ServeMux) {
 }
 
 func (s *Service) handleModelsPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Frame-Options", "DENY")
