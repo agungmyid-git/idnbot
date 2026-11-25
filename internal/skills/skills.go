@@ -31,6 +31,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 //go:embed builtin/*.md
@@ -52,9 +53,13 @@ type Skill struct {
 	SourceURL string `json:"source_url,omitempty"`
 }
 
+// ReadToolName adalah tool untuk membaca bagian skill panjang; selalu
+// diizinkan saat skill aktif.
+const ReadToolName = "skill_read"
+
 // AllowsTool melaporkan apakah tool boleh dipakai saat skill aktif.
 func (s *Skill) AllowsTool(name string) bool {
-	if s == nil || len(s.Tools) == 0 {
+	if s == nil || len(s.Tools) == 0 || name == ReadToolName {
 		return true
 	}
 	for _, t := range s.Tools {
@@ -72,9 +77,99 @@ func (s *Skill) Instructions() string {
 	if len(s.Tools) > 0 {
 		fmt.Fprintf(&b, "Tool yang boleh dipakai: %s\n", strings.Join(s.Tools, ", "))
 	}
-	b.WriteString("Ikuti langkah berikut:\n")
-	b.WriteString(strings.TrimSpace(s.Body))
+	body := strings.TrimSpace(s.Body)
+	if len(body) <= InlineLimit {
+		b.WriteString("Ikuti langkah berikut:\n")
+		b.WriteString(body)
+		return b.String()
+	}
+	// Skill panjang: hanya bagian awal + daftar isi yang selalu dikirim;
+	// bagian lain dibaca agen lewat tool skill_read bila dibutuhkan.
+	fmt.Fprintf(&b, "Instruksi skill ini panjang (%d karakter). Berikut bagian awalnya; "+
+		"untuk bagian lain panggil tool %s dengan name=%q dan section=<judul bagian> (atau offset).\n\n", len(body), ReadToolName, s.Name)
+	b.WriteString(cutAt(body, InlineExcerpt))
+	if toc := s.Outline(); len(toc) > 0 {
+		b.WriteString("\n\nDaftar bagian:\n- " + strings.Join(toc, "\n- "))
+	}
 	return b.String()
+}
+
+// InlineLimit: skill sampai panjang ini dikirim utuh; di atasnya hanya
+// cuplikan awal (InlineExcerpt) + daftar isi.
+const (
+	InlineLimit   = 8000
+	InlineExcerpt = 4000
+)
+
+// Outline mengembalikan judul-judul Markdown (## …) di isi skill.
+func (s *Skill) Outline() []string {
+	var out []string
+	inCode := false
+	for _, l := range strings.Split(s.Body, "\n") {
+		t := strings.TrimSpace(l)
+		if strings.HasPrefix(t, "```") {
+			inCode = !inCode
+			continue
+		}
+		if !inCode && strings.HasPrefix(t, "#") {
+			h := strings.TrimSpace(strings.TrimLeft(t, "#"))
+			if h != "" && len(out) < 60 {
+				out = append(out, strings.Repeat("  ", max(0, len(t)-len(strings.TrimLeft(t, "#"))-1))+h)
+			}
+		}
+	}
+	return out
+}
+
+// Section mengembalikan bagian isi skill: dari judul yang memuat query
+// (sampai judul setingkat/lebih tinggi berikutnya), atau dari offset.
+// Hasil dibatasi limit karakter; next = offset lanjutan (-1 bila habis).
+func (s *Skill) Section(query string, offset, limit int) (text string, next int) {
+	body := s.Body
+	start, end := 0, len(body)
+	if q := strings.ToLower(strings.TrimSpace(query)); q != "" {
+		lines := strings.SplitAfter(body, "\n")
+		pos, level, found := 0, 0, false
+		for _, l := range lines {
+			t := strings.TrimSpace(l)
+			lv := len(t) - len(strings.TrimLeft(t, "#"))
+			if !found && lv > 0 && strings.Contains(strings.ToLower(t), q) {
+				start, level, found = pos, lv, true
+			} else if found && lv > 0 && lv <= level {
+				end = pos
+				break
+			}
+			pos += len(l)
+		}
+		if !found {
+			return "", -1
+		}
+	}
+	start += max(0, offset)
+	if start >= end {
+		return "", -1
+	}
+	stop := min(end, start+limit)
+	text = cutAt(body[start:stop], limit)
+	if start+len(text) < end {
+		return text, offset + len(text)
+	}
+	return text, -1
+}
+
+// cutAt memotong teks ≤ n byte di batas baris (tanpa memotong UTF-8).
+func cutAt(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	cut := strings.LastIndex(s[:n], "\n")
+	if cut < n/2 {
+		cut = n
+		for cut > 0 && !utf8.RuneStart(s[cut]) {
+			cut--
+		}
+	}
+	return s[:cut]
 }
 
 // Set adalah kumpulan skill yang valid.
@@ -128,9 +223,10 @@ func Parse(source, content string) (*Skill, error) {
 	return s, nil
 }
 
-// MaxBody adalah panjang maksimum isi skill (instruksi ikut masuk prompt
-// setiap kali skill aktif, jadi dibatasi agar biaya tetap wajar).
-const MaxBody = 20000
+// MaxBody adalah panjang maksimum isi skill. Skill di atas InlineLimit
+// tidak dikirim utuh ke model — hanya cuplikan + daftar isi; sisanya dibaca
+// lewat tool skill_read — sehingga biaya per pesan tetap wajar.
+const MaxBody = 200000
 
 // frontValue adalah nilai satu kunci front matter: teks satu baris, teks
 // lanjutan (YAML "|" / ">" atau baris menjorok), dan/atau item daftar "- x".

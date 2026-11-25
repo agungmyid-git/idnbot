@@ -2,6 +2,7 @@ package skills
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -225,5 +226,36 @@ func TestFetchRejectsPrivate(t *testing.T) {
 		if _, err := f.Fetch(context.Background(), u); err == nil {
 			t.Errorf("%s harus ditolak", u)
 		}
+	}
+}
+
+func TestLongSkillProgressive(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("---\nname: panjang\ndescription: skill panjang\ntriggers: panjang\n---\n# Pengantar\nawal skill.\n")
+	for i := 0; i < 40; i++ {
+		fmt.Fprintf(&b, "\n## Bagian %d\n%s\n", i, strings.Repeat("isi bagian ", 100))
+	}
+	b.WriteString("\n## Penutup Rahasia\nkalimat terakhir.\n")
+	sk, err := Parse("uji", b.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ins := sk.Instructions()
+	if len(ins) > InlineExcerpt+4000 || !strings.Contains(ins, "skill_read") || !strings.Contains(ins, "Penutup Rahasia") || strings.Contains(ins, "kalimat terakhir") {
+		t.Fatalf("instruksi skill panjang tidak diringkas (%d karakter)", len(ins))
+	}
+	text, next := sk.Section("penutup", 0, 6000)
+	if !strings.Contains(text, "kalimat terakhir") || next != -1 {
+		t.Fatalf("bagian: %q %d", text, next)
+	}
+	text, next = sk.Section("", 0, 6000)
+	if len(text) > 6000 || next <= 0 {
+		t.Fatalf("potongan pertama: %d %d", len(text), next)
+	}
+	if t2, _ := sk.Section("", next, 6000); t2 == "" || strings.HasPrefix(text, t2[:20]) {
+		t.Fatal("offset lanjutan harus memberi bagian berikutnya")
+	}
+	if !sk.AllowsTool(ReadToolName) {
+		t.Fatal("skill_read selalu diizinkan")
 	}
 }

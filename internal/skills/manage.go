@@ -208,6 +208,9 @@ func Normalize(content, triggers, sourceURL string, knownTool func(string) bool)
 	if len(body) > MaxBody {
 		return nil, fmt.Errorf("isi skill %d karakter — maksimal %d", len(body), MaxBody)
 	}
+	if len(body) > InlineLimit {
+		warnings = append(warnings, fmt.Sprintf("Skill ini panjang (%d karakter). Agar hemat, hanya bagian awal (±%d karakter) dan daftar isinya yang dikirim ke model setiap kali skill aktif; bagian lain dibaca agen sendiri saat dibutuhkan.", len(body), InlineExcerpt))
+	}
 	var b strings.Builder
 	b.WriteString("---\n")
 	fmt.Fprintf(&b, "name: %s\n", name)

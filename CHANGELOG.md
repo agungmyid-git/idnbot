@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.13.0
+- **Skill panjang** (hingga 200.000 karakter) kini bisa dipasang, mis.
+  skill-creator dari GitHub (±33.000 karakter). Agar hemat, skill di atas
+  8.000 karakter tidak dikirim utuh ke model: hanya bagian awal (±4.000
+  karakter) dan daftar bagiannya; agen membaca bagian lain sendiri lewat
+  tool baru **skill_read** (hanya ditawarkan saat skill aktif).
+- Pratinjau pemasangan memberi tahu bila skill panjang.
+
 ## 0.12.0
 - **Format jawaban**: Markdown dari model kini tampil rapi di Chat —
   tebal, miring, coret, judul, daftar bertingkat (termasuk daftar centang),

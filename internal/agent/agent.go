@@ -487,7 +487,7 @@ func truncate(s string, n int) string {
 func (l *Loop) toolDefs(skill *skills.Skill, a *store.Agent) []gateway.ToolDef {
 	var out []gateway.ToolDef
 	for _, t := range l.toolReg.List() {
-		if !skill.AllowsTool(t.Name()) || !agentAllowsTool(a, t.Name()) {
+		if !skill.AllowsTool(t.Name()) || !agentAllowsTool(a, t.Name()) || (skill == nil && t.Name() == skills.ReadToolName) {
 			continue
 		}
 		out = append(out, gateway.ToolDef{Name: t.Name(), Description: t.Description(), Parameters: tools.ParamsOf(t)})
