@@ -33,6 +33,9 @@ import (
 //go:embed dashboard.html
 var dashboardHTML []byte
 
+//go:embed chat.html
+var chatHTML []byte
+
 // assetsFS berisi CSS/JS bersama semua halaman (dashboard, Model AI,
 // Pengaturan): satu sistem desain, tema terang/gelap, sidebar.
 //
@@ -73,6 +76,11 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	// wajib token), jadi disajikan tanpa token agar layar login di dalamnya
 	// tampil — sebelumnya browser hanya menerima JSON 401.
 	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
+	// Halaman Chat (tanpa data; data diambil lewat API ber-token).
+	s.mux.HandleFunc("GET /chat", s.limit(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(chatHTML)
+	}))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.Handle("GET /assets/", assetHandler())
 	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
@@ -615,7 +623,8 @@ func (s *Server) handleCreateSchedule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
-	sessions, err := s.store.ListSessions(50)
+	// Percakapan dengan ringkasan (judul, pesan terakhir) untuk menu Chat.
+	sessions, err := s.store.ListSessionSummaries(100)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca sesi", "")
 		return
