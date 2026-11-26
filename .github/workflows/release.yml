@@ -1,0 +1,60 @@
+# Rilis otomatis: setiap kali nomor versi di internal/version/version.go
+# berubah (di branch mana pun), biner semua platform dibuat dan diunggah ke
+# GitHub Releases sebagai vX.Y.Z — lalu IDNBot di komputer pengguna bisa
+# memperbarui dirinya lewat dashboard (Tentang → Perbarui sekarang).
+# Bisa juga dijalankan manual dari tab Actions (workflow_dispatch).
+name: release
+
+on:
+  push:
+    paths: ["internal/version/version.go"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baca versi
+        id: ver
+        run: |
+          ver=$(sed -n 's/.*Number = "\([0-9][0-9.]*\)".*/\1/p' internal/version/version.go)
+          test -n "$ver"
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+          if gh release view "v$ver" >/dev/null 2>&1; then
+            echo "Rilis v$ver sudah ada — dilewati."
+            echo "exists=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@v5
+        if: steps.ver.outputs.exists != '1'
+        with:
+          go-version-file: go.mod
+      - name: Test
+        if: steps.ver.outputs.exists != '1'
+        run: go test ./...
+      - name: Build biner semua platform
+        if: steps.ver.outputs.exists != '1'
+        run: make dist VERSION=${{ steps.ver.outputs.tag }}
+      - name: Catatan rilis dari CHANGELOG.md
+        if: steps.ver.outputs.exists != '1'
+        run: |
+          v="${{ steps.ver.outputs.tag }}"; v="${v#v}"
+          awk -v v="$v" '/^## /{ if (on) exit; on = ($2 == v); next } on' CHANGELOG.md > notes.md
+          test -s notes.md || echo "IDNBot $v" > notes.md
+          cat notes.md
+      - name: Unggah ke GitHub Release
+        if: steps.ver.outputs.exists != '1'
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" dist/* \
+            --title "IDNBot ${{ steps.ver.outputs.tag }}" \
+            --notes-file notes.md --target "$GITHUB_SHA"

@@ -14,10 +14,12 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tee"
 	"github.com/agungmyid-git/idnbot/internal/tools"
@@ -33,6 +35,7 @@ type Loop struct {
 	executor   *tools.Executor
 	toolReg    *tools.Registry
 	mem        *memory.Service
+	vault      VaultContext
 	monthlyCap int
 	taskCap    int
 	// complexTaskCap adalah plafon biaya tugas kompleks (O-04).
@@ -41,7 +44,13 @@ type Loop struct {
 	// berlaku per task via LatestApprovedBudgetApproval).
 	complexTaskCap int
 	maxSteps       int
-	log            *slog.Logger
+	// maxToolErrors adalah batas kegagalan tool per task: error tool
+	// dikembalikan ke model agar dapat memperbaiki diri, tetapi bila
+	// gagal berulang task dihentikan.
+	maxToolErrors int
+	// skills dapat diganti saat berjalan (skill baru disetujui pemilik).
+	skills atomic.Pointer[skills.Set]
+	log    *slog.Logger
 
 	mu      sync.Mutex
 	cancels map[string]context.CancelFunc
@@ -51,14 +60,57 @@ type Loop struct {
 func NewLoop(st *store.Store, gw *gateway.Gateway, ex *tools.Executor, reg *tools.Registry, mem *memory.Service, monthlyCap, taskCap, complexTaskCap int, log *slog.Logger) *Loop {
 	return &Loop{
 		store: st, gateway: gw, executor: ex, toolReg: reg, mem: mem,
-		monthlyCap: monthlyCap, taskCap: taskCap, complexTaskCap: complexTaskCap, maxSteps: 10,
+		monthlyCap: monthlyCap, taskCap: taskCap, complexTaskCap: complexTaskCap, maxSteps: 10, maxToolErrors: 3,
 		log: log, cancels: map[string]context.CancelFunc{},
 	}
 }
 
+// SetMaxSteps mengatur batas langkah (pemanggilan model) per task,
+// termasuk langkah sebelum dan sesudah Resume. Nilai ≤0 diabaikan.
+func (l *Loop) SetMaxSteps(n int) {
+	if n > 0 {
+		l.maxSteps = n
+	}
+}
+
+// SetSkills memasang kumpulan skill Markdown (FR-011). nil = tanpa skill.
+// Aman dipanggil saat loop berjalan (hot-reload).
+func (l *Loop) SetSkills(set *skills.Set) { l.skills.Store(set) }
+
+// VaultContext menyusun konteks catatan (mis. vault Obsidian) untuk pesan.
+type VaultContext interface {
+	Context(prompt string, maxNotes, budget int) string
+}
+
+// SetVault memasang vault Obsidian sebagai memori terstruktur: catatan
+// relevan + catatan terhubung ikut masuk konteks setiap tugas.
+func (l *Loop) SetVault(v VaultContext) { l.vault = v }
+
 // Run menjalankan task (sudah dibuat di DB, state queued) sampai terminal.
 // Mengembalikan jawaban akhir task.
 func (l *Loop) Run(ctx context.Context, taskID string) (string, error) {
+	return l.RunWith(ctx, taskID, RunOptions{})
+}
+
+// RunOptions mengatur satu eksekusi task. Nilai nol = perilaku normal.
+type RunOptions struct {
+	// Tier memaksa tier (mis. evaluasi per tier, M3); nil = klasifikasi TEE.
+	Tier *int
+	// NoEscalate mematikan eskalasi tier otomatis (pengukuran per tier).
+	NoEscalate bool
+	// NoSkills mematikan pemilihan skill.
+	NoSkills bool
+}
+
+// runOpts adalah opsi yang berlaku di dalam runLoop.
+type runOpts struct {
+	skill      *skills.Skill
+	noEscalate bool
+	agent      *store.Agent
+}
+
+// RunWith menjalankan task dengan opsi.
+func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (string, error) {
 	task, err := l.store.GetTask(taskID)
 	if err != nil {
 		return "", err
@@ -84,41 +136,29 @@ func (l *Loop) Run(ctx context.Context, taskID string) (string, error) {
 		return "", err
 	}
 	tier, reason := tee.Classify(task.Prompt)
+	if opts.Tier != nil {
+		tier, reason = *opts.Tier, "tier dipaksa"
+	}
 	if err := l.store.UpdateTaskTier(taskID, tier); err != nil {
 		l.log.Error("gagal menyimpan tier", "error", err)
 	}
 	if err := l.store.AddStep(taskID, 0, "classify", fmt.Sprintf("tier %d (%s)", tier, reason)); err != nil {
 		l.log.Error("gagal mencatat langkah", "error", err)
 	}
-	return l.runLoop(ctx, task, l.buildHistory(task), tier, 1)
-}
-
-// buildHistory menyusun konteks awal task: memori relevan (FR-013) +
-// riwayat sesi (FR-012) + prompt saat ini.
-func (l *Loop) buildHistory(task *store.Task) string {
-	var b strings.Builder
-	if l.mem != nil {
-		if mems, err := l.mem.Search(task.Prompt, 5); err == nil && len(mems) > 0 {
-			b.WriteString(memory.FormatContext(mems))
-			b.WriteString("\n")
+	prof := l.profileFor(taskID)
+	if prof.ID != store.DefaultAgentID {
+		l.store.AddStep(taskID, 0, "agent", prof.Name)
+	}
+	var skill *skills.Skill
+	if !opts.NoSkills {
+		var why string
+		skill, why = l.skills.Load().SelectAllowed(task.Prompt, agentAllowsSkill(prof))
+		if skill != nil {
+			l.store.AddStep(taskID, 0, "skill", fmt.Sprintf("%s (%s)", skill.Name, why))
 		}
 	}
-	if msgs, err := l.store.Messages(task.SessionID); err == nil && len(msgs) > 1 {
-		// Pesan terakhir adalah prompt saat ini (sudah disimpan handler);
-		// ambil hingga 10 pesan sebelumnya sebagai konteks.
-		start := len(msgs) - 11
-		if start < 0 {
-			start = 0
-		}
-		for _, m := range msgs[start : len(msgs)-1] {
-			b.WriteString(m.Role)
-			b.WriteString(": ")
-			b.WriteString(m.Content)
-			b.WriteString("\n")
-		}
-	}
-	b.WriteString(task.Prompt)
-	return b.String()
+	noEsc := opts.NoEscalate || pinFor(prof) != nil
+	return l.runLoop(withAgentScope(ctx, prof), task, l.buildMessages(task, skill, prof), tier, 1, runOpts{skill: skill, noEscalate: noEsc, agent: prof})
 }
 
 // Resume melanjutkan task yang menunggu approval setelah keputusan dibuat.
@@ -145,40 +185,54 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 		return "", fmt.Errorf("task ditolak pada approval %s", appr.ID)
 	}
 	// Approved: jalankan tool yang disetujui (idempotency key = approval ID),
-	// lalu lanjutkan loop dengan riwayat penuh yang tersimpan di task.
+	// lalu lanjutkan loop dengan percakapan penuh yang tersimpan di task.
 	// Pengecualian: approval budget:continue tidak menjalankan tool —
 	// plafon naik via approval yang disetujui (dibaca runLoop dari
 	// LatestApprovedBudgetApproval); loop langsung dilanjutkan.
-	if appr.Action == "budget:continue" {
-		history := task.Context
-		if history == "" {
-			history = task.Prompt
+	saved := decodeContext(task.Context, task.Prompt)
+	msgs := saved.Messages
+	skill := l.skills.Load().Get(saved.Skill)
+	prof := l.profileFor(taskID)
+	ctx = withAgentScope(ctx, prof)
+	if appr.Action != "budget:continue" {
+		toolName := strings.TrimPrefix(appr.Action, "tool:")
+		var args map[string]any
+		if appr.Params != "" {
+			json.Unmarshal([]byte(appr.Params), &args)
 		}
-		if err := l.store.UpdateTaskState(taskID, store.StateRunning); err != nil {
+		output, err := l.executor.ExecuteApproved(ctx, taskID, toolName, args, "approval:"+appr.ID, appr.ID)
+		if err != nil {
+			l.store.FinishTask(taskID, store.StateFailed, "", "tool gagal setelah approval: "+err.Error())
 			return "", err
 		}
-		return l.runLoop(ctx, task, history, task.Tier, 2)
+		if saved.PendingCallID != "" {
+			msgs = append(msgs, gateway.Message{Role: gateway.RoleTool, ToolCallID: saved.PendingCallID, Name: toolName, Content: output})
+		} else {
+			// Task lama (sebelum M0): tidak ada ID tool call; tempel sebagai teks.
+			msgs = append(msgs, gateway.Message{Role: gateway.RoleUser, Content: "hasil tool " + toolName + ": " + output})
+		}
+		l.store.AddStep(taskID, l.nextStep(taskID)-1, "tool_call", toolName+" (disetujui)")
 	}
-	toolName := strings.TrimPrefix(appr.Action, "tool:")
-	var args map[string]any
-	if appr.Params != "" {
-		json.Unmarshal([]byte(appr.Params), &args)
-	}
-	output, err := l.executor.ExecuteApproved(ctx, taskID, toolName, args, "approval:"+appr.ID, appr.ID)
-	if err != nil {
-		l.store.FinishTask(taskID, store.StateFailed, "", "tool gagal setelah approval: "+err.Error())
-		return "", err
-	}
-	history := task.Context
-	if history == "" {
-		// Fallback untuk task lama (sebelum G5): rekonstruksi minimal.
-		history = task.Prompt
-	}
-	history += "\nhasil tool " + toolName + ": " + output
 	if err := l.store.UpdateTaskState(taskID, store.StateRunning); err != nil {
 		return "", err
 	}
-	return l.runLoop(ctx, task, history, task.Tier, 2)
+	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), runOpts{skill: skill, agent: prof, noEscalate: pinFor(prof) != nil})
+}
+
+// nextStep mengembalikan nomor langkah berikutnya berdasarkan langkah yang
+// sudah tercatat, sehingga batas langkah berlaku total lintas Resume.
+func (l *Loop) nextStep(taskID string) int {
+	steps, err := l.store.ListSteps(taskID)
+	if err != nil {
+		return 1
+	}
+	maxNo := 0
+	for _, st := range steps {
+		if st.StepNo > maxNo {
+			maxNo = st.StepNo
+		}
+	}
+	return maxNo + 1
 }
 
 // effectiveComplexCap mengembalikan plafon kompleks yang berlaku untuk satu
@@ -218,11 +272,19 @@ func (l *Loop) Cancel(taskID string) bool {
 	return true
 }
 
-// runLoop adalah badan loop: panggil provider, eksekusi tool bila diminta,
-// ulangi sampai jawaban akhir atau batas langkah.
-func (l *Loop) runLoop(ctx context.Context, task *store.Task, history string, tier, startStep int) (string, error) {
+// runLoop adalah badan loop: panggil provider dengan percakapan
+// terstruktur, eksekusi tool bila diminta (hasil/error dikembalikan ke model
+// sebagai pesan tool), ulangi sampai jawaban akhir atau batas langkah.
+func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Message, tier, startStep int, ro runOpts) (string, error) {
 	taskID := task.ID
-	toolDefs := l.toolDefs()
+	skill := ro.skill
+	toolDefs := l.toolDefs(skill, ro.agent)
+	pin := pinFor(ro.agent)
+	skillName := ""
+	if skill != nil {
+		skillName = skill.Name
+	}
+	toolErrors := 0
 	for step := startStep; step <= l.maxSteps; step++ {
 		select {
 		case <-ctx.Done():
@@ -231,6 +293,10 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, history string, ti
 		default:
 		}
 		if _, err := tee.CheckMonthlyBudget(l.store, l.monthlyCap); err != nil {
+			l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
+			return "", err
+		}
+		if err := l.checkAgentBudget(ro.agent); err != nil {
 			l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
 			return "", err
 		}
@@ -264,17 +330,32 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, history string, ti
 				return "", err
 			}
 			l.store.AddStep(taskID, step, "approval_requested", "budget:continue")
-			l.store.SetTaskContext(taskID, history)
+			l.store.SetTaskContext(taskID, encodeContext(savedContext{Messages: msgs, Skill: skillName}))
 			l.store.UpdateTaskState(taskID, store.StateWaitingApproval)
 			l.log.Warn("task menunggu approval budget", "task_id", taskID, "terpakai_idr", spent, "plafon_idr", effCap, "diusulkan_idr", proposed)
 			return "", ErrWaitingApproval
 		}
-		comp, err := l.gateway.Complete(ctx, taskID, tier, gateway.Request{Prompt: history, Tools: toolDefs})
+		msgs = closeDanglingToolCalls(msgs)
+		comp, err := l.gateway.Complete(ctx, taskID, tier, gateway.Request{Messages: msgs, Tools: toolDefs, Pin: pin})
 		if err != nil {
+			if ctx.Err() != nil {
+				l.store.FinishTask(taskID, store.StateCancelled, "", "task dibatalkan")
+				return "", context.Canceled
+			}
+			if next, ok := l.escalate(taskID, step, tier, "provider gagal: "+truncate(err.Error(), 150), ro.noEscalate); ok {
+				tier = next
+				continue
+			}
 			l.store.FinishTask(taskID, store.StateFailed, "", "provider gagal: "+err.Error())
 			return "", err
 		}
 		l.store.AddStep(taskID, step, "model_call", fmt.Sprintf("provider %s tier %d", comp.Usage.Provider, tier))
+		if len(comp.ToolCalls) == 0 && strings.TrimSpace(comp.Reply) == "" {
+			if next, ok := l.escalate(taskID, step, tier, "balasan kosong", ro.noEscalate); ok {
+				tier = next
+				continue
+			}
+		}
 		if len(comp.ToolCalls) == 0 {
 			if err := l.store.FinishTask(taskID, store.StateCompleted, comp.Reply, ""); err != nil {
 				return "", err
@@ -282,15 +363,43 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, history string, ti
 			l.store.AddAuditEntry("agent", "task:complete", taskID, "completed", taskID)
 			return comp.Reply, nil
 		}
-		for _, tc := range comp.ToolCalls {
-			var args map[string]any
-			if tc.Arguments != "" {
-				json.Unmarshal([]byte(tc.Arguments), &args)
+		// Pastikan setiap tool call punya ID unik (sebagian provider, mis.
+		// Ollama versi lama, tidak memberi ID) — ID dipakai sebagai
+		// idempotency key dan pengikat hasil tool.
+		for i := range comp.ToolCalls {
+			if comp.ToolCalls[i].ID == "" {
+				comp.ToolCalls[i].ID = "call_" + newID()
 			}
-			output, err := l.executor.Execute(ctx, taskID, tc.Name, args, taskID+":"+tc.ID)
+		}
+		msgs = append(msgs, gateway.Message{Role: gateway.RoleAssistant, Content: comp.Reply, ToolCalls: comp.ToolCalls,
+			Raw: comp.Raw, RawProvider: comp.RawProvider})
+		for _, tc := range comp.ToolCalls {
+			args := map[string]any{}
+			if strings.TrimSpace(tc.Arguments) != "" {
+				if err := json.Unmarshal([]byte(tc.Arguments), &args); err != nil {
+					msgs = append(msgs, toolMessage(tc, "error: argumen bukan JSON objek yang valid: "+err.Error()))
+					l.store.AddStep(taskID, step, "tool_error", tc.Name+": argumen tidak valid")
+					toolErrors++
+					if toolErrors >= l.maxToolErrors {
+						return l.failTooManyToolErrors(taskID)
+					}
+					tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors, ro.noEscalate)
+					continue
+				}
+			}
+			var output string
+			switch {
+			case !skill.AllowsTool(tc.Name):
+				err = fmt.Errorf("tool %q tidak diizinkan oleh skill %s", tc.Name, skill.Name)
+			case !agentAllowsTool(ro.agent, tc.Name):
+				err = fmt.Errorf("tool %q tidak diizinkan untuk agent %s", tc.Name, ro.agent.Name)
+			default:
+				output, err = l.executor.Execute(ctx, taskID, tc.Name, args, taskID+":"+tc.ID)
+			}
 			if errors.Is(err, tools.ErrApprovalRequired) {
 				// Buat approval dan hentikan loop — task menunggu manusia.
-				// Simpan riwayat penuh agar Resume dapat melanjutkan utuh.
+				// Simpan percakapan penuh + ID tool call yang tertunda agar
+				// Resume dapat melanjutkan utuh.
 				paramsJSON, _ := json.Marshal(args)
 				apprID := "appr_" + newID()
 				if err := l.store.CreateApproval(apprID, taskID, "tool:"+tc.Name, tc.Name, string(paramsJSON), 0); err != nil {
@@ -298,26 +407,100 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, history string, ti
 					return "", err
 				}
 				l.store.AddStep(taskID, step, "approval_requested", tc.Name)
-				l.store.SetTaskContext(taskID, history)
+				l.store.SetTaskContext(taskID, encodeContext(savedContext{Messages: msgs, PendingCallID: tc.ID, PendingTool: tc.Name, Skill: skillName}))
 				l.store.UpdateTaskState(taskID, store.StateWaitingApproval)
 				return "", ErrWaitingApproval
 			}
+			if errors.Is(err, context.Canceled) || ctx.Err() != nil {
+				l.store.FinishTask(taskID, store.StateCancelled, "", "task dibatalkan")
+				return "", context.Canceled
+			}
 			if err != nil {
-				l.store.FinishTask(taskID, store.StateFailed, "", "tool gagal: "+err.Error())
-				return "", err
+				// Error dikembalikan ke model sebagai DATA agar model dapat
+				// memperbaiki argumen atau memilih cara lain.
+				msg := err.Error()
+				if !strings.HasPrefix(msg, "error:") {
+					msg = "error: " + msg
+				}
+				msgs = append(msgs, toolMessage(tc, msg))
+				l.store.AddStep(taskID, step, "tool_error", tc.Name+": "+truncate(msg, 200))
+				toolErrors++
+				if toolErrors >= l.maxToolErrors {
+					return l.failTooManyToolErrors(taskID)
+				}
+				tier = l.maybeEscalateOnToolErrors(taskID, step, tier, toolErrors, ro.noEscalate)
+				continue
 			}
 			l.store.AddStep(taskID, step, "tool_call", tc.Name)
-			history += "\nhasil tool " + tc.Name + ": " + output
+			msgs = append(msgs, toolMessage(tc, output))
 		}
 	}
 	l.store.FinishTask(taskID, store.StateFailed, "", "batas langkah tercapai")
 	return "", fmt.Errorf("batas langkah tercapai (%d)", l.maxSteps)
 }
 
-func (l *Loop) toolDefs() []gateway.ToolDef {
+// maxAutoTier adalah tier tertinggi yang boleh dicapai lewat eskalasi
+// otomatis. Tier 4 (flagship) hanya atas permintaan eksplisit (ADR-003).
+const maxAutoTier = tee.TierStrong
+
+// escalate menaikkan tier task satu tingkat (maks maxAutoTier) bila model
+// pada tier sekarang tidak memadai: provider gagal, balasan kosong, atau
+// tool gagal berulang. Plafon biaya tetap berlaku. Mengembalikan tier baru
+// dan true bila eskalasi terjadi.
+func (l *Loop) escalate(taskID string, step, tier int, reason string, disabled bool) (int, bool) {
+	if disabled || tier >= maxAutoTier {
+		return tier, false
+	}
+	next := tier + 1
+	if err := l.store.UpdateTaskTier(taskID, next); err != nil {
+		l.log.Error("gagal menyimpan tier eskalasi", "error", err)
+	}
+	detail := fmt.Sprintf("tier %d → %d (%s)", tier, next, reason)
+	l.store.AddStep(taskID, step, "escalate", detail)
+	l.store.AddAuditEntry("agent", "task:escalate", taskID, detail, taskID)
+	l.log.Info("eskalasi tier", "task_id", taskID, "dari", tier, "ke", next, "alasan", reason)
+	return next, true
+}
+
+// maybeEscalateOnToolErrors menaikkan tier satu kali saat kegagalan tool
+// mendekati batas (satu sebelum task dihentikan): model yang lebih kuat
+// mendapat kesempatan terakhir memperbaiki pemanggilan tool.
+func (l *Loop) maybeEscalateOnToolErrors(taskID string, step, tier, toolErrors int, disabled bool) int {
+	if toolErrors != l.maxToolErrors-1 {
+		return tier
+	}
+	if next, ok := l.escalate(taskID, step, tier, fmt.Sprintf("%d kegagalan tool", toolErrors), disabled); ok {
+		return next
+	}
+	return tier
+}
+
+func (l *Loop) failTooManyToolErrors(taskID string) (string, error) {
+	err := fmt.Errorf("terlalu banyak kegagalan tool (%d)", l.maxToolErrors)
+	l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
+	return "", err
+}
+
+func toolMessage(tc gateway.ToolCall, content string) gateway.Message {
+	return gateway.Message{Role: gateway.RoleTool, ToolCallID: tc.ID, Name: tc.Name, Content: content}
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "…"
+}
+
+// toolDefs mengembalikan definisi tool untuk provider; saat skill aktif
+// hanya tool yang diizinkan skill yang ditawarkan.
+func (l *Loop) toolDefs(skill *skills.Skill, a *store.Agent) []gateway.ToolDef {
 	var out []gateway.ToolDef
 	for _, t := range l.toolReg.List() {
-		out = append(out, gateway.ToolDef{Name: t.Name(), Description: t.Description()})
+		if !skill.AllowsTool(t.Name()) || !agentAllowsTool(a, t.Name()) || (skill == nil && t.Name() == skills.ReadToolName) {
+			continue
+		}
+		out = append(out, gateway.ToolDef{Name: t.Name(), Description: t.Description(), Parameters: tools.ParamsOf(t)})
 	}
 	return out
 }

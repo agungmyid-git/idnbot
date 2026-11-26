@@ -1,4 +1,4 @@
-// Package channel menghubungkan kanal chat (WhatsApp) ke agent loop:
+// Package channel menghubungkan kanal chat (Telegram) ke agent loop:
 // pesan masuk diarahkan ke task, balasan dikirim kembali lewat kanal yang
 // sama. Pesan hanya diproses dari pengirim yang diizinkan (diri sendiri
 // atau daftar allowlist) — pengirim lain diabaikan.
@@ -19,8 +19,8 @@ import (
 
 // Message adalah satu pesan masuk dari kanal chat.
 type Message struct {
-	Channel string // mis. "whatsapp"
-	From    string // pengirim (nomor telepon)
+	Channel string // mis. "telegram"
+	From    string // pengirim (user ID Telegram)
 	Text    string
 	IsSelf  bool // dikirim dari akun bot sendiri (self-chat)
 }
@@ -41,6 +41,11 @@ type Router struct {
 	mem   *memory.Service
 	allow map[string]bool
 	log   *slog.Logger
+	// Commands (opsional) memproses perintah khusus sebelum pesan menjadi
+	// task, mis. keputusan draf skill (/skill_ok_<id>). isOwner bernilai
+	// true bila pengirim adalah pemilik kanal (SelfID). handled=false
+	// meneruskan pesan ke alur biasa.
+	Commands func(text string, isOwner bool, by string) (reply string, handled bool)
 }
 
 // NewRouter membuat router. allow adalah nomor yang diizinkan mengobrol
@@ -63,7 +68,14 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		r.log.Info("pesan kanal diabaikan (pengirim tidak diizinkan)", "from", msg.From, "channel", msg.Channel)
 		return
 	}
-	sessionID := "wa:" + msg.From
+	if r.Commands != nil {
+		isOwner := ch.SelfID() != "" && msg.From == ch.SelfID()
+		if reply, handled := r.Commands(msg.Text, isOwner, "owner:"+msg.Channel+":"+msg.From); handled {
+			r.reply(ctx, ch, msg.From, reply)
+			return
+		}
+	}
+	sessionID := sessionPrefix(msg.Channel) + msg.From
 	if err := r.store.EnsureSession(sessionID, msg.Channel); err != nil {
 		r.log.Error("gagal membuat sesi kanal", "error", err)
 		return
@@ -85,36 +97,58 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		r.reply(ctx, ch, msg.From, "Dicatat: "+content)
 		return
 	}
-	// Task baru.
-	taskID := "task_" + newID()
-	if err := r.store.CreateTask(taskID, sessionID, msg.Text, 1); err != nil {
-		r.log.Error("gagal membuat task kanal", "error", err)
-		return
+	// Task baru: agent yang disebut (@nama) menjawab berurutan; tanpa
+	// sebutan → agent utama.
+	type job struct {
+		taskID string
+		agent  store.Agent
 	}
-	go func() {
-		_, runErr := r.loop.Run(context.Background(), taskID)
-		task, err := r.store.GetTask(taskID)
-		if err != nil {
+	var jobs []job
+	agents, _ := r.store.ListAgents()
+	targets := store.MentionedAgents(msg.Text, agents)
+	if len(targets) == 0 {
+		targets = []store.Agent{{ID: store.DefaultAgentID}}
+	}
+	for _, a := range targets {
+		taskID := "task_" + newID()
+		if err := r.store.CreateTask(taskID, sessionID, msg.Text, 1); err != nil {
+			r.log.Error("gagal membuat task kanal", "error", err)
 			return
 		}
-		switch task.State {
-		case store.StateCompleted:
-			r.store.AddMessage("msg_"+newID(), sessionID, "assistant", task.Result)
-			r.reply(context.Background(), ch, msg.From, task.Result)
-		case store.StateWaitingApproval:
-			appr, err := r.store.PendingApprovalForTask(taskID)
+		r.store.SetTaskAgent(taskID, a.ID)
+		jobs = append(jobs, job{taskID, a})
+	}
+	go func() {
+		for _, j := range jobs {
+			label := ""
+			if j.agent.ID != store.DefaultAgentID {
+				label = strings.TrimSpace(j.agent.Emoji+" "+j.agent.Name) + ":\n"
+			}
+			_, runErr := r.loop.Run(context.Background(), j.taskID)
+			task, err := r.store.GetTask(j.taskID)
 			if err != nil {
-				r.reply(context.Background(), ch, msg.From, "Tugas menunggu persetujuan di dashboard.")
+				continue
+			}
+			switch task.State {
+			case store.StateCompleted:
+				r.store.AddAgentMessage("msg_"+newID(), sessionID, j.agent.ID, task.Result)
+				r.reply(context.Background(), ch, msg.From, label+task.Result)
+			case store.StateWaitingApproval:
+				appr, err := r.store.PendingApprovalForTask(j.taskID)
+				if err != nil {
+					r.reply(context.Background(), ch, msg.From, label+"Tugas menunggu persetujuan di dashboard.")
+					return
+				}
+				r.reply(context.Background(), ch, msg.From,
+					label+"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju' atau 'tolak'.")
 				return
+			default:
+				errMsg := task.Error
+				if runErr != nil && errMsg == "" {
+					errMsg = runErr.Error()
+				}
+				r.reply(context.Background(), ch, msg.From, label+"Task "+task.State+": "+errMsg)
 			}
-			r.reply(context.Background(), ch, msg.From,
-				"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju' atau 'tolak'.")
-		default:
-			errMsg := task.Error
-			if runErr != nil && errMsg == "" {
-				errMsg = runErr.Error()
-			}
-			r.reply(context.Background(), ch, msg.From, "Task "+task.State+": "+errMsg)
 		}
 	}()
 }
@@ -160,6 +194,19 @@ func (r *Router) handleDecision(ctx context.Context, ch Channel, msg Message, se
 func (r *Router) reply(ctx context.Context, ch Channel, to, text string) {
 	if err := ch.Send(ctx, to, text); err != nil {
 		r.log.Error("gagal membalas pesan kanal", "error", err)
+	}
+}
+
+// sessionPrefix memberi awalan ID sesi per kanal agar riwayat kanal yang
+// berbeda tidak tercampur ("wa:" dipertahankan untuk sesi lama).
+func sessionPrefix(channel string) string {
+	switch channel {
+	case "telegram":
+		return "tg:"
+	case "whatsapp":
+		return "wa:" // sesi lama (kanal WhatsApp sudah dihapus)
+	default:
+		return channel + ":"
 	}
 }
 

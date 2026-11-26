@@ -4,7 +4,7 @@
 # Dashboard tetap dilindungi token (IDNBOT_AUTH_TOKEN) di balik proxy ini.
 
 idnbot.example.com {
-	reverse_proxy 127.0.0.1:8080
+	reverse_proxy 127.0.0.1:47200
 	encode gzip
 	log {
 		output file /var/log/caddy/idnbot.log

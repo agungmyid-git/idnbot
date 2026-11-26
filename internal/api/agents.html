@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Agent</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .agents { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .agent { text-align: left; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--surface); color: var(--text); cursor: pointer; font-weight: 400; transition: border-color .12s, box-shadow .12s; }
+  .agent:hover { border-color: var(--accent); background: var(--surface); }
+  .agent.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .agent.off { opacity: .6; }
+  .agent .top { display: flex; gap: 10px; align-items: center; }
+  .av { width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 21px; flex: none; overflow: hidden; }
+  .av img { width: 34px; height: 34px; }
+  .agent .nm { font-weight: 650; font-size: 15px; }
+  .agent .rl { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .agent .meta { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+  .agent .cost { font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; display: flex; justify-content: space-between; }
+  .agent.new { border-style: dashed; align-items: center !important; justify-content: center !important; color: var(--accent); font-weight: 650; min-height: 150px; }
+  .tpls { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+  .tpl { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-weight: 500; font-size: 13px; }
+  .tpl:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+  .sec { padding: 16px 0; border-top: 1px solid var(--border); }
+  .sec:first-of-type { border-top: 0; padding-top: 4px; }
+  .sec h3 { margin: 0 0 4px; font-size: 15px; }
+  .sec .hint { margin: 0 0 10px; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .g2 .full { grid-column: 1 / -1; }
+  .g2 label { display: block; margin-bottom: 4px; }
+  .g2 input, .g2 select, .g2 textarea, .sec select, .sec input[type=number] { width: 100%; }
+  textarea { font: inherit; font-size: 14px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; resize: vertical; }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .emoji-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .emoji-row button { background: var(--surface); border: 1px solid var(--border); padding: 4px 7px; font-size: 18px; line-height: 1; }
+  .emoji-row button:hover { background: var(--surface-2); }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .opt { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; font-weight: 400; }
+  .opt b { display: block; font-size: 14px; }
+  .opt span { font-size: 12.5px; color: var(--muted); }
+  .opt.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .opt input { display: none; }
+  .pickmode { display: flex; gap: 14px; margin-bottom: 8px; font-size: 14px; }
+  .pickmode label { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+  .checks label { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
+  .usage { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .usage > div { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .usage .l { font-size: 12px; color: var(--muted); }
+  .usage .v { font-size: 18px; font-weight: 700; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--border); }
+  .actions .sp { flex: 1; }
+  .g2 label.switchrow, .switchrow { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; margin-top: 10px; }
+  .switchrow input { width: 18px; height: 18px; accent-color: var(--accent); }
+  @media (max-width: 760px) { .g2, .opts, .usage { grid-template-columns: 1fr 1fr; } .g2 > div { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <div class="page-head">
+        <div><h1>Agent</h1><p>Bentuk tim: setiap agent punya peran, model, skill, tool, memori, dan anggaran sendiri. Panggil di Chat dengan <code>@nama</code> atau ajak dalam grup.</p></div>
+      </div>
+
+      <section class="card">
+        <div class="agents" id="agents"><div class="empty">memuat…</div></div>
+      </section>
+
+      <section class="card hidden" id="editor">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <h2 style="margin:0" id="ed-title">Agent baru</h2>
+          <span class="muted" id="ed-id"></span>
+        </div>
+        <div id="tpl-wrap"><div class="hint" style="margin:0">Mulai dari templat (bisa diubah):</div><div class="tpls" id="tpls"></div></div>
+
+        <div class="sec">
+          <h3>Identitas &amp; peran</h3>
+          <div class="g2">
+            <div><label for="f-name">Nama</label><input type="text" id="f-name" maxlength="40" placeholder="mis. Penulis"></div>
+            <div><label for="f-emoji">Ikon</label><input type="text" id="f-emoji" maxlength="4" placeholder="✍️">
+              <div class="emoji-row" id="emojis"></div></div>
+            <div class="full"><label for="f-role">Peran singkat</label><input type="text" id="f-role" maxlength="200" placeholder="mis. Menulis artikel dan caption media sosial"></div>
+            <div class="full"><label for="f-instr">Instruksi khusus</label><textarea id="f-instr" rows="5" maxlength="4000" placeholder="Cara kerja, gaya bahasa, hal yang harus/tidak boleh dilakukan agent ini…"></textarea></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3>Model AI</h3>
+          <p class="hint">Otomatis memilih model murah untuk tugas ringan dan model kuat untuk tugas berat. Pilih model tertentu bila agent ini selalu butuh kemampuan yang sama.</p>
+          <select id="f-model"></select>
+        </div>
+
+        <div class="sec">
+          <h3>Skill</h3>
+          <div class="pickmode"><label><input type="radio" name="skmode" value="all" checked> Semua skill aktif</label><label><input type="radio" name="skmode" value="pick"> Pilih skill</label></div>
+          <div class="checks hidden" id="f-skills"></div>
+        </div>
+
+        <div class="sec">
+          <h3>Tool</h3>
+          <div class="pickmode"><label><input type="radio" name="tlmode" value="all" checked> Semua tool</label><label><input type="radio" name="tlmode" value="pick"> Pilih tool</label></div>
+          <div class="checks hidden" id="f-tools"></div>
+        </div>
+
+        <div class="sec">
+          <h3>Memori</h3>
+          <div class="opts" id="f-mem">
+            <label class="opt" data-v="shared"><input type="radio" name="mem" value="shared"><b>Bersama</b><span>Membaca &amp; menyimpan ke memori utama — tahu semua yang diingat IDNBot.</span></label>
+            <label class="opt" data-v="private"><input type="radio" name="mem" value="private"><b>Pribadi</b><span>Membaca memori utama, tetapi catatannya disimpan terpisah untuk agent ini.</span></label>
+            <label class="opt" data-v="off"><input type="radio" name="mem" value="off"><b>Mati</b><span>Tidak membaca maupun menyimpan memori (mis. untuk tugas netral).</span></label>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3>Biaya</h3>
+          <div class="usage" id="usage"></div>
+          <div class="g2">
+            <div><label for="f-cap">Plafon bulanan agent (Rp)</label><input type="number" id="f-cap" min="0" step="1000" placeholder="0 = tanpa plafon khusus"><div class="hint">Plafon bulanan IDNBot secara keseluruhan tetap berlaku.</div></div>
+            <div id="enable-wrap"><label>Status</label><label class="switchrow"><input type="checkbox" id="f-enabled"> Aktif — bisa dipanggil di Chat</label></div>
+          </div>
+        </div>
+
+        <div class="msg hidden" id="ed-msg"></div>
+        <div class="actions">
+          <button id="save-btn">Simpan</button>
+          <a class="btn ghost hidden" id="chat-btn" href="#">💬 Chat dengan agent ini</a>
+          <span class="sp"></span>
+          <button class="ghost danger hidden" id="del-btn">Hapus agent</button>
+          <button class="ghost" id="close-btn">Tutup</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="login" class="login-overlay hidden">
+  <div class="card">
+    <img class="logo" src="/assets/logo.png" alt="" style="width:56px;height:56px;margin:0 auto 12px">
+    <h2>Masuk ke IDNBot</h2>
+    <p class="lead">Masukkan token dashboard (ditampilkan saat setup).</p>
+    <input type="password" id="login-token" placeholder="Token dashboard">
+    <button id="login-btn">Masuk</button>
+    <div class="msg bad hidden" id="login-error">Token tidak valid.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else if (v != null && v !== false) e.setAttribute(k, v); });
+  kids.flat().forEach(k => k != null && e.append(k));
+  return e;
+}
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
+  const r = await fetch(path, opts);
+  if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) throw new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status));
+  return body;
+}
+$('login-btn').onclick = async () => {
+  const token = $('login-token').value.trim();
+  const r = await fetch('/api/v1/agents', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
+  IDN.setToken(token); $('login').classList.add('hidden'); load();
+};
+$('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
+
+const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+const MEM = { shared: 'Memori bersama', private: 'Memori pribadi', off: 'Tanpa memori' };
+const EMOJIS = ['✍️', '🔎', '💰', '🌐', '📚', '📊', '🗓️', '💡', '🧑‍💻', '🎨', '⚖️', '🩺'];
+const TEMPLATES = [
+  { name: 'Penulis', emoji: '✍️', role: 'Menulis artikel, caption, dan pengumuman', instructions: 'Tulis dengan bahasa Indonesia yang hangat dan jelas. Sesuaikan panjang dengan permintaan. Tawarkan 2–3 variasi judul bila relevan.' },
+  { name: 'Peneliti', emoji: '🔎', role: 'Mencari dan merangkum informasi', instructions: 'Rangkum poin penting secara terstruktur. Bedakan fakta dan dugaan. Sebutkan sumber bila membaca halaman web. Katakan terus terang bila tidak tahu.' },
+  { name: 'Keuangan', emoji: '💰', role: 'Membantu anggaran, laporan, dan hitungan keuangan', instructions: 'Teliti dalam angka. Tunjukkan langkah perhitungan. Gunakan format Rupiah (Rp1.250.000). Jangan mengarang data yang tidak diberikan.' },
+  { name: 'Penerjemah', emoji: '🌐', role: 'Menerjemahkan Indonesia ⇄ Inggris', instructions: 'Terjemahkan dengan makna yang setia dan bahasa yang alami. Pertahankan format. Beri catatan singkat untuk istilah yang ambigu.' },
+  { name: 'Guru', emoji: '📚', role: 'Menjelaskan materi dan membuat soal latihan', instructions: 'Jelaskan bertahap dengan contoh sederhana. Buat soal sesuai jenjang yang diminta beserta kunci jawaban.' },
+  { name: 'Editor', emoji: '🧐', role: 'Memeriksa dan merapikan tulisan', instructions: 'Periksa ejaan, tata bahasa, dan alur. Tunjukkan perubahan penting dan alasannya secara singkat. Jangan mengubah makna.' },
+];
+let agents = [], models = [], skills = [], tools = [], cur = null;
+
+function avatar(a) {
+  if (a.id === 'idnbot' && !a.emoji) return el('div', { class: 'av' }, el('img', { src: '/assets/logo.png', alt: '' }));
+  return el('div', { class: 'av', text: a.emoji || '🤖' });
+}
+function modelLabel(m) { return m ? m.split('/').slice(1).join('/') : 'Model otomatis'; }
+
+async function load(selectId) {
+  try {
+    const [a, mc, sk, tl] = await Promise.all([
+      api('/api/v1/agents'), api('/api/v1/models-config').catch(() => ({ models: [] })), api('/api/v1/skills'), api('/api/v1/tools')]);
+    agents = a.agents || []; models = (mc.models || []).filter(m => m.enabled); skills = (sk.skills || []).filter(s => s.enabled); tools = tl.tools || [];
+    renderList();
+    const want = selectId || new URLSearchParams(location.search).get('agent');
+    if (want) { const x = agents.find(y => y.id === want); if (x) open(x); }
+  } catch (e) { if (e.message !== 'unauthorized') $('agents').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+}
+function renderList() {
+  const box = $('agents'); box.innerHTML = '';
+  agents.forEach(a => box.append(el('button', { class: 'agent' + (a.enabled ? '' : ' off') + (cur && cur.id === a.id ? ' sel' : ''), onclick: () => open(a) },
+    el('div', { class: 'top' }, avatar(a), el('div', {}, el('div', { class: 'nm', text: a.name }), el('div', { class: 'muted', style: 'font-size:12px', text: '@' + a.id }))),
+    el('div', { class: 'rl', text: a.role || '—' }),
+    el('div', { class: 'meta' }, el('span', { class: 'chip', text: modelLabel(a.model) }), el('span', { class: 'chip', text: MEM[a.memory_mode] || '' }),
+      a.skills.length ? el('span', { class: 'chip', text: a.skills.length + ' skill' }) : null, a.enabled ? null : el('span', { class: 'chip', text: 'Nonaktif' })),
+    el('div', { class: 'cost' }, el('span', { text: 'Bulan ini ' + rp(a.usage.month_idr) }), el('span', { text: a.usage.month_tasks + ' tugas' })))));
+  box.append(el('button', { class: 'agent new', onclick: () => open(null) }, el('div', { style: 'font-size:26px', text: '＋' }), 'Agent baru'));
+}
+function fillChecks(boxId, items, chosen) {
+  const box = $(boxId); box.innerHTML = '';
+  items.forEach(n => { const cb = el('input', { type: 'checkbox', value: n }); cb.checked = chosen.includes(n); box.append(el('label', {}, cb, n)); });
+}
+function setMode(name, boxId, pick) {
+  document.querySelector('input[name=' + name + '][value=' + (pick ? 'pick' : 'all') + ']').checked = true;
+  $(boxId).classList.toggle('hidden', !pick);
+}
+document.querySelectorAll('input[name=skmode]').forEach(r => r.onchange = () => $('f-skills').classList.toggle('hidden', r.value !== 'pick' || !r.checked));
+document.querySelectorAll('input[name=tlmode]').forEach(r => r.onchange = () => $('f-tools').classList.toggle('hidden', r.value !== 'pick' || !r.checked));
+function setMem(v) { document.querySelectorAll('#f-mem .opt').forEach(o => { const on = o.dataset.v === v; o.classList.toggle('sel', on); o.querySelector('input').checked = on; }); }
+document.querySelectorAll('#f-mem .opt').forEach(o => o.onclick = () => setMem(o.dataset.v));
+EMOJIS.forEach(e => $('emojis').append(el('button', { type: 'button', text: e, onclick: () => { $('f-emoji').value = e; } })));
+TEMPLATES.forEach(t => $('tpls').append(el('button', { class: 'tpl', text: t.emoji + ' ' + t.name, onclick: () => {
+  $('f-name').value = t.name; $('f-emoji').value = t.emoji; $('f-role').value = t.role; $('f-instr').value = t.instructions; } })));
+
+function open(a) {
+  cur = a;
+  const isNew = !a;
+  a = a || { name: '', emoji: '', role: '', instructions: '', model: '', skills: [], tools: [], memory_mode: 'shared', monthly_cap_idr: 0, enabled: true, usage: { month_idr: 0, total_idr: 0, month_tasks: 0, total_tasks: 0 } };
+  $('ed-title').textContent = isNew ? 'Agent baru' : 'Pengaturan ' + a.name;
+  $('ed-id').textContent = isNew ? '' : 'Panggil dengan @' + a.id;
+  $('tpl-wrap').classList.toggle('hidden', !isNew);
+  $('f-name').value = a.name; $('f-emoji').value = a.emoji; $('f-role').value = a.role; $('f-instr').value = a.instructions;
+  const sel = $('f-model'); sel.innerHTML = '';
+  sel.append(el('option', { value: '', text: 'Otomatis — mengikuti tier di menu Model AI (disarankan)' }));
+  models.forEach(m => sel.append(el('option', { value: m.provider + '/' + m.model, text: m.provider + ' · ' + m.model + ' (tier ' + m.tier + ')' })));
+  if (a.model && ![...sel.options].some(o => o.value === a.model)) sel.append(el('option', { value: a.model, text: a.model + ' (tidak ada di daftar)' }));
+  sel.value = a.model || '';
+  fillChecks('f-skills', skills.map(s => s.name), a.skills); setMode('skmode', 'f-skills', a.skills.length > 0);
+  fillChecks('f-tools', tools.map(t => t.name), a.tools); setMode('tlmode', 'f-tools', a.tools.length > 0);
+  setMem(a.memory_mode);
+  $('f-cap').value = a.monthly_cap_idr || '';
+  $('f-enabled').checked = a.enabled; $('enable-wrap').classList.toggle('hidden', a.id === 'idnbot');
+  const u = a.usage;
+  $('usage').innerHTML = '';
+  [['Biaya bulan ini', rp(u.month_idr)], ['Biaya total', rp(u.total_idr)], ['Tugas bulan ini', u.month_tasks], ['Tugas total', u.total_tasks]]
+    .forEach(([l, v]) => $('usage').append(el('div', {}, el('div', { class: 'l', text: l }), el('div', { class: 'v', text: String(v) }))));
+  $('del-btn').classList.toggle('hidden', isNew || a.id === 'idnbot');
+  $('chat-btn').classList.toggle('hidden', isNew); $('chat-btn').href = '/chat?agent=' + encodeURIComponent(a.id || '');
+  $('ed-msg').className = 'msg hidden';
+  $('editor').classList.remove('hidden');
+  renderList();
+  $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (isNew) $('f-name').focus();
+}
+$('close-btn').onclick = () => { cur = null; $('editor').classList.add('hidden'); renderList(); };
+$('save-btn').onclick = async () => {
+  const m = $('ed-msg'), btn = $('save-btn');
+  const show = (kind, text) => { m.className = 'msg ' + kind; m.textContent = text; m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  if (!$('f-name').value.trim()) { show('bad', 'Isi nama agent dulu.'); $('f-name').focus(); return; }
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try {
+    const pick = n => (document.querySelector('input[name=' + n + ']:checked') || {}).value === 'pick';
+    const memEl = document.querySelector('input[name=mem]:checked');
+    const body = {
+      id: cur ? cur.id : '', name: $('f-name').value.trim(), emoji: $('f-emoji').value.trim(), role: $('f-role').value.trim(),
+      instructions: $('f-instr').value.trim(), model: $('f-model').value || '',
+      skills: pick('skmode') ? [...document.querySelectorAll('#f-skills input:checked')].map(i => i.value) : [],
+      tools: pick('tlmode') ? [...document.querySelectorAll('#f-tools input:checked')].map(i => i.value) : [],
+      memory_mode: memEl ? memEl.value : 'shared',
+      monthly_cap_idr: Math.max(0, Math.round(Number($('f-cap').value) || 0)), enabled: $('f-enabled').checked,
+    };
+    const r = await api('/api/v1/agents', { method: 'POST', body: JSON.stringify(body) });
+    await load(r.agent.id);
+    show('ok', '✓ Tersimpan. Panggil di Chat dengan @' + r.agent.id + '.');
+  } catch (e) {
+    if (e.message !== 'unauthorized') show('bad', 'Gagal menyimpan: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan';
+  }
+};
+$('del-btn').onclick = async () => {
+  if (!cur || !confirm('Hapus agent ' + cur.name + '? Riwayat chat dan biayanya tetap tersimpan.')) return;
+  try { await api('/api/v1/agents/' + encodeURIComponent(cur.id), { method: 'DELETE' }); cur = null; $('editor').classList.add('hidden'); load(); }
+  catch (e) { alert('Gagal: ' + e.message); }
+};
+load();
+</script>
+</body>
+</html>

@@ -161,9 +161,9 @@ func TestGatewayFailover(t *testing.T) {
 	if comp.Reply != "dari fallback" || comp.Usage.Provider != "direct" {
 		t.Fatalf("failover tidak berjalan: %+v", comp)
 	}
-	// Biaya tercatat di database.
+	// Biaya tercatat di database — dibulatkan ke atas (Rp0,035 → Rp1).
 	total, err := st.SumCostForTask("t1")
-	if err != nil || total != (10*1000+5*5000)/1_000_000 {
+	if err != nil || total != 1 {
 		t.Fatalf("biaya tercatat: %d err=%v", total, err)
 	}
 }

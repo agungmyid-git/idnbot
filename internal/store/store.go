@@ -3,6 +3,8 @@ package store
 
 import (
 	"database/sql"
+	"errors"
+	"fmt"
 
 	_ "modernc.org/sqlite"
 )
@@ -33,6 +35,13 @@ func (s *Store) Close() error { return s.DB.Close() }
 // migrate menjalankan migrasi skema secara berurutan (idempotent).
 // Versi saat ini: 3 (v1: sesi/pesan/biaya; v2: task/tool/approval/scheduler/audit;
 // v3: memori + FTS5 + konteks task).
+// ErrNewerSchema berarti database dibuat oleh IDNBot yang lebih baru; program
+// ini menolak membukanya agar data tidak rusak.
+var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
+
+// LatestSchema adalah versi skema database terbaru yang dikenal program ini.
+const LatestSchema = 9
+
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
 		return err
@@ -41,6 +50,9 @@ func migrate(db *sql.DB) error {
 	err := db.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM schema_version`).Scan(&version)
 	if err != nil {
 		return err
+	}
+	if version > LatestSchema {
+		return fmt.Errorf("%w (skema %d, program ini mengenal sampai %d) — perbarui IDNBot, atau pulihkan cadangan yang lebih lama", ErrNewerSchema, version, LatestSchema)
 	}
 	if version < 1 {
 		if err := migrateV1(db); err != nil {
@@ -63,6 +75,189 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (3)`); err != nil {
+			return err
+		}
+	}
+	if version < 4 {
+		if err := migrateV4(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (4)`); err != nil {
+			return err
+		}
+	}
+	if version < 5 {
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS eval_runs (
+			id TEXT PRIMARY KEY,
+			status TEXT NOT NULL DEFAULT 'running',
+			report TEXT NOT NULL DEFAULT '',
+			proposal TEXT NOT NULL DEFAULT '',
+			proposal_status TEXT NOT NULL DEFAULT 'none',
+			decided_by TEXT NOT NULL DEFAULT '',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (5)`); err != nil {
+			return err
+		}
+	}
+	if version < 6 {
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS skill_proposals (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			content TEXT NOT NULL,
+			rationale TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'pending',
+			decided_by TEXT NOT NULL DEFAULT '',
+			path TEXT NOT NULL DEFAULT '',
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (6)`); err != nil {
+			return err
+		}
+	}
+	if version < 7 {
+		if err := migrateV7(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (7)`); err != nil {
+			return err
+		}
+	}
+	if version < 8 {
+		if err := migrateV8(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (8)`); err != nil {
+			return err
+		}
+	}
+	if version < 9 {
+		if err := migrateV9(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (9)`); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// migrateV9 menambah indeks vault Obsidian: catatan (judul, alias, tag,
+// waktu ubah), tautan antarcatatan, dan pencarian teks penuh.
+func migrateV9(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS vault_notes (
+			path TEXT PRIMARY KEY,
+			title TEXT NOT NULL,
+			title_lc TEXT NOT NULL,
+			aliases TEXT NOT NULL DEFAULT '',
+			tags TEXT NOT NULL DEFAULT '',
+			mtime INTEGER NOT NULL DEFAULT 0,
+			size INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_vault_title ON vault_notes(title_lc)`,
+		`CREATE TABLE IF NOT EXISTS vault_links (src TEXT NOT NULL, dst TEXT NOT NULL)`,
+		`CREATE INDEX IF NOT EXISTS idx_vault_links_src ON vault_links(src)`,
+		`CREATE INDEX IF NOT EXISTS idx_vault_links_dst ON vault_links(dst)`,
+		`CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts USING fts5(path UNINDEXED, title, body, tokenize='unicode61 remove_diacritics 2')`,
+	}
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			return fmt.Errorf("migrasi v9: %w", err)
+		}
+	}
+	return nil
+}
+
+// migrateV8 menambah indeks untuk pencarian yang sering dipakai, agar
+// IDNBot tetap cepat saat pesan, tugas, dan biaya bertambah banyak (uji
+// 50.000 pesan: daftar percakapan 25 detik → milidetik).
+func migrateV8(db *sql.DB) error {
+	stmts := []string{
+		`CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_tasks_session ON tasks(session_id, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_tasks_created ON tasks(created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_steps_task ON task_steps(task_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_costs_task ON cost_records(task_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_costs_created ON cost_records(created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_approvals_task ON approvals(task_id)`,
+		`CREATE INDEX IF NOT EXISTS idx_approvals_status ON approvals(status)`,
+		`CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_entries(action, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_memories_created ON memories(created_at)`,
+	}
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			return fmt.Errorf("migrasi v8: %w", err)
+		}
+	}
+	return nil
+}
+
+// migrateV7 menambah tim agent: tabel agent, penanda agent pada task, pesan,
+// dan sesi, serta sesi grup (beberapa agent dalam satu percakapan).
+func migrateV7(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS agents (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			emoji TEXT NOT NULL DEFAULT '',
+			role TEXT NOT NULL DEFAULT '',
+			instructions TEXT NOT NULL DEFAULT '',
+			model TEXT NOT NULL DEFAULT '',
+			skills TEXT NOT NULL DEFAULT '',
+			tools TEXT NOT NULL DEFAULT '',
+			memory_mode TEXT NOT NULL DEFAULT 'shared',
+			monthly_cap_idr INTEGER NOT NULL DEFAULT 0,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`INSERT OR IGNORE INTO agents (id, name, emoji, role) VALUES ('idnbot', 'IDNBot', '', 'Asisten utama serba bisa')`,
+		`ALTER TABLE tasks ADD COLUMN agent_id TEXT NOT NULL DEFAULT 'idnbot'`,
+		`ALTER TABLE messages ADD COLUMN agent_id TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE sessions ADD COLUMN agent_id TEXT NOT NULL DEFAULT 'idnbot'`,
+		`ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'`,
+		`ALTER TABLE sessions ADD COLUMN members TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE sessions ADD COLUMN title TEXT NOT NULL DEFAULT ''`,
+		`CREATE INDEX IF NOT EXISTS idx_tasks_agent ON tasks(agent_id)`,
+	}
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			return fmt.Errorf("migrasi v7: %w", err)
+		}
+	}
+	return nil
+}
+
+// migrateV4 menambah tabel embedding memori (M1 v0.2, FR-014): vektor
+// float32 little-endian per memori + model pembuatnya. Hapus memori ikut
+// menghapus vektornya; ubah isi memori membuang vektor lama (dihitung
+// ulang oleh layanan memori / backfill).
+func migrateV4(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS memory_embeddings (
+			memory_id TEXT PRIMARY KEY,
+			model TEXT NOT NULL,
+			dims INTEGER NOT NULL,
+			vec BLOB NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TRIGGER IF NOT EXISTS memories_embed_ad AFTER DELETE ON memories BEGIN
+			DELETE FROM memory_embeddings WHERE memory_id = old.id;
+		END`,
+		`CREATE TRIGGER IF NOT EXISTS memories_embed_au AFTER UPDATE OF content ON memories BEGIN
+			DELETE FROM memory_embeddings WHERE memory_id = old.id;
+		END`,
+	}
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
 			return err
 		}
 	}
@@ -243,16 +438,19 @@ func (s *Store) AddCostRecord(id, taskID, provider string, tier int, model strin
 
 // Message adalah satu pesan dalam sesi.
 type Message struct {
-	ID        string
-	SessionID string
-	Role      string
-	Content   string
+	ID        string `json:"id"`
+	SessionID string `json:"session_id"`
+	Role      string `json:"role"`
+	Content   string `json:"content"`
+	CreatedAt string `json:"created_at"`
+	// AgentID: agent yang menulis balasan ("" = agent utama / pesan lama).
+	AgentID string `json:"agent_id"`
 }
 
 // Messages mengembalikan pesan-pesan sesi terurut waktu.
 func (s *Store) Messages(sessionID string) ([]Message, error) {
 	rows, err := s.DB.Query(
-		`SELECT id, session_id, role, content FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
+		`SELECT id, session_id, role, content, created_at, agent_id FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
 		sessionID,
 	)
 	if err != nil {
@@ -262,7 +460,7 @@ func (s *Store) Messages(sessionID string) ([]Message, error) {
 	var out []Message
 	for rows.Next() {
 		var m Message
-		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content); err != nil {
+		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt, &m.AgentID); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

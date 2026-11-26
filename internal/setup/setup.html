@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Pengaturan</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  /* Gaya khusus wizard; dasar (warna, font, tombol, input, kartu) dari /assets/app.css. */
+  .wizard-brand { display: flex; align-items: center; gap: 12px; }
+  body:not([data-shell]) .wizard-brand .logo { display: none; }
+  .steps { display: flex; gap: 6px; margin-bottom: 20px; }
+  .steps div { flex: 1; height: 6px; border-radius: 999px; background: var(--border); transition: background .3s; }
+  .steps div.done { background: var(--ok); }
+  .steps div.active { background: var(--accent); }
+  .steplabel { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .card { padding: 24px; }
+  .card > h2 { font-size: 18px; margin-bottom: 6px; }
+  ol.guide { margin: 0 0 18px; padding-left: 20px; color: var(--muted); }
+  ol.guide li { margin: 4px 0; }
+  ol.guide b { color: var(--text); }
+  label { display: block; margin: 14px 0 6px; }
+  .field { display: flex; gap: 8px; }
+  .page input[type=text], .page input[type=password], .page input[type=number] { width: 100%; }
+  .stepnav { display: flex; justify-content: space-between; margin-top: 22px; gap: 8px; }
+  .msg { display: none; }
+  .msg.show { display: block; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice { border: 2px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .choice:hover { border-color: var(--accent); }
+  .choice.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .choice b { display: block; font-size: 15px; }
+  .choice span { font-size: 13px; color: var(--muted); }
+  .price-box { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; }
+  .price-box[open] { padding-bottom: 14px; }
+  .price-box summary { font-weight: 600; color: var(--text); }
+  #ai-price-state { font-weight: 500; color: var(--muted); }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .preset { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .preset:hover { border-color: var(--accent); background: var(--surface); }
+  .preset.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .grid2 .full { grid-column: 1 / -1; }
+  .grid2 select { width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 160px; overflow-y: auto; }
+  .chips:empty { display: none; }
+  .chip { font: inherit; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); margin-left: 6px; vertical-align: middle; }
+  .senders { display: grid; gap: 8px; margin-top: 12px; }
+  .sender { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+  .sender.sel { border-color: var(--ok); background: var(--ok-soft); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; flex: none; }
+  .sender .who { flex: 1; min-width: 0; }
+  .sender .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sender .who span { font-size: 12px; color: var(--muted); }
+  .waiting { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 12px; border: 1px dashed var(--border); border-radius: var(--radius); }
+  .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; flex: none; }
+  @keyframes pulse { 0%,100% { opacity: .25; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
+  .toggle { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; margin-top: 14px; font-weight: 400; }
+  .toggle input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+  .summary { display: grid; gap: 8px; margin: 8px 0 4px; }
+  .summary div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; }
+  .summary div span:first-child { color: var(--muted); }
+  .summary div span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .tokenbox { font-family: var(--mono); font-size: 14px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); overflow-wrap: anywhere; }
+  .center { text-align: center; }
+  .big { font-size: 44px; margin: 4px 0 8px; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .lock { font-size: 12px; color: var(--warn); margin-left: 6px; font-weight: 500; }
+  @media (max-width: 560px) { .choices, .grid2 { grid-template-columns: 1fr; } .field { flex-direction: column; } }
+</style>
+</head>
+<body data-shell="deferred">
+<div class="app">
+<aside id="sidebar"></aside>
+<script src="/assets/app.js"></script>
+<main class="main">
+<div class="page">
+  <div class="page-head"><div>
+    <div class="wizard-brand"><img class="logo" src="/assets/logo.png" alt=""><h1 id="title">Selamat datang di IDNBot</h1></div>
+    <p id="subtitle">Siapkan asisten pribadimu dalam beberapa menit — tanpa menyunting berkas apa pun.</p>
+  </div></div>
+
+  <div id="login" class="card hidden">
+    <h2>Masuk ke Pengaturan</h2>
+    <p class="lead">Masukkan token dashboard (dibuat saat setup pertama).</p>
+    <div class="field"><input type="password" id="login-token" placeholder="Token dashboard"><button id="login-btn">Masuk</button></div>
+    <div class="msg bad" id="login-msg"></div>
+  </div>
+
+  <div id="wizard" class="hidden">
+    <div class="steps" id="steps"></div>
+    <div class="steplabel" id="steplabel"></div>
+
+    <!-- 1. Telegram -->
+    <section class="card step" data-title="Bot Telegram">
+      <h2>1 · Hubungkan bot Telegram</h2>
+      <p class="lead">IDNBot mengobrol denganmu lewat bot Telegram pribadi.</p>
+      <ol class="guide">
+        <li>Buka Telegram, cari <b>@BotFather</b>, lalu kirim <b>/newbot</b>.</li>
+        <li>Beri nama, lalu username yang berakhiran <b>bot</b> (mis. <i>asistenku_bot</i>).</li>
+        <li>Salin <b>token</b> yang diberikan BotFather, tempel di bawah.</li>
+      </ol>
+      <label for="tg-token">Token bot <span class="lock hidden" id="lock-telegram_token">diatur lewat environment</span></label>
+      <div class="field">
+        <input type="password" id="tg-token" placeholder="123456789:AAH…" autocomplete="off">
+        <button id="tg-check">Periksa</button>
+      </div>
+      <div class="hint" id="tg-hint">Token ini rahasia — disimpan hanya di komputer ini.</div>
+      <div class="msg" id="tg-msg"></div>
+      <div class="stepnav"><span></span><button id="next-1" disabled>Lanjut →</button></div>
+    </section>
+
+    <!-- 2. Pemilik -->
+    <section class="card step hidden" data-title="Pemilik">
+      <h2>2 · Siapa pemilik bot ini?</h2>
+      <p class="lead">Hanya pemilik yang bisa mengobrol, menyetujui tindakan, dan menerima laporan.</p>
+      <div id="owner-listen">
+        <p style="margin:0 0 10px">Kirim pesan apa saja (mis. <b>halo</b>) ke <a id="bot-link" target="_blank" rel="noopener"></a> dari Telegram-mu, lalu pilih namamu di bawah.</p>
+        <div class="waiting" id="owner-wait"><div class="pulse"></div>Menunggu pesan masuk…</div>
+        <div class="senders" id="senders"></div>
+      </div>
+      <details id="owner-manual">
+        <summary>Atau isi user ID secara manual</summary>
+        <label for="owner-id">User ID pemilik <span class="lock hidden" id="lock-telegram_allow">diatur lewat environment</span></label>
+        <input type="text" id="owner-id" inputmode="numeric" placeholder="mis. 123456789">
+        <div class="hint">Kirim <b>/id</b> ke bot untuk melihat user ID-mu.</div>
+        <label for="extra-ids">Pengguna tambahan (opsional)</label>
+        <input type="text" id="extra-ids" placeholder="user ID lain, dipisah koma">
+      </details>
+      <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="next-2" disabled>Lanjut →</button></div>
+    </section>
+
+    <!-- 3. Model AI -->
+    <section class="card step hidden" data-title="Model AI">
+      <h2>3 · Pilih otak AI-nya</h2>
+      <div id="ai-new">
+        <p class="lead">Pilih penyedia model AI — atau isi sendiri. Semua kolom boleh diubah. Model tambahan dan cadangan bisa diatur nanti di menu <b>Model AI</b>.</p>
+        <div class="presets" id="presets"></div>
+        <div id="ai-fields" class="hidden">
+          <div class="grid2">
+            <div><label for="ai-name">Nama penyedia</label><input type="text" id="ai-name" placeholder="mis. OpenRouter" maxlength="60"></div>
+            <div><label for="ai-type">Jenis API</label>
+              <select id="ai-type">
+                <option value="openai">OpenAI-compatible (OpenRouter, Vikey, DeepSeek, Groq, OpenAI, Gemini, …)</option>
+                <option value="anthropic">Claude / Anthropic</option>
+                <option value="ollama">Ollama</option>
+              </select></div>
+            <div class="full" id="ai-url-wrap"><label for="ai-url">Endpoint (base URL)</label><input type="text" id="ai-url" placeholder="https://…/v1"></div>
+            <div class="full" id="ai-key-wrap"><label for="ai-key">API key <span class="hint" id="ai-keylink"></span></label><input type="password" id="ai-key" autocomplete="off" placeholder="Tempel API key"></div>
+            <div class="full"><label for="ai-model">ID model</label>
+              <div class="field"><input type="text" id="ai-model" placeholder="persis seperti di dokumentasi penyedia"><button class="ghost" id="ai-list">Ambil daftar</button></div>
+              <div class="chips" id="ai-chips"></div></div>
+            <details class="full price-box" id="ai-price">
+              <summary>Harga (opsional) — untuk menghitung biaya &amp; plafon bulanan <span id="ai-price-state"></span></summary>
+              <div class="grid2">
+                <div><label for="ai-in">Harga input / 1 juta token</label><input type="number" id="ai-in" min="0" step="any" placeholder="kosong = tidak dihitung"></div>
+                <div><label for="ai-out">Harga output / 1 juta token</label><input type="number" id="ai-out" min="0" step="any" placeholder="kosong = tidak dihitung"></div>
+                <div><label for="ai-cur">Mata uang harga</label><select id="ai-cur"><option value="USD">USD ($)</option><option value="IDR">Rupiah (Rp)</option></select></div>
+                <div id="kurs-wrap"><label for="usd-idr">Kurs (Rp per 1 USD) <span class="lock hidden" id="lock-usd_idr">diatur lewat environment</span></label><input type="number" id="usd-idr" min="1000" step="1" placeholder="mis. 16500"></div>
+              </div>
+              <div class="hint">Boleh dikosongkan. Tanpa harga, model tetap bisa dipakai, tetapi biayanya tidak dihitung dan tidak dibatasi plafon bulanan — batasnya hanya saldo di akun penyedia. Harga Claude dan OpenRouter terisi otomatis.</div>
+            </details>
+          </div>
+          <div class="row" style="margin-top:14px"><button id="model-test">Uji koneksi</button></div>
+          <div class="msg" id="model-msg"></div>
+        </div>
+      </div>
+      <div id="ai-current" class="hidden">
+        <p class="lead">Penyedia dan model diatur di menu <a href="/models">Model AI</a> — tambah, ganti, uji, dan atur cadangan di sana.</p>
+        <div class="summary" id="ai-current-list"></div>
+      </div>
+      <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="next-3" disabled>Lanjut →</button></div>
+    </section>
+
+    <!-- 4. Biaya & mode -->
+    <section class="card step hidden" data-title="Biaya & mode">
+      <h2>4 · Batas biaya & mode</h2>
+      <p class="lead">IDNBot berhenti memakai model berbayar saat plafon bulan ini habis, dan memberi tahu saat mencapai 80%.</p>
+      <label for="cap">Plafon biaya per bulan (Rp) <span class="lock hidden" id="lock-monthly_cap_idr">diatur lewat environment</span></label>
+      <input type="number" id="cap" min="1000" step="1000" value="100000">
+      <div class="hint" id="cap-hint"></div>
+      <label class="toggle" for="light">
+        <input type="checkbox" id="light" checked>
+        <div><b>Mode ringan — tanpa model AI lokal</b><br><span class="hint">Disarankan untuk laptop dan VPS kecil (1 vCPU / 1 GB). Matikan hanya bila kamu menjalankan Ollama.</span></div>
+      </label>
+      <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="next-4">Lanjut →</button></div>
+    </section>
+
+    <!-- 5. Simpan -->
+    <section class="card step hidden" data-title="Simpan">
+      <div id="save-view">
+        <h2>5 · Periksa & simpan</h2>
+        <p class="lead">Setelah disimpan, IDNBot memuat ulang dirinya sendiri — tidak perlu restart manual.</p>
+        <div class="summary" id="summary"></div>
+        <div class="msg" id="save-msg"></div>
+        <div class="stepnav"><button class="ghost" data-back>← Kembali</button><button id="save">Simpan & jalankan</button></div>
+      </div>
+      <div id="done-view" class="hidden center">
+        <div class="big">🎉</div>
+        <h2 id="done-title">Menyalakan IDNBot…</h2>
+        <p class="lead" id="done-lead">Tunggu sebentar.</p>
+        <div id="token-wrap" class="hidden" style="text-align:left">
+          <label>Token dashboard — simpan sekarang</label>
+          <div class="field"><div class="tokenbox" id="token" style="flex:1"></div><button class="ghost small" id="copy">Salin</button></div>
+          <div class="msg warn show">Token ini dipakai untuk masuk ke dashboard dari browser lain. Hanya ditampilkan sekali — simpan di pengelola kata sandi.</div>
+        </div>
+        <div class="stepnav" style="justify-content:center"><button id="open-dash" disabled>Buka dashboard</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem('idnbot-token') || '';
+let st = null;                 // status dari server
+const S = { step: 0, bot: '', tgOk: false, owner: '', provider: '', modelOk: false, listening: false };
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
+  const r = await fetch(path, opts);
+  let body = {};
+  try { body = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error(body.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return body;
+}
+function msg(id, kind, text) { const el = $(id); el.className = 'msg show ' + kind; el.textContent = text; }
+function clearMsg(id) { $(id).className = 'msg'; }
+const rupiah = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+const locked = f => st && st.env_locked.includes(f);
+
+const steps = [...document.querySelectorAll('.step')];
+function show(i) {
+  S.step = i;
+  steps.forEach((s, j) => s.classList.toggle('hidden', j !== i));
+  $('steps').innerHTML = '';
+  steps.forEach((_, j) => { const d = document.createElement('div'); d.className = j < i ? 'done' : (j === i ? 'active' : ''); $('steps').appendChild(d); });
+  $('steplabel').textContent = 'Langkah ' + (i + 1) + ' dari ' + steps.length + ' · ' + steps[i].dataset.title;
+  if (i === 1) startOwnerPolling(); else stopOwnerPolling();
+  if (i === 4) renderSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show(S.step - 1));
+
+// ---------- 1. Telegram ----------
+$('tg-check').onclick = async () => {
+  $('tg-check').disabled = true; clearMsg('tg-msg');
+  try {
+    const r = await api('/api/v1/setup/telegram', { method: 'POST', body: JSON.stringify({ token: $('tg-token').value.trim() }) });
+    S.bot = r.bot; S.tgOk = true; S.listening = r.listening;
+    msg('tg-msg', 'ok', '✓ Terhubung ke ' + r.bot);
+    $('next-1').disabled = false;
+  } catch (e) { S.tgOk = false; $('next-1').disabled = true; msg('tg-msg', 'bad', e.message); }
+  $('tg-check').disabled = false;
+};
+$('tg-token').addEventListener('input', () => { S.tgOk = false; $('next-1').disabled = !(st && !st.setup_mode && $('tg-token').value.trim() === ''); clearMsg('tg-msg'); });
+$('next-1').onclick = () => show(1);
+
+// ---------- 2. Pemilik ----------
+let ownerTimer = null;
+function startOwnerPolling() {
+  const link = $('bot-link');
+  link.textContent = S.bot || 'bot-mu';
+  link.href = S.bot ? 'https://t.me/' + S.bot.replace(/^@/, '') : '#';
+  $('owner-listen').classList.toggle('hidden', !S.listening);
+  if (!S.listening) $('owner-manual').open = true;
+  if (!S.listening || ownerTimer) return;
+  const poll = async () => { try { renderSenders((await api('/api/v1/setup/telegram/senders')).senders || []); } catch {} };
+  poll(); ownerTimer = setInterval(poll, 2000);
+}
+function stopOwnerPolling() { clearInterval(ownerTimer); ownerTimer = null; }
+function renderSenders(list) {
+  $('owner-wait').classList.toggle('hidden', list.length > 0);
+  const box = $('senders'); box.innerHTML = '';
+  list.forEach(c => {
+    const row = document.createElement('div'); row.className = 'sender' + (S.owner === c.id ? ' sel' : '');
+    const av = document.createElement('div'); av.className = 'avatar'; av.textContent = (c.name || '?').trim().charAt(0).toUpperCase() || '?';
+    const who = document.createElement('div'); who.className = 'who';
+    const b = document.createElement('b'); b.textContent = c.name || 'Tanpa nama';
+    const sp = document.createElement('span'); sp.textContent = 'ID ' + c.id + ' · "' + c.text + '"';
+    who.append(b, sp);
+    const btn = document.createElement('button'); btn.className = 'small'; btn.textContent = S.owner === c.id ? '✓ Pemilik' : 'Ini saya';
+    btn.onclick = () => { S.owner = c.id; $('owner-id').value = c.id; updateOwnerNext(); renderSenders(list); };
+    row.append(av, who, btn); box.appendChild(row);
+  });
+}
+function updateOwnerNext() {
+  const v = $('owner-id').value.trim();
+  S.owner = /^\d+$/.test(v) ? v : '';
+  $('next-2').disabled = !(S.owner || locked('telegram_allow'));
+}
+$('owner-id').addEventListener('input', updateOwnerNext);
+$('next-2').onclick = () => show(2);
+
+// ---------- 3. Model ----------
+const AI = { preset: null, prices: {} };   // prices: harga dari daftar model penyedia (USD / 1 jt)
+const aiConnFields = ['ai-type', 'ai-url', 'ai-key', 'ai-model'];          // mengubah ini → uji ulang
+const aiOtherFields = ['ai-name', 'ai-in', 'ai-out', 'usd-idr'];
+function renderPresets() {
+  const box = $('presets'); box.innerHTML = '';
+  (st.presets || []).forEach((p, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'preset';
+    b.textContent = p.name || 'Lainnya…';
+    b.onclick = () => selectPreset(i);
+    box.appendChild(b);
+  });
+}
+function selectPreset(i) {
+  const p = st.presets[i]; AI.preset = p;
+  [...$('presets').children].forEach((b, j) => b.classList.toggle('sel', j === i));
+  $('ai-fields').classList.remove('hidden');
+  $('ai-name').value = p.name; $('ai-type').value = p.type; $('ai-url').value = p.base_url || '';
+  $('ai-key').value = ''; $('ai-model').value = ''; $('ai-model').placeholder = p.model_hint ? 'mis. ' + p.model_hint : 'persis seperti di dokumentasi penyedia';
+  $('ai-in').value = ''; $('ai-out').value = ''; $('ai-cur').value = p.currency || 'USD'; $('ai-chips').innerHTML = ''; AI.prices = {};
+  $('ai-keylink').innerHTML = '';
+  if (p.key_url) { const a = document.createElement('a'); a.href = p.key_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '— buat API key ↗'; $('ai-keylink').appendChild(a); }
+  aiTypeChanged(); aiChanged();
+  $('ai-price').open = false; AI.autoPrice = false;
+  (p.name ? $('ai-key') : $('ai-name')).focus();
+}
+function aiTypeChanged() {
+  const t = $('ai-type').value;
+  $('ai-url-wrap').classList.toggle('hidden', t === 'anthropic');
+  $('ai-key-wrap').classList.toggle('hidden', t === 'ollama');
+  if (t === 'ollama' && !$('ai-url').value) $('ai-url').value = 'http://localhost:11434';
+}
+function fillKnownPrice() {
+  const id = $('ai-model').value.trim();
+  const k = AI.prices[id] || ($('ai-type').value === 'anthropic' ? (st.known_prices || {})[id] : null);
+  if (k) { $('ai-in').value = k[0]; $('ai-out').value = k[1]; $('ai-cur').value = 'USD'; }
+  else if (AI.autoPrice) { $('ai-in').value = ''; $('ai-out').value = ''; }
+  AI.autoPrice = !!k;
+}
+function aiChanged() { S.modelOk = false; clearMsg('model-msg'); aiRefresh(); }
+function aiRefresh() {
+  const priced = hasPrice();
+  $('kurs-wrap').classList.toggle('hidden', $('ai-cur').value !== 'USD' || !priced);
+  $('ai-price-state').textContent = priced ? '· terisi' + (AI.autoPrice ? ' otomatis' : '') : '· kosong (biaya tidak dihitung)';
+  if (priced && !kursOk()) $('ai-price').open = true;
+  updateModelNext();
+}
+function hasPrice() { return Number($('ai-in').value) > 0 || Number($('ai-out').value) > 0; }
+function aiProvider() {
+  return { name: $('ai-name').value.trim(), type: $('ai-type').value, base_url: $('ai-type').value === 'anthropic' ? '' : $('ai-url').value.trim(),
+    api_key: $('ai-type').value === 'ollama' ? '' : $('ai-key').value.trim() };
+}
+aiConnFields.forEach(id => $(id).addEventListener('input', aiChanged));
+aiOtherFields.forEach(id => $(id).addEventListener('input', () => { if (id === 'ai-in' || id === 'ai-out') AI.autoPrice = false; aiRefresh(); }));
+$('ai-type').addEventListener('change', () => { aiTypeChanged(); aiChanged(); });
+$('ai-cur').addEventListener('change', aiRefresh);
+$('ai-model').addEventListener('change', () => { fillKnownPrice(); aiChanged(); });
+$('ai-list').onclick = async () => {
+  $('ai-list').disabled = true; msg('model-msg', 'info', 'Mengambil daftar model…');
+  try {
+    const r = await api('/api/v1/models-config/list', { method: 'POST', body: JSON.stringify({ provider: aiProvider() }) });
+    AI.prices = r.prices || {};
+    const box = $('ai-chips'); box.innerHTML = '';
+    (r.models || []).slice(0, 300).forEach(id => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = id;
+      c.onclick = () => { $('ai-model').value = id; fillKnownPrice(); aiChanged(); $('model-test').focus(); };
+      if (AI.prices[id]) c.title = '$' + AI.prices[id][0] + ' / $' + AI.prices[id][1] + ' per 1 juta token';
+      box.appendChild(c);
+    });
+    msg('model-msg', 'ok', (r.models || []).length + ' model tersedia — klik salah satu untuk memakainya.');
+  } catch (e) { msg('model-msg', 'bad', e.message); }
+  $('ai-list').disabled = false;
+};
+$('model-test').onclick = async () => {
+  $('model-test').disabled = true; msg('model-msg', 'info', 'Mengirim pesan uji ke model…');
+  try {
+    const r = await api('/api/v1/models-config/test', { method: 'POST', body: JSON.stringify({ provider: aiProvider(), model: $('ai-model').value.trim() }) });
+    S.modelOk = true; msg('model-msg', 'ok', '✓ Model menjawab dalam ' + (r.latency_ms / 1000).toFixed(1) + ' detik: "' + r.reply + '"');
+  } catch (e) { S.modelOk = false; msg('model-msg', 'bad', e.message); }
+  $('model-test').disabled = false; updateModelNext();
+};
+function kursOk() { return $('ai-cur').value !== 'USD' || !hasPrice() || Number($('usd-idr').value) >= 1000 || locked('usd_idr') || (st && st.usd_idr > 0 && !$('usd-idr').value); }
+function updateModelNext() {
+  if (!st.setup_mode) { $('next-3').disabled = false; return; }
+  $('next-3').disabled = !(AI.preset && S.modelOk && $('ai-name').value.trim() && kursOk());
+}
+$('usd-idr').addEventListener('input', updateCapHint);
+$('next-3').onclick = () => {
+  show(3);
+};
+function initModelStep() {
+  if (st.setup_mode) { renderPresets(); return; }
+  $('ai-new').classList.add('hidden'); $('ai-current').classList.remove('hidden');
+  const list = $('ai-current-list'); list.innerHTML = '';
+  const rows = (st.models && st.models.length) ? st.models : [st.provider ? 'Bawaan: ' + (st.provider === 'anthropic' ? 'Claude' : st.provider === 'vikey' ? 'Vikey.ai' : st.provider) : 'Belum ada model'];
+  // Kurs tetap bisa diubah di sini (dipakai harga model dalam USD).
+  $('ai-current').appendChild($('kurs-wrap')); $('kurs-wrap').classList.remove('hidden');
+  rows.forEach(t => { const d = document.createElement('div'); const a = document.createElement('span'); a.textContent = 'Model aktif'; const b = document.createElement('span'); b.textContent = t; d.append(a, b); list.appendChild(d); });
+  updateModelNext();
+}
+
+// ---------- 4. Biaya ----------
+function updateCapHint() {
+  const cap = Number($('cap').value) || 0;
+  $('cap-hint').textContent = rupiah(cap) + ' per bulan · alert dikirim ke Telegram saat terpakai ' + rupiah(Math.round(cap * 0.8)) + '.';
+}
+$('cap').addEventListener('input', updateCapHint);
+$('next-4').onclick = () => show(4);
+
+// ---------- 5. Simpan ----------
+function renderSummary() {
+  const rows = [
+    ['Bot Telegram', S.bot || (st && st.telegram_token ? 'tersimpan' : '—')],
+    ['Pemilik (user ID)', S.owner || (st && st.telegram_allow) || '—'],
+  ];
+  if (st.setup_mode) {
+    const cur = $('ai-cur').value === 'USD' ? '$' : 'Rp';
+    rows.push(['Penyedia AI', $('ai-name').value.trim()], ['Model', $('ai-model').value.trim()],
+      ['Harga / 1 jt token', hasPrice() ? cur + ($('ai-in').value || 0) + ' masuk · ' + cur + ($('ai-out').value || 0) + ' keluar' : 'tidak diisi — biaya tidak dihitung']);
+    if (hasPrice() && $('ai-cur').value === 'USD' && $('usd-idr').value) rows.push(['Kurs', rupiah($('usd-idr').value) + ' / USD']);
+  } else {
+    rows.push(['Model AI', 'tidak berubah (atur di menu Model AI)']);
+  }
+  rows.push(['Plafon bulanan', rupiah($('cap').value)], ['Mode ringan', $('light').checked ? 'Ya (tanpa model lokal)' : 'Tidak (pakai Ollama)']);
+  const box = $('summary'); box.innerHTML = '';
+  rows.forEach(([k, v]) => { const d = document.createElement('div'); const a = document.createElement('span'); a.textContent = k; const b = document.createElement('span'); b.textContent = v; d.append(a, b); box.appendChild(d); });
+}
+$('save').onclick = async () => {
+  $('save').disabled = true; clearMsg('save-msg');
+  const body = {
+    telegram_token: $('tg-token').value.trim(), owner_id: S.owner || $('owner-id').value.trim(),
+    extra_ids: $('extra-ids').value.trim(),
+    ai: st.setup_mode ? Object.assign(aiProvider(), { model: $('ai-model').value.trim(), input_price: Number($('ai-in').value) || 0,
+      output_price: Number($('ai-out').value) || 0, currency: $('ai-cur').value }) : undefined,
+    usd_idr: Number($('usd-idr').value) || 0, monthly_cap_idr: Number($('cap').value) || 0, local_model: !$('light').checked,
+  };
+  try {
+    const r = await api('/api/v1/setup/save', { method: 'POST', body: JSON.stringify(body) });
+    if (r.auth_token) { token = r.auth_token; sessionStorage.setItem('idnbot-token', token); $('token').textContent = token; $('token-wrap').classList.remove('hidden'); }
+    $('save-view').classList.add('hidden'); $('done-view').classList.remove('hidden');
+    waitReady();
+  } catch (e) { msg('save-msg', 'bad', e.message); $('save').disabled = false; }
+};
+$('copy').onclick = () => { navigator.clipboard.writeText($('token').textContent).then(() => { $('copy').textContent = '✓ Tersalin'; }); };
+async function waitReady() {
+  await new Promise(r => setTimeout(r, 1500));
+  for (let i = 0; i < 40; i++) {
+    try { const r = await fetch('/healthz', { cache: 'no-store' }); if (r.ok) break; } catch {}
+    await new Promise(r => setTimeout(r, 750));
+  }
+  $('done-title').textContent = 'IDNBot siap!';
+  $('done-lead').textContent = S.bot ? 'Kirim "halo" ke ' + S.bot + ' di Telegram untuk mencoba.' : 'Konfigurasi baru sudah aktif.';
+  $('open-dash').disabled = false;
+}
+$('open-dash').onclick = () => { location.href = '/'; };
+
+// ---------- Mulai ----------
+async function init() {
+  try { st = await api('/api/v1/setup/status'); }
+  catch (e) {
+    if (e.status === 401) { IDN.showSidebar(); $('login').classList.remove('hidden'); return; }
+    document.body.querySelector('.page').insertAdjacentHTML('beforeend', '<div class="card"><h2>Tidak dapat membuka setup</h2><p class="lead" id="err"></p></div>');
+    $('err').textContent = e.message; return;
+  }
+  if (st.setup_mode) document.querySelector('.page').classList.add('narrow');
+  if (!st.setup_mode) {
+    IDN.showSidebar();
+    $('title').textContent = 'Pengaturan IDNBot';
+    $('subtitle').textContent = 'Ubah bot, model AI, atau batas biaya. Kolom rahasia yang dikosongkan tetap memakai nilai lama.';
+    if (st.telegram_token) { $('tg-token').placeholder = 'Tersimpan: ' + st.telegram_token + ' — kosongkan untuk memakai yang lama'; $('next-1').disabled = false; }
+    const ids = (st.telegram_allow || '').split(',').filter(Boolean);
+    if (ids.length) { $('owner-id').value = ids[0]; $('extra-ids').value = ids.slice(1).join(', '); }
+    if (st.usd_idr) $('usd-idr').value = st.usd_idr;
+    if (st.monthly_cap_idr) $('cap').value = st.monthly_cap_idr;
+    $('light').checked = !st.local_model;
+  }
+  ['telegram_token', 'telegram_allow', 'usd_idr', 'monthly_cap_idr'].forEach(f => { if (locked(f)) $('lock-' + f).classList.remove('hidden'); });
+  if (locked('telegram_token')) { $('tg-token').disabled = true; $('tg-check').disabled = true; $('next-1').disabled = false; }
+  if (locked('telegram_allow')) $('owner-id').disabled = true;
+  if (locked('usd_idr')) $('usd-idr').disabled = true;
+  if (locked('monthly_cap_idr')) $('cap').disabled = true;
+  if (locked('local_model')) $('light').disabled = true;
+  updateOwnerNext(); updateCapHint();
+  initModelStep();
+  $('wizard').classList.remove('hidden');
+  show(0);
+}
+$('login-btn').onclick = async () => {
+  token = $('login-token').value.trim();
+  try { await api('/api/v1/setup/status'); sessionStorage.setItem('idnbot-token', token); $('login').classList.add('hidden'); init(); }
+  catch { msg('login-msg', 'bad', 'Token tidak valid.'); }
+};
+init();
+</script>
+</body>
+</html>

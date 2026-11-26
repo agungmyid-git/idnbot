@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,8 +12,11 @@ import (
 	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/eval"
+	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
@@ -38,7 +42,7 @@ func testServer(t *testing.T) (*Server, *store.Store) {
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
-	return New(st, loop, toolReg, mem, nil, "", t.TempDir(), slog.Default()), st
+	return New(st, loop, toolReg, mem, "", t.TempDir(), slog.Default()), st
 }
 
 func doReq(t *testing.T, s *Server, method, path, body string) *httptest.ResponseRecorder {
@@ -105,8 +109,14 @@ func TestChatAsync(t *testing.T) {
 	if task.State != "completed" {
 		t.Fatalf("state: %s (%s)", task.State, task.Error)
 	}
-	// Pesan asisten tersimpan di sesi.
-	msgs, _ := st.Messages(resp.SessionID)
+	// Pesan asisten tersimpan di sesi — ditulis handler sesaat SETELAH task
+	// selesai, jadi tunggu sebentar (tanpa ini test sesekali gagal).
+	var msgs []store.Message
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if msgs, _ = st.Messages(resp.SessionID); len(msgs) >= 2 {
+			break
+		}
+	}
 	if len(msgs) != 2 || msgs[1].Role != "assistant" {
 		t.Fatalf("pesan sesi: %+v", msgs)
 	}
@@ -258,14 +268,20 @@ func TestSessionsAndExport(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("sessions: %d", rec.Code)
 	}
-	rec = doReq(t, s, http.MethodGet, "/api/v1/sessions/"+resp.SessionID+"/messages", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("session messages: %d", rec.Code)
-	}
+	// Balasan asisten disimpan sesaat setelah task selesai — tunggu.
 	var msgs struct {
 		Messages []store.Message `json:"messages"`
 	}
-	json.Unmarshal(rec.Body.Bytes(), &msgs)
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		rec = doReq(t, s, http.MethodGet, "/api/v1/sessions/"+resp.SessionID+"/messages", "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("session messages: %d", rec.Code)
+		}
+		json.Unmarshal(rec.Body.Bytes(), &msgs)
+		if len(msgs.Messages) >= 2 || time.Now().After(deadline) {
+			break
+		}
+	}
 	if len(msgs.Messages) != 2 {
 		t.Fatalf("pesan: %d", len(msgs.Messages))
 	}
@@ -284,7 +300,7 @@ func TestSessionsAndExport(t *testing.T) {
 	}
 }
 
-func TestAuditAndWhatsAppStatus(t *testing.T) {
+func TestAuditAndTelegramStatus(t *testing.T) {
 	s, st := testServer(t)
 	rec := doReq(t, s, http.MethodPost, "/api/v1/chat", `{"message":"jam berapa sekarang?"}`)
 	var resp chatResponse
@@ -307,16 +323,19 @@ func TestAuditAndWhatsAppStatus(t *testing.T) {
 	if !found {
 		t.Fatalf("audit tidak mencatat eksekusi tool: %+v", audit.Entries)
 	}
-	rec = doReq(t, s, http.MethodGet, "/api/v1/whatsapp/status", "")
+	rec = doReq(t, s, http.MethodGet, "/api/v1/telegram/status", "")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("whatsapp status: %d", rec.Code)
+		t.Fatalf("telegram status: %d", rec.Code)
 	}
-	var wa struct {
+	var tg struct {
 		Status string `json:"status"`
 	}
-	json.Unmarshal(rec.Body.Bytes(), &wa)
-	if wa.Status != "not_configured" {
-		t.Fatalf("status WhatsApp: %s", wa.Status)
+	json.Unmarshal(rec.Body.Bytes(), &tg)
+	if tg.Status != "not_configured" {
+		t.Fatalf("status Telegram: %s", tg.Status)
+	}
+	if rec := doReq(t, s, http.MethodGet, "/api/v1/whatsapp/status", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("endpoint WhatsApp seharusnya sudah dihapus: %d", rec.Code)
 	}
 }
 
@@ -334,7 +353,7 @@ func TestAuth(t *testing.T) {
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
-	s := New(st, loop, toolReg, mem, nil, "rahasia", t.TempDir(), slog.Default())
+	s := New(st, loop, toolReg, mem, "rahasia", t.TempDir(), slog.Default())
 
 	// Tanpa token → 401.
 	rec := doReq(t, s, http.MethodGet, "/api/v1/tasks", "")
@@ -356,6 +375,11 @@ func TestAuth(t *testing.T) {
 	s.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("token benar seharusnya 200, dapat %d", rec.Code)
+	}
+	// Halaman dashboard tampil tanpa token (berisi layar login, tanpa data).
+	rec = doReq(t, s, http.MethodGet, "/", "")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `id="login"`) {
+		t.Fatalf("halaman dashboard harus tampil agar bisa login, dapat %d", rec.Code)
 	}
 	// Health tetap publik.
 	rec = doReq(t, s, http.MethodGet, "/healthz", "")
@@ -379,32 +403,56 @@ func TestBackup(t *testing.T) {
 		SizeBytes int64  `json:"size_bytes"`
 	}
 	json.Unmarshal(rec.Body.Bytes(), &resp)
-	if resp.SizeBytes == 0 {
-		t.Fatal("backup kosong")
+	if resp.SizeBytes == 0 || !strings.HasSuffix(resp.Name, ".zip") {
+		t.Fatalf("backup: %+v", resp)
 	}
-	// Backup dapat dibuka sebagai database dan memuat data.
-	restored, err := store.Open(s.backupDir + "/" + resp.Name)
-	if err != nil {
-		t.Fatal("backup tidak dapat dibuka:", err)
+	// Isi cadangan dapat diperiksa dan memuat data.
+	rec = doReq(t, s, http.MethodGet, "/api/v1/backups/"+resp.Name+"/info", "")
+	var sum struct {
+		Memories int `json:"memories"`
 	}
-	defer restored.Close()
-	mems, _ := restored.ListMemories(10)
-	if len(mems) != 1 || mems[0].Content != "data untuk backup" {
-		t.Fatalf("backup tidak memuat data: %+v", mems)
+	json.Unmarshal(rec.Body.Bytes(), &sum)
+	if rec.Code != http.StatusOK || sum.Memories != 1 {
+		t.Fatalf("info: %d %s", rec.Code, rec.Body.String())
 	}
-	// Daftar backup.
+	// Unduh.
+	rec = doReq(t, s, http.MethodGet, "/api/v1/backups/"+resp.Name, "")
+	if rec.Code != http.StatusOK || int64(rec.Body.Len()) != resp.SizeBytes {
+		t.Fatalf("unduh: %d %d", rec.Code, rec.Body.Len())
+	}
+	downloaded := rec.Body.Bytes()
+	// Nama berbahaya ditolak.
+	if rec = doReq(t, s, http.MethodGet, "/api/v1/backups/..%2Fidnbot.db", ""); rec.Code == http.StatusOK {
+		t.Fatal("path traversal tidak ditolak")
+	}
+	// Unggah ulang berkas yang sama → diperiksa dan tercatat.
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	fw, _ := mw.CreateFormFile("file", "cadangan.zip")
+	fw.Write(downloaded)
+	mw.Close()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/backups/upload", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	up := httptest.NewRecorder()
+	s.Handler().ServeHTTP(up, req)
+	if up.Code != http.StatusCreated {
+		t.Fatalf("unggah: %d %s", up.Code, up.Body.String())
+	}
+	// Daftar cadangan: buatan + unggahan.
 	rec = doReq(t, s, http.MethodGet, "/api/v1/backups", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("list backups: %d", rec.Code)
-	}
 	var list struct {
 		Backups []struct {
 			Name string `json:"name"`
+			Kind string `json:"kind"`
 		} `json:"backups"`
 	}
 	json.Unmarshal(rec.Body.Bytes(), &list)
-	if len(list.Backups) != 1 {
-		t.Fatalf("jumlah backup: %d", len(list.Backups))
+	if len(list.Backups) != 2 {
+		t.Fatalf("jumlah backup: %+v", list.Backups)
+	}
+	// Hapus.
+	if rec = doReq(t, s, http.MethodDelete, "/api/v1/backups/"+resp.Name, ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("hapus: %d", rec.Code)
 	}
 }
 
@@ -422,5 +470,127 @@ func TestMetrics(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("metrik tidak memuat %q:\n%s", want, body)
 		}
+	}
+}
+
+func TestListSkills(t *testing.T) {
+	s, _ := testServer(t)
+	rec := doReq(t, s, "GET", "/api/v1/skills", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"skills":[]`) {
+		t.Fatalf("tanpa skill: %d %s", rec.Code, rec.Body.String())
+	}
+	set, rejected, err := skills.Load("", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SetSkills(set, rejected)
+	rec = doReq(t, s, "GET", "/api/v1/skills", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"name":"ringkasan-pagi"`) {
+		t.Fatalf("daftar skill: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestEvalEndpoints(t *testing.T) {
+	s, st := testServer(t)
+	if rec := doReq(t, s, "POST", "/api/v1/evals/run", ""); rec.Code != 503 {
+		t.Fatalf("tanpa evaluator: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "GET", "/api/v1/evals", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"evals":[]`) {
+		t.Fatalf("daftar kosong: %d %s", rec.Code, rec.Body.String())
+	}
+	st.CreateEvalRun("eval_x")
+	st.FinishEvalRun("eval_x", "completed", "{}", "Tier 0 hanya lulus 0%")
+	if rec := doReq(t, s, "GET", "/api/v1/evals/eval_x", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "pending") {
+		t.Fatalf("detail: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/eval_x/decide", `{"decision":"mungkin"}`); rec.Code != 422 {
+		t.Fatalf("keputusan tidak valid: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/eval_x/decide", `{"decision":"accepted"}`); rec.Code != 200 || !strings.Contains(rec.Body.String(), "accepted") {
+		t.Fatalf("terima: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/eval_x/decide", `{"decision":"rejected"}`); rec.Code != 409 {
+		t.Fatalf("putuskan ulang harus 409: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/evals/tidak-ada/decide", `{"decision":"accepted"}`); rec.Code != 404 {
+		t.Fatalf("tidak ada: %d", rec.Code)
+	}
+
+	// Dengan evaluator (provider mock): run dimulai async.
+	s.SetEvaluator(eval.NewRunner(st, s.loop, []eval.Case{{ID: "a", Prompt: "halo", ExpectAny: []string{"halo"}}}, []int{0}, slog.Default()))
+	rec := doReq(t, s, "POST", "/api/v1/evals/run", "")
+	if rec.Code != 202 || !strings.Contains(rec.Body.String(), "eval_") {
+		t.Fatalf("mulai evaluasi: %d %s", rec.Code, rec.Body.String())
+	}
+	var started struct {
+		EvalID string `json:"eval_id"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &started)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		run, err := st.GetEvalRun(started.EvalID)
+		if err == nil && run.Status == "completed" {
+			if !strings.Contains(run.Report, `"passed":1`) {
+				t.Fatalf("laporan: %s", run.Report)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("evaluasi tidak selesai")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestSkillProposalEndpoints(t *testing.T) {
+	s, st := testServer(t)
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/draft", ""); rec.Code != 503 {
+		t.Fatalf("tanpa drafter: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "GET", "/api/v1/skill-proposals", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"proposals":[]`) {
+		t.Fatalf("daftar: %d %s", rec.Code, rec.Body.String())
+	}
+	dir := t.TempDir()
+	d := evolve.New(st, nil, evolve.Config{SkillsDir: dir}, slog.Default())
+	d.Current = func() *skills.Set { set, _, _ := skills.Load(dir, nil); return set }
+	d.Tools = func() []string { return []string{"time_now"} }
+	s.SetSkillDrafter(d)
+	// Data belum cukup → 200 tanpa draf (model tidak dipanggil).
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/draft", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "belum cukup") {
+		t.Fatalf("draf tanpa data: %d %s", rec.Code, rec.Body.String())
+	}
+	st.CreateSkillProposal("skp_0123456789abcdef", "cek-cuaca", "---\nname: cek-cuaca\ndescription: Cuaca\ntriggers: cuaca hari ini\ntools: time_now\n---\n1. langkah\n", "uji")
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/decide", `{"decision":"mungkin"}`); rec.Code != 422 {
+		t.Fatalf("keputusan tidak valid: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/decide", `{"decision":"approved"}`); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"status":"approved"`) {
+		t.Fatalf("setujui: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/decide", `{"decision":"approved"}`); rec.Code != 409 {
+		t.Fatalf("setujui ulang: %d", rec.Code)
+	}
+	if rec := doReq(t, s, "POST", "/api/v1/skill-proposals/skp_0123456789abcdef/revert", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"status":"reverted"`) {
+		t.Fatalf("nonaktifkan: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHealthIdentifiesAndShutdown(t *testing.T) {
+	s, _ := testServer(t)
+	rec := doReq(t, s, http.MethodGet, "/healthz", "")
+	if !strings.Contains(rec.Body.String(), `"app":"idnbot"`) {
+		t.Fatalf("healthz harus mengenalkan diri: %s", rec.Body.String())
+	}
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/shutdown", ""); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("tanpa fungsi shutdown: %d", rec.Code)
+	}
+	done := make(chan struct{})
+	s.SetShutdown(func() { close(done) })
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/shutdown", ""); rec.Code != http.StatusAccepted {
+		t.Fatalf("shutdown: %d", rec.Code)
+	}
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("fungsi shutdown tidak dipanggil")
 	}
 }

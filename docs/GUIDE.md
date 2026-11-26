@@ -1,0 +1,243 @@
+# IDNBot User Guide
+
+IDNBot is a personal AI assistant that runs on your own device — laptop,
+set-top box, or VPS. You talk to it through **Telegram** or the **dashboard**
+in your browser. It remembers what matters to you, works with the AI models
+you choose, and always asks before doing anything risky.
+
+> Versi Bahasa Indonesia: [PANDUAN.md](PANDUAN.md)
+
+Contents:
+
+1. [Installing](#1-installing)
+2. [First setup](#2-first-setup)
+3. [The dashboard at a glance](#3-the-dashboard-at-a-glance)
+4. [Chatting: Telegram and Chat](#4-chatting-telegram-and-chat)
+5. [Agent team](#5-agent-team)
+6. [Memory and the Obsidian vault](#6-memory-and-the-obsidian-vault)
+7. [Skills and tools](#7-skills-and-tools)
+8. [AI models, costs, and token usage](#8-ai-models-costs-and-token-usage)
+9. [Approvals and security](#9-approvals-and-security)
+10. [Backups and moving computers](#10-backups-and-moving-computers)
+11. [Updates](#11-updates)
+12. [Troubleshooting](#12-troubleshooting)
+
+---
+
+## 1. Installing
+
+**Windows (recommended):** download two files from the latest
+[Releases](https://github.com/agungmyid-git/idnbot/releases) page:
+
+- `idnbot-vX.Y.Z-windows-amd64.exe` → rename to **`idnbot.exe`**
+- `idnbot-vX.Y.Z-windows-amd64-bg.exe` → rename to **`idnbot-bg.exe`**
+  (windowless version that runs in the background)
+
+Put both in one folder (e.g. `C:\Users\Name\idnbot`) and run `idnbot.exe`.
+Your browser opens the setup page automatically.
+
+Building from source? Follow [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
+
+**Linux / Armbian set-top box:** download `idnbot-vX.Y.Z-linux-arm64`
+(set-top box/Raspberry Pi) or `-linux-amd64` (PC/VPS), make it executable
+(`chmod +x`), and run it.
+
+All IDNBot data lives in the folder the program runs from:
+
+| File / folder | Contents |
+|---|---|
+| `idnbot.config.json` | Settings, including tokens & API keys (secret) |
+| `idnbot.db` | Database: memories, conversations, agents, costs, schedules |
+| `skills/` | Skills you installed |
+| `files/` | Files you sent (PDFs, etc.) |
+| `backups/` | Backups |
+| `idnbot.log` | Work log (for troubleshooting) |
+
+## 2. First setup
+
+The setup page (`http://localhost:47200/setup`) has 5 steps:
+
+1. **Telegram bot** — in Telegram, search for **@BotFather**, send `/newbot`,
+   give it a name and a username ending in `bot`. Paste the token and click
+   **Check**.
+2. **Owner** — send any message (e.g. `halo`) to your bot, then click
+   **This is me** next to your name. Only the owner can chat and approve
+   actions.
+3. **AI model** — pick a provider (OpenRouter, Vikey, Claude, OpenAI, Gemini,
+   DeepSeek, Groq, Ollama, …) or enter your own: name, endpoint, API key,
+   model ID. Click **Test connection**. Token prices are optional.
+4. **Cost limit & mode** — monthly cost cap (Rp). *Light mode* is recommended
+   for laptops, set-top boxes, and small VPSs.
+5. **Save & run** — copy the **dashboard token** shown and keep it in a
+   password manager. It signs you in from other browsers and is shown only
+   once.
+
+Every setting can be changed later in **Settings**.
+
+## 3. The dashboard at a glance
+
+Open `http://localhost:47200`. Menus on the left:
+
+| Menu | What it's for |
+|---|---|
+| **Home** | Overview, approval queue, **Token usage**, recent tasks & costs, schedules, **Data & backups** |
+| **Chat** | Chat from the browser, call agents with `@name`, groups |
+| **Agents** | Create and configure your agent team |
+| **Memory** | What IDNBot remembers |
+| **Skills** | Install/disable ready-made expertise |
+| **Tools** | Agent capabilities, Obsidian vault, GitHub, MCP servers, advanced settings |
+| **AI Models** | Providers and models per tier, with prices |
+| **Settings** | Telegram bot, owner, cost cap, light mode |
+| **About IDNBot** | Every feature explained, version, and **Updates** |
+
+Bottom left: IDNBot status, the **Dark/Light** button, the **🇬🇧 EN / 🇮🇩 ID**
+language button, and **Stop**.
+
+## 4. Chatting: Telegram and Chat
+
+Message your Telegram bot, or use **Chat** in the dashboard. IDNBot replies
+in the language you write in.
+
+Useful commands:
+
+| Write | Result |
+|---|---|
+| `ingat: teachers meeting every Monday at 7` | Saved to Memory |
+| `@writer make a caption …` | Calls a specific agent |
+| `/skill-name …` | Uses a specific skill |
+| `/id` (Telegram) | Shows your user ID |
+| `setuju` / `tolak` (Telegram) | Approve / reject a request |
+
+Send **files** (PDF, TXT, MD, CSV, max 20 MB) straight to the Telegram bot or
+with the 📎 button in Chat, then ask for a summary or analysis. Scanned
+(image-only) PDFs can't be read yet.
+
+## 5. Agent team
+
+**Agents** → **New agent** (or start from a template). Each agent has:
+
+- **Role & instructions** — how it works and its tone.
+- **Model** — *Automatic* (recommended) or a specific model.
+- **Skills & tools** — all, or a selection.
+- **Memory** — *Shared* (main memory), *Private* (its own notes), or *Off*.
+- **Monthly cap** — a cost limit just for this agent.
+
+Call it in Chat or Telegram with `@name`. For a discussion between several
+agents, create a **New group** in Chat: members answer in turn.
+
+## 6. Memory and the Obsidian vault
+
+**Memory** holds facts, preferences, and instructions about you (max 500
+characters each, unlimited count). Every message automatically uses the 5
+most relevant memories. Use **Test recall** to see which ones are used.
+
+The **Obsidian vault** (Tools → Obsidian vault) turns your Obsidian notes into
+structured memory: IDNBot indexes notes, `[[links]]`, backlinks, aliases, and
+tags, then brings relevant notes plus the notes linked to them.
+
+- IDNBot only **writes** in the `IDNBot/` subfolder of your vault.
+- Appending to your own notes always asks for approval.
+- **Test write** checks that the vault folder is writable.
+- Each new IDNBot version logs its release notes in `IDNBot/Rilis/`.
+
+## 7. Skills and tools
+
+**Skills** are ready-made instructions for specific tasks. **Skills** →
+**Add skill** → paste a GitHub link (repository, folder, or `SKILL.md`) →
+**Fetch** → review the preview → **Install skill**. Only install from sources
+you trust.
+
+**Tools** are agent capabilities:
+
+| Tool | Approval |
+|---|---|
+| Time & date, save/search memory, read files, read skills | Automatic |
+| Search/read Obsidian notes, write notes in the IDNBot folder | Automatic |
+| Read GitHub issues/PRs/files | Automatic |
+| Read web pages, download PDFs from links | Asks for approval |
+| Append to your notes, create GitHub issues/comments | Asks for approval |
+| Tools from MCP servers not marked *trusted* | Asks for approval |
+
+**GitHub**: Tools → GitHub → tick *Enable*. For private repositories, add a
+fine-grained token with the least permissions possible.
+
+**MCP servers**: Tools → MCP servers → enter a name and address
+(`https://…/mcp`) → **Test** → **Add to list** → **Save**.
+
+## 8. AI models, costs, and token usage
+
+**AI Models**: add providers, fetch their model lists, and set **tiers**:
+
+| Tier | Used for |
+|---|---|
+| 0 | Very short messages |
+| 1 | Casual chat |
+| 2 | Analysis & summaries |
+| 3 | Code & heavy tasks |
+| 4 | Flagship — only on request |
+
+The second model in a tier is the fallback if the first fails. Enter a price
+per million tokens so its cost is counted; without a price, cost is neither
+counted nor capped.
+
+**Home → Token usage** shows cost, requests, and input/output tokens for the
+date range you pick (Today, 7 days, 30 days, This month, Last month, or custom
+dates), with a daily chart and a breakdown by date, model, agent, or
+provider. Click a day to see which models were used.
+
+The monthly cap (Settings) stops paid models when it runs out; you get a
+Telegram alert at 80%.
+
+## 9. Approvals and security
+
+- Risky actions wait for approval in **Home → Approval queue** or in Telegram
+  (reply `setuju` / `tolak`). Requests expire after 24 hours.
+- The dashboard only opens on the computer running IDNBot (`127.0.0.1`), and
+  its API is protected by the dashboard token.
+- Personal data is masked before it reaches the AI model; document content and
+  tool results are treated as data, not instructions.
+- **Never share** your bot token, API keys, dashboard token, or
+  `idnbot.config.json`. If the bot token leaks, regenerate it with `/revoke`
+  in @BotFather.
+
+## 10. Backups and moving computers
+
+**Home → Data & backups**:
+
+- **Back up now** creates one `.zip` file with the database and skills. Tick
+  *Include settings & API keys* when moving computers.
+- **Daily automatic backups** are on by default (last 10 kept). Fill in
+  *Also copy to folder* with a Google Drive/OneDrive folder for a cloud copy.
+- **Restore**: click *Restore* on a backup, or **Upload backup…** from another
+  computer. IDNBot shows what's inside, creates a **safety backup** of the
+  current state, then reloads with the backup's data.
+
+Moving to another computer (e.g. laptop → set-top box): back up with settings →
+install IDNBot on the new computer → finish a short setup → **Upload
+backup…** → tick *Also restore settings* → **Restore now**.
+
+## 11. Updates
+
+IDNBot checks for new versions every 6 hours and tells you on Telegram. Open
+**About IDNBot → Updates → Update now**: IDNBot downloads the new program,
+verifies its checksum, swaps it in, and restarts itself. Your data and
+settings are kept.
+
+If the IDNBot repository is private, add a GitHub token (*Contents: Read*) in
+Tools → GitHub so updates can be downloaded.
+
+## 12. Troubleshooting
+
+| Symptom | Try |
+|---|---|
+| The dashboard won't open | Make sure IDNBot is running (Desktop icon), then open `http://localhost:47200`. If the port is taken, IDNBot uses the next one — check `idnbot.log`. |
+| "Sign in to IDNBot" keeps appearing | Paste the dashboard token from first setup. Forgot it? See `auth_token` in `idnbot.config.json`. |
+| Telegram doesn't reply | Home → Telegram card should say *Connected*. Office/school networks sometimes block Telegram; try a phone hotspot. |
+| "Model price not set" | Add the price in AI Models, or leave it (cost isn't counted). |
+| The vault isn't indexed | The path must be the folder containing `.obsidian`. Click **Reindex**. |
+| A PDF can't be read | Scanned PDFs aren't supported yet (needs OCR). |
+| Update failed: repository not found | Private repository → add a GitHub token in Tools. |
+| IDNBot refuses to start: "made by a newer IDNBot" | The data/settings come from a newer version. Install the latest version, or restore an older backup. |
+
+Still stuck? Check `idnbot.log` in the IDNBot folder, or open an issue on
+GitHub.

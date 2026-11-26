@@ -5,12 +5,19 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // Config adalah konfigurasi runtime IDNBot.
 type Config struct {
-	// Port HTTP API (bind localhost). Default 8080.
+	// Port HTTP API (bind localhost). Default 47200 — sengaja tidak memakai
+	// port umum (8080, 8000, 3000, …) yang sering sudah terpakai aplikasi
+	// lain. Bila tidak diatur eksplisit dan port terpakai, IDNBot mencoba
+	// port berikutnya (lihat PortExplicit).
 	Port int
+	// PortExplicit: port diatur lewat IDNBOT_PORT — tidak ada fallback ke
+	// port lain (penting di VPS, karena Caddy mengarah ke port ini).
+	PortExplicit bool
 	// DBPath adalah path berkas SQLite. Default idnbot.db.
 	// Nilai ":memory:" memakai database in-memory (untuk test).
 	DBPath string
@@ -24,6 +31,21 @@ type Config struct {
 	DirectAPIKey string
 	// DirectBaseURL adalah base URL API langsung. Default https://api.openai.com/v1.
 	DirectBaseURL string
+	// AnthropicAPIKey adalah API key Claude dari Claude Console
+	// (platform.claude.com). Kosong = provider anthropic tidak aktif.
+	// Langganan Claude Pro/Max di claude.ai TIDAK memberi akses API.
+	AnthropicAPIKey string
+	// PrimaryProvider memilih provider API utama: vikey, anthropic, atau
+	// direct. Kosong = provider pertama yang punya API key (urutan: vikey,
+	// anthropic, direct). Provider aktif berikutnya menjadi fallback.
+	PrimaryProvider string
+	// USDToIDR adalah kurs Rp per 1 USD untuk menghitung tarif Claude dari
+	// harga resmi USD. 0 = tarif Claude harus diisi lewat IDNBOT_RATES.
+	USDToIDR int
+	// LocalModel: tier 0 memakai model lokal Ollama (default true).
+	// IDNBOT_LOCAL_MODEL=0 → tier 0 memakai model API termurah dan Ollama
+	// tidak dipakai untuk chat — untuk server kecil (1 vCPU / 1 GB).
+	LocalModel bool
 	// OllamaBaseURL adalah base URL Ollama lokal. Default http://localhost:11434.
 	OllamaBaseURL string
 	// OllamaModel adalah model Ollama tier 0. Default "qwen3:4b".
@@ -41,47 +63,137 @@ type Config struct {
 	// {"model":{"input_per_1m":1080,"output_per_1m":5400}}.
 	// Model tanpa tarif tidak dapat dipakai untuk provider berbayar.
 	RatesJSON string
-	// WhatsAppEnabled mengaktifkan kanal WhatsApp (IDNBOT_WHATSAPP=1).
-	WhatsAppEnabled bool
-	// WhatsAppDBPath adalah path database sesi WhatsApp. Default whatsapp.db.
-	WhatsAppDBPath string
-	// WhatsAppAllow adalah nomor telepon (tanpa +, dipisah koma) yang boleh
-	// mengobrol dengan bot. Kosong = hanya pesan dari diri sendiri.
-	WhatsAppAllow string
+	// TelegramToken adalah token bot Telegram dari @BotFather (rahasia).
+	// Kosong = kanal Telegram nonaktif. Kanal utama untuk chat, approval,
+	// laporan terjadwal, alert biaya, dan laporan evaluasi.
+	TelegramToken string
+	// TelegramAllow adalah user ID Telegram (angka, dipisah koma) yang boleh
+	// mengobrol. ID pertama = pemilik (tujuan laporan/alert). Kosong = semua
+	// pesan diabaikan (kirim /id ke bot untuk melihat user ID).
+	TelegramAllow string
 	// AuthToken adalah token Bearer untuk dashboard + API. Kosong = tanpa
 	// autentikasi (hanya untuk pengembangan lokal; WAJIB diisi di VPS).
 	AuthToken string
+	// ConfigPath adalah path berkas konfigurasi yang ditulis halaman Setup
+	// (IDNBOT_CONFIG_PATH, default idnbot.config.json).
+	ConfigPath string
+	// SetupDone: halaman Setup pernah diselesaikan (dari berkas konfigurasi).
+	SetupDone bool
+	// Providers/Models: penyedia tambahan dan daftar model per tier dari
+	// menu Model (berkas konfigurasi).
+	Providers []ProviderConf
+	Models    []ModelConf
 	// BackupDir adalah direktori berkas backup SQLite. Default "backups".
 	BackupDir string
+	// MaxSteps adalah batas pemanggilan model per task (total lintas
+	// Resume). Default 10.
+	MaxSteps int
+	// WebFetchEnabled mendaftarkan tool web_fetch (IDNBOT_WEB_FETCH=1).
+	// Setiap fetch tetap wajib approval pemilik (risiko menengah).
+	WebFetchEnabled bool
+	// SkillsDir adalah direktori skill Markdown tambahan (*.md atau
+	// */SKILL.md). Default "skills"; tidak ada = hanya skill bawaan.
+	SkillsDir string
+	// EmbedEnabled mengaktifkan retrieval memori hybrid (FTS5 + vektor)
+	// lewat embedding Ollama lokal (IDNBOT_EMBED=1). Model harus sudah
+	// di-pull di Ollama.
+	EmbedEnabled bool
+	// EmbedModel adalah model embedding Ollama. Default qwen3-embedding:0.6b.
+	EmbedModel string
+	// EmbedMinSim adalah ambang kemiripan kosinus hasil vektor (0–1).
+	// Default 0.5; kalibrasi dengan benchmark memori live.
+	EmbedMinSim float64
+	// EvalCron adalah jadwal evaluasi REA (cron 5 kolom, mis. "0 2 * * 0"
+	// = Minggu 02:00). Kosong = hanya manual via POST /api/v1/evals/run.
+	EvalCron string
+	// EvalTiers adalah tier yang dievaluasi. Default 0,1,2,3.
+	EvalTiers []int
+	// SkillDraftCron adalah jadwal penyusunan draf skill otomatis dari pola
+	// permintaan (cron 5 kolom). Kosong = hanya manual via API. Draf selalu
+	// menunggu persetujuan pemilik.
+	SkillDraftCron string
+	// SkillDraftTier adalah tier model penyusun draf. Default 2.
+	SkillDraftTier int
+	// MCPServers adalah server MCP yang tool-nya didaftarkan untuk agen.
+	MCPServers []MCPServerConf
+	// GitHubEnabled mendaftarkan tool GitHub; GitHubToken (opsional) untuk
+	// repositori privat & menulis issue/komentar.
+	GitHubEnabled bool
+	GitHubToken   string
+	// FilesDir adalah folder berkas kiriman pemilik (PDF, dll). Default "files".
+	FilesDir string
+	// VaultDir adalah folder vault Obsidian (kosong = tidak dipakai).
+	VaultDir string
+	// VaultWriteFolder adalah subfolder vault tempat IDNBot menulis catatan
+	// sendiri. Default "IDNBot".
+	VaultWriteFolder string
+	// UpdateRepo adalah repositori GitHub sumber pembaruan (pemilik/repo).
+	// Kosong = bawaan agungmyid-git/idnbot.
+	UpdateRepo string
+	// UpdateCheck: periksa rilis baru berkala (bawaan aktif).
+	UpdateCheck bool
+	// BackupDaily membuat cadangan otomatis sekali sehari (bawaan aktif).
+	BackupDaily bool
+	// BackupCopyDir: folder salinan cadangan tambahan (mis. Google Drive).
+	BackupCopyDir string
+	// BackupWithConfig: cadangan otomatis ikut menyimpan pengaturan (berisi
+	// kunci API). Bawaan mati.
+	BackupWithConfig bool
 }
+
+// DefaultPort adalah port bawaan dashboard/API IDNBot.
+const DefaultPort = 47200
 
 // Default mengembalikan konfigurasi bawaan.
 func Default() Config {
 	return Config{
-		Port:              8080,
+		Port:              DefaultPort,
 		DBPath:            "idnbot.db",
 		LogLevel:          "info",
 		VikeyBaseURL:      "https://api.vikey.ai/v1",
 		DirectBaseURL:     "https://api.openai.com/v1",
 		OllamaBaseURL:     "http://localhost:11434",
 		OllamaModel:       "qwen3:4b",
+		LocalModel:        true,
 		MonthlyCapIDR:     100000,
 		TaskCapIDR:        500,
 		ComplexTaskCapIDR: 1500,
-		WhatsAppDBPath:    "whatsapp.db",
 		BackupDir:         "backups",
+		MaxSteps:          10,
+		SkillsDir:         "skills",
+		VaultWriteFolder:  "IDNBot",
+		FilesDir:          "files",
+		UpdateCheck:       true,
+		BackupDaily:       true,
+		EmbedModel:        "qwen3-embedding:0.6b",
+		EmbedMinSim:       0.5,
+		EvalTiers:         []int{0, 1, 2, 3},
+		SkillDraftTier:    2,
 	}
 }
 
 // Load membaca konfigurasi dari environment variable.
+//
+// Urutan sumber (yang belakang menang): nilai bawaan → berkas konfigurasi
+// (idnbot.config.json, ditulis halaman Setup) → environment variable.
 func Load() (Config, error) {
 	cfg := Default()
+	cfg.ConfigPath = ConfigPath()
+	f, exists, err := ReadFile(cfg.ConfigPath)
+	if err != nil {
+		return Config{}, err
+	}
+	if exists {
+		f = migrateFile(cfg.ConfigPath, f)
+		f.apply(&cfg)
+	}
 	if v := os.Getenv("IDNBOT_PORT"); v != "" {
 		p, err := strconv.Atoi(v)
 		if err != nil || p < 1 || p > 65535 {
 			return Config{}, fmt.Errorf("IDNBOT_PORT tidak valid: %q", v)
 		}
 		cfg.Port = p
+		cfg.PortExplicit = true
 	}
 	if v := os.Getenv("IDNBOT_DB_PATH"); v != "" {
 		cfg.DBPath = v
@@ -89,13 +201,37 @@ func Load() (Config, error) {
 	if v := os.Getenv("IDNBOT_LOG_LEVEL"); v != "" {
 		cfg.LogLevel = v
 	}
-	cfg.VikeyAPIKey = os.Getenv("IDNBOT_VIKEY_API_KEY")
+	if v := os.Getenv("IDNBOT_VIKEY_API_KEY"); v != "" {
+		cfg.VikeyAPIKey = v
+	}
 	if v := os.Getenv("IDNBOT_VIKEY_BASE_URL"); v != "" {
 		cfg.VikeyBaseURL = v
 	}
-	cfg.DirectAPIKey = os.Getenv("IDNBOT_DIRECT_API_KEY")
+	if v := os.Getenv("IDNBOT_DIRECT_API_KEY"); v != "" {
+		cfg.DirectAPIKey = v
+	}
 	if v := os.Getenv("IDNBOT_DIRECT_BASE_URL"); v != "" {
 		cfg.DirectBaseURL = v
+	}
+	if v := os.Getenv("IDNBOT_ANTHROPIC_API_KEY"); v != "" {
+		cfg.AnthropicAPIKey = v
+	}
+	switch v := strings.TrimSpace(os.Getenv("IDNBOT_PRIMARY_PROVIDER")); v {
+	case "":
+	case "vikey", "anthropic", "direct":
+		cfg.PrimaryProvider = v
+	default:
+		return Config{}, fmt.Errorf("IDNBOT_PRIMARY_PROVIDER tidak valid (vikey/anthropic/direct): %q", v)
+	}
+	if v := os.Getenv("IDNBOT_USD_IDR"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1000 || n > 1000000 {
+			return Config{}, fmt.Errorf("IDNBOT_USD_IDR tidak valid (kurs Rp per USD, mis. 16500): %q", v)
+		}
+		cfg.USDToIDR = n
+	}
+	if v := os.Getenv("IDNBOT_LOCAL_MODEL"); v != "" {
+		cfg.LocalModel = v != "0"
 	}
 	if v := os.Getenv("IDNBOT_OLLAMA_BASE_URL"); v != "" {
 		cfg.OllamaBaseURL = v
@@ -125,14 +261,103 @@ func Load() (Config, error) {
 		cfg.ComplexTaskCapIDR = n
 	}
 	cfg.RatesJSON = os.Getenv("IDNBOT_RATES")
-	cfg.WhatsAppEnabled = os.Getenv("IDNBOT_WHATSAPP") == "1"
-	if v := os.Getenv("IDNBOT_WHATSAPP_DB"); v != "" {
-		cfg.WhatsAppDBPath = v
+	if v := os.Getenv("IDNBOT_TELEGRAM_TOKEN"); v != "" {
+		cfg.TelegramToken = v
 	}
-	cfg.WhatsAppAllow = os.Getenv("IDNBOT_WHATSAPP_ALLOW")
-	cfg.AuthToken = os.Getenv("IDNBOT_AUTH_TOKEN")
+	if v := os.Getenv("IDNBOT_TELEGRAM_ALLOW"); v != "" {
+		cfg.TelegramAllow = v
+	}
+	if v := os.Getenv("IDNBOT_AUTH_TOKEN"); v != "" {
+		cfg.AuthToken = v
+	}
 	if v := os.Getenv("IDNBOT_BACKUP_DIR"); v != "" {
 		cfg.BackupDir = v
 	}
+	if v := os.Getenv("IDNBOT_MAX_STEPS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 100 {
+			return Config{}, fmt.Errorf("IDNBOT_MAX_STEPS tidak valid (1–100): %q", v)
+		}
+		cfg.MaxSteps = n
+	}
+	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
+		cfg.WebFetchEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_GITHUB_TOKEN"); v != "" {
+		cfg.GitHubToken, cfg.GitHubEnabled = v, true
+	}
+	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
+		cfg.GitHubEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_BACKUP_DAILY"); v != "" {
+		cfg.BackupDaily = v != "0"
+	}
+	if v := os.Getenv("IDNBOT_BACKUP_COPY_DIR"); v != "" {
+		cfg.BackupCopyDir = v
+	}
+	if v := os.Getenv("IDNBOT_UPDATE_REPO"); v != "" {
+		cfg.UpdateRepo = v
+	}
+	if v := os.Getenv("IDNBOT_UPDATE_CHECK"); v != "" {
+		cfg.UpdateCheck = v != "0"
+	}
+	if v := os.Getenv("IDNBOT_FILES_DIR"); v != "" {
+		cfg.FilesDir = v
+	}
+	if v := os.Getenv("IDNBOT_VAULT_DIR"); v != "" {
+		cfg.VaultDir = v
+	}
+	if v := os.Getenv("IDNBOT_VAULT_WRITE_FOLDER"); v != "" {
+		cfg.VaultWriteFolder = v
+	}
+	if v := os.Getenv("IDNBOT_SKILLS_DIR"); v != "" {
+		cfg.SkillsDir = v
+	}
+	if v := os.Getenv("IDNBOT_EMBED"); v != "" {
+		cfg.EmbedEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_EMBED_MODEL"); v != "" {
+		cfg.EmbedModel = v
+	}
+	if v := os.Getenv("IDNBOT_EMBED_MIN_SIM"); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil || f < 0 || f > 1 {
+			return Config{}, fmt.Errorf("IDNBOT_EMBED_MIN_SIM tidak valid (0–1): %q", v)
+		}
+		cfg.EmbedMinSim = f
+	}
+	if v, ok := os.LookupEnv("IDNBOT_EVAL_CRON"); ok && v != "" {
+		cfg.EvalCron = strings.TrimSpace(v)
+	}
+	if v, ok := os.LookupEnv("IDNBOT_SKILL_DRAFT_CRON"); ok && v != "" {
+		cfg.SkillDraftCron = strings.TrimSpace(v)
+	}
+	if v := os.Getenv("IDNBOT_SKILL_DRAFT_TIER"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 3 {
+			return Config{}, fmt.Errorf("IDNBOT_SKILL_DRAFT_TIER tidak valid (0–3): %q", v)
+		}
+		cfg.SkillDraftTier = n
+	}
+	if v := os.Getenv("IDNBOT_EVAL_TIERS"); v != "" {
+		var tiers []int
+		for _, p := range strings.Split(v, ",") {
+			n, err := strconv.Atoi(strings.TrimSpace(p))
+			if err != nil || n < 0 || n > 4 {
+				return Config{}, fmt.Errorf("IDNBOT_EVAL_TIERS tidak valid (0–4, dipisah koma): %q", v)
+			}
+			tiers = append(tiers, n)
+		}
+		cfg.EvalTiers = tiers
+	}
 	return cfg, nil
+}
+
+// NeedsSetup melaporkan apakah IDNBot belum dikonfigurasi sama sekali:
+// Setup belum pernah diselesaikan dan tidak ada token Telegram maupun API
+// key dari environment. Dalam keadaan ini halaman Setup terbuka (hanya
+// dari komputer lokal).
+func (c Config) NeedsSetup() bool {
+	return !c.SetupDone && c.TelegramToken == "" && c.AnthropicAPIKey == "" &&
+		c.VikeyAPIKey == "" && c.DirectAPIKey == ""
 }

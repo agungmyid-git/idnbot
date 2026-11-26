@@ -16,3 +16,12 @@ backups/
 # Coverage
 coverage.out
 coverage.html
+/dist/
+idnbot.config.json
+
+# Berkas saat IDNBot dijalankan dari folder kode (Windows/Linux)
+*.exe
+idnbot.log*
+idnbot.ico
+/skills/
+/files/

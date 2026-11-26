@@ -8,7 +8,7 @@
 | Start/stop/restart | `sudo systemctl start\|stop\|restart idnbot` |
 | Log (live) | `sudo journalctl -u idnbot -f` |
 | Log (1 jam terakhir) | `sudo journalctl -u idnbot --since "1 hour ago"` |
-| Health | `curl localhost:8080/healthz` |
+| Health | `curl localhost:47200/healthz` |
 | Backup manual | `sudo -u idnbot /opt/idnbot/backup.sh` atau `POST /api/v1/backup` |
 | Daftar backup | `GET /api/v1/backups` |
 
@@ -32,12 +32,18 @@
 
 ## Insiden
 
-### WhatsApp terputus
-- Cek status di dashboard. Core me-retry tiap 30 detik secara otomatis.
-- Bila status tetap `disconnected` > 10 menit: cek jaringan VPS
-  (`curl -I https://web.whatsapp.com`), restart service.
-- Bila sesi tidak valid (logout dari ponsel): hapus `whatsapp.db`,
-  restart, pairing ulang lewat QR.
+### Telegram tidak membalas
+- Cek status di dashboard (bagian Telegram) atau `GET /api/v1/telegram/status`.
+- `error` + "Unauthorized": token salah/dicabut → ganti
+  `IDNBOT_TELEGRAM_TOKEN`, restart. Core mencoba ulang tiap 5 menit.
+- `error` lain: cek jaringan VPS (`curl -I https://api.telegram.org`);
+  polling di-retry otomatis dengan jeda bertambah (maks ~1 menit).
+- `connected` tapi pesan diabaikan: user ID belum di
+  `IDNBOT_TELEGRAM_ALLOW` (kirim `/id` ke bot), atau pesan dikirim dari
+  grup (hanya chat pribadi yang diproses). Cek log "pesan Telegram diabaikan".
+- Hanya SATU proses boleh memakai token yang sama (dua proses polling →
+  error "Conflict" dari Telegram).
+
 
 ### Provider model gagal
 - Gateway otomatis failover ke provider cadangan (≤1 retry).

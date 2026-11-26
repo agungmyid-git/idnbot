@@ -5,23 +5,33 @@ package api
 import (
 	"context"
 	"crypto/rand"
-	_ "embed"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/backup"
+	"github.com/agungmyid-git/idnbot/internal/files"
+	"github.com/agungmyid-git/idnbot/internal/i18n"
+	"github.com/agungmyid-git/idnbot/internal/update"
+	"github.com/agungmyid-git/idnbot/internal/vault"
+	"github.com/agungmyid-git/idnbot/internal/version"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
-	"github.com/skip2/go-qrcode"
-
 	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/channel"
+	"github.com/agungmyid-git/idnbot/internal/eval"
+	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
+	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
@@ -29,35 +39,95 @@ import (
 //go:embed dashboard.html
 var dashboardHTML []byte
 
-// WhatsAppStatus menyediakan status dan kode QR kanal WhatsApp
-// (diimplementasikan oleh channel.WhatsApp; nil bila kanal nonaktif).
-type WhatsAppStatus interface {
-	Status() string
-	Phone() string
-	QRCode() string
+//go:embed chat.html
+var chatHTML []byte
+
+//go:embed skills.html
+var skillsHTML []byte
+
+//go:embed memory.html
+var memoryHTML []byte
+
+//go:embed tools.html
+var toolsHTML []byte
+
+//go:embed about.html
+var aboutHTML []byte
+
+//go:embed agents.html
+var agentsHTML []byte
+
+// page menyajikan halaman HTML statis (tanpa data; data lewat API ber-token).
+func page(html []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		noCache(w)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(html)
+	}
+}
+
+// assetsFS berisi CSS/JS bersama semua halaman (dashboard, Model AI,
+// Pengaturan): satu sistem desain, tema terang/gelap, sidebar.
+//
+//go:embed assets
+var assetsFS embed.FS
+
+// TelegramStatusProvider menyediakan status kanal Telegram
+// (diimplementasikan oleh channel.Telegram).
+type TelegramStatusProvider interface {
+	Status() channel.TelegramStatus
 }
 
 // Server adalah HTTP server IDNBot.
 type Server struct {
-	store     *store.Store
-	loop      *agent.Loop
-	toolReg   *tools.Registry
-	mem       *memory.Service
-	wa        WhatsAppStatus
-	authToken string
-	backupDir string
-	startedAt time.Time
-	log       *slog.Logger
-	mux       *http.ServeMux
-	limiter   *rateLimiter
+	store       *store.Store
+	loop        *agent.Loop
+	toolReg     *tools.Registry
+	mem         *memory.Service
+	authToken   string
+	skills      atomic.Pointer[skillsState]
+	unpriced    atomic.Pointer[[]string]
+	skillMgr    *skillManager
+	vault       *vault.Vault
+	updater     *update.Updater
+	backupPaths backup.Paths
+	backupVer   string
+	restart     func()
+	relaunch    func()
+	files       *files.Store
+	mcp         []MCPStatus
+	evals       *eval.Runner
+	tg          TelegramStatusProvider
+	drafter     *evolve.Drafter
+	shutdown    func()
+	backupDir   string
+	startedAt   time.Time
+	log         *slog.Logger
+	mux         *http.ServeMux
+	limiter     *rateLimiter
 }
 
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
 // (hanya untuk pengembangan lokal).
-func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, wa WhatsAppStatus, authToken, backupDir string, log *slog.Logger) *Server {
-	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, wa: wa, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
-	s.mux.HandleFunc("GET /{$}", s.limit(s.auth(s.handleDashboard)))
+func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, authToken, backupDir string, log *slog.Logger) *Server {
+	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
+	// Halaman dashboard sendiri tidak berisi data (semua data lewat API yang
+	// wajib token), jadi disajikan tanpa token agar layar login di dalamnya
+	// tampil — sebelumnya browser hanya menerima JSON 401.
+	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
+	// Halaman Chat (tanpa data; data diambil lewat API ber-token).
+	s.mux.HandleFunc("GET /chat", s.limit(page(chatHTML)))
+	s.mux.HandleFunc("GET /memory", s.limit(page(memoryHTML)))
+	s.mux.HandleFunc("GET /tools", s.limit(page(toolsHTML)))
+	s.mux.HandleFunc("GET /about", s.limit(page(aboutHTML)))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
+	s.mux.Handle("GET /assets/", assetHandler())
+	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		r2 := r.Clone(r.Context())
+		r2.URL.Path = "/assets/favicon.ico"
+		assetHandler().ServeHTTP(w, r2)
+	})
+	s.mux.HandleFunc("POST /api/v1/shutdown", s.limit(s.auth(s.handleShutdown)))
 	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
 	s.mux.HandleFunc("POST /api/v1/chat", s.limit(s.auth(s.handleChat)))
 	s.mux.HandleFunc("GET /api/v1/tasks", s.limit(s.auth(s.handleListTasks)))
@@ -67,6 +137,33 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/approvals/{id}/decide", s.limit(s.auth(s.handleDecideApproval)))
 	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
+	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
+	s.registerSkillRoutes()
+	s.registerAgentRoutes()
+	s.mux.HandleFunc("GET /api/v1/mcp/status", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
+		list := s.mcp
+		if list == nil {
+			list = []MCPStatus{}
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"servers": list})
+	})))
+	s.mux.HandleFunc("POST /api/v1/files", s.limit(s.auth(s.handleUploadFile)))
+	s.mux.HandleFunc("GET /api/v1/vault/status", s.limit(s.auth(s.handleVaultStatus)))
+	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
+	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
+	s.mux.HandleFunc("POST /api/v1/vault/test-write", s.limit(s.auth(s.handleVaultTestWrite)))
+	s.mux.HandleFunc("GET /api/v1/usage", s.limit(s.auth(s.handleUsage)))
+	s.mux.HandleFunc("GET /api/v1/update", s.limit(s.auth(s.handleUpdateStatus)))
+	s.mux.HandleFunc("POST /api/v1/update/check", s.limit(s.auth(s.handleUpdateCheck)))
+	s.mux.HandleFunc("POST /api/v1/update/apply", s.limit(s.auth(s.handleUpdateApply)))
+	s.mux.HandleFunc("GET /api/v1/skill-proposals", s.limit(s.auth(s.handleListSkillProposals)))
+	s.mux.HandleFunc("POST /api/v1/skill-proposals/draft", s.limit(s.auth(s.handleDraftSkill)))
+	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/decide", s.limit(s.auth(s.handleDecideSkillProposal)))
+	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/revert", s.limit(s.auth(s.handleRevertSkillProposal)))
+	s.mux.HandleFunc("GET /api/v1/evals", s.limit(s.auth(s.handleListEvals)))
+	s.mux.HandleFunc("GET /api/v1/evals/{id}", s.limit(s.auth(s.handleGetEval)))
+	s.mux.HandleFunc("POST /api/v1/evals/run", s.limit(s.auth(s.handleRunEval)))
+	s.mux.HandleFunc("POST /api/v1/evals/{id}/decide", s.limit(s.auth(s.handleDecideEval)))
 	s.mux.HandleFunc("GET /api/v1/schedules", s.limit(s.auth(s.handleListSchedules)))
 	s.mux.HandleFunc("POST /api/v1/schedules", s.limit(s.auth(s.handleCreateSchedule)))
 	s.mux.HandleFunc("GET /api/v1/sessions", s.limit(s.auth(s.handleListSessions)))
@@ -77,10 +174,14 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("DELETE /api/v1/memory/{id}", s.limit(s.auth(s.handleDeleteMemory)))
 	s.mux.HandleFunc("GET /api/v1/export", s.limit(s.auth(s.handleExport)))
 	s.mux.HandleFunc("GET /api/v1/audit", s.limit(s.auth(s.handleAudit)))
-	s.mux.HandleFunc("GET /api/v1/whatsapp/status", s.limit(s.auth(s.handleWhatsAppStatus)))
-	s.mux.HandleFunc("GET /api/v1/whatsapp/qr", s.limit(s.auth(s.handleWhatsAppQR)))
+	s.mux.HandleFunc("GET /api/v1/telegram/status", s.limit(s.auth(s.handleTelegramStatus)))
 	s.mux.HandleFunc("POST /api/v1/backup", s.limit(s.auth(s.handleBackup)))
 	s.mux.HandleFunc("GET /api/v1/backups", s.limit(s.auth(s.handleListBackups)))
+	s.mux.HandleFunc("POST /api/v1/backups/upload", s.auth(s.handleUploadBackup))
+	s.mux.HandleFunc("GET /api/v1/backups/{name}", s.limit(s.auth(s.handleDownloadBackup)))
+	s.mux.HandleFunc("DELETE /api/v1/backups/{name}", s.limit(s.auth(s.handleDeleteBackup)))
+	s.mux.HandleFunc("GET /api/v1/backups/{name}/info", s.limit(s.auth(s.handleInspectBackup)))
+	s.mux.HandleFunc("POST /api/v1/backups/{name}/restore", s.limit(s.auth(s.handleRestoreBackup)))
 	return s
 }
 
@@ -103,7 +204,20 @@ func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 // Handler mengembalikan http.Handler server.
 func (s *Server) Handler() http.Handler { return s.mux }
 
+// assetHandler menyajikan aset bersama (publik — tanpa data). Tanpa cache:
+// berkasnya kecil dan lokal, dan tampilan baru langsung terlihat setelah
+// IDNBot diperbarui (tanpa perlu Ctrl+F5).
+func assetHandler() http.Handler {
+	fs := http.FileServerFS(assetsFS)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		fs.ServeHTTP(w, r)
+	})
+}
+
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
+	noCache(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write(dashboardHTML)
 }
@@ -113,7 +227,35 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, "DB_UNAVAILABLE", "database tidak dapat dijangkau", "")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	// "app" dipakai IDNBot yang baru dijalankan untuk mengenali instance yang
+	// sudah berjalan (cegah dua bot dengan token yang sama).
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "app": "idnbot", "version": version.String(), "commit": version.Commit()})
+}
+
+// noCache meminta browser selalu memeriksa ulang halaman HTML, agar
+// tampilan baru langsung terlihat setelah IDNBot diperbarui.
+func noCache(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "no-cache")
+}
+
+// SetShutdown memasang fungsi untuk menghentikan IDNBot dari dashboard
+// (berguna saat berjalan tanpa terminal).
+func (s *Server) SetShutdown(fn func()) { s.shutdown = fn }
+
+func (s *Server) handleShutdown(w http.ResponseWriter, r *http.Request) {
+	if s.shutdown == nil {
+		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "penghentian dari dashboard tidak aktif", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "system:shutdown", "idnbot", "dari dashboard", "")
+	writeJSON(w, http.StatusAccepted, map[string]any{"ok": true, "message": "IDNBot dihentikan"})
+	if fl, ok := w.(http.Flusher); ok {
+		fl.Flush()
+	}
+	go func() {
+		time.Sleep(500 * time.Millisecond)
+		s.shutdown()
+	}()
 }
 
 func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
@@ -148,6 +290,8 @@ type chatRequest struct {
 	SessionID string `json:"session_id"`
 	Message   string `json:"message"`
 	Channel   string `json:"channel"`
+	// AgentID memilih agent untuk percakapan baru (langsung).
+	AgentID string `json:"agent_id,omitempty"`
 }
 
 type chatResponse struct {
@@ -157,6 +301,9 @@ type chatResponse struct {
 	Reply      string `json:"reply"`
 	CostIDR    int    `json:"cost_idr"`
 	ApprovalID string `json:"approval_id,omitempty"`
+	// Untuk grup / @sebutan: satu task per agent yang menjawab (berurutan).
+	TaskIDs []string `json:"task_ids,omitempty"`
+	Agents  []string `json:"agents,omitempty"`
 }
 
 func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
@@ -180,6 +327,17 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan sesi", "")
 		return
 	}
+	if req.AgentID != "" {
+		// Percakapan langsung baru dengan agent pilihan.
+		if info := s.store.GetSessionInfo(req.SessionID); info.Kind == "direct" && info.AgentID != req.AgentID {
+			if msgs, _ := s.store.Messages(req.SessionID); len(msgs) == 0 {
+				if _, err := s.store.GetAgent(req.AgentID); err == nil {
+					info.AgentID = req.AgentID
+					s.store.ConfigureSession(info, req.Channel)
+				}
+			}
+		}
+	}
 	if err := s.store.AddMessage("msg_"+newID(), req.SessionID, "user", req.Message); err != nil {
 		s.log.Error("gagal menyimpan pesan pengguna", "error", err)
 	}
@@ -196,20 +354,65 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, chatResponse{SessionID: req.SessionID, State: "completed", Reply: reply})
 		return
 	}
-	taskID := "task_" + newID()
-	if err := s.store.CreateTask(taskID, req.SessionID, req.Message, 1); err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat task", "")
+	// Agent yang menjawab: yang disebut (@nama), semua anggota grup, atau
+	// agent percakapan ini. Dijalankan berurutan agar agent berikutnya
+	// melihat jawaban agent sebelumnya.
+	responders, err := s.responders(req.SessionID, req.Message)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "AGENT_UNAVAILABLE", err.Error(), "")
 		return
+	}
+	var taskIDs, agentIDs []string
+	for _, a := range responders {
+		taskID := "task_" + newID()
+		if err := s.store.CreateTask(taskID, req.SessionID, req.Message, 1); err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat task", "")
+			return
+		}
+		s.store.SetTaskAgent(taskID, a.ID)
+		taskIDs, agentIDs = append(taskIDs, taskID), append(agentIDs, a.ID)
 	}
 	// Async (G5): loop berjalan di latar; klien memantau via GET /tasks/{id}.
 	sessionID := req.SessionID
 	go func() {
-		_, _ = s.loop.Run(context.Background(), taskID)
-		if task, err := s.store.GetTask(taskID); err == nil && task.State == store.StateCompleted {
-			s.store.AddMessage("msg_"+newID(), sessionID, "assistant", task.Result)
+		for i, taskID := range taskIDs {
+			_, _ = s.loop.Run(context.Background(), taskID)
+			if task, err := s.store.GetTask(taskID); err == nil && task.State == store.StateCompleted {
+				s.store.AddAgentMessage("msg_"+newID(), sessionID, agentIDs[i], task.Result)
+			}
 		}
 	}()
-	writeJSON(w, http.StatusAccepted, chatResponse{SessionID: req.SessionID, TaskID: taskID, State: "queued"})
+	writeJSON(w, http.StatusAccepted, chatResponse{SessionID: req.SessionID, TaskID: taskIDs[0], State: "queued", TaskIDs: taskIDs, Agents: agentIDs})
+}
+
+// responders menentukan agent yang menjawab pesan di sebuah sesi.
+func (s *Server) responders(sessionID, message string) ([]store.Agent, error) {
+	list, err := s.store.ListAgents()
+	if err != nil {
+		return nil, err
+	}
+	if m := store.MentionedAgents(message, list); len(m) > 0 {
+		return m, nil
+	}
+	byID := map[string]store.Agent{}
+	for _, a := range list {
+		byID[a.ID] = a
+	}
+	info := s.store.GetSessionInfo(sessionID)
+	ids := []string{info.AgentID}
+	if info.Kind == "group" {
+		ids = info.Members
+	}
+	var out []store.Agent
+	for _, id := range ids {
+		if a, ok := byID[id]; ok && a.Enabled {
+			out = append(out, a)
+		}
+	}
+	if len(out) == 0 {
+		return nil, errors.New("agent percakapan ini nonaktif atau sudah dihapus — aktifkan di menu Agent atau mulai chat baru")
+	}
+	return out, nil
 }
 
 func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {
@@ -218,7 +421,16 @@ func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca task", "")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks})
+	type taskWithCost struct {
+		store.Task
+		CostIDR int `json:"cost_idr"`
+	}
+	out := make([]taskWithCost, 0, len(tasks))
+	for _, t := range tasks {
+		cost, _ := s.store.SumCostForTask(t.ID)
+		out = append(out, taskWithCost{Task: t, CostIDR: cost})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": out})
 }
 
 func (s *Server) handleGetTask(w http.ResponseWriter, r *http.Request) {
@@ -288,12 +500,25 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, map[string]any{"approval_id": id, "decision": req.Decision, "task": task})
 }
 
+// SetUnpriced mencatat model berbayar yang belum diberi harga (biayanya
+// tercatat Rp0 dan tidak terkena plafon) untuk ditampilkan di dashboard.
+func (s *Server) SetUnpriced(models []string) {
+	if models == nil {
+		models = []string{}
+	}
+	s.unpriced.Store(&models)
+}
+
 func (s *Server) handleCosts(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	monthTotal, _ := s.store.SumCostSince(monthStart)
 	records, _ := s.store.ListCostRecords(50)
-	writeJSON(w, http.StatusOK, map[string]any{"month_total_idr": monthTotal, "records": records})
+	unpriced := []string{}
+	if p := s.unpriced.Load(); p != nil {
+		unpriced = *p
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"month_total_idr": monthTotal, "records": records, "unpriced_models": unpriced})
 }
 
 func (s *Server) handleListTools(w http.ResponseWriter, r *http.Request) {
@@ -307,6 +532,190 @@ func (s *Server) handleListTools(w http.ResponseWriter, r *http.Request) {
 		out = append(out, toolInfo{Name: t.Name(), Description: t.Description(), Risk: int(t.Risk())})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"tools": out})
+}
+
+type skillsState struct {
+	set      *skills.Set
+	rejected []skills.Rejected
+}
+
+// SetSkills memasang daftar skill (dan skill yang ditolak) untuk endpoint
+// GET /api/v1/skills.
+func (s *Server) SetSkills(set *skills.Set, rejected []skills.Rejected) {
+	s.skills.Store(&skillsState{set: set, rejected: rejected})
+}
+
+func (s *Server) handleListSkills(w http.ResponseWriter, r *http.Request) {
+	cur := s.skills.Load()
+	if cur == nil {
+		cur = &skillsState{}
+	}
+	list := cur.set.List()
+	if list == nil {
+		list = []*skills.Skill{}
+	}
+	rejected := cur.rejected
+	if rejected == nil {
+		rejected = []skills.Rejected{}
+	}
+	tools := []string{}
+	for _, t := range s.toolReg.List() {
+		tools = append(tools, t.Name())
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"skills": list, "rejected": rejected,
+		"manageable": s.skillMgr != nil && s.skillMgr.dir != "", "tools": tools})
+}
+
+// SetSkillDrafter memasang penyusun draf skill untuk /api/v1/skill-proposals.
+func (s *Server) SetSkillDrafter(d *evolve.Drafter) { s.drafter = d }
+
+func (s *Server) handleListSkillProposals(w http.ResponseWriter, r *http.Request) {
+	list, err := s.store.ListSkillProposals(50)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca draf skill", "")
+		return
+	}
+	if list == nil {
+		list = []store.SkillProposal{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"proposals": list})
+}
+
+func (s *Server) handleDraftSkill(w http.ResponseWriter, r *http.Request) {
+	if s.drafter == nil {
+		writeError(w, http.StatusServiceUnavailable, "DRAFTER_DISABLED", "penyusun draf skill tidak aktif", "")
+		return
+	}
+	p, err := s.drafter.Draft(r.Context())
+	switch {
+	case errors.Is(err, evolve.ErrBusy):
+		writeError(w, http.StatusConflict, "DRAFT_BUSY", err.Error(), "")
+	case errors.Is(err, evolve.ErrNotEnoughData), errors.Is(err, evolve.ErrNoPattern):
+		writeJSON(w, http.StatusOK, map[string]any{"proposal": nil, "reason": err.Error()})
+	case err != nil:
+		writeError(w, http.StatusUnprocessableEntity, "DRAFT_FAILED", err.Error(), "")
+	default:
+		writeJSON(w, http.StatusCreated, map[string]any{"proposal": p})
+	}
+}
+
+func (s *Server) handleDecideSkillProposal(w http.ResponseWriter, r *http.Request) {
+	if s.drafter == nil {
+		writeError(w, http.StatusServiceUnavailable, "DRAFTER_DISABLED", "penyusun draf skill tidak aktif", "")
+		return
+	}
+	var req struct {
+		Decision string `json:"decision"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	var (
+		p   *store.SkillProposal
+		err error
+	)
+	switch req.Decision {
+	case "approved":
+		p, err = s.drafter.Approve(r.PathValue("id"), "owner:api")
+	case "rejected":
+		p, err = s.drafter.Reject(r.PathValue("id"), "owner:api")
+	default:
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "decision harus 'approved' atau 'rejected'", "")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusConflict, "DECIDE_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"proposal": p})
+}
+
+func (s *Server) handleRevertSkillProposal(w http.ResponseWriter, r *http.Request) {
+	if s.drafter == nil {
+		writeError(w, http.StatusServiceUnavailable, "DRAFTER_DISABLED", "penyusun draf skill tidak aktif", "")
+		return
+	}
+	p, err := s.drafter.Revert(r.PathValue("id"), "owner:api")
+	if err != nil {
+		writeError(w, http.StatusConflict, "REVERT_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"proposal": p})
+}
+
+// SetEvaluator memasang runner evaluasi (M3) untuk endpoint /api/v1/evals.
+func (s *Server) SetEvaluator(r *eval.Runner) { s.evals = r }
+
+func (s *Server) handleListEvals(w http.ResponseWriter, r *http.Request) {
+	runs, err := s.store.ListEvalRuns(20)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca evaluasi", "")
+		return
+	}
+	if runs == nil {
+		runs = []store.EvalRun{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"evals": runs})
+}
+
+func (s *Server) handleGetEval(w http.ResponseWriter, r *http.Request) {
+	run, err := s.store.GetEvalRun(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "evaluasi tidak ditemukan", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, run)
+}
+
+func (s *Server) handleRunEval(w http.ResponseWriter, r *http.Request) {
+	if s.evals == nil {
+		writeError(w, http.StatusServiceUnavailable, "EVAL_DISABLED", "evaluator tidak aktif", "")
+		return
+	}
+	id, err := s.evals.Start(context.Background())
+	if errors.Is(err, eval.ErrBusy) {
+		writeError(w, http.StatusConflict, "EVAL_BUSY", "evaluasi lain sedang berjalan", "")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal memulai evaluasi", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "eval:start", id, "manual", "")
+	writeJSON(w, http.StatusAccepted, map[string]any{"eval_id": id, "status": "running"})
+}
+
+func (s *Server) handleDecideEval(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Decision string `json:"decision"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	if req.Decision != "accepted" && req.Decision != "rejected" {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "decision harus 'accepted' atau 'rejected'", "")
+		return
+	}
+	id := r.PathValue("id")
+	if _, err := s.store.GetEvalRun(id); err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "evaluasi tidak ditemukan", "")
+		return
+	}
+	ok, err := s.store.DecideEvalProposal(id, req.Decision, "owner")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal memutuskan usulan", "")
+		return
+	}
+	if !ok {
+		writeError(w, http.StatusConflict, "ALREADY_DECIDED", "tidak ada usulan yang menunggu keputusan", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "eval:decide", id, req.Decision, "")
+	run, _ := s.store.GetEvalRun(id)
+	writeJSON(w, http.StatusOK, map[string]any{"eval": run,
+		"note": "usulan tidak diterapkan otomatis; ubah konfigurasi secara manual bila diterima"})
 }
 
 func (s *Server) handleListSchedules(w http.ResponseWriter, r *http.Request) {
@@ -349,7 +758,8 @@ func (s *Server) handleCreateSchedule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
-	sessions, err := s.store.ListSessions(50)
+	// Percakapan dengan ringkasan (judul, pesan terakhir) untuk menu Chat.
+	sessions, err := s.store.ListSessionSummaries(100)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca sesi", "")
 		return
@@ -367,7 +777,18 @@ func (s *Server) handleSessionMessages(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListMemory(w http.ResponseWriter, r *http.Request) {
-	mems, err := s.mem.List(100)
+	// ?q= mencari (kata kunci, plus vektor bila aktif); tanpa q = daftar
+	// terbaru (sampai 1000) untuk menu Memori.
+	var mems []store.Memory
+	var err error
+	if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" {
+		mems, err = s.mem.Search(q, 50)
+	} else {
+		mems, err = s.mem.List(1000)
+	}
+	if mems == nil {
+		mems = []store.Memory{}
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca memori", "")
 		return
@@ -481,103 +902,186 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"entries": entries})
 }
 
-func (s *Server) handleWhatsAppStatus(w http.ResponseWriter, r *http.Request) {
-	if s.wa == nil {
-		writeJSON(w, http.StatusOK, map[string]any{"status": "not_configured", "phone": ""})
+// SetTelegram memasang status kanal Telegram untuk dashboard/API.
+func (s *Server) SetTelegram(tg TelegramStatusProvider) { s.tg = tg }
+
+func (s *Server) handleTelegramStatus(w http.ResponseWriter, r *http.Request) {
+	if s.tg == nil {
+		writeJSON(w, http.StatusOK, channel.TelegramStatus{Status: "not_configured"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": s.wa.Status(), "phone": s.wa.Phone()})
+	writeJSON(w, http.StatusOK, s.tg.Status())
 }
 
-func (s *Server) handleWhatsAppQR(w http.ResponseWriter, r *http.Request) {
-	if s.wa == nil {
-		writeError(w, http.StatusNotFound, "NOT_FOUND", "kanal WhatsApp tidak aktif", "")
-		return
-	}
-	code := s.wa.QRCode()
-	if code == "" {
-		writeError(w, http.StatusNotFound, "NOT_FOUND", "tidak ada kode QR (sudah terhubung atau belum pairing)", "")
-		return
-	}
-	png, err := qrcode.Encode(code, qrcode.Medium, 256)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat kode QR", "")
-		return
-	}
-	w.Header().Set("Content-Type", "image/png")
-	w.Write(png)
+// SetBackup memasang lokasi data untuk cadangan & pemulihan. restart
+// memuat ulang IDNBot agar pemulihan yang disiapkan dipasang.
+func (s *Server) SetBackup(p backup.Paths, ver string, restart func()) {
+	s.backupPaths, s.backupVer, s.restart = p, ver, restart
+	s.backupDir = p.Backups
 }
 
-// maxBackups adalah jumlah backup yang dipertahankan (yang lama dihapus).
-const maxBackups = 7
+func (s *Server) backupPathsOrDefault() backup.Paths {
+	p := s.backupPaths
+	if p.Backups == "" {
+		p.Backups = s.backupDir
+	}
+	if p.Backups == "" {
+		p.Backups = "backups"
+	}
+	return p
+}
 
 func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
-	dir := s.backupDir
-	if dir == "" {
-		dir = "backups"
+	var in struct {
+		WithConfig bool `json:"with_config"`
 	}
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat direktori backup", "")
+	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
+	info, err := backup.Create(s.store, s.backupPathsOrDefault(), s.backupVer, in.WithConfig, "manual")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat cadangan: "+err.Error(), "")
 		return
 	}
-	name := "idnbot-" + time.Now().UTC().Format("20060102-150405") + ".db"
-	path := filepath.Join(dir, name)
-	if err := s.store.Backup(path); err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat backup: "+err.Error(), "")
-		return
-	}
-	s.pruneBackups(dir)
-	info, _ := os.Stat(path)
-	s.store.AddAuditEntry("owner", "data:backup", name, "created", "")
-	writeJSON(w, http.StatusCreated, map[string]any{"name": name, "size_bytes": info.Size()})
+	s.store.AddAuditEntry("owner", "data:backup", info.Name, "created", "")
+	writeJSON(w, http.StatusCreated, map[string]any{"name": info.Name, "size_bytes": info.SizeBytes})
 }
 
 func (s *Server) handleListBackups(w http.ResponseWriter, r *http.Request) {
-	dir := s.backupDir
-	if dir == "" {
-		dir = "backups"
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		writeJSON(w, http.StatusOK, map[string]any{"backups": []any{}})
-		return
-	}
-	type backupInfo struct {
-		Name      string `json:"name"`
-		SizeBytes int64  `json:"size_bytes"`
-		CreatedAt string `json:"created_at"`
-	}
-	var out []backupInfo
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".db") {
-			continue
-		}
-		info, err := e.Info()
-		if err != nil {
-			continue
-		}
-		out = append(out, backupInfo{Name: e.Name(), SizeBytes: info.Size(), CreatedAt: info.ModTime().UTC().Format(time.RFC3339)})
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name > out[j].Name })
-	writeJSON(w, http.StatusOK, map[string]any{"backups": out})
+	p := s.backupPathsOrDefault()
+	dir, _ := filepath.Abs(p.Backups)
+	writeJSON(w, http.StatusOK, map[string]any{"backups": backup.List(p.Backups), "dir": dir, "copy_dir": p.CopyDir})
 }
 
-// pruneBackups menghapus backup lama di luar maxBackups.
-func (s *Server) pruneBackups(dir string) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+func (s *Server) backupFile(w http.ResponseWriter, r *http.Request) (string, bool) {
+	name := r.PathValue("name")
+	if !backup.ValidName(name) {
+		writeError(w, http.StatusBadRequest, "INVALID", "nama cadangan tidak valid", "")
+		return "", false
+	}
+	path := filepath.Join(s.backupPathsOrDefault().Backups, name)
+	if _, err := os.Stat(path); err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "cadangan tidak ditemukan", "")
+		return "", false
+	}
+	return path, true
+}
+
+func (s *Server) handleDownloadBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
 		return
 	}
-	var names []string
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".db") {
-			names = append(names, e.Name())
-		}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filepath.Base(path)+`"`)
+	http.ServeFile(w, r, path)
+}
+
+func (s *Server) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
+		return
 	}
-	sort.Strings(names)
-	for len(names) > maxBackups {
-		os.Remove(filepath.Join(dir, names[0]))
-		names = names[1:]
+	if err := os.Remove(path); err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "data:backup_delete", filepath.Base(path), "deleted", "")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleInspectBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
+		return
+	}
+	sum, err := backup.Inspect(path)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, sum)
+}
+
+// handleRestoreBackup menyiapkan pemulihan lalu memuat ulang IDNBot;
+// pemulihan dipasang saat database tertutup, setelah cadangan pengaman dibuat.
+func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
+		return
+	}
+	if s.restart == nil || s.backupPaths.DB == "" {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pemulihan tidak tersedia", "")
+		return
+	}
+	var in struct {
+		WithConfig bool `json:"with_config"`
+	}
+	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
+	sum, err := backup.Stage(path, s.backupPaths, in.WithConfig)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "data:restore_staged", sum.Name, "restarting", "")
+	writeJSON(w, http.StatusOK, map[string]any{"staged": sum, "restarting": true})
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	go func() { time.Sleep(700 * time.Millisecond); s.restart() }()
+}
+
+// maxUpload adalah batas ukuran cadangan yang diunggah.
+const maxUpload = 1 << 30
+
+// handleUploadBackup menerima berkas cadangan (.zip/.db), menyimpannya di
+// folder cadangan, lalu memeriksanya. Berkas yang tidak valid dihapus.
+func (s *Server) handleUploadBackup(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
+	mr, err := r.MultipartReader()
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID", "unggah berkas lewat formulir (multipart)", "")
+		return
+	}
+	for {
+		part, err := mr.NextPart()
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID", "berkas tidak ditemukan dalam unggahan", "")
+			return
+		}
+		if part.FormName() != "file" {
+			continue
+		}
+		ext := strings.ToLower(filepath.Ext(part.FileName()))
+		if ext != ".zip" && ext != ".db" {
+			writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", "pilih berkas cadangan IDNBot (.zip atau .db)", "")
+			return
+		}
+		dir := s.backupPathsOrDefault().Backups
+		os.MkdirAll(dir, 0o750)
+		name := "idnbot-backup-" + time.Now().Format("20060102-150405") + "-unggahan" + ext
+		path := filepath.Join(dir, name)
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL", err.Error(), "")
+			return
+		}
+		_, err = io.Copy(f, part)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			os.Remove(path)
+			writeError(w, http.StatusRequestEntityTooLarge, "UPLOAD_FAILED", "gagal mengunggah: "+err.Error(), "")
+			return
+		}
+		sum, err := backup.Inspect(path)
+		if err != nil {
+			os.Remove(path)
+			writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", err.Error(), "")
+			return
+		}
+		s.store.AddAuditEntry("owner", "data:backup_upload", name, "ok", "")
+		writeJSON(w, http.StatusCreated, sum)
+		return
 	}
 }
 
@@ -595,7 +1099,7 @@ func writeError(w http.ResponseWriter, status int, code, message, corr string) {
 	writeJSON(w, status, map[string]any{
 		"error": map[string]any{
 			"code":           code,
-			"message":        message,
+			"message":        i18n.Translate(w, message),
 			"correlation_id": corr,
 			"retryable":      false,
 		},
@@ -609,3 +1113,194 @@ func newID() string {
 	}
 	return hex.EncodeToString(b)
 }
+
+func (s *Server) handleVaultTestWrite(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "vault Obsidian belum diatur", "")
+		return
+	}
+	res, err := s.vault.TestWrite()
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "WRITE_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// handleUsage merinci pemakaian token & biaya untuk rentang tanggal
+// (?from=YYYY-MM-DD&to=YYYY-MM-DD&group=date|model|provider|agent|tier).
+// Bawaan: awal bulan ini sampai hari ini (zona Asia/Jakarta).
+func (s *Server) handleUsage(w http.ResponseWriter, r *http.Request) {
+	loc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		loc = time.FixedZone("WIB", 7*3600)
+	}
+	now := time.Now().In(loc)
+	from, to := store.MonthStart(now).In(loc), now
+	parse := func(key string, dst *time.Time) bool {
+		v := r.URL.Query().Get(key)
+		if v == "" {
+			return true
+		}
+		t, err := time.ParseInLocation("2006-01-02", v, loc)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID", key+" harus berformat YYYY-MM-DD", "")
+			return false
+		}
+		*dst = t
+		return true
+	}
+	if !parse("from", &from) || !parse("to", &to) {
+		return
+	}
+	rep, err := s.store.Usage(from, to, r.URL.Query().Get("group"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, rep)
+}
+
+// SetUpdater memasang pemeriksa pembaruan; relaunch dipanggil setelah
+// program baru terpasang (IDNBot berhenti lalu menjalankan versi baru).
+func (s *Server) SetUpdater(u *update.Updater, relaunch func()) { s.updater, s.relaunch = u, relaunch }
+
+func (s *Server) handleUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	if s.updater == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pembaruan otomatis tidak aktif", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, localizeUpdate(w, s.updater.Status()))
+}
+
+// localizeUpdate menerjemahkan pesan status pembaruan sesuai bahasa antarmuka.
+func localizeUpdate(w http.ResponseWriter, st update.Status) update.Status {
+	st.Error, st.Reason = i18n.Translate(w, st.Error), i18n.Translate(w, st.Reason)
+	return st
+}
+
+func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
+	if s.updater == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pembaruan otomatis tidak aktif", "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	st, _ := s.updater.Check(ctx) // galat ikut di st.Error
+	writeJSON(w, http.StatusOK, localizeUpdate(w, st))
+}
+
+func (s *Server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
+	if s.updater == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pembaruan otomatis tidak aktif", "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	// Cadangan pengaman sebelum mengganti program (data bisa dikembalikan
+	// bila versi baru bermasalah).
+	if st := s.updater.Status(); st.Available && s.backupPaths.DB != "" {
+		if _, err := backup.Create(s.store, s.backupPathsOrDefault(), s.backupVer, true, "pengaman"); err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat cadangan: "+err.Error(), "")
+			return
+		}
+	}
+	ver, err := s.updater.Apply(ctx)
+	if err != nil {
+		s.store.AddAuditEntry("owner", "update:failed", "", err.Error(), "")
+		writeError(w, http.StatusUnprocessableEntity, "UPDATE_FAILED", err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "update:applied", "v"+ver, "ok", "")
+	writeJSON(w, http.StatusOK, map[string]any{"installed": ver, "restarting": s.relaunch != nil})
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	if s.relaunch != nil {
+		go func() { time.Sleep(700 * time.Millisecond); s.relaunch() }()
+	}
+}
+
+// SetVault memasang vault Obsidian untuk endpoint status/indeks/cari.
+func (s *Server) SetVault(v *vault.Vault) { s.vault = v }
+
+func (s *Server) handleVaultStatus(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"configured": true, "status": s.vault.Status()})
+}
+
+func (s *Server) handleVaultReindex(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "vault Obsidian belum diatur", "")
+		return
+	}
+	start := time.Now()
+	n, err := s.vault.Scan()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "SCAN_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"changed": n, "ms": time.Since(start).Milliseconds(), "status": s.vault.Status()})
+}
+
+func (s *Server) handleVaultSearch(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "vault Obsidian belum diatur", "")
+		return
+	}
+	q := r.URL.Query().Get("q")
+	hits, err := s.vault.Search(q, 8)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "SEARCH_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hits": hits, "context": s.vault.Context(q, 3, 2500)})
+}
+
+// SetFiles memasang penyimpanan berkas untuk unggahan dari dashboard.
+func (s *Server) SetFiles(f *files.Store) { s.files = f }
+
+// handleUploadFile menerima berkas dari Chat (multipart "file"); balasan
+// berisi rujukan file:f_… untuk disebut di pesan.
+func (s *Server) handleUploadFile(w http.ResponseWriter, r *http.Request) {
+	if s.files == nil {
+		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "penyimpanan berkas tidak aktif", "")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, files.MaxBytes+1<<20)
+	f, hdr, err := r.FormFile("file")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "pilih berkas (maks 20 MB)", "")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, files.MaxBytes+1))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "gagal membaca berkas", "")
+		return
+	}
+	m, err := s.files.Save(hdr.Filename, data, "dashboard")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "INVALID_FILE", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"file": m, "ref": "file:" + m.ID})
+}
+
+// MCPStatus adalah status satu server MCP untuk menu Tools.
+type MCPStatus struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	URL       string   `json:"url"`
+	Trusted   bool     `json:"trusted"`
+	Enabled   bool     `json:"enabled"`
+	Connected bool     `json:"connected"`
+	Tools     []string `json:"tools"`
+	Error     string   `json:"error,omitempty"`
+}
+
+// SetMCPStatus memasang status server MCP hasil penyambungan saat mulai.
+func (s *Server) SetMCPStatus(list []MCPStatus) { s.mcp = list }

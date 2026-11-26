@@ -48,6 +48,16 @@ func (s *Store) CreateMemory(id, kind, content string, retentionDays int) error 
 	return err
 }
 
+// CreateMemoryFor menyimpan memori milik pemilik tertentu ("owner" =
+// memori utama, "agent:<id>" = memori pribadi agent).
+func (s *Store) CreateMemoryFor(id, userID, kind, content string, retentionDays int) error {
+	_, err := s.DB.Exec(
+		`INSERT INTO memories (id, user_id, kind, content, retention_days) VALUES (?, ?, ?, ?, ?)`,
+		id, userID, kind, content, retentionDays,
+	)
+	return err
+}
+
 // GetMemory mengambil memori berdasarkan ID.
 func (s *Store) GetMemory(id string) (*Memory, error) {
 	var m Memory
@@ -343,4 +353,73 @@ func (s *Store) CleanupExpired() (CleanupReport, error) {
 	}
 	rep.AuditEntries = n
 	return rep, nil
+}
+
+// SessionSummary adalah satu percakapan untuk daftar chat: kanal, judul
+// (pesan pertama pemilik), pesan terakhir, dan waktu aktivitas terakhir.
+type SessionSummary struct {
+	ID           string   `json:"id"`
+	Channel      string   `json:"channel"`
+	Title        string   `json:"title"`
+	LastMessage  string   `json:"last_message"`
+	LastRole     string   `json:"last_role"`
+	LastAgent    string   `json:"last_agent"`
+	MessageCount int      `json:"message_count"`
+	LastActiveAt string   `json:"last_active_at"`
+	Kind         string   `json:"kind"`
+	AgentID      string   `json:"agent_id"`
+	Members      []string `json:"members"`
+	GroupTitle   string   `json:"group_title"`
+}
+
+// ListSessionSummaries mengembalikan percakapan yang punya pesan — serta
+// grup yang baru dibuat — terbaru dulu (berdasarkan pesan terakhir).
+func (s *Store) ListSessionSummaries(limit int) ([]SessionSummary, error) {
+	// Ambil sesi terbaru dulu (memakai indeks), baru isi ringkasannya —
+	// tetap cepat walau pesan berjumlah puluhan ribu.
+	rows, err := s.DB.Query(`
+		WITH recent AS (
+		  SELECT session_id, MAX(created_at) AS last_at, COUNT(*) AS n
+		  FROM messages GROUP BY session_id
+		)
+		SELECT s.id, s.channel, COALESCE(r.n, 0), COALESCE(r.last_at, s.started_at),
+		  s.kind, s.agent_id, s.members, s.title
+		FROM sessions s LEFT JOIN recent r ON r.session_id = s.id
+		WHERE r.n > 0 OR s.kind = 'group'
+		ORDER BY 4 DESC, s.rowid DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := []SessionSummary{}
+	for rows.Next() {
+		var x SessionSummary
+		var members string
+		if err := rows.Scan(&x.ID, &x.Channel, &x.MessageCount, &x.LastActiveAt, &x.Kind, &x.AgentID, &members, &x.GroupTitle); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		x.Members = splitList(members)
+		out = append(out, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range out {
+		x := &out[i]
+		s.DB.QueryRow(`SELECT content FROM messages WHERE session_id = ? AND role = 'user' ORDER BY created_at, rowid LIMIT 1`, x.ID).Scan(&x.Title)
+		s.DB.QueryRow(`SELECT content, role, agent_id FROM messages WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1`, x.ID).
+			Scan(&x.LastMessage, &x.LastRole, &x.LastAgent)
+		x.Title, x.LastMessage = clip(x.Title, 80), clip(x.LastMessage, 120)
+	}
+	return out, nil
+}
+
+// clip memotong teks ke n rune dalam satu baris.
+func clip(t string, n int) string {
+	t = strings.Join(strings.Fields(t), " ")
+	if r := []rune(t); len(r) > n {
+		return string(r[:n]) + "…"
+	}
+	return t
 }
