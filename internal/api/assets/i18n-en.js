@@ -241,6 +241,8 @@ window.IDN_EN = {
     'Bot Telegram, pemilik, plafon biaya, mode ringan.': 'Telegram bot, owner, cost cap, light mode.', 'Informasi': 'Information', 'Versi yang berjalan': 'Running version',
     'Berjalan': 'Running', 'Bermasalah': 'Problem', 'Tidak terjangkau': 'Unreachable', 'Pengembang': 'Developer',
     // Tambahan
+    'Uji tulis': 'Test write', 'Tulis catatan tes-koneksi ke vault lalu baca kembali': 'Write a test note to the vault and read it back',
+    '✓ Berhasil menulis & membaca kembali': '✓ Wrote & read back', '. Buka Obsidian untuk melihatnya.': '. Open Obsidian to see it.',
     '✍️ Penulis': '✍️ Writer', '🔎 Peneliti': '🔎 Researcher', '💰 Keuangan': '💰 Finance', '🌐 Penerjemah': '🌐 Translator', '📚 Guru': '📚 Teacher', '🧐 Editor': '🧐 Editor',
     'karakter)': 'characters)', 'Tempel API key': 'Paste API key', 'persis seperti di dokumentasi penyedia': 'exactly as in the provider docs',
     ') ke': ') to', 'ke bot untuk melihat user ID-mu.': 'to the bot to see your user ID.', '(mis.': '(e.g.',
@@ -259,7 +261,7 @@ window.IDN_EN = {
     ['IDNBot berjalan · ', 'IDNBot running · '], ['Gagal menyimpan: ', 'Failed to save: '], ['Gagal mengirim: ', 'Failed to send: '],
     ['Gagal mengunggah: ', 'Upload failed: '], ['Gagal memuat percakapan: ', 'Failed to load conversation: '], ['Gagal menghentikan: ', 'Failed to stop: '],
     ['Gagal: ', 'Failed: '], ['Backup dibuat: ', 'Backup created: '], ['Bulan ini ', 'This month '], ['Terhubung · ', 'Connected · '],
-    ['Biaya tidak dihitung untuk model tanpa harga: ', 'Cost not counted for models without a price: '], ['Pindai terakhir gagal: ', 'Last scan failed: '],
+    ['Biaya tidak dihitung untuk model tanpa harga: ', 'Cost not counted for models without a price: '], ['Uji tulis gagal: ', 'Test write failed: '], ['Pindai terakhir gagal: ', 'Last scan failed: '],
     ['Tidak dapat dipakai: ', 'Unavailable: '], ['⚠ Terjadi kesalahan di halaman: ', '⚠ Page error: '], ['✓ Tersimpan. Panggil di Chat dengan @', '✓ Saved. Call it in Chat with @'],
     ['✓ Token valid — akun @', '✓ Valid token — account @'], ['✓ Terhubung ke ', '✓ Connected to '], ['✓ Model menjawab dalam ', '✓ Model answered in '],
     ['Pengaturan ', 'Settings for '], ['Panggil dengan @', 'Call with @'], ['Mulai mengobrol dengan ', 'Start chatting with '], ['Hapus agent ', 'Delete agent '],
@@ -272,6 +274,6 @@ window.IDN_EN = {
     [/^(\d+) skill$/, '$1 skills'], [/^(\d+) skill ditemukan di repositori ini — pilih satu\.$/, '$1 skills found in this repository — pick one.'],
     [/^✓ Skill \/(\S+) terpasang dan langsung aktif\.$/, '✓ Skill /$1 installed and active.'], [/^📎 (.+) siap dikirim bersama pesan berikutnya\.$/, '📎 $1 will be sent with your next message.'],
     [/^(\d+) model tersedia — klik salah satu untuk memakainya\.$/, '$1 models available — click one to use it.'],
-    [/^✓ (\d+) berubah \((\d+) md\)$/, '✓ $1 changed ($2 ms)'], [/^berikutnya (.+)$/, 'next $1'], [/^Saring (\d+) model…$/, 'Filter $1 models…'],
+    [/^✓ (\d+) berubah \((\d+) md\)$/, '✓ $1 changed ($2 ms)'], [/^berikutnya (.+)$/, 'next $1'], [/^\((\d+) md\)\. Buka Obsidian untuk melihatnya\.$/, '($1 ms). Open Obsidian to see it.'], [/^Saring (\d+) model…$/, 'Filter $1 models…'],
   ],
 };

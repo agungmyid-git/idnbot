@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"github.com/agungmyid-git/idnbot/internal/mcp"
@@ -327,6 +328,13 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			return err
 		} else {
 			vlt = v
+			// Log pengembangan: catat rilis yang sedang berjalan ke vault
+			// (sekali per versi) beserta riwayat lengkapnya.
+			if ok, err := v.WriteRelease(version.Number, idnbot.ReleaseNotes(version.Number), idnbot.Changelog); err != nil {
+				log.Warn("gagal mencatat rilis ke vault", "error", err)
+			} else if ok {
+				log.Info("rilis dicatat ke vault", "versi", version.Number)
+			}
 			go func() {
 				// Indeks awal di latar, lalu pindai ulang berkala (hanya
 				// catatan yang berubah yang dibaca ulang).

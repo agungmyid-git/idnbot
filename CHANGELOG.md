@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.20.0
+- **Log pengembangan di vault**: saat IDNBot versi baru pertama kali berjalan,
+  catatan rilisnya ditulis ke `IDNBot/Rilis/IDNBot vX.Y.Z.md`, dan
+  `IDNBot/Rilis/Riwayat rilis.md` diperbarui berisi seluruh catatan perubahan.
+- **Uji tulis vault**: tombol *Uji tulis* di Tools → Vault Obsidian menulis
+  `IDNBot/tes-koneksi.md`, membacanya kembali, dan melaporkan hasilnya.
+- Dokumen `docs/ARSITEKTUR.md` dan `docs/ROADMAP.md` (prioritas menuju v1.0).
+
 ## 0.19.1
 - Vault Obsidian: subfolder tulis IDNBot (bawaan `IDNBot`) kini langsung dibuat
   saat vault terhubung, berisi catatan pengantar "Tentang folder ini" —
