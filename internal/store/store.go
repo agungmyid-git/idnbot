@@ -3,6 +3,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 
 	_ "modernc.org/sqlite"
@@ -34,6 +35,10 @@ func (s *Store) Close() error { return s.DB.Close() }
 // migrate menjalankan migrasi skema secara berurutan (idempotent).
 // Versi saat ini: 3 (v1: sesi/pesan/biaya; v2: task/tool/approval/scheduler/audit;
 // v3: memori + FTS5 + konteks task).
+// ErrNewerSchema berarti database dibuat oleh IDNBot yang lebih baru; program
+// ini menolak membukanya agar data tidak rusak.
+var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
+
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
 const LatestSchema = 9
 
@@ -45,6 +50,9 @@ func migrate(db *sql.DB) error {
 	err := db.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM schema_version`).Scan(&version)
 	if err != nil {
 		return err
+	}
+	if version > LatestSchema {
+		return fmt.Errorf("%w (skema %d, program ini mengenal sampai %d) — perbarui IDNBot, atau pulihkan cadangan yang lebih lama", ErrNewerSchema, version, LatestSchema)
 	}
 	if version < 1 {
 		if err := migrateV1(db); err != nil {

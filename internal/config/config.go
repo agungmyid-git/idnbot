@@ -184,6 +184,7 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	if exists {
+		f = migrateFile(cfg.ConfigPath, f)
 		f.apply(&cfg)
 	}
 	if v := os.Getenv("IDNBOT_PORT"); v != "" {

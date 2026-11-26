@@ -1,9 +1,11 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -63,5 +65,36 @@ func TestNeedsSetupWithEnvOnly(t *testing.T) {
 	cfg, _ := Load()
 	if cfg.NeedsSetup() {
 		t.Fatal("deployment berbasis env (VPS) tidak boleh masuk mode setup")
+	}
+}
+
+func TestConfigVersionMigrationAndNewer(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "idnbot.config.json")
+	// Berkas lama tanpa config_version → dimigrasikan, aslinya disimpan.
+	os.WriteFile(path, []byte(`{"setup_done":true,"telegram_token":"123:abc"}`), 0o600)
+	t.Setenv("IDNBOT_CONFIG_PATH", path)
+	cfg, err := Load()
+	if err != nil || cfg.TelegramToken != "123:abc" {
+		t.Fatalf("load: %v %+v", err, cfg.TelegramToken)
+	}
+	f, _, _ := ReadFile(path)
+	if f.Version != ConfigVersion {
+		t.Fatalf("versi setelah migrasi: %d", f.Version)
+	}
+	if b, err := os.ReadFile(path + ".v0.bak"); err != nil || !strings.Contains(string(b), "123:abc") {
+		t.Fatalf("cadangan berkas lama: %v", err)
+	}
+	// Berkas dari versi lebih baru: ditolak dibaca dan tidak ditimpa.
+	newer := `{"config_version":99,"setup_done":true,"kolom_baru":"x"}`
+	os.WriteFile(path, []byte(newer), 0o600)
+	if _, err := Load(); !errors.Is(err, ErrNewerConfig) {
+		t.Fatalf("harus menolak format lebih baru: %v", err)
+	}
+	if err := WriteFile(path, File{SetupDone: true}); !errors.Is(err, ErrNewerConfig) {
+		t.Fatalf("harus menolak menimpa: %v", err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != newer {
+		t.Fatal("berkas versi lebih baru tertimpa")
 	}
 }

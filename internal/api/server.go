@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"github.com/agungmyid-git/idnbot/internal/backup"
 	"github.com/agungmyid-git/idnbot/internal/files"
+	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
@@ -1098,7 +1099,7 @@ func writeError(w http.ResponseWriter, status int, code, message, corr string) {
 	writeJSON(w, status, map[string]any{
 		"error": map[string]any{
 			"code":           code,
-			"message":        message,
+			"message":        i18n.Translate(w, message),
 			"correlation_id": corr,
 			"retryable":      false,
 		},
@@ -1169,7 +1170,13 @@ func (s *Server) handleUpdateStatus(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pembaruan otomatis tidak aktif", "")
 		return
 	}
-	writeJSON(w, http.StatusOK, s.updater.Status())
+	writeJSON(w, http.StatusOK, localizeUpdate(w, s.updater.Status()))
+}
+
+// localizeUpdate menerjemahkan pesan status pembaruan sesuai bahasa antarmuka.
+func localizeUpdate(w http.ResponseWriter, st update.Status) update.Status {
+	st.Error, st.Reason = i18n.Translate(w, st.Error), i18n.Translate(w, st.Reason)
+	return st
 }
 
 func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
@@ -1180,7 +1187,7 @@ func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	st, _ := s.updater.Check(ctx) // galat ikut di st.Error
-	writeJSON(w, http.StatusOK, st)
+	writeJSON(w, http.StatusOK, localizeUpdate(w, st))
 }
 
 func (s *Server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
@@ -1190,6 +1197,14 @@ func (s *Server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
+	// Cadangan pengaman sebelum mengganti program (data bisa dikembalikan
+	// bila versi baru bermasalah).
+	if st := s.updater.Status(); st.Available && s.backupPaths.DB != "" {
+		if _, err := backup.Create(s.store, s.backupPathsOrDefault(), s.backupVer, true, "pengaman"); err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat cadangan: "+err.Error(), "")
+			return
+		}
+	}
 	ver, err := s.updater.Apply(ctx)
 	if err != nil {
 		s.store.AddAuditEntry("owner", "update:failed", "", err.Error(), "")

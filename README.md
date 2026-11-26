@@ -2,44 +2,38 @@
 
 # IDNBot — My Independent Bot
 
-Asisten/agen AI mandiri: **ultralight, supersmart, effortless, provider-agnostic**.
-Satu proses Go, satu berkas SQLite, tanpa telemetri.
+**Ultralight · Supersmart · Effortless** — asisten AI pribadi yang berjalan di
+perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS). Satu program Go
+±20 MB, satu berkas SQLite, ±20–30 MB RAM, tanpa telemetri.
 
-Status: **G7 — persiapan production release.** Release candidate v0.1-rc1 +
-metrik Prometheus nyata, alert plafon 80% (Telegram), uji rollback lulus,
-release notes + checklist UAT. Panggilan live pertama memakai Ollama lokal
-(gratis). Repo GitHub privat, tersinkron penuh dengan kode lokal.
-Kanal chat: **Telegram** (bot resmi, long polling); kanal WhatsApp dihapus
-(biner 19 MB → 11,7 MB). Kanal Telegram live belum terverifikasi (butuh token
-bot dari @BotFather).
+- Mengobrol lewat **Telegram** atau **dashboard** (Bahasa Indonesia / English).
+- **Tim agent** dengan peran, model, skill, tool, memori, dan anggaran sendiri; `@nama` dan grup.
+- **Model AI bebas**: Claude, OpenRouter, Vikey, OpenAI, Gemini, DeepSeek, Groq, Ollama — routing per tier + cadangan.
+- **Memori** + **vault Obsidian** sebagai memori terstruktur; **skill** dari GitHub; tool **PDF**, **GitHub**, **MCP**.
+- **Biaya terkendali**: rincian pemakaian token per tanggal/model/agent, plafon bulanan, peringatan 80%.
+- **Aman**: tindakan berisiko menunggu persetujuan; dashboard hanya lokal + token.
+- **Cadangan & pulihkan** dari dashboard (harian otomatis) dan **pembaruan otomatis** sekali klik.
 
-## Dokumentasi framework
+## Dokumentasi
 
-Seluruh materi perancangan (Threads 00–08 v1–v19, PRD, ADR, riset, gate
-review, dokumen rilis) ada di folder [`framework/`](framework/README.md).
-Versi terbaru: v19.
+| Untuk | Dokumen |
+|---|---|
+| Pengguna | [Panduan Pengguna](docs/PANDUAN.md) · [User Guide (English)](docs/GUIDE.md) |
+| Memasang di Windows dari kode sumber | [INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md) |
+| Server / VPS | [DEPLOYMENT.md](docs/DEPLOYMENT.md) · [RUNBOOK.md](docs/RUNBOOK.md) |
+| Pengembang | [DEVELOPER.md](docs/DEVELOPER.md) · [ARSITEKTUR.md](docs/ARSITEKTUR.md) · [KOMPATIBILITAS.md](docs/KOMPATIBILITAS.md) |
+| Rencana & riwayat | [ROADMAP.md](docs/ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) |
+
+Materi perancangan awal (Threads, PRD, ADR) ada di [`framework/`](framework/README.md).
 
 ## Mulai cepat
 
-**Tanpa memasang Go:** unduh biner untuk sistemmu (`make dist` menghasilkan
-`idnbot-<versi>-<os>-<arch>` untuk Windows, Mac, Linux), jalankan, lalu
-browser otomatis membuka **http://localhost:47200/setup**. Ikuti 5 langkah:
+1. Unduh program untuk sistemmu dari [Releases](https://github.com/agungmyid-git/idnbot/releases)
+   (Windows: `…-windows-amd64.exe` dan `…-windows-amd64-bg.exe`).
+2. Jalankan — browser membuka **http://localhost:47200/setup**.
+3. Ikuti 5 langkah: bot Telegram → pemilik → model AI → plafon biaya → simpan.
 
-1. Tempel token bot Telegram dari @BotFather → klik **Periksa**.
-2. Kirim "halo" ke bot-mu → klik namamu (**Ini saya**) sebagai pemilik.
-3. Pilih model AI (Claude/Vikey), tempel API key → **Uji koneksi**.
-4. Tentukan plafon biaya bulanan dan mode ringan.
-5. **Simpan & jalankan** — IDNBot memuat ulang dirinya sendiri; simpan
-   token dashboard yang ditampilkan.
-
-Konfigurasi tersimpan di `idnbot.config.json` (izin 0600). Ubah kapan saja
-lewat **⚙ Pengaturan** di dashboard; daftarkan penyedia dan model lain
-(OpenRouter, DeepSeek, Groq, OpenAI, Gemini, Ollama, …) beserta tier dan
-harganya lewat **🧠 Model AI**. Environment variable (`IDNBOT_*`) tetap
-didukung dan selalu menang — cara deployment VPS tidak berubah.
-
-**Windows lewat PowerShell:** ikuti [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md)
-(pasang Git + Go dengan winget, clone, build, jalankan).
+Selanjutnya: [Panduan Pengguna](docs/PANDUAN.md).
 
 **Dari kode sumber** (Go 1.27.4):
 
@@ -49,18 +43,6 @@ cd idnbot
 make build
 ./idnbot
 ```
-
-Lalu buka dashboard di http://localhost:47200 — chat, status task, biaya,
-antrean approval, memori, jadwal, dan status Telegram. Atau lewat API:
-
-```sh
-curl localhost:47200/healthz
-curl -X POST localhost:47200/api/v1/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"message":"halo"}'
-```
-
-Panduan lengkap: [docs/DEVELOPER.md](docs/DEVELOPER.md).
 
 ## Tata letak
 
