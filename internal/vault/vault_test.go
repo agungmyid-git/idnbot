@@ -35,6 +35,8 @@ func testVault(t *testing.T) (*Vault, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Catatan pengantar dibuat otomatis; diuji terpisah di TestVaultWriteFolderCreated.
+	os.Remove(filepath.Join(root, "IDNBot", "Tentang folder ini.md"))
 	if n, err := v.Scan(); err != nil || n != 3 {
 		t.Fatalf("scan: %d %v", n, err)
 	}
@@ -125,5 +127,30 @@ func TestVaultRescanDetectsChanges(t *testing.T) {
 	}
 	if _, err := v.Read("Pak Budi"); err == nil {
 		t.Fatal("catatan terhapus masih ada")
+	}
+}
+
+func TestVaultWriteFolderCreated(t *testing.T) {
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	root := t.TempDir()
+	write(t, root, "Catatan.md", "isi")
+	if _, err := New(st.DB, root, "Bot/Tulis"); err != nil {
+		t.Fatal(err)
+	}
+	note := filepath.Join(root, "Bot", "Tulis", "Tentang folder ini.md")
+	if _, err := os.Stat(note); err != nil {
+		t.Fatalf("catatan pengantar tidak dibuat: %v", err)
+	}
+	// Folder yang sudah ada tidak diisi ulang (catatan yang dihapus pengguna tidak muncul lagi).
+	os.Remove(note)
+	if _, err := New(st.DB, root, "Bot/Tulis"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(note); err == nil {
+		t.Fatal("catatan pengantar dibuat ulang padahal folder sudah ada")
 	}
 }

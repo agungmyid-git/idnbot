@@ -8,6 +8,11 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.19.1
+- Vault Obsidian: subfolder tulis IDNBot (bawaan `IDNBot`) kini langsung dibuat
+  saat vault terhubung, berisi catatan pengantar "Tentang folder ini" —
+  sebelumnya folder baru muncul saat IDNBot menulis catatan pertama.
+
 ## 0.19.0
 - **Tentang IDNBot → Fitur**: setiap kartu fitur bisa diklik dan membuka
   penjelasan rinci (apa itu, cara memakai, contoh, tips) dalam Bahasa
