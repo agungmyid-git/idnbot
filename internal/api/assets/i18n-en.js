@@ -241,6 +241,13 @@ window.IDN_EN = {
     'Bot Telegram, pemilik, plafon biaya, mode ringan.': 'Telegram bot, owner, cost cap, light mode.', 'Informasi': 'Information', 'Versi yang berjalan': 'Running version',
     'Berjalan': 'Running', 'Bermasalah': 'Problem', 'Tidak terjangkau': 'Unreachable', 'Pengembang': 'Developer',
     // Tambahan
+    'Pembaruan': 'Updates', 'Periksa sekarang': 'Check now', 'Versi baru tersedia': 'New version available', 'Sudah terbaru': 'Up to date',
+    'Terakhir diperiksa': 'Last checked', 'sumber': 'source', 'Perbarui sekarang': 'Update now', 'Tidak bisa dipasang otomatis': 'Cannot be installed automatically',
+    'IDNBot mengunduh, memverifikasi, lalu menyala ulang sendiri (±10–30 detik). Data dan pengaturan tetap.': 'IDNBot downloads, verifies, then restarts itself (±10–30 seconds). Your data and settings are kept.',
+    'Lihat di GitHub ↗': 'View on GitHub ↗', 'Mengunduh & memverifikasi…': 'Downloading & verifying…', 'Menyalakan ulang…': 'Restarting…',
+    'Perbarui IDNBot ke versi baru sekarang? IDNBot akan berhenti sebentar lalu menyala lagi.': 'Update IDNBot to the new version now? IDNBot will stop briefly and start again.',
+    'IDNBot belum menyala lagi. Jalankan ulang lewat ikon di Desktop.': 'IDNBot has not come back yet. Start it again from the Desktop icon.',
+    'Masuk ke dashboard dulu (menu Beranda) untuk memeriksa pembaruan.': 'Sign in to the dashboard first (Home menu) to check for updates.',
     'Uji tulis': 'Test write', 'Tulis catatan tes-koneksi ke vault lalu baca kembali': 'Write a test note to the vault and read it back',
     '✓ Berhasil menulis & membaca kembali': '✓ Wrote & read back', '. Buka Obsidian untuk melihatnya.': '. Open Obsidian to see it.',
     '✍️ Penulis': '✍️ Writer', '🔎 Peneliti': '🔎 Researcher', '💰 Keuangan': '💰 Finance', '🌐 Penerjemah': '🌐 Translator', '📚 Guru': '📚 Teacher', '🧐 Editor': '🧐 Editor',
@@ -274,6 +281,6 @@ window.IDN_EN = {
     [/^(\d+) skill$/, '$1 skills'], [/^(\d+) skill ditemukan di repositori ini — pilih satu\.$/, '$1 skills found in this repository — pick one.'],
     [/^✓ Skill \/(\S+) terpasang dan langsung aktif\.$/, '✓ Skill /$1 installed and active.'], [/^📎 (.+) siap dikirim bersama pesan berikutnya\.$/, '📎 $1 will be sent with your next message.'],
     [/^(\d+) model tersedia — klik salah satu untuk memakainya\.$/, '$1 models available — click one to use it.'],
-    [/^✓ (\d+) berubah \((\d+) md\)$/, '✓ $1 changed ($2 ms)'], [/^berikutnya (.+)$/, 'next $1'], [/^\((\d+) md\)\. Buka Obsidian untuk melihatnya\.$/, '($1 ms). Open Obsidian to see it.'], [/^Saring (\d+) model…$/, 'Filter $1 models…'],
+    [/^✓ (\d+) berubah \((\d+) md\)$/, '✓ $1 changed ($2 ms)'], [/^berikutnya (.+)$/, 'next $1'], [/^🆕 v(\S+) tersedia — perbarui$/, '🆕 v$1 available — update'], [/^\((\d+) md\)\. Buka Obsidian untuk melihatnya\.$/, '($1 ms). Open Obsidian to see it.'], [/^Saring (\d+) model…$/, 'Filter $1 models…'],
   ],
 };

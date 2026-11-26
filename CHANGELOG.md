@@ -8,6 +8,15 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.21.0
+- **Pembaruan otomatis**: IDNBot memeriksa GitHub Releases tiap 6 jam, mengabari
+  lewat Telegram (sekali per versi), dan menampilkan kartu **Pembaruan** di
+  Tentang IDNBot serta tautan 🆕 di sidebar. Tombol **Perbarui sekarang**
+  mengunduh program baru, mencocokkan SHA-256, mengganti `idnbot.exe` dan
+  `idnbot-bg.exe` sekaligus, lalu menyala ulang sendiri. Data dan pengaturan tetap.
+- Rilis dibuat otomatis oleh GitHub Actions setiap kali nomor versi naik.
+- Repositori privat didukung lewat token GitHub (menu Tools).
+
 ## 0.20.0
 - **Log pengembangan di vault**: saat IDNBot versi baru pertama kali berjalan,
   catatan rilisnya ditulis ke `IDNBot/Rilis/IDNBot vX.Y.Z.md`, dan

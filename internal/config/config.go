@@ -127,6 +127,11 @@ type Config struct {
 	// VaultWriteFolder adalah subfolder vault tempat IDNBot menulis catatan
 	// sendiri. Default "IDNBot".
 	VaultWriteFolder string
+	// UpdateRepo adalah repositori GitHub sumber pembaruan (pemilik/repo).
+	// Kosong = bawaan agungmyid-git/idnbot.
+	UpdateRepo string
+	// UpdateCheck: periksa rilis baru berkala (bawaan aktif).
+	UpdateCheck bool
 }
 
 // DefaultPort adalah port bawaan dashboard/API IDNBot.
@@ -151,6 +156,7 @@ func Default() Config {
 		SkillsDir:         "skills",
 		VaultWriteFolder:  "IDNBot",
 		FilesDir:          "files",
+		UpdateCheck:       true,
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
@@ -273,6 +279,12 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
 		cfg.GitHubEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_UPDATE_REPO"); v != "" {
+		cfg.UpdateRepo = v
+	}
+	if v := os.Getenv("IDNBOT_UPDATE_CHECK"); v != "" {
+		cfg.UpdateCheck = v != "0"
 	}
 	if v := os.Getenv("IDNBOT_FILES_DIR"); v != "" {
 		cfg.FilesDir = v

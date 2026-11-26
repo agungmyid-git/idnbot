@@ -10,6 +10,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"github.com/agungmyid-git/idnbot/internal/mcp"
+	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"io"
@@ -19,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -76,8 +78,20 @@ func main() {
 	// Satu IDNBot saja per komputer: bila sudah berjalan, cukup buka
 	// dashboard-nya (dua bot dengan token yang sama saling bentrok di
 	// Telegram).
+	// Setelah pembaruan, proses lama masih menutup diri sebentar: tunggu
+	// sampai port-nya bebas, jangan dianggap instance ganda.
+	relaunched := os.Getenv("IDNBOT_RELAUNCHED") == "1"
+	os.Unsetenv("IDNBOT_RELAUNCHED")
+	update.Cleanup("")
 	if cfg, err := config.Load(); err == nil {
-		if url, ok := runningInstance(cfg.Port, cfg.PortExplicit); ok {
+		if relaunched {
+			for i := 0; i < 30; i++ {
+				if _, ok := runningInstance(cfg.Port, true); !ok {
+					break
+				}
+				time.Sleep(500 * time.Millisecond)
+			}
+		} else if url, ok := runningInstance(cfg.Port, cfg.PortExplicit); ok {
 			openBrowser(url)
 			return
 		}
@@ -91,6 +105,12 @@ func main() {
 		err := run(ctx, first, first && openDashboard, stop)
 		if errors.Is(err, setup.ErrRestart) && ctx.Err() == nil {
 			continue
+		}
+		if errors.Is(err, errRelaunch) {
+			if rerr := relaunch(); rerr != nil {
+				fatal(fmt.Errorf("program baru sudah terpasang, tetapi gagal dijalankan — jalankan IDNBot lagi secara manual: %w", rerr))
+			}
+			return
 		}
 		if err != nil {
 			fatal(err)
@@ -139,9 +159,13 @@ func runningInstance(port int, explicit bool) (string, bool) {
 func run(parent context.Context, firstRun, openDashboard bool, quit func()) error {
 	ctx, cancelRun := context.WithCancel(parent)
 	defer cancelRun()
-	var restartRequested atomic.Bool
+	var restartRequested, relaunchRequested atomic.Bool
 	requestRestart := func() {
 		restartRequested.Store(true)
+		cancelRun()
+	}
+	requestRelaunch := func() {
+		relaunchRequested.Store(true)
 		cancelRun()
 	}
 
@@ -546,6 +570,29 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 	}
 
+	// Pembaruan otomatis dari GitHub Releases: periksa berkala, kabari
+	// pemilik sekali per versi baru; pemasangan lewat dashboard (Tentang).
+	updater := update.New(cfg.UpdateRepo, cfg.GitHubToken, version.Number)
+	if v := os.Getenv("IDNBOT_UPDATE_API"); v != "" { // GitHub Enterprise / pengujian
+		updater.API = strings.TrimRight(v, "/")
+	}
+	if cfg.UpdateCheck {
+		statePath := filepath.Join(filepath.Dir(cfg.DBPath), "idnbot.update.json")
+		go updater.Run(ctx, time.Minute, func(us update.Status) {
+			if len(notifyTargets) == 0 || !markNotified(statePath, us.Latest) {
+				return
+			}
+			msg := fmt.Sprintf("🆕 IDNBot v%s tersedia (sekarang v%s).\nBuka dashboard → Tentang IDNBot → Perbarui sekarang.", us.Latest, us.Current)
+			for _, ch := range notifyTargets {
+				if ch.SelfID() != "" {
+					if err := ch.Send(ctx, ch.SelfID(), msg); err != nil {
+						log.Warn("gagal mengirim kabar pembaruan", "error", err)
+					}
+				}
+			}
+		})
+	}
+
 	if cfg.SkillDraftCron != "" {
 		if err := drafter.StartSchedule(ctx, cfg.SkillDraftCron); err != nil {
 			return fmt.Errorf("IDNBOT_SKILL_DRAFT_CRON tidak valid: %w", err)
@@ -577,6 +624,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	if vlt != nil {
 		apiServer.SetVault(vlt)
 	}
+	apiServer.SetUpdater(updater, requestRelaunch)
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetShutdown(quit)
 	apiServer.SetUnpriced(unpriced)
@@ -641,6 +689,10 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("server HTTP: %w", err)
+	}
+	if relaunchRequested.Load() {
+		log.Info("pembaruan terpasang — menjalankan versi baru")
+		return errRelaunch
 	}
 	if restartRequested.Load() {
 		log.Info("konfigurasi baru disimpan — memuat ulang IDNBot")
@@ -719,4 +771,53 @@ func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.
 	}
 	wg.Wait()
 	return out
+}
+
+// errRelaunch menandai bahwa program baru sudah terpasang dan proses ini
+// harus diganti dengan menjalankan program baru.
+var errRelaunch = errors.New("pembaruan terpasang — jalankan versi baru")
+
+// relaunch menjalankan program (yang sudah diganti versi baru) sebagai proses
+// baru dengan argumen yang sama, lalu proses ini selesai. Di bawah systemd,
+// cukup keluar dengan kode 75 agar systemd menyalakannya lagi
+// (Restart=always / on-failure).
+func relaunch() error {
+	if os.Getenv("INVOCATION_ID") != "" {
+		os.Exit(75)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	// Program lama sudah diganti nama menjadi *.old (Linux melaporkan nama
+	// barunya); jalankan berkas baru di path aslinya.
+	exe = strings.TrimSuffix(exe, update.OldSuffix)
+	args := os.Args[1:]
+	if len(args) > 0 && args[0] == "open" {
+		args = args[1:] // jangan buka browser lagi
+	}
+	cmd := exec.Command(exe, args...)
+	cmd.Env = append(os.Environ(), "IDNBOT_RELAUNCHED=1")
+	if observability.StdoutUsable() { // program tanpa jendela (idnbot-bg.exe) tidak punya konsol
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	}
+	return cmd.Start()
+}
+
+// markNotified mencatat versi yang sudah dikabarkan ke pemilik agar kabar
+// pembaruan tidak terulang setiap IDNBot dinyalakan. True bila belum pernah.
+func markNotified(path, ver string) bool {
+	var st struct {
+		Notified string `json:"notified"`
+	}
+	if b, err := os.ReadFile(path); err == nil {
+		json.Unmarshal(b, &st)
+	}
+	if st.Notified == ver {
+		return false
+	}
+	st.Notified = ver
+	b, _ := json.Marshal(st)
+	os.WriteFile(path, b, 0o600)
+	return true
 }

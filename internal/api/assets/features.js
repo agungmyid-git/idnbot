@@ -298,6 +298,23 @@ window.IDN_FEATURES = [
     },
   },
   {
+    id: 'update', ico: '🔄', href: '/about#update-card',
+    title: { id: 'Pembaruan otomatis', en: 'Automatic updates' },
+    short: { id: 'Versi baru dipasang dengan satu klik — tanpa terminal.', en: 'New versions install with one click — no terminal.' },
+    what: {
+      id: 'IDNBot memeriksa rilis baru di GitHub setiap 6 jam dan mengabarimu lewat Telegram. Dengan satu klik, IDNBot mengunduh program baru, memastikan berkasnya utuh (checksum SHA-256), menggantinya, lalu menyala ulang sendiri. Data, memori, dan pengaturan tidak berubah.',
+      en: 'IDNBot checks GitHub for new releases every 6 hours and lets you know on Telegram. With one click it downloads the new program, verifies it (SHA-256 checksum), swaps it in, and restarts itself. Your data, memory, and settings stay as they are.',
+    },
+    steps: {
+      id: ['Buka Tentang IDNBot → kartu Pembaruan (atau klik tautan 🆕 di kiri bawah).', 'Baca catatan perubahannya.', 'Klik Perbarui sekarang dan tunggu ±10–30 detik — halaman memuat ulang sendiri.'],
+      en: ['Open About IDNBot → the Updates card (or click the 🆕 link at the bottom left).', 'Read the release notes.', 'Click Update now and wait ±10–30 seconds — the page reloads by itself.'],
+    },
+    tips: {
+      id: ['Bila repositori IDNBot dibuat privat, isi token GitHub (izin Contents: Read) di menu Tools → GitHub.', 'Unduhan yang checksum-nya tidak cocok selalu ditolak — program lama tetap dipakai.', 'Program lama disimpan sementara sebagai .old dan dihapus otomatis saat start berikutnya.'],
+      en: ['If the IDNBot repository is made private, add a GitHub token (Contents: Read) in Tools → GitHub.', 'Downloads with a mismatching checksum are always rejected — the old program keeps running.', 'The old program is kept briefly as .old and removed automatically on the next start.'],
+    },
+  },
+  {
     id: 'settings', ico: '⚙️', href: '/setup',
     title: { id: 'Pengaturan', en: 'Settings' },
     short: { id: 'Bot Telegram, pemilik, model utama, plafon biaya, mode ringan.', en: 'Telegram bot, owner, main model, cost cap, light mode.' },

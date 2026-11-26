@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/agungmyid-git/idnbot/internal/files"
+	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"io"
@@ -87,6 +88,8 @@ type Server struct {
 	unpriced  atomic.Pointer[[]string]
 	skillMgr  *skillManager
 	vault     *vault.Vault
+	updater   *update.Updater
+	relaunch  func()
 	files     *files.Store
 	mcp       []MCPStatus
 	evals     *eval.Runner
@@ -145,6 +148,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
 	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
 	s.mux.HandleFunc("POST /api/v1/vault/test-write", s.limit(s.auth(s.handleVaultTestWrite)))
+	s.mux.HandleFunc("GET /api/v1/update", s.limit(s.auth(s.handleUpdateStatus)))
+	s.mux.HandleFunc("POST /api/v1/update/check", s.limit(s.auth(s.handleUpdateCheck)))
+	s.mux.HandleFunc("POST /api/v1/update/apply", s.limit(s.auth(s.handleUpdateApply)))
 	s.mux.HandleFunc("GET /api/v1/skill-proposals", s.limit(s.auth(s.handleListSkillProposals)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/draft", s.limit(s.auth(s.handleDraftSkill)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/decide", s.limit(s.auth(s.handleDecideSkillProposal)))
@@ -1010,6 +1016,52 @@ func (s *Server) handleVaultTestWrite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// SetUpdater memasang pemeriksa pembaruan; relaunch dipanggil setelah
+// program baru terpasang (IDNBot berhenti lalu menjalankan versi baru).
+func (s *Server) SetUpdater(u *update.Updater, relaunch func()) { s.updater, s.relaunch = u, relaunch }
+
+func (s *Server) handleUpdateStatus(w http.ResponseWriter, r *http.Request) {
+	if s.updater == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pembaruan otomatis tidak aktif", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, s.updater.Status())
+}
+
+func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
+	if s.updater == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pembaruan otomatis tidak aktif", "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	st, _ := s.updater.Check(ctx) // galat ikut di st.Error
+	writeJSON(w, http.StatusOK, st)
+}
+
+func (s *Server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
+	if s.updater == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pembaruan otomatis tidak aktif", "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	ver, err := s.updater.Apply(ctx)
+	if err != nil {
+		s.store.AddAuditEntry("owner", "update:failed", "", err.Error(), "")
+		writeError(w, http.StatusUnprocessableEntity, "UPDATE_FAILED", err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "update:applied", "v"+ver, "ok", "")
+	writeJSON(w, http.StatusOK, map[string]any{"installed": ver, "restarting": s.relaunch != nil})
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	if s.relaunch != nil {
+		go func() { time.Sleep(700 * time.Millisecond); s.relaunch() }()
+	}
 }
 
 // SetVault memasang vault Obsidian untuk endpoint status/indeks/cari.
