@@ -112,6 +112,12 @@
         <div id="list"><div class="empty">memuat…</div></div>
         <div id="rejected"></div>
       </section>
+
+      <section class="card">
+        <h2>Riwayat pemasangan</h2>
+        <p class="lead">Semua percobaan pasang, hapus, aktif/mati — termasuk yang gagal beserta alasannya. Folder skill: <code id="skills-dir">…</code></p>
+        <div id="history"><div class="empty">memuat…</div></div>
+      </section>
     </div>
   </main>
 </div>
@@ -192,7 +198,7 @@ async function fetchURL(url) {
       msg('info', r.candidates.length + ' skill ditemukan di repositori ini — pilih satu.');
       r.candidates.forEach(c => $('cands').append(el('button', { class: 'cand', text: c.path, onclick: () => { $('url').value = c.url; fetchURL(c.url); } })));
     } else { msg('', ''); showPreview(r); }
-  } catch (e) { if (e.message !== 'unauthorized') msg('bad', e.message); }
+  } catch (e) { if (e.message !== 'unauthorized') msg('bad', e.message); loadHistory(); }
   $('fetch-btn').disabled = false;
 }
 $('fetch-btn').onclick = () => { const u = $('url').value.trim(); if (u) fetchURL(u); };
@@ -215,7 +221,7 @@ $('install-btn').onclick = async () => {
       content: pending.content, triggers: $('pv-trig').value, source_url: pending.source_url, replace: !!pending.exists }) });
     hidePreview(); $('cands').innerHTML = ''; $('url').value = '';
     msg('ok', '✓ Skill /' + r.name + ' terpasang dan langsung aktif.');
-    await load(r.name);
+    await load(r.name); loadHistory();
   } catch (e) { if (e.message !== 'unauthorized') msg('bad', e.message); }
   $('install-btn').disabled = false;
 };
@@ -229,6 +235,7 @@ async function load(highlight) {
     if (!$('w-tools').children.length) (r.tools || []).forEach(t => $('w-tools').append(el('label', {}, el('input', { type: 'checkbox', value: t }), t)));
     if (!r.manageable) { $('add-card').classList.add('hidden'); }
     render(highlight);
+    loadHistory();
     const rej = $('rejected'); rej.innerHTML = '';
     (r.rejected || []).forEach(x => rej.append(el('div', { class: 'msg warn', style: 'font-size:13px', text: 'Tidak dapat dipakai: ' + x.source.replace(/^bawaan:/, 'bawaan ') + ' — ' + x.reason + (/web_fetch/.test(x.reason) ? ' (aktifkan dengan IDNBOT_WEB_FETCH=1)' : '') })));
   } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
@@ -272,6 +279,28 @@ function render(highlight) {
   });
 }
 $('filter').addEventListener('input', () => render());
+const ACT = { 'skill:install': ['ok', 'Terpasang'], 'skill:install_failed': ['bad', 'Gagal'], 'skill:delete': ['', 'Dihapus'],
+  'skill:enabled': ['info', 'Diaktifkan'], 'skill:disabled': ['', 'Dimatikan'] };
+async function loadHistory() {
+  try {
+    const r = await api('/api/v1/skills/history');
+    $('skills-dir').textContent = r.dir || '—';
+    const box = $('history'); box.innerHTML = '';
+    if (!r.history.length) { box.append(el('div', { class: 'empty', text: 'Belum ada riwayat.' })); return; }
+    const t = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Waktu' }), el('th', { text: 'Status' }), el('th', { text: 'Skill / tautan' }), el('th', { text: 'Keterangan' }))));
+    const tb = el('tbody');
+    r.history.forEach(h => {
+      const [cls, label] = ACT[h.action] || ['', h.action];
+      const raw = String(h.created_at).replace(' ', 'T');
+      const d = new Date(raw + (/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? '' : 'Z'));
+      tb.append(el('tr', {}, el('td', { class: 'muted', text: isNaN(d) ? h.created_at : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }),
+        el('td', {}, el('span', { class: 'badge ' + cls, text: label })), el('td', { style: 'overflow-wrap:anywhere', text: h.target }),
+        el('td', { class: 'muted', style: 'overflow-wrap:anywhere', text: h.action === 'skill:install' ? (h.correlation_id || '') : h.result })));
+    });
+    t.append(tb); box.append(t);
+  } catch (e) { if (e.message !== 'unauthorized') $('history').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+}
+loadHistory();
 load();
 </script>
 </body>

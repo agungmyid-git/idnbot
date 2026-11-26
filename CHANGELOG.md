@@ -8,6 +8,11 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.13.1
+- Menu Skill: **Riwayat pemasangan** — semua percobaan pasang, hapus,
+  aktif/mati, termasuk yang gagal beserta alasannya; lokasi folder skill
+  ditampilkan.
+
 ## 0.13.0
 - **Skill panjang** (hingga 200.000 karakter) kini bisa dipasang, mis.
   skill-creator dari GitHub (±33.000 karakter). Agar hemat, skill di atas
