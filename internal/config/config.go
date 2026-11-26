@@ -114,6 +114,8 @@ type Config struct {
 	SkillDraftCron string
 	// SkillDraftTier adalah tier model penyusun draf. Default 2.
 	SkillDraftTier int
+	// MCPServers adalah server MCP yang tool-nya didaftarkan untuk agen.
+	MCPServers []MCPServerConf
 	// GitHubEnabled mendaftarkan tool GitHub; GitHubToken (opsional) untuk
 	// repositori privat & menulis issue/komentar.
 	GitHubEnabled bool

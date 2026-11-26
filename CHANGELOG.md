@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.17.0
+- **Server MCP** (menu Tools): tambah server Model Context Protocol (transport
+  Streamable HTTP; balasan JSON maupun SSE), uji koneksi & lihat tool-nya,
+  aktif/mati, token (tersamar), tandai **dipercaya**. Tool server terdaftar
+  otomatis sebagai `mcp_<server>_<tool>`; server yang tidak dipercaya selalu
+  minta persetujuan. Sesi kedaluwarsa dibuka ulang otomatis; server yang gagal
+  tidak menghentikan IDNBot (statusnya tampil di menu Tools).
+
 ## 0.16.0
 - **GitHub** (menu Tools): aktifkan, isi token (opsional; disimpan tersamar,
   bisa diuji & dihapus). Tool `github_list` (issue/PR), `github_get` (isi +

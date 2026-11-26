@@ -88,6 +88,7 @@ type Server struct {
 	skillMgr  *skillManager
 	vault     *vault.Vault
 	files     *files.Store
+	mcp       []MCPStatus
 	evals     *eval.Runner
 	tg        TelegramStatusProvider
 	drafter   *evolve.Drafter
@@ -132,6 +133,13 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.registerSkillRoutes()
 	s.registerAgentRoutes()
+	s.mux.HandleFunc("GET /api/v1/mcp/status", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
+		list := s.mcp
+		if list == nil {
+			list = []MCPStatus{}
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"servers": list})
+	})))
 	s.mux.HandleFunc("POST /api/v1/files", s.limit(s.auth(s.handleUploadFile)))
 	s.mux.HandleFunc("GET /api/v1/vault/status", s.limit(s.auth(s.handleVaultStatus)))
 	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
@@ -1058,3 +1066,18 @@ func (s *Server) handleUploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"file": m, "ref": "file:" + m.ID})
 }
+
+// MCPStatus adalah status satu server MCP untuk menu Tools.
+type MCPStatus struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	URL       string   `json:"url"`
+	Trusted   bool     `json:"trusted"`
+	Enabled   bool     `json:"enabled"`
+	Connected bool     `json:"connected"`
+	Tools     []string `json:"tools"`
+	Error     string   `json:"error,omitempty"`
+}
+
+// SetMCPStatus memasang status server MCP hasil penyambungan saat mulai.
+func (s *Server) SetMCPStatus(list []MCPStatus) { s.mcp = list }
