@@ -34,11 +34,11 @@ type Client struct {
 	Version string // versi IDNBot untuk clientInfo
 	HTTP    *http.Client
 
-	mu        sync.Mutex
-	session   string
-	protocol  string
-	ready     bool
-	nextID    atomic.Int64
+	mu         sync.Mutex
+	session    string
+	protocol   string
+	ready      bool
+	nextID     atomic.Int64
 	ServerName string
 }
 

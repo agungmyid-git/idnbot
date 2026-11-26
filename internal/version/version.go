@@ -11,7 +11,7 @@ package version
 import "runtime/debug"
 
 // Number adalah versi IDNBot saat ini.
-const Number = "0.17.0"
+const Number = "0.18.0"
 
 // String mengembalikan versi untuk ditampilkan, mis. "v0.10.0".
 func String() string { return "v" + Number }

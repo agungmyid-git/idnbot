@@ -15,6 +15,16 @@
   }
   if (!root.dataset.theme) root.dataset.theme = store.get('idnbot-theme') || 'light';
 
+  // Bahasa antarmuka: 'id' (bawaan) atau 'en'. Kamus EN dimuat hanya bila
+  // dipilih; halaman disembunyikan sebentar sampai selesai diterjemahkan.
+  const lang = store.get('idnbot-lang') === 'en' ? 'en' : 'id';
+  root.lang = lang;
+  if (lang === 'en') {
+    root.classList.add('i18n-pending');
+    document.write('<script src="/assets/i18n-en.js"><\/script>');
+    setTimeout(() => root.classList.remove('i18n-pending'), 1500); // pengaman
+  }
+
   const NAV = [
     { href: '/', ico: '🏠', label: 'Beranda' },
     { href: '/chat', ico: '💬', label: 'Chat' },
@@ -41,12 +51,14 @@
       '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
       '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
+      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🇮🇩 ID' : '🇬🇧 EN') + '</button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
       '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     setTheme(root.dataset.theme);
+    document.getElementById('lang-btn').onclick = () => { store.set('idnbot-lang', lang === 'en' ? 'id' : 'en'); location.reload(); };
   }
 
   // Error JavaScript ditampilkan sebagai pesan kecil di pojok, agar masalah
@@ -163,8 +175,71 @@
     return out.join('');
   }
 
+  // ---- Terjemahan antarmuka (EN) ----
+  const norm = t => t.replace(/\s+/g, ' ').trim();
+  function tr(text) {
+    const D = window.IDN_EN;
+    if (lang !== 'en' || !D || typeof text !== 'string') return text;
+    const key = norm(text);
+    if (!key) return text;
+    let out = D.exact[key];
+    if (out == null) {
+      for (const [a, b] of D.prefix) if (key.startsWith(a)) { const rest = key.slice(a.length); out = b + (D.exact[rest] ?? rest); break; }
+    }
+    if (out == null) {
+      for (const [re, b] of D.patterns) if (re.test(key)) { out = key.replace(re, b); break; }
+    }
+    if (out == null) return text;
+    const lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0];
+    return lead + out + tail;
+  }
+  // Isi milik pengguna (chat, memori, catatan, kode) tidak diterjemahkan.
+  const SKIP = 'script,style,pre,code,.md,.text,.mem-text,[data-raw],[contenteditable]';
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  function trNode(n) {
+    if (n.nodeType === 3) {
+      const p = n.parentElement;
+      if (!p || p.closest(SKIP) || p.tagName === 'TEXTAREA') return;
+      const v = tr(n.nodeValue);
+      if (v !== n.nodeValue) n.nodeValue = v;
+      return;
+    }
+    if (n.nodeType !== 1 || n.closest(SKIP)) return;
+    for (const a of ATTRS) if (n.hasAttribute(a)) { const v = tr(n.getAttribute(a)); if (v !== n.getAttribute(a)) n.setAttribute(a, v); }
+    if (n.tagName === 'INPUT' && (n.type === 'button' || n.type === 'submit') && n.value) n.value = tr(n.value);
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: c => c.nodeType === 1 && c.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    });
+    let c; while ((c = w.nextNode())) {
+      if (c.nodeType === 3) { if (c.parentElement.tagName === 'TEXTAREA') continue; const v = tr(c.nodeValue); if (v !== c.nodeValue) c.nodeValue = v; continue; }
+      for (const a of ATTRS) if (c.hasAttribute(a)) { const v = tr(c.getAttribute(a)); if (v !== c.getAttribute(a)) c.setAttribute(a, v); }
+    }
+  }
+  if (lang === 'en') {
+    const _c = window.confirm.bind(window), _a = window.alert.bind(window), _p = window.prompt.bind(window);
+    window.confirm = m => _c(trLines(m));
+    window.alert = m => _a(trLines(m));
+    window.prompt = (m, d) => _p(trLines(m), d);
+    function trLines(m) { return String(m).split('\n').map(tr).join('\n'); }
+    const start = () => {
+      if (!window.IDN_EN) return;
+      document.title = tr(document.title);
+      trNode(document.body);
+      root.classList.remove('i18n-pending');
+      new MutationObserver(ms => {
+        for (const m of ms) {
+          if (m.type === 'characterData') trNode(m.target);
+          else if (m.type === 'attributes') { if (m.target.nodeType === 1) trNode(m.target); }
+          else for (const a of m.addedNodes) trNode(a);
+        }
+      }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    };
+    document.addEventListener('DOMContentLoaded', start);
+  }
+
   const IDN = window.IDN = {
     markdown,
+    lang, tr,
     token() { try { return sessionStorage.getItem('idnbot-token') || ''; } catch { return ''; } },
     setToken(t) { try { sessionStorage.setItem('idnbot-token', t); } catch {} },
     headers(extra) { const t = IDN.token(); return Object.assign({}, extra || {}, t ? { Authorization: 'Bearer ' + t } : {}); },

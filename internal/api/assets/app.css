@@ -236,3 +236,4 @@ tr:last-child td { border-bottom: 0; }
 .md table { border-collapse: collapse; font-size: .93em; width: auto; }
 .md th, .md td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
 .md th { background: var(--surface-2); text-transform: none; letter-spacing: 0; color: var(--text); font-size: 1em; }
+html.i18n-pending .main, html.i18n-pending .sidebar { visibility: hidden; }

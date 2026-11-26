@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.18.0
+- **Versi bahasa Inggris**: tombol 🇬🇧 EN / 🇮🇩 ID di kiri bawah dashboard
+  mengganti bahasa semua menu (Beranda, Chat, Agent, Memori, Skill, Tools,
+  Model AI, Pengaturan, Tentang). Pilihan diingat di browser. Isi chat,
+  memori, dan catatan tidak diterjemahkan.
+- IDNBot membalas dalam bahasa yang dipakai pengguna (bawaan Bahasa Indonesia).
+
 ## 0.17.0
 - **Server MCP** (menu Tools): tambah server Model Context Protocol (transport
   Streamable HTTP; balasan JSON maupun SSE), uji koneksi & lihat tool-nya,
