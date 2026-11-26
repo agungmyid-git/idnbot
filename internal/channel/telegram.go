@@ -39,6 +39,10 @@ type Telegram struct {
 	// mendeteksi pemilik. Pesan tidak diteruskan ke agen.
 	OnStranger func(id, name, text string)
 
+	// OnFile (opsional) menyimpan berkas yang dikirim pemilik (mis. PDF) dan
+	// mengembalikan rujukan "file:f_…" untuk dibaca agen lewat file_read.
+	OnFile func(name string, data []byte) (ref string, err error)
+
 	mu       sync.Mutex
 	status   string // "disconnected", "connected", "error"
 	botName  string
@@ -186,7 +190,14 @@ type tgUpdate struct {
 }
 
 type tgMessage struct {
-	Text string `json:"text"`
+	Text     string `json:"text"`
+	Caption  string `json:"caption"`
+	Document *struct {
+		FileID   string `json:"file_id"`
+		FileName string `json:"file_name"`
+		MimeType string `json:"mime_type"`
+		FileSize int64  `json:"file_size"`
+	} `json:"document"`
 	From *struct {
 		ID        int64  `json:"id"`
 		IsBot     bool   `json:"is_bot"`
@@ -198,6 +209,38 @@ type tgMessage struct {
 		ID   int64  `json:"id"`
 		Type string `json:"type"`
 	} `json:"chat"`
+}
+
+// receiveFile mengunduh berkas kiriman pemilik dari server Telegram (maks
+// 20 MB, batas bot API) lalu menyimpannya lewat OnFile.
+func (t *Telegram) receiveFile(ctx context.Context, fileID, name string, size int64) (string, error) {
+	const maxFile = 20 << 20
+	if size > maxFile {
+		return "", errors.New("berkas lebih dari 20 MB (batas bot Telegram)")
+	}
+	var f struct {
+		FilePath string `json:"file_path"`
+	}
+	if err := t.call(ctx, "getFile", map[string]any{"file_id": fileID}, &f); err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, t.baseURL+"/file/bot"+t.token+"/"+f.FilePath, nil)
+	if err != nil {
+		return "", errors.New(t.redact(err.Error()))
+	}
+	resp, err := t.client.Do(req)
+	if err != nil {
+		return "", errors.New(t.redact(err.Error()))
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("unduh berkas: HTTP %d", resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxFile+1))
+	if err != nil {
+		return "", errors.New(t.redact(err.Error()))
+	}
+	return t.OnFile(name, data)
 }
 
 // HTTP1Transport mengembalikan salinan transport bawaan (ikut pengaturan
@@ -301,7 +344,10 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 	}
 	text := strings.TrimSpace(m.Text)
 	if text == "" {
-		return // stiker/foto/berkas belum didukung
+		text = strings.TrimSpace(m.Caption)
+	}
+	if text == "" && m.Document == nil {
+		return // stiker/foto belum didukung
 	}
 	from := strconv.FormatInt(m.From.ID, 10)
 	if !t.allow[from] && t.OnStranger != nil {
@@ -331,6 +377,21 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 		return
 	}
 	_ = t.call(ctx, "sendChatAction", map[string]any{"chat_id": m.Chat.ID, "action": "typing"}, nil)
+	if m.Document != nil {
+		if t.OnFile == nil {
+			t.Send(ctx, from, "Berkas belum bisa diterima.")
+			return
+		}
+		ref, err := t.receiveFile(ctx, m.Document.FileID, m.Document.FileName, m.Document.FileSize)
+		if err != nil {
+			t.Send(ctx, from, "Berkas tidak bisa dibaca: "+err.Error())
+			return
+		}
+		if text == "" {
+			text = "Tolong baca dan ringkas berkas ini."
+		}
+		text += "\n\n[Berkas dari pemilik: " + m.Document.FileName + " — " + ref + ". Baca isinya dengan file_read.]"
+	}
 	// IsSelf: pengirim sudah lolos allowlist adaptor (Router memakai
 	// allowlist-nya sendiri untuk kanal lain).
 	handler(ctx, Message{Channel: "telegram", From: from, Text: text, IsSelf: true})

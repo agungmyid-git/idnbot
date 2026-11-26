@@ -114,6 +114,8 @@ type Config struct {
 	SkillDraftCron string
 	// SkillDraftTier adalah tier model penyusun draf. Default 2.
 	SkillDraftTier int
+	// FilesDir adalah folder berkas kiriman pemilik (PDF, dll). Default "files".
+	FilesDir string
 	// VaultDir adalah folder vault Obsidian (kosong = tidak dipakai).
 	VaultDir string
 	// VaultWriteFolder adalah subfolder vault tempat IDNBot menulis catatan
@@ -142,6 +144,7 @@ func Default() Config {
 		MaxSteps:          10,
 		SkillsDir:         "skills",
 		VaultWriteFolder:  "IDNBot",
+		FilesDir:          "files",
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
@@ -258,6 +261,9 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
 		cfg.WebFetchEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_FILES_DIR"); v != "" {
+		cfg.FilesDir = v
 	}
 	if v := os.Getenv("IDNBOT_VAULT_DIR"); v != "" {
 		cfg.VaultDir = v

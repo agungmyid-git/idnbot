@@ -2,10 +2,13 @@ module github.com/agungmyid-git/idnbot
 
 go 1.27.4
 
-require modernc.org/sqlite v1.63.0
+require (
+	github.com/anthropics/anthropic-sdk-go/v2 v2.14.0
+	github.com/ledongthuc/pdf v0.0.0-20240201131950-da5b75280b06
+	modernc.org/sqlite v1.63.0
+)
 
 require (
-	github.com/anthropics/anthropic-sdk-go/v2 v2.14.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/buger/jsonparser v1.1.2 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect

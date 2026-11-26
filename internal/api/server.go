@@ -10,8 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -85,6 +87,7 @@ type Server struct {
 	unpriced  atomic.Pointer[[]string]
 	skillMgr  *skillManager
 	vault     *vault.Vault
+	files     *files.Store
 	evals     *eval.Runner
 	tg        TelegramStatusProvider
 	drafter   *evolve.Drafter
@@ -129,6 +132,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.registerSkillRoutes()
 	s.registerAgentRoutes()
+	s.mux.HandleFunc("POST /api/v1/files", s.limit(s.auth(s.handleUploadFile)))
 	s.mux.HandleFunc("GET /api/v1/vault/status", s.limit(s.auth(s.handleVaultStatus)))
 	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
 	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
@@ -1023,4 +1027,34 @@ func (s *Server) handleVaultSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"hits": hits, "context": s.vault.Context(q, 3, 2500)})
+}
+
+// SetFiles memasang penyimpanan berkas untuk unggahan dari dashboard.
+func (s *Server) SetFiles(f *files.Store) { s.files = f }
+
+// handleUploadFile menerima berkas dari Chat (multipart "file"); balasan
+// berisi rujukan file:f_… untuk disebut di pesan.
+func (s *Server) handleUploadFile(w http.ResponseWriter, r *http.Request) {
+	if s.files == nil {
+		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "penyimpanan berkas tidak aktif", "")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, files.MaxBytes+1<<20)
+	f, hdr, err := r.FormFile("file")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "pilih berkas (maks 20 MB)", "")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, files.MaxBytes+1))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "gagal membaca berkas", "")
+		return
+	}
+	m, err := s.files.Save(hdr.Filename, data, "dashboard")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "INVALID_FILE", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"file": m, "ref": "file:" + m.ID})
 }
