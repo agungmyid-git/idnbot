@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Skill</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; }
+  .tabs button { background: transparent; color: var(--muted); border: 0; padding: 7px 14px; font-weight: 600; }
+  .tabs button:hover { background: var(--surface); color: var(--text); }
+  .tabs button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .field-row { display: flex; gap: 8px; }
+  .field-row input { flex: 1; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  .form-grid label, .preview label { display: block; margin-bottom: 4px; }
+  .form-grid input, .form-grid textarea, .preview input { width: 100%; }
+  textarea { font: inherit; font-size: 14px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; resize: vertical; }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tool-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+  .tool-checks label { font-weight: 500; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+  .cands { display: grid; gap: 6px; margin-top: 10px; max-height: 280px; overflow-y: auto; }
+  .cand { justify-content: flex-start; background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 500; font-family: var(--mono); font-size: 13px; }
+  .cand:hover { border-color: var(--accent); background: var(--surface); color: var(--accent); }
+  .preview { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--surface-2); }
+  .preview h3 { margin: 0 0 2px; font-size: 16px; }
+  .preview .desc { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+  .body-view { white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; max-height: 280px; overflow: auto; margin: 10px 0 0; }
+  .skill { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .skill:last-child { border-bottom: 0; }
+  .skill.off .info { opacity: .55; }
+  .skill .title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .skill .title b { font-size: 15px; font-family: var(--mono); }
+  .skill .d { font-size: 14px; color: var(--muted); margin: 2px 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+  .chip.tool { font-family: var(--mono); }
+  .skill .acts { display: flex; gap: 6px; align-items: flex-start; }
+  .skill .full { grid-column: 1 / -1; }
+  .switch { position: relative; width: 40px; height: 22px; flex: none; cursor: pointer; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--border); border-radius: 999px; transition: background .15s; }
+  .switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + span { background: var(--ok); }
+  .switch input:checked + span::after { transform: translateX(18px); }
+  .filter { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+  .filter input { flex: 1; }
+  @media (max-width: 760px) { .form-grid { grid-template-columns: 1fr; } .skill { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <div class="page-head">
+        <div><h1>Skill</h1><p>Instruksi siap pakai yang membuat IDNBot lebih ahli untuk tugas tertentu. Tambah, matikan, atau hapus tanpa restart.</p></div>
+      </div>
+
+      <section class="card" id="add-card">
+        <h2>Tambah skill</h2>
+        <p class="lead">Ambil dari tautan GitHub (repositori, folder, atau berkas <code>SKILL.md</code>), atau tulis sendiri. Selalu ada pratinjau sebelum dipasang.</p>
+        <div class="tabs"><button class="on" data-tab="link">Dari tautan</button><button data-tab="write">Tulis sendiri</button></div>
+
+        <div id="tab-link">
+          <div class="field-row">
+            <input type="text" id="url" placeholder="https://github.com/pemilik/repo  atau  …/blob/main/folder/SKILL.md">
+            <button id="fetch-btn">Ambil</button>
+          </div>
+          <div class="hint">Repositori berisi banyak skill akan menampilkan daftar untuk dipilih. Hanya repositori publik.</div>
+          <div class="cands" id="cands"></div>
+        </div>
+
+        <div id="tab-write" class="hidden">
+          <div class="form-grid">
+            <div><label for="w-name">Nama</label><input type="text" id="w-name" placeholder="mis. balas-email"></div>
+            <div><label for="w-trig">Pemicu (pisah koma)</label><input type="text" id="w-trig" placeholder="mis. balas email, draf email"></div>
+            <div class="full"><label for="w-desc">Deskripsi singkat</label><input type="text" id="w-desc" placeholder="Apa yang dilakukan skill ini"></div>
+            <div class="full"><label>Tool yang boleh dipakai <span class="muted">(kosong = semua)</span></label><div class="tool-checks" id="w-tools"></div></div>
+            <div class="full"><label for="w-body">Instruksi untuk agen</label><textarea id="w-body" rows="8" placeholder="1. …&#10;2. …"></textarea></div>
+          </div>
+          <div class="row" style="margin-top:12px"><button id="write-btn">Pratinjau</button></div>
+        </div>
+
+        <div class="msg hidden" id="add-msg"></div>
+
+        <div class="preview hidden" id="preview">
+          <h3 id="pv-name"></h3>
+          <div class="desc" id="pv-desc"></div>
+          <label for="pv-trig">Pemicu — skill dipilih otomatis bila pesan memuat salah satu frasa ini</label>
+          <input type="text" id="pv-trig">
+          <div id="pv-warn"></div>
+          <details><summary class="muted" style="cursor:pointer;margin-top:10px">Lihat instruksi (<span id="pv-len"></span> karakter)</summary><pre class="body-view" id="pv-body"></pre></details>
+          <div class="msg warn" style="font-size:13px">Instruksi skill dibaca IDNBot sebagai perintah. Pasang hanya skill dari sumber yang kamu percaya, dan periksa isinya dulu.</div>
+          <div class="row" style="margin-top:12px">
+            <button id="install-btn">Pasang skill</button>
+            <button class="ghost" id="cancel-btn">Batal</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Skill tersedia</h2>
+        <div class="filter"><input type="text" id="filter" placeholder="Cari skill…"><span class="muted" id="count"></span></div>
+        <div id="list"><div class="empty">memuat…</div></div>
+        <div id="rejected"></div>
+      </section>
+
+      <section class="card">
+        <h2>Riwayat pemasangan</h2>
+        <p class="lead">Semua percobaan pasang, hapus, aktif/mati — termasuk yang gagal beserta alasannya. Folder skill: <code id="skills-dir">…</code></p>
+        <div id="history"><div class="empty">memuat…</div></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="login" class="login-overlay hidden">
+  <div class="card">
+    <img class="logo" src="/assets/logo.png" alt="" style="width:56px;height:56px;margin:0 auto 12px">
+    <h2>Masuk ke IDNBot</h2>
+    <p class="lead">Masukkan token dashboard (ditampilkan saat setup).</p>
+    <input type="password" id="login-token" placeholder="Token dashboard">
+    <button id="login-btn">Masuk</button>
+    <div class="msg bad hidden" id="login-error">Token tidak valid.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => {
+    if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else if (v !== false && v != null) e.setAttribute(k, v);
+  });
+  kids.flat().forEach(k => k != null && e.append(k));
+  return e;
+}
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
+  const r = await fetch(path, opts);
+  if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return body;
+}
+$('login-btn').onclick = async () => {
+  const token = $('login-token').value.trim();
+  const r = await fetch('/api/v1/skills', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
+  IDN.setToken(token); $('login').classList.add('hidden'); load();
+};
+$('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
+function msg(kind, text) { const m = $('add-msg'); m.className = 'msg ' + kind; m.textContent = text; if (!text) m.classList.add('hidden'); }
+
+// ---------- Tab ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('tab-link').classList.toggle('hidden', b.dataset.tab !== 'link');
+  $('tab-write').classList.toggle('hidden', b.dataset.tab !== 'write');
+  hidePreview(); msg('', '');
+});
+
+// ---------- Pratinjau & pasang ----------
+let pending = null; // {content, source_url, exists, exists_builtin}
+function showPreview(r) {
+  const p = r.preview;
+  pending = { content: p.content, source_url: r.source_url || '', exists: r.exists, exists_builtin: r.exists_builtin };
+  $('pv-name').textContent = '/' + p.skill.name;
+  $('pv-desc').textContent = p.skill.description;
+  $('pv-trig').value = (p.skill.triggers || []).join(', ');
+  $('pv-body').textContent = p.body; $('pv-len').textContent = p.body.length.toLocaleString('id-ID');
+  const warn = $('pv-warn'); warn.innerHTML = '';
+  (p.warnings || []).forEach(w => warn.append(el('div', { class: 'msg warn', style: 'font-size:13px', text: w })));
+  if (r.exists_builtin) warn.append(el('div', { class: 'msg info', style: 'font-size:13px', text: 'Skill bawaan bernama sama akan digantikan oleh skill ini.' }));
+  if (r.exists && !r.exists_builtin) warn.append(el('div', { class: 'msg info', style: 'font-size:13px', text: 'Skill bernama sama sudah terpasang — memasang akan menggantinya.' }));
+  $('install-btn').textContent = r.exists && !r.exists_builtin ? 'Ganti skill lama' : 'Pasang skill';
+  $('preview').classList.remove('hidden');
+  $('preview').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function hidePreview() { pending = null; $('preview').classList.add('hidden'); }
+$('cancel-btn').onclick = () => { hidePreview(); msg('', ''); };
+
+async function fetchURL(url) {
+  msg('info', 'Mengambil skill…'); hidePreview(); $('cands').innerHTML = '';
+  $('fetch-btn').disabled = true;
+  try {
+    const r = await api('/api/v1/skills/fetch', { method: 'POST', body: JSON.stringify({ url }) });
+    if (r.candidates) {
+      msg('info', r.candidates.length + ' skill ditemukan di repositori ini — pilih satu.');
+      r.candidates.forEach(c => $('cands').append(el('button', { class: 'cand', text: c.path, onclick: () => { $('url').value = c.url; fetchURL(c.url); } })));
+    } else { msg('', ''); showPreview(r); }
+  } catch (e) { if (e.message !== 'unauthorized') msg('bad', e.message); loadHistory(); }
+  $('fetch-btn').disabled = false;
+}
+$('fetch-btn').onclick = () => { const u = $('url').value.trim(); if (u) fetchURL(u); };
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') $('fetch-btn').click(); });
+
+$('write-btn').onclick = async () => {
+  const tools = [...document.querySelectorAll('#w-tools input:checked')].map(i => i.value);
+  const content = '---\nname: ' + $('w-name').value.trim() + '\ndescription: ' + $('w-desc').value.trim().replace(/\n/g, ' ') +
+    (tools.length ? '\ntools: ' + tools.join(', ') : '') + '\n---\n' + $('w-body').value.trim() + '\n';
+  hidePreview();
+  try { msg('', ''); showPreview(await api('/api/v1/skills/preview', { method: 'POST', body: JSON.stringify({ content, triggers: $('w-trig').value }) })); }
+  catch (e) { if (e.message !== 'unauthorized') msg('bad', e.message); }
+};
+
+$('install-btn').onclick = async () => {
+  if (!pending) return;
+  $('install-btn').disabled = true;
+  try {
+    const r = await api('/api/v1/skills/install', { method: 'POST', body: JSON.stringify({
+      content: pending.content, triggers: $('pv-trig').value, source_url: pending.source_url, replace: !!pending.exists }) });
+    hidePreview(); $('cands').innerHTML = ''; $('url').value = '';
+    msg('ok', '✓ Skill /' + r.name + ' terpasang dan langsung aktif.');
+    await load(r.name); loadHistory();
+  } catch (e) { if (e.message !== 'unauthorized') msg('bad', e.message); }
+  $('install-btn').disabled = false;
+};
+
+// ---------- Daftar ----------
+let all = [];
+async function load(highlight) {
+  try {
+    const r = await api('/api/v1/skills');
+    all = r.skills || [];
+    if (!$('w-tools').children.length) (r.tools || []).forEach(t => $('w-tools').append(el('label', {}, el('input', { type: 'checkbox', value: t }), t)));
+    if (!r.manageable) { $('add-card').classList.add('hidden'); }
+    render(highlight);
+    loadHistory();
+    const rej = $('rejected'); rej.innerHTML = '';
+    (r.rejected || []).forEach(x => rej.append(el('div', { class: 'msg warn', style: 'font-size:13px', text: 'Tidak dapat dipakai: ' + x.source.replace(/^bawaan:/, 'bawaan ') + ' — ' + x.reason + (/web_fetch/.test(x.reason) ? ' — aktifkan "Baca halaman web" di menu Tools' : /vault_/.test(x.reason) ? ' — hubungkan vault Obsidian di menu Tools' : '') })));
+  } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+}
+function render(highlight) {
+  const q = $('filter').value.trim().toLowerCase();
+  const items = all.filter(s => !q || (s.name + ' ' + s.description + ' ' + (s.triggers || []).join(' ')).toLowerCase().includes(q));
+  $('count').textContent = all.filter(s => s.enabled).length + ' aktif dari ' + all.length;
+  const list = $('list'); list.innerHTML = '';
+  if (!items.length) list.append(el('div', { class: 'empty', text: q ? 'Tidak ada skill yang cocok.' : 'Belum ada skill.' }));
+  items.forEach(s => {
+    const sw = el('input', { type: 'checkbox' }); sw.checked = s.enabled;
+    sw.onchange = async () => {
+      try { await api('/api/v1/skills/' + encodeURIComponent(s.name) + '/enabled', { method: 'POST', body: JSON.stringify({ enabled: sw.checked }) }); load(); }
+      catch (e) { sw.checked = !sw.checked; alert('Gagal: ' + e.message); }
+    };
+    const body = el('pre', { class: 'body-view hidden full' });
+    const view = el('button', { class: 'ghost small', text: 'Lihat', onclick: async () => {
+      if (body.classList.toggle('hidden')) { view.textContent = 'Lihat'; return; }
+      view.textContent = 'Tutup';
+      if (!body.textContent) { try { body.textContent = (await api('/api/v1/skills/' + encodeURIComponent(s.name))).body; } catch (e) { body.textContent = e.message; } }
+    } });
+    const del = s.builtin ? null : el('button', { class: 'ghost small danger', text: 'Hapus', onclick: async () => {
+      if (!confirm('Hapus skill /' + s.name + '?')) return;
+      try { await api('/api/v1/skills/' + encodeURIComponent(s.name), { method: 'DELETE' }); load(); } catch (e) { alert('Gagal: ' + e.message); }
+    } });
+    const src = s.source_url ? el('a', { href: s.source_url, target: '_blank', rel: 'noopener', class: 'muted', style: 'font-size:12px', text: 'sumber ↗' }) : null;
+    const row = el('div', { class: 'skill' + (s.enabled ? '' : ' off') + (s.name === highlight ? ' new' : '') },
+      el('div', { class: 'info' },
+        el('div', { class: 'title' }, el('b', { text: '/' + s.name }),
+          el('span', { class: 'badge ' + (s.builtin ? '' : 'info'), text: s.builtin ? 'Bawaan' : 'Terpasang' }),
+          s.enabled ? null : el('span', { class: 'badge', text: 'Mati' }), src),
+        el('div', { class: 'd', text: s.description }),
+        el('div', { class: 'chips' },
+          (s.triggers || []).map(t => el('span', { class: 'chip', text: t })),
+          (s.tools || []).map(t => el('span', { class: 'chip tool', text: '🔧 ' + t })))),
+      el('div', { class: 'acts' }, view, del, el('label', { class: 'switch', title: s.enabled ? 'Matikan' : 'Aktifkan' }, sw, el('span'))),
+      body);
+    list.append(row);
+    if (s.name === highlight) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+$('filter').addEventListener('input', () => render());
+const ACT = { 'skill:install': ['ok', 'Terpasang'], 'skill:install_failed': ['bad', 'Gagal'], 'skill:delete': ['', 'Dihapus'],
+  'skill:enabled': ['info', 'Diaktifkan'], 'skill:disabled': ['', 'Dimatikan'] };
+async function loadHistory() {
+  try {
+    const r = await api('/api/v1/skills/history');
+    $('skills-dir').textContent = r.dir || '—';
+    const box = $('history'); box.innerHTML = '';
+    if (!r.history.length) { box.append(el('div', { class: 'empty', text: 'Belum ada riwayat.' })); return; }
+    const t = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Waktu' }), el('th', { text: 'Status' }), el('th', { text: 'Skill / tautan' }), el('th', { text: 'Keterangan' }))));
+    const tb = el('tbody');
+    r.history.forEach(h => {
+      const [cls, label] = ACT[h.action] || ['', h.action];
+      const raw = String(h.created_at).replace(' ', 'T');
+      const d = new Date(raw + (/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? '' : 'Z'));
+      tb.append(el('tr', {}, el('td', { class: 'muted', text: isNaN(d) ? h.created_at : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }),
+        el('td', {}, el('span', { class: 'badge ' + cls, text: label })), el('td', { style: 'overflow-wrap:anywhere', text: h.target }),
+        el('td', { class: 'muted', style: 'overflow-wrap:anywhere', text: h.action === 'skill:install' ? (h.correlation_id || '') : h.result })));
+    });
+    t.append(tb); box.append(t);
+  } catch (e) { if (e.message !== 'unauthorized') $('history').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+}
+loadHistory();
+load();
+</script>
+</body>
+</html>

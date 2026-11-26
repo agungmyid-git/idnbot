@@ -4,7 +4,7 @@ import "testing"
 
 func TestDefault(t *testing.T) {
 	cfg := Default()
-	if cfg.Port != 8080 || cfg.DBPath != "idnbot.db" || cfg.LogLevel != "info" {
+	if cfg.Port != 47200 || cfg.PortExplicit || cfg.DBPath != "idnbot.db" || cfg.LogLevel != "info" {
 		t.Fatalf("default tidak sesuai: %+v", cfg)
 	}
 	if cfg.MonthlyCapIDR != 100000 || cfg.TaskCapIDR != 500 {
@@ -48,5 +48,114 @@ func TestLoadInvalidCap(t *testing.T) {
 	t.Setenv("IDNBOT_MONTHLY_CAP", "-5")
 	if _, err := Load(); err == nil {
 		t.Fatal("cap negatif seharusnya error")
+	}
+}
+
+func TestMaxStepsAndWebFetch(t *testing.T) {
+	if Default().MaxSteps != 10 {
+		t.Fatal("default MaxSteps harus 10")
+	}
+	t.Setenv("IDNBOT_MAX_STEPS", "25")
+	t.Setenv("IDNBOT_WEB_FETCH", "1")
+	cfg, err := Load()
+	if err != nil || cfg.MaxSteps != 25 || !cfg.WebFetchEnabled {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	for _, bad := range []string{"0", "101", "abc"} {
+		t.Setenv("IDNBOT_MAX_STEPS", bad)
+		if _, err := Load(); err == nil {
+			t.Fatalf("IDNBOT_MAX_STEPS=%q seharusnya ditolak", bad)
+		}
+	}
+}
+
+func TestEmbedConfig(t *testing.T) {
+	d := Default()
+	if d.EmbedEnabled || d.EmbedModel != "qwen3-embedding:0.6b" || d.EmbedMinSim != 0.5 {
+		t.Fatalf("default embed: %+v", d)
+	}
+	t.Setenv("IDNBOT_EMBED", "1")
+	t.Setenv("IDNBOT_EMBED_MODEL", "nomic-embed-text")
+	t.Setenv("IDNBOT_EMBED_MIN_SIM", "0.4")
+	cfg, err := Load()
+	if err != nil || !cfg.EmbedEnabled || cfg.EmbedModel != "nomic-embed-text" || cfg.EmbedMinSim != 0.4 {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_EMBED_MIN_SIM", "2")
+	if _, err := Load(); err == nil {
+		t.Fatal("ambang >1 harus ditolak")
+	}
+}
+
+func TestEvalConfig(t *testing.T) {
+	if len(Default().EvalTiers) != 4 || Default().EvalCron != "" {
+		t.Fatal("default evaluasi salah")
+	}
+	t.Setenv("IDNBOT_EVAL_CRON", "0 2 * * 0")
+	t.Setenv("IDNBOT_EVAL_TIERS", "1, 2")
+	cfg, err := Load()
+	if err != nil || cfg.EvalCron != "0 2 * * 0" || len(cfg.EvalTiers) != 2 || cfg.EvalTiers[1] != 2 {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_EVAL_TIERS", "1,9")
+	if _, err := Load(); err == nil {
+		t.Fatal("tier 9 harus ditolak")
+	}
+}
+
+func TestTelegramConfig(t *testing.T) {
+	t.Setenv("IDNBOT_TELEGRAM_TOKEN", "123:abc")
+	t.Setenv("IDNBOT_TELEGRAM_ALLOW", "111,222")
+	cfg, err := Load()
+	if err != nil || cfg.TelegramToken != "123:abc" || cfg.TelegramAllow != "111,222" {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+}
+
+func TestSkillDraftConfig(t *testing.T) {
+	if Default().SkillDraftTier != 2 || Default().SkillDraftCron != "" {
+		t.Fatal("default draf skill salah")
+	}
+	t.Setenv("IDNBOT_SKILL_DRAFT_CRON", "0 3 * * 1")
+	t.Setenv("IDNBOT_SKILL_DRAFT_TIER", "1")
+	cfg, err := Load()
+	if err != nil || cfg.SkillDraftCron != "0 3 * * 1" || cfg.SkillDraftTier != 1 {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_SKILL_DRAFT_TIER", "4")
+	if _, err := Load(); err == nil {
+		t.Fatal("tier 4 (flagship) tidak boleh untuk draf otomatis")
+	}
+}
+
+func TestProviderConfig(t *testing.T) {
+	d := Default()
+	if !d.LocalModel || d.PrimaryProvider != "" || d.USDToIDR != 0 {
+		t.Fatalf("default provider: %+v", d)
+	}
+	t.Setenv("IDNBOT_ANTHROPIC_API_KEY", "sk-ant-uji")
+	t.Setenv("IDNBOT_PRIMARY_PROVIDER", "anthropic")
+	t.Setenv("IDNBOT_USD_IDR", "16500")
+	t.Setenv("IDNBOT_LOCAL_MODEL", "0")
+	cfg, err := Load()
+	if err != nil || cfg.AnthropicAPIKey != "sk-ant-uji" || cfg.PrimaryProvider != "anthropic" || cfg.USDToIDR != 16500 || cfg.LocalModel {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+	t.Setenv("IDNBOT_PRIMARY_PROVIDER", "openai")
+	if _, err := Load(); err == nil {
+		t.Fatal("provider tak dikenal harus ditolak")
+	}
+	t.Setenv("IDNBOT_PRIMARY_PROVIDER", "")
+	t.Setenv("IDNBOT_USD_IDR", "16,5")
+	if _, err := Load(); err == nil {
+		t.Fatal("kurs tidak valid harus ditolak")
+	}
+}
+
+func TestPortExplicit(t *testing.T) {
+	t.Setenv("IDNBOT_PORT", "47200")
+	cfg, err := Load()
+	if err != nil || cfg.Port != 47200 || !cfg.PortExplicit {
+		t.Fatalf("port eksplisit: %+v %v", cfg.Port, err)
 	}
 }

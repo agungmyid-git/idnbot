@@ -170,3 +170,34 @@ func TestCleanupExpired(t *testing.T) {
 		t.Fatalf("cost record 100 hari seharusnya bertahan, total=%d", total)
 	}
 }
+
+func TestListSessionSummaries(t *testing.T) {
+	st, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	st.EnsureSession("kosong", "dashboard")
+	st.EnsureSession("web", "dashboard")
+	st.AddMessage("m1", "web", "user", "Tolong ringkas\nberita hari ini")
+	st.AddMessage("m2", "web", "assistant", "Ini ringkasannya")
+	st.EnsureSession("tg:42", "telegram")
+	st.AddMessage("m3", "tg:42", "user", "halo")
+	list, err := st.ListSessionSummaries(10)
+	if err != nil || len(list) != 2 {
+		t.Fatalf("%+v %v", list, err)
+	}
+	var web SessionSummary
+	for _, x := range list {
+		if x.ID == "web" {
+			web = x
+		}
+	}
+	if web.Title != "Tolong ringkas berita hari ini" || web.LastMessage != "Ini ringkasannya" || web.LastRole != "assistant" || web.MessageCount != 2 {
+		t.Fatalf("ringkasan: %+v", web)
+	}
+	msgs, _ := st.Messages("web")
+	if len(msgs) != 2 || msgs[0].Role != "user" || msgs[0].CreatedAt == "" {
+		t.Fatalf("pesan: %+v", msgs)
+	}
+}

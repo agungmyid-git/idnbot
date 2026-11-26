@@ -1,12 +1,30 @@
 # Deployment IDNBot — Panduan VPS
 
-Target: VPSHosting.id VPS Pro (2 vCPU, 4 GB RAM, 60 GB NVMe, Ubuntu 24.04 LTS)
-— D-011. Tanpa IPv4 dedicated (port forwarding cukup; kanal WhatsApp dan
-API model bersifat outbound).
+Tanpa IPv4 dedicated: kanal Telegram (long polling ke api.telegram.org) dan
+API model bersifat outbound — port forwarding pun tidak wajib bila dashboard
+diakses lewat SSH tunnel.
+
+## 0. Pilih spesifikasi server
+
+IDNBot sendiri sangat ringan (terukur 24 Nov 2026, biner produksi):
+biner 16,8 MB, RAM ±15 MB saat diam dan ±26 MB di bawah beban (200 chat +
+100 memori + 1 evaluasi), CPU < 1 detik untuk beban itu, database 0,24 MB.
+Yang berat adalah **model AI lokal** (Ollama), bila dipakai:
+
+| Pilihan | Spek minimum | Konfigurasi |
+|---|---|---|
+| **A. Semua model lewat API** (disarankan, paling ringan) | 1 vCPU, 512 MB–1 GB RAM, 5–10 GB disk | `IDNBOT_LOCAL_MODEL=0` + API key (Claude dan/atau Vikey) |
+| B. API + embedding lokal (memori vektor) | 1–2 vCPU, 2 GB RAM | A + Ollama + `IDNBOT_EMBED=1` (`qwen3-embedding:0.6b` ±1 GB) |
+| C. API + model chat lokal | 2 vCPU, 4 GB RAM (mis. VPS Pro D-011) | `IDNBOT_LOCAL_MODEL=1` + `ollama pull qwen3:4b` (lambat di CPU) |
+
+Uji pertama bisa di laptop sendiri (tanpa VPS): Telegram hanya butuh
+koneksi keluar. Hentikan instance laptop sebelum menjalankan di VPS — satu
+token bot hanya boleh dipakai satu proses.
 
 ## 1. Siapkan VPS
 
-1. Pesan VPS Pro di vpshosting.id (Rp32.000/bln). Pilih Ubuntu 24.04 LTS.
+1. Pesan VPS sesuai pilihan di atas (mis. VPS Pro vpshosting.id untuk
+   pilihan C). Pilih Ubuntu 24.04 LTS.
 2. SSH ke VPS sebagai root.
 3. Pasang Go 1.27.4 + Caddy:
    ```sh
@@ -30,7 +48,7 @@ CGO_ENABLED=0 go build -o idnbot ./cmd/idnbot
 sudo ./deploy/install.sh ./idnbot
 sudo nano /etc/idnbot/idnbot.env   # isi IDNBOT_AUTH_TOKEN + kunci API + tarif
 sudo systemctl enable --now idnbot
-curl localhost:8080/healthz        # {"status":"ok"}
+curl localhost:47200/healthz        # {"status":"ok"}
 ```
 
 ## 3. TLS + domain (opsional, untuk dashboard jarak jauh)
@@ -41,22 +59,35 @@ curl localhost:8080/healthz        # {"status":"ok"}
 4. Buka `https://idnbot.example.com` — masuk dengan token.
 
 Tanpa domain, dashboard diakses lewat SSH tunnel:
-`ssh -L 8080:127.0.0.1:8080 root@<vps>` lalu buka `http://localhost:8080`.
+`ssh -L 47200:127.0.0.1:47200 root@<vps>` lalu buka `http://localhost:47200`.
 
-## 4. Pairing WhatsApp
+## 4. Kanal Telegram (kanal utama)
 
-1. Aktifkan di env: `IDNBOT_WHATSAPP=1`, restart: `sudo systemctl restart idnbot`.
-2. Buka dashboard → bagian WhatsApp → pindai kode QR dengan WhatsApp
-   (Perangkat tertaut).
-3. Status berubah menjadi `connected`. Sesi tersimpan di `whatsapp.db`
-   sehingga pairing hanya sekali.
+1. Di Telegram, buka **@BotFather** → `/newbot` → beri nama dan username
+   (harus berakhiran `bot`). Simpan token yang diberikan — ini RAHASIA.
+2. Isi di `/etc/idnbot/idnbot.env`: `IDNBOT_TELEGRAM_TOKEN=<token>`, lalu
+   `sudo systemctl restart idnbot`.
+3. Buka chat dengan bot-mu, kirim `/id` → bot membalas user ID Telegram-mu
+   (angka).
+4. Isi `IDNBOT_TELEGRAM_ALLOW=<user ID>` (ID pertama = pemilik; tambah ID
+   lain dipisah koma bila perlu), restart lagi.
+5. Kirim "halo" → bot membalas. Status di dashboard bagian Telegram harus
+   `connected`.
+
+Catatan keamanan: hanya chat pribadi dari user ID di allowlist yang
+diproses — grup, kanal, dan orang lain diabaikan. Approval dibalas dengan
+"setuju"/"tolak". Laporan terjadwal, alert biaya 80%, laporan evaluasi, dan
+draf skill baru (ketuk `/skill_ok_<id>` untuk menyetujui) dikirim ke chat
+pemilik. Bila token bocor: `/revoke` di @BotFather, ganti
+token di env, restart.
 
 ## 5. Verifikasi pasca-deploy
 
-- `curl localhost:8080/healthz` → ok
+- `curl localhost:47200/healthz` → ok
 - Dashboard: login token, kirim chat "halo", cek task completed.
 - `POST /api/v1/backup` → backup dibuat.
-- Kirim pesan ke self-chat WhatsApp → bot membalas.
+- Kirim pesan ke bot Telegram → bot membalas; kirim tugas berisiko (mis.
+  baca halaman web bila `IDNBOT_WEB_FETCH=1`) → balas "setuju" → tugas lanjut.
 - `sudo journalctl -u idnbot -f` — tidak ada error berulang.
 
 ## Rollback

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/policy"
@@ -26,6 +27,37 @@ type Tool interface {
 	Timeout() time.Duration
 	MaxOutputBytes() int
 	Execute(ctx context.Context, args map[string]any) (string, error)
+}
+
+// Parameterized adalah antarmuka opsional: tool yang menerima argumen
+// mendeklarasikan JSON schema argumennya agar model tahu cara memanggilnya.
+type Parameterized interface {
+	Parameters() map[string]any
+}
+
+// ParamsOf mengembalikan JSON schema argumen tool; tool tanpa deklarasi
+// dianggap tidak menerima argumen.
+func ParamsOf(t Tool) map[string]any {
+	if p, ok := t.(Parameterized); ok {
+		if s := p.Parameters(); s != nil {
+			return s
+		}
+	}
+	return map[string]any{"type": "object", "properties": map[string]any{}}
+}
+
+// ObjectSchema membantu membangun JSON schema objek sederhana: props berisi
+// nama → {tipe, deskripsi}; required berisi nama argumen wajib.
+func ObjectSchema(props map[string][2]string, required ...string) map[string]any {
+	p := map[string]any{}
+	for name, td := range props {
+		p[name] = map[string]any{"type": td[0], "description": td[1]}
+	}
+	s := map[string]any{"type": "object", "properties": p}
+	if len(required) > 0 {
+		s["required"] = required
+	}
+	return s
 }
 
 // Registry menyimpan tool terdaftar (allowlist).
@@ -54,12 +86,14 @@ func (r *Registry) Get(name string) (Tool, error) {
 	return t, nil
 }
 
-// List mengembalikan semua tool terdaftar.
+// List mengembalikan semua tool terdaftar, terurut nama (deterministik —
+// penting agar urutan definisi tool ke provider stabil).
 func (r *Registry) List() []Tool {
 	out := make([]Tool, 0, len(r.tools))
 	for _, t := range r.tools {
 		out = append(out, t)
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name() < out[j].Name() })
 	return out
 }
 

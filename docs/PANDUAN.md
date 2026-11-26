@@ -1,0 +1,247 @@
+# Panduan Pengguna IDNBot
+
+IDNBot adalah asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop,
+STB, atau VPS. Kamu mengobrol dengannya lewat **Telegram** atau **dashboard**
+di browser. IDNBot mengingat hal penting tentangmu, bekerja dengan model AI
+pilihanmu, dan selalu meminta izin sebelum melakukan hal yang berisiko.
+
+> English version: [GUIDE.md](GUIDE.md)
+
+Daftar isi:
+
+1. [Memasang](#1-memasang)
+2. [Setup pertama](#2-setup-pertama)
+3. [Dashboard sekilas](#3-dashboard-sekilas)
+4. [Mengobrol: Telegram dan Chat](#4-mengobrol-telegram-dan-chat)
+5. [Tim agent](#5-tim-agent)
+6. [Memori dan vault Obsidian](#6-memori-dan-vault-obsidian)
+7. [Skill dan tools](#7-skill-dan-tools)
+8. [Model AI, biaya, dan pemakaian token](#8-model-ai-biaya-dan-pemakaian-token)
+9. [Persetujuan dan keamanan](#9-persetujuan-dan-keamanan)
+10. [Cadangan dan pindah komputer](#10-cadangan-dan-pindah-komputer)
+11. [Pembaruan](#11-pembaruan)
+12. [Masalah umum](#12-masalah-umum)
+
+---
+
+## 1. Memasang
+
+**Windows (disarankan):** unduh dua berkas dari halaman
+[Releases](https://github.com/agungmyid-git/idnbot/releases) terbaru:
+
+- `idnbot-vX.Y.Z-windows-amd64.exe` → ganti nama menjadi **`idnbot.exe`**
+- `idnbot-vX.Y.Z-windows-amd64-bg.exe` → ganti nama menjadi **`idnbot-bg.exe`**
+  (versi tanpa jendela, berjalan di latar)
+
+Simpan keduanya di satu folder (mis. `C:\Users\Nama\idnbot`), lalu jalankan
+`idnbot.exe`. Browser otomatis membuka halaman setup.
+
+Ingin membangun dari kode sumber? Ikuti [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
+
+**Linux / STB Armbian:** unduh `idnbot-vX.Y.Z-linux-arm64` (STB/Raspberry Pi)
+atau `-linux-amd64` (PC/VPS), beri izin jalan (`chmod +x`), lalu jalankan.
+
+Semua data IDNBot tersimpan di folder tempat program dijalankan:
+
+| Berkas / folder | Isi |
+|---|---|
+| `idnbot.config.json` | Pengaturan, termasuk token & kunci API (rahasia) |
+| `idnbot.db` | Database: memori, percakapan, agent, biaya, jadwal |
+| `skills/` | Skill yang kamu pasang |
+| `files/` | Berkas yang kamu kirim (PDF, dll.) |
+| `backups/` | Cadangan |
+| `idnbot.log` | Catatan kerja (untuk mencari masalah) |
+
+## 2. Setup pertama
+
+Halaman setup (`http://localhost:47200/setup`) terdiri dari 5 langkah:
+
+1. **Bot Telegram** — buka Telegram, cari **@BotFather**, kirim `/newbot`,
+   beri nama dan username berakhiran `bot`. Tempel token yang diberikan, klik
+   **Periksa**.
+2. **Pemilik** — kirim pesan apa saja (mis. `halo`) ke bot-mu, lalu klik
+   **Ini saya** pada namamu. Hanya pemilik yang bisa mengobrol dan menyetujui
+   tindakan.
+3. **Model AI** — pilih penyedia (OpenRouter, Vikey, Claude, OpenAI, Gemini,
+   DeepSeek, Groq, Ollama, …) atau isi sendiri: nama, endpoint, API key, ID
+   model. Klik **Uji koneksi**. Harga per juta token boleh dikosongkan.
+4. **Batas biaya & mode** — plafon biaya per bulan (Rp). *Mode ringan*
+   disarankan untuk laptop, STB, dan VPS kecil.
+5. **Simpan & jalankan** — salin **token dashboard** yang ditampilkan dan
+   simpan di pengelola kata sandi. Token ini dipakai untuk masuk ke dashboard
+   dari browser lain dan hanya ditampilkan sekali.
+
+Semua pengaturan bisa diubah kapan saja lewat menu **Pengaturan**.
+
+## 3. Dashboard sekilas
+
+Buka `http://localhost:47200`. Menu di kiri:
+
+| Menu | Untuk apa |
+|---|---|
+| **Beranda** | Ringkasan, antrean persetujuan, **Pemakaian token**, task & biaya terbaru, jadwal, **Data & cadangan** |
+| **Chat** | Mengobrol dari browser, panggil agent dengan `@nama`, grup |
+| **Agent** | Membuat dan mengatur tim agent |
+| **Memori** | Hal yang diingat IDNBot |
+| **Skill** | Memasang/mematikan keahlian siap pakai |
+| **Tools** | Kemampuan agen, vault Obsidian, GitHub, server MCP, pengaturan lanjutan |
+| **Model AI** | Penyedia dan model per tier, beserta harga |
+| **Pengaturan** | Bot Telegram, pemilik, plafon biaya, mode ringan |
+| **Tentang IDNBot** | Penjelasan setiap fitur, versi, dan **Pembaruan** |
+
+Di kiri bawah: status IDNBot, tombol **Gelap/Terang**, tombol bahasa
+**🇬🇧 EN / 🇮🇩 ID**, dan **Hentikan**.
+
+## 4. Mengobrol: Telegram dan Chat
+
+Kirim pesan ke bot Telegram-mu, atau pakai menu **Chat** di dashboard.
+IDNBot membalas dalam bahasa yang kamu pakai.
+
+Perintah berguna:
+
+| Tulis | Hasil |
+|---|---|
+| `ingat: rapat guru tiap Senin jam 7` | Disimpan ke Memori |
+| `@penulis buatkan caption …` | Memanggil agent tertentu |
+| `/nama-skill …` | Memakai skill tertentu |
+| `/id` (Telegram) | Melihat user ID-mu |
+| `setuju` / `tolak` (Telegram) | Menjawab permintaan persetujuan |
+
+Kirim **berkas** (PDF, TXT, MD, CSV, maks 20 MB) langsung ke bot Telegram atau
+lewat tombol 📎 di Chat, lalu minta diringkas atau dianalisis. PDF hasil
+pindaian (gambar) belum bisa dibaca.
+
+## 5. Tim agent
+
+Menu **Agent** → **Agent baru** (atau mulai dari templat). Setiap agent punya:
+
+- **Peran & instruksi** — cara kerja dan gaya bahasanya.
+- **Model** — *Otomatis* (disarankan) atau model tertentu.
+- **Skill & tool** — semua, atau pilih sendiri.
+- **Memori** — *Bersama* (memakai memori utama), *Pribadi* (catatan sendiri),
+  atau *Mati*.
+- **Plafon bulanan** — batas biaya khusus agent ini.
+
+Panggil di Chat atau Telegram dengan `@nama`. Untuk diskusi beberapa agent,
+buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
+
+## 6. Memori dan vault Obsidian
+
+**Memori** berisi fakta, preferensi, dan instruksi tentangmu (maks 500 karakter
+per memori, jumlah tidak dibatasi). Setiap pesan otomatis memakai 5 memori
+paling relevan. Pakai **Uji ingatan** untuk melihat memori mana yang terpakai.
+
+**Vault Obsidian** (Tools → Vault Obsidian) menjadikan catatan Obsidian-mu
+memori terstruktur: IDNBot mengindeks catatan, `[[tautan]]`, backlink, alias,
+dan tag, lalu membawa catatan yang relevan beserta catatan yang terhubung.
+
+- IDNBot hanya **menulis** di subfolder `IDNBot/` di dalam vault.
+- Menambah teks ke catatanmu sendiri selalu meminta persetujuan.
+- Tombol **Uji tulis** memastikan folder vault bisa ditulisi.
+- Setiap versi baru IDNBot mencatat rilisnya di `IDNBot/Rilis/`.
+
+## 7. Skill dan tools
+
+**Skill** adalah instruksi siap pakai untuk tugas tertentu. Menu **Skill** →
+**Tambah skill** → tempel tautan GitHub (repositori, folder, atau `SKILL.md`)
+→ **Ambil** → periksa pratinjau → **Pasang skill**. Pasang hanya dari sumber
+yang kamu percaya.
+
+**Tools** adalah kemampuan agen:
+
+| Tool | Persetujuan |
+|---|---|
+| Jam & tanggal, simpan/cari memori, baca berkas, baca skill | Otomatis |
+| Cari/baca catatan Obsidian, tulis catatan di folder IDNBot | Otomatis |
+| Baca issue/PR/berkas GitHub | Otomatis |
+| Baca halaman web, unduh PDF dari tautan | Minta persetujuan |
+| Tambah ke catatanmu, buat issue/komentar GitHub | Minta persetujuan |
+| Tool dari server MCP yang tidak ditandai *dipercaya* | Minta persetujuan |
+
+**GitHub**: Tools → GitHub → centang *Aktifkan*. Untuk repositori privat, isi
+fine-grained token dengan izin seminimal mungkin.
+
+**Server MCP**: Tools → Server MCP → isi nama dan alamat (`https://…/mcp`) →
+**Uji** → **Tambah ke daftar** → **Simpan**.
+
+## 8. Model AI, biaya, dan pemakaian token
+
+Menu **Model AI**: tambahkan penyedia, ambil daftar model, atur **tier**:
+
+| Tier | Dipakai untuk |
+|---|---|
+| 0 | Pesan sangat singkat |
+| 1 | Obrolan biasa |
+| 2 | Analisis & ringkasan |
+| 3 | Kode & tugas berat |
+| 4 | Flagship — hanya bila diminta |
+
+Model kedua di tier yang sama menjadi cadangan bila yang pertama gagal. Isi
+harga per juta token agar biayanya dihitung; tanpa harga, biaya tidak
+dihitung dan tidak dibatasi plafon.
+
+**Beranda → Pemakaian token** menampilkan biaya, jumlah permintaan, dan token
+masuk/keluar untuk rentang tanggal pilihanmu (Hari ini, 7 hari, 30 hari,
+Bulan ini, Bulan lalu, atau tanggal sendiri), lengkap dengan grafik harian dan
+rincian per tanggal, model, agent, atau penyedia. Klik satu hari untuk melihat
+model apa saja yang dipakai.
+
+Plafon bulanan (Pengaturan) menghentikan pemakaian model berbayar saat habis;
+peringatan dikirim ke Telegram saat mencapai 80%.
+
+## 9. Persetujuan dan keamanan
+
+- Tindakan berisiko menunggu persetujuan di **Beranda → Antrean approval**
+  atau di Telegram (balas `setuju` / `tolak`). Permintaan kedaluwarsa setelah
+  24 jam.
+- Dashboard hanya bisa dibuka dari komputer tempat IDNBot berjalan
+  (`127.0.0.1`), dan API-nya dilindungi token dashboard.
+- Data pribadi disamarkan sebelum dikirim ke model AI; isi dokumen dan hasil
+  tool diperlakukan sebagai data, bukan perintah.
+- **Jangan pernah membagikan** token bot, API key, token dashboard, atau
+  `idnbot.config.json`. Bila token bot bocor, buat ulang lewat `/revoke` di
+  @BotFather.
+
+## 10. Cadangan dan pindah komputer
+
+**Beranda → Data & cadangan**:
+
+- **Buat cadangan sekarang** membuat satu berkas `.zip` berisi database dan
+  skill. Centang *Sertakan pengaturan & kunci API* bila akan pindah komputer.
+- Cadangan **otomatis harian** aktif sejak awal (10 terakhir disimpan). Isi
+  *Salin juga ke folder* dengan folder Google Drive/OneDrive agar ada salinan
+  di awan.
+- **Pulihkan**: klik *Pulihkan* pada cadangan, atau **Unggah cadangan…** dari
+  komputer lain. IDNBot menampilkan isinya, membuat **cadangan pengaman** dari
+  keadaan sekarang, lalu memuat ulang dengan data cadangan.
+
+Pindah ke komputer lain (mis. dari laptop ke STB): buat cadangan dengan
+pengaturan → pasang IDNBot di komputer baru → selesaikan setup singkat →
+**Unggah cadangan…** → centang *Pulihkan juga pengaturan* → **Pulihkan
+sekarang**.
+
+## 11. Pembaruan
+
+IDNBot memeriksa versi baru setiap 6 jam dan mengabarimu lewat Telegram.
+Buka **Tentang IDNBot → Pembaruan → Perbarui sekarang**: IDNBot mengunduh
+program baru, memeriksa checksum-nya, menggantinya, lalu menyala ulang
+sendiri. Data dan pengaturan tidak berubah.
+
+Bila repositori IDNBot privat, isi token GitHub (izin *Contents: Read*) di
+Tools → GitHub agar pembaruan bisa diunduh.
+
+## 12. Masalah umum
+
+| Gejala | Coba |
+|---|---|
+| Halaman dashboard tidak terbuka | Pastikan IDNBot berjalan (ikon di Desktop), lalu buka `http://localhost:47200`. Bila port terpakai, IDNBot memakai port berikutnya — lihat `idnbot.log`. |
+| "Masuk ke IDNBot" terus muncul | Tempel token dashboard dari setup pertama. Lupa? Lihat `auth_token` di `idnbot.config.json`. |
+| Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/sekolah kadang memblokir Telegram; coba hotspot HP. |
+| "Harga model belum diisi" | Isi harga di Model AI, atau biarkan (biaya tidak dihitung). |
+| Vault tidak terindeks | Path harus folder yang berisi `.obsidian`. Klik **Indeks ulang**. |
+| PDF tidak terbaca | PDF hasil pindaian belum didukung (butuh OCR). |
+| Pembaruan gagal: repositori tidak ditemukan | Repositori privat → isi token GitHub di Tools. |
+| IDNBot menolak menyala: "dibuat oleh IDNBot yang lebih baru" | Data/pengaturan berasal dari versi yang lebih baru. Pasang versi terbaru, atau pulihkan cadangan lama. |
+
+Masih bermasalah? Lihat `idnbot.log` di folder IDNBot, atau buka issue di
+GitHub.

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Tentang</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .hero { display: flex; gap: 22px; align-items: center; }
+  .hero img { width: 96px; height: 96px; flex: none; }
+  .hero h1 { margin: 0; font-size: 26px; }
+  .hero .tag { color: var(--accent); font-weight: 650; margin: 2px 0 8px; letter-spacing: .2px; }
+  .hero p { margin: 0; color: var(--muted); line-height: 1.6; }
+  .points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+  .point { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--surface-2); }
+  .point b { display: block; margin-bottom: 4px; }
+  .point span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .uses { margin: 6px 0 0; padding-left: 20px; }
+  .uses li { margin: 6px 0; line-height: 1.55; }
+  .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .feat { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; text-decoration: none; color: var(--text); transition: border-color .12s, background .12s; }
+  a.feat:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .feat .ico { font-size: 20px; width: 28px; text-align: center; flex: none; }
+  .feat b { display: block; font-size: 14px; }
+  .feat span { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  button.feat { cursor: pointer; font: inherit; font-weight: 400; text-align: left; background: var(--surface); color: var(--text); width: 100%; white-space: normal; justify-content: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+  button.feat:hover, button.feat:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+  .feat .more { display: block; margin-top: 6px; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  .fmodal { position: fixed; inset: 0; background: rgba(10,14,22,.45); z-index: 40; display: grid; place-items: center; padding: 16px; }
+  .fmodal .card { width: 100%; max-width: 640px; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; position: relative; }
+  .fmodal .head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; padding-right: 36px; }
+  .fmodal .head .ico { font-size: 30px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); flex: none; }
+  .fmodal .head h2 { margin: 0; }
+  .fmodal .head .sub { color: var(--muted); font-size: 14px; }
+  .fmodal .x { position: absolute; top: 14px; right: 14px; }
+  .fmodal h3 { font-size: 14.5px; margin: 18px 0 6px; }
+  .fmodal p { line-height: 1.65; margin: 0; }
+  .fmodal ol, .fmodal ul { margin: 0; padding-left: 22px; }
+  .fmodal li { margin: 5px 0; line-height: 1.55; }
+  .fmodal .ex li { list-style: none; margin-left: -22px; }
+  .fmodal .ex code { display: inline-block; white-space: normal; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
+  .fmodal .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .fmodal .foot .nav-btns { display: flex; gap: 8px; }
+  .upd-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .upd-head .big { font-size: 20px; font-weight: 700; }
+  .upd-notes { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); max-height: 260px; overflow: auto; font-size: 14px; }
+  .upd-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .fact { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .fact .label { font-size: 13px; color: var(--muted); }
+  .fact .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .fact .value a { text-decoration: none; }
+  @media (max-width: 960px) { .points, .features, .facts { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .points, .features, .facts { grid-template-columns: 1fr; } .hero { flex-direction: column; text-align: center; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <section class="card hero">
+        <img src="/assets/logo.png" alt="Logo IDNBot">
+        <div>
+          <h1>IDNBot — My Independent Bot</h1>
+          <div class="tag">Ultralight · Supersmart · Effortless</div>
+          <p>IDNBot adalah asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop, STB, atau VPS. Kamu mengobrol dengannya lewat Telegram atau dashboard ini; IDNBot mengingat hal penting tentangmu, mengerjakan tugas dengan bantuan model AI pilihanmu, dan selalu meminta izin sebelum melakukan hal yang berisiko.</p>
+        </div>
+      </section>
+
+      <section class="card" id="update-card">
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h2 style="margin:0">Pembaruan</h2>
+          <button class="ghost small" id="upd-check">Periksa sekarang</button>
+        </div>
+        <div id="upd-body" style="margin-top:10px"><p class="muted">memuat…</p></div>
+      </section>
+
+      <section class="card">
+        <h2>Tiga prinsip IDNBot</h2>
+        <div class="points">
+          <div class="point"><b>🪶 Ultralight</b><span>Satu program kecil (±20 MB) yang memakai sekitar 20 MB RAM. Tidak perlu Docker, Python, atau database terpisah — cukup dijalankan.</span></div>
+          <div class="point"><b>🧠 Supersmart</b><span>Memakai model AI mana pun (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), mengingat konteks, memakai skill dan tool, serta naik ke model yang lebih kuat bila tugas sulit.</span></div>
+          <div class="point"><b>✨ Effortless</b><span>Diatur sepenuhnya dari browser: setup beberapa menit, tanpa menyunting berkas. Berjalan di latar dan menyala otomatis.</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Bagaimana IDNBot membantumu</h2>
+        <ul class="uses">
+          <li><b>Tim kerja AI</b> — bentuk agent dengan keahlian berbeda (penulis, peneliti, keuangan, …), panggil dengan @nama, atau biarkan mereka berdiskusi dalam grup.</li>
+          <li><b>Asisten harian di Telegram</b> — tanya apa saja, minta ringkasan, susun draf pesan atau email, kapan pun dari HP.</li>
+          <li><b>Mengenalmu dari waktu ke waktu</b> — preferensi, fakta, dan aturan kerjamu disimpan di Memori dan dipakai otomatis saat menjawab.</li>
+          <li><b>Mengerjakan tugas berulang</b> — jadwalkan perintah (mis. ringkasan pagi setiap hari) dan pasang skill untuk pekerjaan yang sering kamu minta.</li>
+          <li><b>Biaya terkendali</b> — tugas ringan memakai model murah, tugas berat memakai model kuat; plafon bulanan dan peringatan 80% mencegah tagihan membengkak.</li>
+          <li><b>Aman dan pribadi</b> — data tersimpan di perangkatmu; tindakan berisiko (mis. membuka internet) menunggu persetujuanmu; data pribadi disamarkan sebelum dikirim ke model AI.</li>
+          <li><b>Makin baik dengan sendirinya — tetap dalam kendalimu</b> — IDNBot mengevaluasi diri dan menyusun usulan skill baru, tetapi baru berlaku setelah kamu setujui.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Fitur</h2>
+        <p class="lead">Klik fitur untuk melihat penjelasan lengkap dan cara memakainya.</p>
+        <div class="features" id="features"></div>
+      </section>
+
+      <section class="card">
+        <h2>Informasi</h2>
+        <div class="facts">
+          <div class="fact"><div class="label">Versi yang berjalan</div><div class="value" id="ver">…</div><div class="muted" id="commit"></div></div>
+          <div class="fact"><div class="label">Status</div><div class="value" id="status">…</div><div class="muted" id="where"></div></div>
+          <div class="fact"><div class="label">Pengembang</div><div class="value"><a href="https://agung.my.id" target="_blank" rel="noopener">agung.my.id</a></div><div class="muted">IDNBot — My Independent Bot</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="/assets/features.js"></script>
+<script>
+(() => {
+  const L = (window.IDN && IDN.lang) === 'en' ? 'en' : 'id';
+  const T = {
+    id: { what: 'Apa ini?', steps: 'Cara memakai', ex: 'Contoh', tips: 'Tips & catatan', open: 'Buka menu', prev: '← Sebelumnya', next: 'Berikutnya →', close: 'Tutup', more: 'Selengkapnya →' },
+    en: { what: 'What is it?', steps: 'How to use', ex: 'Examples', tips: 'Tips & notes', open: 'Open', prev: '← Previous', next: 'Next →', close: 'Close', more: 'Learn more →' },
+  }[L];
+  const F = window.IDN_FEATURES || [];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const grid = document.getElementById('features');
+  grid.setAttribute('data-raw', '');
+  grid.innerHTML = F.map(f => '<button type="button" class="feat" data-id="' + f.id + '"><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) +
+    '</b><span>' + esc(f.short[L]) + '</span><span class="more">' + T.more + '</span></div></button>').join('');
+  grid.onclick = e => { const b = e.target.closest('.feat'); if (b) open(b.dataset.id); };
+  let modal = null;
+  function list(items, cls, ordered, code) {
+    if (!items || !items[L] || !items[L].length) return '';
+    const tag = ordered ? 'ol' : 'ul';
+    return '<' + tag + (cls ? ' class="' + cls + '"' : '') + '>' + items[L].map(x => '<li>' + (code ? '<code>' + esc(x) + '</code>' : esc(x)) + '</li>').join('') + '</' + tag + '>';
+  }
+  function open(id, push = true) {
+    const i = F.findIndex(f => f.id === id); if (i < 0) return;
+    const f = F[i], prev = F[(i - 1 + F.length) % F.length], next = F[(i + 1) % F.length];
+    close(false);
+    modal = document.createElement('div'); modal.className = 'fmodal'; modal.setAttribute('data-raw', '');
+    modal.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="' + esc(f.title[L]) + '">' +
+      '<button class="ghost small x" data-act="close" aria-label="' + T.close + '">✕</button>' +
+      '<div class="head"><span class="ico">' + f.ico + '</span><div><h2>' + esc(f.title[L]) + '</h2><div class="sub">' + esc(f.short[L]) + '</div></div></div>' +
+      '<h3>' + T.what + '</h3><p>' + esc(f.what[L]) + '</p>' +
+      (f.steps ? '<h3>' + T.steps + '</h3>' + list(f.steps, '', true) : '') +
+      (f.examples ? '<h3>' + T.ex + '</h3>' + list(f.examples, 'ex', false, true) : '') +
+      (f.tips ? '<h3>' + T.tips + '</h3>' + list(f.tips) : '') +
+      '<div class="foot"><div class="nav-btns"><button class="ghost small" data-go="' + prev.id + '">' + T.prev + '</button>' +
+      '<button class="ghost small" data-go="' + next.id + '">' + T.next + '</button></div>' +
+      (f.href ? '<a class="btn" href="' + f.href + '">' + T.open + ' ' + esc(f.title[L]) + ' →</a>' : '') + '</div></div>';
+    modal.onclick = e => {
+      if (e.target === modal || e.target.closest('[data-act=close]')) return close();
+      const g = e.target.closest('[data-go]'); if (g) open(g.dataset.go);
+    };
+    document.body.append(modal);
+    modal.querySelector('.x').focus();
+    if (push) history.replaceState(null, '', '#' + id);
+  }
+  function close(clear = true) {
+    if (modal) { modal.remove(); modal = null; }
+    if (clear && location.hash) history.replaceState(null, '', location.pathname);
+  }
+  document.addEventListener('keydown', e => {
+    if (!modal) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const b = modal.querySelectorAll('[data-go]')[e.key === 'ArrowRight' ? 1 : 0]; if (b) open(b.dataset.go); }
+  });
+  window.addEventListener('hashchange', () => { if (location.hash) open(location.hash.slice(1), false); else close(false); });
+  if (location.hash) open(location.hash.slice(1), false);
+})();
+
+// ---------- Pembaruan ----------
+(() => {
+  const body = document.getElementById('upd-body'), chk = document.getElementById('upd-check');
+  const hdr = () => IDN.headers({ 'Content-Type': 'application/json' });
+  const tr = t => (IDN.tr ? IDN.tr(t) : t);
+  const when = d => d && !d.startsWith('0001') ? new Date(d).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+  function h(tag, attrs, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); } e.append(...kids.filter(Boolean)); return e; }
+  async function call(path, method) {
+    const r = await fetch(path, { method: method || 'GET', headers: hdr() });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new Error(tr('Masuk ke dashboard dulu (menu Beranda) untuk memeriksa pembaruan.'));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+    return j;
+  }
+  function render(s) {
+    body.innerHTML = '';
+    const head = h('div', { class: 'upd-head' });
+    if (s.available) {
+      head.append(h('span', { class: 'badge warn', text: tr('Versi baru tersedia') }), h('span', { class: 'big', text: 'v' + s.current + ' → v' + s.latest }));
+    } else if (s.latest) {
+      head.append(h('span', { class: 'badge ok', text: tr('Sudah terbaru') }), h('span', { class: 'big', text: 'v' + s.current }));
+    } else {
+      head.append(h('span', { class: 'big', text: 'v' + s.current }));
+    }
+    body.append(head);
+    body.append(h('div', { class: 'hint', style: 'margin-top:6px', text: tr('Terakhir diperiksa') + ': ' + when(s.checked_at) + ' · ' + tr('sumber') + ': github.com/' + s.repo }));
+    if (s.error) body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: s.error }));
+    if (s.available) {
+      if (s.notes) { const n = h('div', { class: 'upd-notes md' }); n.innerHTML = IDN.markdown(s.notes); body.append(n); }
+      const acts = h('div', { class: 'upd-actions' });
+      if (s.can_apply) {
+        const btn = h('button', { text: tr('Perbarui sekarang') });
+        btn.onclick = () => apply(btn, s.latest);
+        acts.append(btn, h('span', { class: 'hint', text: tr('IDNBot mengunduh, memverifikasi, lalu menyala ulang sendiri (±10–30 detik). Data dan pengaturan tetap.') }));
+      } else {
+        acts.append(h('div', { class: 'msg info', text: tr('Tidak bisa dipasang otomatis') + ': ' + (s.reason || '') }));
+      }
+      if (s.url) acts.append(h('a', { href: s.url, target: '_blank', rel: 'noopener', text: tr('Lihat di GitHub ↗') }));
+      body.append(acts);
+    }
+  }
+  async function apply(btn, latest) {
+    if (!confirm(tr('Perbarui IDNBot ke versi baru sekarang? IDNBot akan berhenti sebentar lalu menyala lagi.'))) return;
+    btn.disabled = true; btn.textContent = tr('Mengunduh & memverifikasi…');
+    try {
+      await call('/api/v1/update/apply', 'POST');
+      btn.textContent = tr('Menyalakan ulang…');
+      const start = Date.now();
+      const poll = async () => {
+        try { const j = await (await fetch('/healthz', { cache: 'no-store' })).json(); if (j.version === 'v' + latest) { location.reload(); return; } } catch {}
+        if (Date.now() - start > 90000) { body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: tr('IDNBot belum menyala lagi. Jalankan ulang lewat ikon di Desktop.') })); return; }
+        setTimeout(poll, 1500);
+      };
+      setTimeout(poll, 2000);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = tr('Perbarui sekarang');
+      body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: e.message }));
+    }
+  }
+  async function load(force) {
+    try {
+      const s = await call(force ? '/api/v1/update/check' : '/api/v1/update', force ? 'POST' : 'GET');
+      render(s);
+      return s;
+    } catch (e) { body.innerHTML = ''; body.append(h('div', { class: 'msg info', text: e.message })); }
+  }
+  chk.onclick = async () => { chk.disabled = true; chk.textContent = tr('Memeriksa…'); await load(true); chk.disabled = false; chk.textContent = tr('Periksa sekarang'); };
+  load(false).then(s => { if (s && (!s.checked_at || s.checked_at.startsWith('0001'))) load(true); });
+})();
+(async () => {
+  try {
+    const h = await (await fetch('/healthz', { cache: 'no-store' })).json();
+    document.getElementById('ver').textContent = h.version || '—';
+    document.getElementById('commit').textContent = h.commit ? 'build ' + h.commit : '';
+    document.getElementById('status').textContent = h.status === 'ok' ? 'Berjalan' : 'Bermasalah';
+  } catch { document.getElementById('status').textContent = 'Tidak terjangkau'; }
+  document.getElementById('where').textContent = 'Dashboard: ' + location.host;
+})();
+</script>
+</body>
+</html>

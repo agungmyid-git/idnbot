@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Tools</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .tool { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .tool:last-child { border-bottom: 0; }
+  .tool .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 19px; }
+  .tool .name { font-weight: 650; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tool .name code { font-size: 12px; }
+  .tool .d { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .tool.soon { opacity: .6; }
+  .switch { position: relative; width: 40px; height: 22px; flex: none; cursor: pointer; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--border); border-radius: 999px; transition: background .15s; }
+  .switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + span { background: var(--ok); }
+  .switch input:checked + span::after { transform: translateX(18px); }
+  .switch input:disabled + span { opacity: .5; cursor: not-allowed; }
+  .set { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .set:last-child { border-bottom: 0; }
+  .set b { display: block; }
+  .set .d { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .set .ctl { display: flex; flex-direction: column; gap: 6px; }
+  .set .ctl input, .set .ctl select { width: 100%; }
+  .lock { font-size: 12px; color: var(--warn); }
+  .savebar { position: fixed; left: var(--sidebar-w); right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 32px; display: none; box-shadow: 0 -6px 20px rgba(0,0,0,.06); }
+  .savebar.show { display: block; }
+  .savebar .inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .savebar .note { flex: 1; font-size: 14px; color: var(--muted); }
+  .page { padding-bottom: 70px; }
+  @media (max-width: 760px) { .set { grid-template-columns: 1fr; } .savebar { left: 0; padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <div class="page-head">
+        <div><h1>Tools</h1><p>Kemampuan yang dapat dipakai agen saat bekerja, dan pengaturan lanjutan IDNBot.</p></div>
+      </div>
+
+      <section class="card">
+        <h2>Tools</h2>
+        <p class="lead">Tool berisiko (mis. mengakses internet) selalu meminta persetujuanmu sebelum dijalankan.</p>
+        <div id="tools"><div class="empty">memuat…</div></div>
+      </section>
+
+      <section class="card" id="vault-card">
+        <h2>🗂️ Vault Obsidian — memori terstruktur</h2>
+        <p class="lead">Hubungkan folder vault Obsidian. IDNBot mengindeks catatan, <code>[[tautan]]</code>, backlink, alias, dan tag; setiap pesan otomatis membawa catatan yang relevan beserta catatan yang terhubung. IDNBot menulis catatan sendiri hanya di subfolder tulis; menambah ke catatanmu selalu minta persetujuan.</p>
+        <div class="set" style="border-top:0;padding-top:0">
+          <div><b>Folder vault</b><div class="d">Path lengkap folder vault (folder yang berisi <code>.obsidian</code>), mis. <code>C:\Users\Kabag\Documents\Catatanku</code> atau <code>/mnt/data/vault</code>. Kosongkan untuk mematikan.</div></div>
+          <div class="ctl"><input type="text" id="vault_dir" placeholder="C:\Users\…\Vault"><span class="lock hidden" id="lock-vault_dir">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
+          <div><b>Subfolder tulis IDNBot</b><div class="d">Catatan buatan IDNBot disimpan di sini (dibuat otomatis).</div></div>
+          <div class="ctl"><input type="text" id="vault_write_folder" placeholder="IDNBot"></div>
+        </div>
+        <div id="vault-status"></div>
+      </section>
+
+      <section class="card" id="github-card">
+        <h2>🐙 GitHub</h2>
+        <p class="lead">IDNBot bisa membaca issue, pull request, dan berkas di repositori GitHub; membuat issue dan komentar selalu minta persetujuanmu.</p>
+        <div class="set" style="border-top:0;padding-top:0">
+          <div><b>Aktifkan tool GitHub</b><div class="d">Tanpa token hanya repositori publik (maks 60 permintaan/jam).</div></div>
+          <div class="ctl"><label class="row" style="font-weight:500"><span class="switch"><input type="checkbox" id="github"><span></span></span> Aktif</label><span class="lock hidden" id="lock-github">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
+          <div><b>Token GitHub (opsional)</b><div class="d">Buat di GitHub → Settings → Developer settings → <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained tokens</a>: pilih repositori, beri izin <i>Issues: Read and write</i>, <i>Pull requests: Read</i>, <i>Contents: Read</i>. Disimpan hanya di komputer ini.</div></div>
+          <div class="ctl">
+            <input type="password" id="github_token" autocomplete="off" placeholder="github_pat_…">
+            <div class="row"><button class="ghost small" id="gh-test">Uji token</button><button class="ghost small danger hidden" id="gh-clear">Hapus token</button><span class="muted" id="gh-msg"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="mcp-card">
+        <h2>🔌 Server MCP</h2>
+        <p class="lead">Tambahkan tool dari server <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> (transport HTTP). Tool server yang tidak ditandai <b>dipercaya</b> selalu minta persetujuanmu sebelum dijalankan.</p>
+        <div id="mcp-list"></div>
+        <div class="set" style="border-bottom:0">
+          <div><b>Tambah server</b><div class="d">Isi nama, alamat endpoint MCP (mis. <code>https://contoh.com/mcp</code>), dan token bila diminta server. Klik <b>Uji</b> untuk melihat tool-nya.</div></div>
+          <div class="ctl">
+            <input type="text" id="mcp-name" placeholder="Nama, mis. Kalender Kantor" maxlength="60">
+            <input type="text" id="mcp-url" placeholder="https://…/mcp">
+            <input type="password" id="mcp-token" placeholder="Token (opsional)" autocomplete="off">
+            <label class="row" style="font-weight:500;font-size:13px"><input type="checkbox" id="mcp-trusted"> Dipercaya (tool jalan tanpa persetujuan)</label>
+            <div class="row"><button class="ghost small" id="mcp-test">Uji</button><button class="small" id="mcp-add">Tambah ke daftar</button></div>
+          </div>
+        </div>
+        <div id="mcp-msg"></div>
+        <div class="row hidden" id="mcp-save-row" style="margin-top:8px"><button id="mcp-save">Simpan server MCP &amp; muat ulang</button><span class="muted">Perubahan daftar server belum disimpan.</span></div>
+      </section>
+
+      <section class="card">
+        <h2>Pengaturan lanjutan</h2>
+        <p class="lead">Perubahan disimpan ke konfigurasi lalu IDNBot dimuat ulang otomatis (beberapa detik).</p>
+        <div class="set">
+          <div><b>Batas langkah agen</b><div class="d">Berapa kali agen boleh memanggil model untuk satu tugas (termasuk memakai tool). Lebih tinggi = tugas rumit lebih mungkin selesai, biaya per tugas bisa naik.</div></div>
+          <div class="ctl"><input type="number" id="max_steps" min="1" max="100"><span class="lock hidden" id="lock-max_steps">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
+          <div><b>Pencarian memori berbasis makna (vektor)</b><div class="d">Menemukan memori yang maknanya mirip walau katanya berbeda (mis. "mobil" ↔ "kendaraan"). Butuh <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> berjalan di <code id="ollama-url"></code> dengan model embedding yang sudah diunduh (mis. <code>ollama pull qwen3-embedding:0.6b</code>). Menambah pemakaian RAM ±0,5–1 GB.</div></div>
+          <div class="ctl">
+            <label class="row" style="font-weight:500"><span class="switch"><input type="checkbox" id="embed"><span></span></span> Aktif</label>
+            <input type="text" id="embed_model" placeholder="qwen3-embedding:0.6b">
+            <span class="lock hidden" id="lock-embed">diatur lewat environment</span>
+          </div>
+        </div>
+        <div class="set">
+          <div><b>Evaluasi berkala</b><div class="d">IDNBot menguji kualitas jawabannya secara terjadwal dan mengusulkan perbaikan (butuh persetujuanmu). Memakai sedikit biaya model.</div></div>
+          <div class="ctl"><select id="eval_preset"></select><input type="text" id="eval_cron" placeholder="cron, mis. 0 2 * * 0"><span class="lock hidden" id="lock-eval_cron">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
+          <div><b>Draf skill otomatis</b><div class="d">IDNBot menyusun draf skill dari pola permintaanmu dan mengirimnya ke Telegram untuk disetujui (<code>/skill_ok_…</code>).</div></div>
+          <div class="ctl">
+            <select id="draft_preset"></select><input type="text" id="skill_draft_cron" placeholder="cron, mis. 0 3 * * 1">
+            <select id="skill_draft_tier"><option value="1">Disusun model tier 1 (murah)</option><option value="2">Disusun model tier 2 (menengah)</option><option value="3">Disusun model tier 3 (kuat)</option></select>
+            <span class="lock hidden" id="lock-skill_draft_cron">diatur lewat environment</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="savebar" id="savebar"><div class="inner">
+  <span class="note" id="save-note">Ada perubahan yang belum disimpan.</span>
+  <button class="ghost" id="discard">Batalkan</button>
+  <button id="save">Simpan &amp; muat ulang</button>
+</div></div>
+
+<div id="login" class="login-overlay hidden">
+  <div class="card">
+    <img class="logo" src="/assets/logo.png" alt="" style="width:56px;height:56px;margin:0 auto 12px">
+    <h2>Masuk ke IDNBot</h2>
+    <p class="lead">Masukkan token dashboard (ditampilkan saat setup).</p>
+    <input type="password" id="login-token" placeholder="Token dashboard">
+    <button id="login-btn">Masuk</button>
+    <div class="msg bad hidden" id="login-error">Token tidak valid.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else if (v != null && v !== false) e.setAttribute(k, v); });
+  kids.flat().forEach(k => k != null && e.append(k));
+  return e;
+}
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
+  const r = await fetch(path, opts);
+  if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) throw new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status));
+  return body;
+}
+$('login-btn').onclick = async () => {
+  const token = $('login-token').value.trim();
+  const r = await fetch('/api/v1/tools', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
+  IDN.setToken(token); $('login').classList.add('hidden'); load();
+};
+$('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
+
+// Katalog: nama ramah untuk tool terdaftar + tool opsional/segera hadir.
+const CATALOG = {
+  time_now: { ico: '🕒', label: 'Jam & tanggal', d: 'Mengetahui tanggal, hari, dan jam sekarang (WIB).' },
+  memory_save: { ico: '💾', label: 'Simpan memori', d: 'Mencatat fakta/preferensi penting ke menu Memori.' },
+  memory_search: { ico: '🔎', label: 'Cari memori', d: 'Mencari hal yang pernah diingat.' },
+  echo: { ico: '🔁', label: 'Echo (uji)', d: 'Tool uji: mengembalikan teks apa adanya.' },
+  skill_read: { ico: '📖', label: 'Baca skill', d: 'Membaca bagian skill yang panjang saat dibutuhkan (hanya aktif ketika sebuah skill dipakai).' },
+  vault_search: { ico: '🔎', label: 'Cari catatan Obsidian', d: 'Mencari catatan di vault (judul, alias, isi, tag).' },
+  vault_read: { ico: '📒', label: 'Baca catatan Obsidian', d: 'Membaca catatan beserta tautan & backlink-nya untuk menelusuri konteks terkait.' },
+  vault_write: { ico: '✏️', label: 'Tulis catatan Obsidian', d: 'Menulis catatan baru di subfolder tulis IDNBot (dengan [[tautan]] dan #tag).' },
+  vault_append: { ico: '➕', label: 'Tambah ke catatanmu', d: 'Menambah teks di akhir catatan milikmu — selalu minta persetujuan.' },
+  file_read: { ico: '📄', label: 'Baca berkas (PDF, TXT, MD, CSV)', d: 'Membaca berkas yang kamu kirim lewat Telegram atau tombol 📎 di Chat.' },
+  pdf_fetch: { ico: '⬇️', label: 'Unduh PDF dari tautan', d: 'Mengunduh PDF dari internet lalu membacanya — minta persetujuan.' },
+  github_list: { ico: '🐙', label: 'Daftar issue/PR GitHub', d: 'Melihat issue dan pull request di repositori.' },
+  github_get: { ico: '🐙', label: 'Baca issue/PR GitHub', d: 'Membaca isi issue/PR beserta komentar terakhir.' },
+  github_read_file: { ico: '🐙', label: 'Baca berkas GitHub', d: 'Membaca berkas atau isi folder di repositori.' },
+  github_create_issue: { ico: '🐙', label: 'Buat issue GitHub', d: 'Membuat issue baru — minta persetujuan.' },
+  github_comment: { ico: '🐙', label: 'Komentar GitHub', d: 'Menambah komentar ke issue/PR — minta persetujuan.' },
+  web_fetch: { ico: '🌐', label: 'Baca halaman web', d: 'Membuka URL publik dan membaca isinya (setiap pemakaian meminta persetujuanmu). Dibutuhkan skill /baca-halaman.', optional: 'web_fetch' },
+};
+const SOON = [
+];
+const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
+
+let saved = null, locked = [], ghClear = false, ghInfo = {};
+const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
+const PRESETS = {
+  eval: [['', 'Mati'], ['0 2 * * 0', 'Setiap Minggu 02.00'], ['0 2 * * *', 'Setiap hari 02.00'], ['custom', 'Jadwal lain (cron)…']],
+  draft: [['', 'Mati'], ['0 3 * * 1', 'Setiap Senin 03.00'], ['0 3 1 * *', 'Setiap tanggal 1, 03.00'], ['custom', 'Jadwal lain (cron)…']],
+};
+function presetSetup(sel, input, list) {
+  $(sel).innerHTML = ''; list.forEach(([v, t]) => $(sel).append(el('option', { value: v, text: t })));
+  const sync = () => { const v = $(input).value.trim(); const hit = list.find(([x]) => x === v && x !== 'custom'); $(sel).value = hit ? v : 'custom'; $(input).classList.toggle('hidden', !!hit); };
+  $(sel).onchange = () => { if ($(sel).value !== 'custom') $(input).value = $(sel).value; $(input).classList.toggle('hidden', $(sel).value !== 'custom'); if ($(sel).value === 'custom') $(input).focus(); dirty(); };
+  $(input).addEventListener('input', dirty);
+  return sync;
+}
+const syncEval = presetSetup('eval_preset', 'eval_cron', PRESETS.eval);
+const syncDraft = presetSetup('draft_preset', 'skill_draft_cron', PRESETS.draft);
+
+function current() {
+  return { max_steps: Number($('max_steps').value) || 0, embed: $('embed').checked, embed_model: $('embed_model').value.trim(),
+    eval_cron: $('eval_cron').value.trim(), skill_draft_cron: $('skill_draft_cron').value.trim(),
+    skill_draft_tier: Number($('skill_draft_tier').value), web_fetch: !!(document.querySelector('[data-opt=web_fetch]') || {}).checked,
+    vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot',
+    github: $('github').checked, github_token: ghClear ? '-' : $('github_token').value.trim() };
+}
+function dirty() {
+  if (!saved) return;
+  const c = current(), changed = FIELDS.some(k => String(c[k]) !== String(saved[k]));
+  $('savebar').classList.toggle('show', changed);
+  $('save').disabled = false; $('save-note').textContent = 'Ada perubahan yang belum disimpan.'; $('save-note').style.color = '';
+}
+function fill(s) {
+  $('max_steps').value = s.max_steps; $('embed').checked = s.embed; $('embed_model').value = s.embed_model;
+  $('eval_cron').value = s.eval_cron; $('skill_draft_cron').value = s.skill_draft_cron; $('skill_draft_tier').value = String(s.skill_draft_tier || 2);
+  const wf = document.querySelector('[data-opt=web_fetch]'); if (wf) wf.checked = s.web_fetch;
+  $('vault_dir').value = s.vault_dir || ''; $('vault_write_folder').value = s.vault_write_folder || 'IDNBot';
+  $('github').checked = !!s.github; $('github_token').value = ''; ghClear = false;
+  syncEval(); syncDraft();
+}
+function renderTools(registered, settings) {
+  const box = $('tools'); box.innerHTML = '';
+  const names = registered.map(t => t.name);
+  const order = [...names, ...Object.keys(CATALOG).filter(n => CATALOG[n].optional && !names.includes(n))];
+  order.forEach(n => {
+    const t = registered.find(x => x.name === n);
+    const c = CATALOG[n] || (n.startsWith('mcp_') ? { ico: '🔌', label: n.replace(/^mcp_/, 'MCP · '), d: t ? t.description : '' } : { ico: '🔧', label: n, d: t ? t.description : '' });
+    let ctl;
+    if (c.optional) {
+      const cb = el('input', { type: 'checkbox', 'data-opt': c.optional }); cb.checked = !!settings[c.optional];
+      cb.disabled = locked.includes(c.optional); cb.onchange = dirty;
+      ctl = el('label', { class: 'switch', title: 'Aktif/mati' }, cb, el('span'));
+    } else ctl = el('span', { class: 'badge ok', text: 'Aktif' });
+    const risk = t ? RISK[t.risk] || '' : (n === 'web_fetch' ? RISK[1] : '');
+    box.append(el('div', { class: 'tool' }, el('div', { class: 'ico', text: c.ico }),
+      el('div', {}, el('div', { class: 'name' }, c.label, el('code', { text: n }), risk ? el('span', { class: 'badge ' + (risk === 'Otomatis' ? '' : 'warn'), text: risk }) : null,
+        c.optional && locked.includes(c.optional) ? el('span', { class: 'lock', text: 'diatur lewat environment' }) : null), el('div', { class: 'd', text: c.d })),
+      ctl));
+  });
+  (SOON || []).forEach(c => box.append(el('div', { class: 'tool soon' }, el('div', { class: 'ico', text: c.ico }),
+    el('div', {}, el('div', { class: 'name' }, c.label), el('div', { class: 'd', text: c.d })), el('span', { class: 'badge', text: 'Segera' }))));
+}
+async function load() {
+  try {
+    const [tl, adv] = await Promise.all([api('/api/v1/tools'), api('/api/v1/settings/advanced')]);
+    locked = adv.env_locked || []; saved = Object.assign({}, adv.settings, { github_token: '' });
+    ghInfo = { has: adv.github_has_token, masked: adv.github_token };
+    $('github_token').placeholder = ghInfo.has ? 'Tersimpan: ' + ghInfo.masked + ' — kosongkan untuk tetap' : 'github_pat_…';
+    $('gh-clear').classList.toggle('hidden', !ghInfo.has);
+    if (locked.includes('github')) { $('github').disabled = true; $('lock-github').classList.remove('hidden'); }
+    if (locked.includes('github_token')) $('github_token').disabled = true;
+    $('ollama-url').textContent = adv.ollama_url || 'http://localhost:11434';
+    renderTools(tl.tools || [], saved); fill(saved);
+    ['max_steps', 'embed', 'eval_cron', 'skill_draft_cron'].forEach(f => {
+      const on = locked.includes(f); $('lock-' + f).classList.toggle('hidden', !on);
+      if (on) document.querySelectorAll('#' + f + ', #' + f.replace('eval_cron', 'eval_preset').replace('skill_draft_cron', 'draft_preset')).forEach(x => x.disabled = true);
+    });
+    if (locked.includes('embed_model')) $('embed_model').disabled = true;
+    if (locked.includes('vault_dir')) { $('vault_dir').disabled = true; $('lock-vault_dir').classList.remove('hidden'); }
+    if (locked.includes('vault_write_folder')) $('vault_write_folder').disabled = true;
+    loadVault(); loadMCP();
+    if (locked.includes('skill_draft_tier')) $('skill_draft_tier').disabled = true;
+    $('savebar').classList.remove('show');
+  } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+}
+['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder'].forEach(id => $(id).addEventListener('input', dirty));
+['embed', 'skill_draft_tier', 'github'].forEach(id => $(id).addEventListener('change', dirty));
+$('github_token').addEventListener('input', () => { ghClear = false; dirty(); });
+$('gh-clear').onclick = () => { if (confirm('Hapus token GitHub tersimpan?')) { ghClear = true; $('github_token').value = ''; $('gh-msg').textContent = 'Token akan dihapus saat disimpan.'; dirty(); } };
+$('gh-test').onclick = async () => {
+  $('gh-msg').textContent = 'Memeriksa…';
+  try { const r = await api('/api/v1/settings/github/test', { method: 'POST', body: JSON.stringify({ token: $('github_token').value.trim() }) }); $('gh-msg').textContent = '✓ Token valid — akun @' + r.login; }
+  catch (e) { $('gh-msg').textContent = '✕ ' + e.message; }
+};
+const fmtTime = s => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'; };
+async function loadVault() {
+  const box = $('vault-status'); box.innerHTML = '';
+  try {
+    const r = await api('/api/v1/vault/status');
+    if (!r.configured) {
+      box.append(el('div', { class: 'msg info', text: saved && saved.vault_dir ? 'Vault belum aktif — simpan & muat ulang, lalu periksa path folder.' : 'Belum ada vault. Isi folder vault di atas, lalu Simpan & muat ulang.' }));
+      return;
+    }
+    const st = r.status;
+    box.append(el('div', { class: 'stats', style: 'margin:6px 0 12px' },
+      [['Catatan', st.notes], ['Tautan', st.links], ['Tag', st.tags], ['Indeks terakhir', fmtTime(st.last_scan)]].map(([l, v]) =>
+        el('div', { class: 'card stat', style: 'margin:0;padding:12px 14px' }, el('div', { class: 'label', text: l }), el('div', { class: 'value', style: 'font-size:18px', text: String(v) })))));
+    if (st.error) box.append(el('div', { class: 'msg bad', text: 'Pindai terakhir gagal: ' + st.error }));
+    const q = el('input', { type: 'text', placeholder: 'Uji: tulis pertanyaan, lihat catatan yang akan dipakai…', style: 'flex:1' });
+    const out = el('div', {});
+    const run = async () => {
+      if (!q.value.trim()) return;
+      out.innerHTML = '';
+      try {
+        const res = await api('/api/v1/vault/search?q=' + encodeURIComponent(q.value));
+        if (!res.hits.length) { out.append(el('div', { class: 'empty', text: 'Tidak ada catatan yang cocok.' })); return; }
+        out.append(el('pre', { style: 'white-space:pre-wrap;font-family:var(--mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;max-height:320px;overflow:auto;margin:10px 0 0', text: res.context }));
+      } catch (e) { out.append(el('div', { class: 'msg bad', text: e.message })); }
+    };
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+    const reidx = el('button', { class: 'ghost', text: 'Indeks ulang', onclick: async () => {
+      reidx.disabled = true; reidx.textContent = 'Mengindeks…';
+      try { const x = await api('/api/v1/vault/reindex', { method: 'POST' }); reidx.textContent = '✓ ' + x.changed + ' berubah (' + x.ms + ' md)'; setTimeout(loadVault, 1500); }
+      catch (e) { reidx.textContent = 'Gagal'; alert(e.message); }
+    } });
+    const wout = el('div', {});
+    const wtest = el('button', { class: 'ghost', text: 'Uji tulis', title: 'Tulis catatan tes-koneksi ke vault lalu baca kembali', onclick: async () => {
+      wtest.disabled = true; wout.innerHTML = '';
+      try {
+        const x = await api('/api/v1/vault/test-write', { method: 'POST' });
+        wout.append(el('div', { class: 'msg ok', style: 'margin-top:10px' }, el('span', { text: '✓ Berhasil menulis & membaca kembali ' }), el('code', { text: x.path }), el('span', { text: ' (' + x.ms + ' md). Buka Obsidian untuk melihatnya.' })));
+      } catch (e) { wout.append(el('div', { class: 'msg bad', style: 'margin-top:10px', text: 'Uji tulis gagal: ' + e.message })); }
+      wtest.disabled = false;
+    } });
+    box.append(el('div', { class: 'row' }, q, el('button', { text: 'Uji', onclick: run }), wtest, reidx), out, wout);
+    box.append(el('div', { class: 'hint', text: 'Folder: ' + st.root + ' · tulis ke ' + st.write_folder + '/ · catatan berubah dipindai ulang otomatis setiap 2 menit.' }));
+  } catch (e) { if (e.message !== 'unauthorized') box.append(el('div', { class: 'msg bad', text: e.message })); }
+}
+// ---------- Server MCP ----------
+let mcpServers = [], mcpStatus = {};
+function mcpMsg(kind, text, extra) { const m = $('mcp-msg'); m.innerHTML = ''; if (!text) return; m.append(el('div', { class: 'msg ' + kind, text }), extra || null); }
+function mcpDirty() { $('mcp-save-row').classList.remove('hidden'); }
+async function loadMCP() {
+  try {
+    const [cfg, st] = await Promise.all([api('/api/v1/mcp-config'), api('/api/v1/mcp/status')]);
+    mcpServers = cfg.servers.map(x => Object.assign({}, x, { token: '' }));
+    mcpStatus = {}; st.servers.forEach(x => mcpStatus[x.id] = x);
+    renderMCP();
+  } catch (e) { if (e.message !== 'unauthorized') mcpMsg('bad', e.message); }
+}
+function renderMCP() {
+  const box = $('mcp-list'); box.innerHTML = '';
+  if (!mcpServers.length) { box.append(el('div', { class: 'empty', text: 'Belum ada server MCP.' })); return; }
+  mcpServers.forEach((sv, i) => {
+    const st = mcpStatus[sv.id];
+    let badge;
+    if (!sv.enabled) badge = el('span', { class: 'badge', text: 'Nonaktif' });
+    else if (!st) badge = el('span', { class: 'badge warn', text: 'Belum disimpan' });
+    else if (st.connected) badge = el('span', { class: 'badge ok', text: 'Terhubung · ' + st.tools.length + ' tool' });
+    else badge = el('span', { class: 'badge bad', text: 'Gagal terhubung', title: st.error || '' });
+    const en = el('input', { type: 'checkbox' }); en.checked = sv.enabled; en.onchange = () => { sv.enabled = en.checked; mcpDirty(); renderMCP(); };
+    const tr = el('input', { type: 'checkbox' }); tr.checked = sv.trusted; tr.onchange = () => { sv.trusted = tr.checked; mcpDirty(); };
+    box.append(el('div', { class: 'tool' }, el('div', { class: 'ico', text: '🔌' }),
+      el('div', {}, el('div', { class: 'name' }, sv.name, badge), el('div', { class: 'd', text: sv.url + (sv.has_token ? ' · token tersimpan' : '') }),
+        st && st.error ? el('div', { class: 'd', style: 'color:var(--bad)', text: st.error }) : null,
+        st && st.tools.length ? el('div', { class: 'd', text: 'Tool: ' + st.tools.map(n => n.replace('mcp_' + sv.id + '_', '')).join(', ') }) : null,
+        el('label', { class: 'row', style: 'font-size:12.5px;font-weight:500;margin-top:4px' }, tr, 'Dipercaya (tanpa persetujuan)')),
+      el('div', { class: 'row' }, el('label', { class: 'switch', title: 'Aktif/mati' }, en, el('span')),
+        el('button', { class: 'icon small danger', text: '✕', title: 'Hapus server', onclick: () => { if (confirm('Hapus server ' + sv.name + '?')) { mcpServers.splice(i, 1); mcpDirty(); renderMCP(); } } }))));
+  });
+}
+$('mcp-test').onclick = async () => {
+  mcpMsg('info', 'Menghubungi server…');
+  try {
+    const r = await api('/api/v1/mcp-config/test', { method: 'POST', body: JSON.stringify({ url: $('mcp-url').value, token: $('mcp-token').value }) });
+    const ul = el('ul', { style: 'margin:6px 0 0;padding-left:20px;font-size:13px' }, r.tools.slice(0, 30).map(t => el('li', {}, el('code', { text: t.name }), ' — ' + (t.description || ''))));
+    mcpMsg('ok', '✓ Terhubung ke ' + (r.server || 'server') + ': ' + r.tools.length + ' tool.', ul);
+  } catch (e) { mcpMsg('bad', e.message); }
+};
+$('mcp-add').onclick = () => {
+  const name = $('mcp-name').value.trim(), url = $('mcp-url').value.trim();
+  if (!name || !url) { mcpMsg('bad', 'Isi nama dan alamat server.'); return; }
+  mcpServers.push({ id: '', name, url, token: $('mcp-token').value.trim(), trusted: $('mcp-trusted').checked, enabled: true, has_token: !!$('mcp-token').value.trim() });
+  ['mcp-name', 'mcp-url', 'mcp-token'].forEach(id => $(id).value = ''); $('mcp-trusted').checked = false;
+  mcpMsg('', ''); mcpDirty(); renderMCP();
+};
+$('mcp-save').onclick = async () => {
+  $('mcp-save').disabled = true;
+  try {
+    await api('/api/v1/mcp-config/save', { method: 'POST', body: JSON.stringify({ servers: mcpServers }) });
+    mcpMsg('info', 'Tersimpan — IDNBot dimuat ulang…');
+    await new Promise(r => setTimeout(r, 1500));
+    for (let i = 0; i < 40; i++) { try { if ((await fetch('/healthz', { cache: 'no-store' })).ok) break; } catch {} await new Promise(r => setTimeout(r, 750)); }
+    location.reload();
+  } catch (e) { mcpMsg('bad', e.message); $('mcp-save').disabled = false; }
+};
+$('discard').onclick = () => { fill(saved); renderTools([], saved); load(); };
+$('save').onclick = async () => {
+  $('save').disabled = true; $('save-note').style.color = ''; $('save-note').textContent = 'Menyimpan…';
+  try {
+    await api('/api/v1/settings/advanced', { method: 'POST', body: JSON.stringify(current()) });
+    $('save-note').textContent = 'Tersimpan — IDNBot dimuat ulang…';
+    await new Promise(r => setTimeout(r, 1500));
+    for (let i = 0; i < 40; i++) { try { if ((await fetch('/healthz', { cache: 'no-store' })).ok) break; } catch {} await new Promise(r => setTimeout(r, 750)); }
+    location.reload();
+  } catch (e) { $('save-note').textContent = '✕ ' + e.message; $('save-note').style.color = 'var(--bad)'; $('save').disabled = false; }
+};
+load();
+</script>
+</body>
+</html>

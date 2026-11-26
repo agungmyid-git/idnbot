@@ -38,12 +38,63 @@ var memoryCases = []struct {
 // konteks), bukan pemahaman model. Dengan IDNBOT_BENCH_VIKEY_API_KEY, suite
 // memakai Vikey Luna tier 1 dan mengukur pemahaman sesungguhnya.
 func TestMemoryBenchmark(t *testing.T) {
+	runMemoryBenchmark(t, nil, 0)
+}
+
+// TestMemoryBenchmarkHybrid menjalankan suite yang sama dengan retrieval
+// hybrid (M1, DEF-001). Tanpa Ollama: embedder konsep deterministik
+// (membuktikan jalur fusi, bukan kualitas model embedding) dan dua kasus
+// sinonim wajib lulus. Dengan IDNBOT_BENCH_OLLAMA_URL: embedder Ollama
+// nyata (IDNBOT_BENCH_EMBED_MODEL, default qwen3-embedding:0.6b).
+func TestMemoryBenchmarkHybrid(t *testing.T) {
+	var e memory.Embedder = conceptEmbedder{}
+	minSim := 0.5
+	if url := os.Getenv("IDNBOT_BENCH_OLLAMA_URL"); url != "" {
+		model := os.Getenv("IDNBOT_BENCH_EMBED_MODEL")
+		if model == "" {
+			model = "qwen3-embedding:0.6b"
+		}
+		e = gateway.NewOllamaEmbedder(url, model)
+	}
+	score := runMemoryBenchmark(t, e, minSim)
+	if _, isConcept := e.(conceptEmbedder); isConcept && score < 100 {
+		t.Errorf("retrieval hybrid (embedder konsep) %.0f%%, seharusnya 100%%", score)
+	}
+}
+
+// conceptEmbedder memetakan kata ke konsep untuk dua celah sinonim
+// benchmark (pekerjaan, hobi) — pengganti deterministik model embedding.
+type conceptEmbedder struct{}
+
+func (conceptEmbedder) Model() string { return "konsep-benchmark" }
+func (conceptEmbedder) Embed(ctx context.Context, text string) ([]float32, error) {
+	groups := [][]string{
+		{"pekerjaan", "bekerja", "pengembang", "profesi"},
+		{"hobi", "mendaki", "olahraga"},
+	}
+	v := make([]float32, len(groups))
+	lower := strings.ToLower(text)
+	for i, g := range groups {
+		for _, w := range g {
+			if strings.Contains(lower, w) {
+				v[i]++
+			}
+		}
+	}
+	return v, nil
+}
+
+func runMemoryBenchmark(t *testing.T, embedder memory.Embedder, minSim float64) float64 {
+	t.Helper()
 	st, err := store.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer st.Close()
 	mem := memory.New(st)
+	if embedder != nil {
+		mem.SetEmbedder(embedder, minSim, slog.Default())
+	}
 	reg := gateway.NewRegistry()
 	providerName := "mock-local"
 	if key := os.Getenv("IDNBOT_BENCH_VIKEY_API_KEY"); key != "" {
@@ -109,6 +160,7 @@ func TestMemoryBenchmark(t *testing.T) {
 	} else if score < 90 {
 		t.Errorf("skor %.0f%% di bawah ambang PRD 90%%", score)
 	}
+	return score
 }
 
 func itoa(n int) string {

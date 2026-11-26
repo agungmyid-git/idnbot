@@ -1,0 +1,214 @@
+# Catatan perubahan IDNBot
+
+Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
+
+- **PATCH** — perbaikan kecil atau tampilan (0.9.0 → 0.9.1).
+- **MINOR** — fitur baru yang tetap cocok dengan konfigurasi lama (0.9.x → 0.10.0).
+- **MAYOR** — perubahan besar; **1.0.0** = rilis stabil pertama.
+
+Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
+
+## 0.24.0
+- **Format dibekukan menuju v1.0** (lihat `docs/KOMPATIBILITAS.md`):
+  - Berkas pengaturan kini berversi (`config_version`); berkas lama
+    dimigrasikan otomatis dan aslinya disimpan sebagai `*.v0.bak`.
+  - IDNBot menolak membuka database atau pengaturan dari versi yang lebih
+    baru (dan tidak pernah menimpanya), dengan pesan yang jelas.
+  - Cadangan yang berisi pengaturan dari versi lebih baru ditolak saat
+    diperiksa, sebelum ada data yang diganti.
+  - Sebelum memasang pembaruan, IDNBot membuat **cadangan pengaman**.
+- **Pesan galat server dua bahasa**: saat dashboard berbahasa Inggris, semua
+  pesan galat dari server ikut berbahasa Inggris (termasuk pesan bersusun).
+- **Dokumentasi pengguna lengkap**: `docs/PANDUAN.md` (Indonesia) dan
+  `docs/GUIDE.md` (English); README diperbarui.
+
+## 0.23.0
+- **Rincian pemakaian token** di Beranda (kartu *Pemakaian token*):
+  - Filter rentang tanggal: Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu,
+    atau tanggal sendiri (pilihan diingat browser).
+  - Ringkasan: total biaya (dan rata-rata per hari), jumlah permintaan ke model,
+    token masuk, token keluar.
+  - Grafik harian biaya / token / permintaan, dengan tooltip; klik batang untuk
+    melihat rincian hari itu per model.
+  - Tabel yang bisa dikelompokkan per tanggal, model, agent, atau penyedia,
+    lengkap dengan porsi biaya dan baris total.
+  - Tanggal mengikuti WIB, sehingga pemakaian dini hari tidak masuk ke hari sebelumnya.
+- API baru `GET /api/v1/usage?from=&to=&group=`.
+
+## 0.22.0
+- **Cadangan & pulihkan dari dashboard** (Beranda → Data & cadangan):
+  - Cadangan kini satu berkas `.zip`: database, skill buatanmu, dan (opsional)
+    pengaturan beserta kunci API — cukup untuk pindah ke komputer lain.
+  - Daftar cadangan dengan tombol **Unduh**, **Pulihkan**, dan **Hapus**;
+    **Unggah cadangan…** dari komputer lain (juga menerima `.db` lama).
+  - Sebelum dipulihkan, isi cadangan diperiksa (utuh, versi cocok) dan
+    ringkasannya ditampilkan. IDNBot membuat **cadangan pengaman** dari
+    keadaan sekarang dulu, lalu memuat ulang dengan data cadangan.
+  - **Cadangan otomatis harian** (10 terakhir disimpan) dan salinan ke folder
+    lain, mis. Google Drive / OneDrive.
+
+## 0.21.0
+- **Pembaruan otomatis**: IDNBot memeriksa GitHub Releases tiap 6 jam, mengabari
+  lewat Telegram (sekali per versi), dan menampilkan kartu **Pembaruan** di
+  Tentang IDNBot serta tautan 🆕 di sidebar. Tombol **Perbarui sekarang**
+  mengunduh program baru, mencocokkan SHA-256, mengganti `idnbot.exe` dan
+  `idnbot-bg.exe` sekaligus, lalu menyala ulang sendiri. Data dan pengaturan tetap.
+- Rilis dibuat otomatis oleh GitHub Actions setiap kali nomor versi naik.
+- Repositori privat didukung lewat token GitHub (menu Tools).
+
+## 0.20.0
+- **Log pengembangan di vault**: saat IDNBot versi baru pertama kali berjalan,
+  catatan rilisnya ditulis ke `IDNBot/Rilis/IDNBot vX.Y.Z.md`, dan
+  `IDNBot/Rilis/Riwayat rilis.md` diperbarui berisi seluruh catatan perubahan.
+- **Uji tulis vault**: tombol *Uji tulis* di Tools → Vault Obsidian menulis
+  `IDNBot/tes-koneksi.md`, membacanya kembali, dan melaporkan hasilnya.
+- Dokumen `docs/ARSITEKTUR.md` dan `docs/ROADMAP.md` (prioritas menuju v1.0).
+
+## 0.19.1
+- Vault Obsidian: subfolder tulis IDNBot (bawaan `IDNBot`) kini langsung dibuat
+  saat vault terhubung, berisi catatan pengantar "Tentang folder ini" —
+  sebelumnya folder baru muncul saat IDNBot menulis catatan pertama.
+
+## 0.19.0
+- **Tentang IDNBot → Fitur**: setiap kartu fitur bisa diklik dan membuka
+  penjelasan rinci (apa itu, cara memakai, contoh, tips) dalam Bahasa
+  Indonesia dan Inggris, dengan tombol Sebelumnya/Berikutnya dan tautan
+  langsung ke menunya. Bisa dibuka lewat alamat, mis. `/about#github`.
+- Daftar fitur kini mencakup Berkas & PDF, GitHub, Server MCP, dan Dua bahasa.
+
+## 0.18.0
+- **Versi bahasa Inggris**: tombol 🇬🇧 EN / 🇮🇩 ID di kiri bawah dashboard
+  mengganti bahasa semua menu (Beranda, Chat, Agent, Memori, Skill, Tools,
+  Model AI, Pengaturan, Tentang). Pilihan diingat di browser. Isi chat,
+  memori, dan catatan tidak diterjemahkan.
+- IDNBot membalas dalam bahasa yang dipakai pengguna (bawaan Bahasa Indonesia).
+
+## 0.17.0
+- **Server MCP** (menu Tools): tambah server Model Context Protocol (transport
+  Streamable HTTP; balasan JSON maupun SSE), uji koneksi & lihat tool-nya,
+  aktif/mati, token (tersamar), tandai **dipercaya**. Tool server terdaftar
+  otomatis sebagai `mcp_<server>_<tool>`; server yang tidak dipercaya selalu
+  minta persetujuan. Sesi kedaluwarsa dibuka ulang otomatis; server yang gagal
+  tidak menghentikan IDNBot (statusnya tampil di menu Tools).
+
+## 0.16.0
+- **GitHub** (menu Tools): aktifkan, isi token (opsional; disimpan tersamar,
+  bisa diuji & dihapus). Tool `github_list` (issue/PR), `github_get` (isi +
+  komentar), `github_read_file` (berkas/folder), serta `github_create_issue`
+  dan `github_comment` yang selalu minta persetujuan.
+- Env: `IDNBOT_GITHUB=1`, `IDNBOT_GITHUB_TOKEN`.
+
+## 0.15.0
+- **Baca PDF & berkas**: kirim PDF/TXT/MD/CSV (maks 20 MB) lewat **Telegram**
+  (dengan atau tanpa keterangan) atau tombol **📎** di Chat; IDNBot membaca
+  dan meringkasnya. Tool baru `file_read` (bagian per halaman/offset untuk
+  PDF panjang) dan `pdf_fetch` (unduh PDF dari tautan, minta persetujuan).
+  Ekstraksi teks pure Go; PDF hasil pindaian (gambar) diberi tahu butuh OCR.
+- Berkas disimpan di folder `files` (`IDNBOT_FILES_DIR`).
+
+## 0.14.0
+- **Vault Obsidian sebagai memori terstruktur** (menu Tools): hubungkan folder
+  vault; IDNBot mengindeks catatan, alias, tag (frontmatter & #tag),
+  `[[wikilink]]`/tautan Markdown, dan backlink ke SQLite (FTS5), memindai ulang
+  catatan yang berubah setiap 2 menit. Folder `.obsidian`/tersembunyi dilewati.
+- Setiap pesan membawa hingga 3 catatan relevan beserta catatan yang
+  ditautkan & yang menautkan (±2.500 karakter) — konteks saling terkait.
+- Tool baru: `vault_search`, `vault_read` (isi + tautan + backlink),
+  `vault_write` (catatan baru di subfolder tulis IDNBot), `vault_append`
+  (menambah ke catatan pemilik — selalu minta persetujuan). Path dijaga tetap
+  di dalam vault.
+- Skill bawaan **catatan-obsidian**: cara mencari, menelusuri tautan, dan
+  menulis catatan Obsidian yang rapi (properti, wikilink, tag, callout).
+- Agent dengan memori "Mati" juga tidak membaca vault.
+- Database v9 (indeks vault).
+
+## 0.13.1
+- Menu Skill: **Riwayat pemasangan** — semua percobaan pasang, hapus,
+  aktif/mati, termasuk yang gagal beserta alasannya; lokasi folder skill
+  ditampilkan.
+
+## 0.13.0
+- **Skill panjang** (hingga 200.000 karakter) kini bisa dipasang, mis.
+  skill-creator dari GitHub (±33.000 karakter). Agar hemat, skill di atas
+  8.000 karakter tidak dikirim utuh ke model: hanya bagian awal (±4.000
+  karakter) dan daftar bagiannya; agen membaca bagian lain sendiri lewat
+  tool baru **skill_read** (hanya ditawarkan saat skill aktif).
+- Pratinjau pemasangan memberi tahu bila skill panjang.
+
+## 0.12.0
+- **Format jawaban**: Markdown dari model kini tampil rapi di Chat —
+  tebal, miring, coret, judul, daftar bertingkat (termasuk daftar centang),
+  kutipan, tabel, kode & blok kode, garis, dan tautan (hanya http/https/
+  mailto; HTML di jawaban selalu di-escape).
+- **Telegram**: jawaban dikirim dengan format Telegram (tebal, miring, coret,
+  kode, kutipan, tautan); judul → tebal, daftar → •, tabel → blok rata
+  monospace. Bila Telegram menolak format, dikirim ulang sebagai teks polos
+  tanpa tanda Markdown.
+- IDNBot mengetahui versinya sendiri (disebut dalam instruksi dasar).
+
+## 0.11.3
+- Kinerja saat data besar: indeks database baru (migrasi v8) untuk pesan,
+  tugas, biaya, langkah, approval, audit, dan memori; daftar percakapan
+  dihitung dengan satu agregasi. Uji 20.000 memori, 50.000 pesan, 50 agent,
+  100 skill: daftar percakapan 25 detik → 0,015 detik; RAM ±26–32 MB.
+
+## 0.11.2
+- Pesan error halaman tidak lagi menampilkan catatan wajar browser
+  (transisi halaman yang dibatalkan, mis. "Transition was aborted").
+
+## 0.11.1
+- Menu Agent: tombol Simpan selalu memberi tanggapan ("Menyimpan…", lalu
+  pesan berhasil atau alasan gagal yang jelas); nama kosong ditolak dengan
+  pesan.
+- Semua halaman: error JavaScript ditampilkan sebagai pesan di pojok kanan
+  bawah (memudahkan melacak masalah di browser pengguna).
+
+## 0.11.0
+- **Tim agent** (menu Agent): buat agent dengan nama, ikon, peran, dan
+  instruksi sendiri (ada templat Penulis, Peneliti, Keuangan, Penerjemah,
+  Guru, Editor). Per agent: model AI (otomatis atau dipatok), skill dan tool
+  yang boleh dipakai, memori (bersama, pribadi, atau mati), plafon biaya
+  bulanan, status aktif, serta biaya & jumlah tugas bulan ini / total.
+- **Chat**: chat baru memilih agent; panggil agent lain di percakapan mana
+  pun dengan `@nama` (tombol "Panggil" di atas kotak pesan); **grup chat**
+  berisi beberapa agent yang menjawab bergiliran dan saling membaca jawaban.
+  Balasan menampilkan nama dan ikon agent.
+- **Telegram**: `@nama` di awal/di dalam pesan memanggil agent tersebut.
+- Database v7 (migrasi otomatis): tabel agent, penanda agent pada tugas,
+  pesan, dan sesi.
+
+## 0.10.1
+- Halaman **Tentang IDNBot** (menu di bagian bawah sidebar): apa itu IDNBot,
+  tiga prinsipnya, cara IDNBot membantu, daftar fitur (tautan ke menunya),
+  versi yang berjalan, dan pengembang (agung.my.id).
+- Keterangan "dikembangkan oleh agung.my.id" di bawah sidebar.
+
+## 0.10.0
+- Menu **Memori**: semua memori (sampai 1000 terbaru) dengan pencarian kata,
+  filter jenis (fakta/preferensi/instruksi), ubah, hapus, tambah; statistik;
+  **Uji ingatan** untuk melihat memori yang dipakai IDNBot bagi suatu pesan;
+  penjelasan batasan.
+- Menu **Tools**: daftar tool beserta tingkat risikonya; sakelar tool
+  opsional (Baca halaman web); daftar tool berikutnya (PDF, Obsidian,
+  GitHub, MCP).
+- **Pengaturan lanjutan** pindah dari environment variable ke dashboard:
+  batas langkah agen, pencarian memori vektor (Ollama), jadwal evaluasi,
+  jadwal & tier draf skill. Disimpan ke konfigurasi lalu IDNBot dimuat
+  ulang otomatis; environment variable tetap menang bila diisi.
+- Beranda menampilkan 5 memori terbaru (kelola di menu Memori).
+
+## 0.9.1
+- Lebar halaman sama di semua menu: ruang scrollbar selalu disediakan, jadi
+  kotak tidak bergeser saat pindah dari halaman panjang ke halaman pendek
+  (Pengaturan) di Windows.
+- Versi ditampilkan sebagai nomor versi (v0.9.1), bukan kode commit.
+
+## 0.9.0
+Versi bernomor pertama. Berisi semua fitur sejauh ini:
+- Agen dengan eskalasi tier, memori hybrid, skill Markdown, evaluasi berkala,
+  dan draf skill yang disetujui lewat Telegram.
+- Kanal Telegram; setup lewat browser (penyedia AI bebas, harga opsional).
+- Menu Model AI (penyedia & model, daftar model, harga otomatis OpenRouter/Claude).
+- Dashboard: Beranda, Chat (daftar percakapan), Skill (pasang dari GitHub,
+  tulis sendiri, aktif/mati, hapus), Model AI, Pengaturan; tema terang/gelap.
+- Berjalan tanpa terminal di Windows (idnbot-bg.exe), satu instance, port 47200.
