@@ -36,6 +36,9 @@ type File struct {
 	EvalCron       *string `json:"eval_cron,omitempty"`
 	SkillDraftCron *string `json:"skill_draft_cron,omitempty"`
 	SkillDraftTier *int    `json:"skill_draft_tier,omitempty"`
+	// Vault Obsidian (menu Tools).
+	VaultDir         *string `json:"vault_dir,omitempty"`
+	VaultWriteFolder string  `json:"vault_write_folder,omitempty"`
 }
 
 // Jenis penyedia model.
@@ -163,6 +166,10 @@ func (f File) apply(c *Config) {
 	if f.SkillDraftTier != nil {
 		c.SkillDraftTier = *f.SkillDraftTier
 	}
+	if f.VaultDir != nil {
+		c.VaultDir = *f.VaultDir
+	}
+	setStr(&c.VaultWriteFolder, f.VaultWriteFolder)
 }
 
 // EnvLocked mengembalikan nama kolom berkas konfigurasi yang nilainya
@@ -177,6 +184,7 @@ func EnvLocked() []string {
 		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"embed", "IDNBOT_EMBED"},
 		{"embed_model", "IDNBOT_EMBED_MODEL"}, {"eval_cron", "IDNBOT_EVAL_CRON"},
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
+		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
 	}
 	var out []string
 	for _, p := range pairs {

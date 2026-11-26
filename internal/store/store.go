@@ -126,6 +126,41 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
+	if version < 9 {
+		if err := migrateV9(db); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (9)`); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// migrateV9 menambah indeks vault Obsidian: catatan (judul, alias, tag,
+// waktu ubah), tautan antarcatatan, dan pencarian teks penuh.
+func migrateV9(db *sql.DB) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS vault_notes (
+			path TEXT PRIMARY KEY,
+			title TEXT NOT NULL,
+			title_lc TEXT NOT NULL,
+			aliases TEXT NOT NULL DEFAULT '',
+			tags TEXT NOT NULL DEFAULT '',
+			mtime INTEGER NOT NULL DEFAULT 0,
+			size INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_vault_title ON vault_notes(title_lc)`,
+		`CREATE TABLE IF NOT EXISTS vault_links (src TEXT NOT NULL, dst TEXT NOT NULL)`,
+		`CREATE INDEX IF NOT EXISTS idx_vault_links_src ON vault_links(src)`,
+		`CREATE INDEX IF NOT EXISTS idx_vault_links_dst ON vault_links(dst)`,
+		`CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts USING fts5(path UNINDEXED, title, body, tokenize='unicode61 remove_diacritics 2')`,
+	}
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			return fmt.Errorf("migrasi v9: %w", err)
+		}
+	}
 	return nil
 }
 

@@ -61,7 +61,9 @@ Konfigurasi lewat environment:
 | `IDNBOT_EVAL_TIERS` | `0,1,2,3` | Tier yang dievaluasi (biaya evaluasi tercatat dan tunduk plafon) |
 | `IDNBOT_SKILL_DRAFT_CRON` | — (kosong) | Jadwal penyusunan draf skill dari pola permintaan (cron 5 kolom, mis. `0 3 * * 1`); kosong = manual saja |
 | `IDNBOT_SKILL_DRAFT_TIER` | `2` | Tier model penyusun draf (0–3) |
-| `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval |
+| `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval. Juga bisa lewat menu Tools |
+| `IDNBOT_VAULT_DIR` | kosong | Folder vault Obsidian sebagai memori terstruktur (indeks catatan, tautan, backlink, tag; tool `vault_*`). Juga bisa lewat menu Tools |
+| `IDNBOT_VAULT_WRITE_FOLDER` | `IDNBot` | Subfolder vault tempat IDNBot menulis catatan sendiri |
 
 **Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
 ditolak (fail-closed) agar biaya tidak tercatat tanpa dasar. Tarif diambil

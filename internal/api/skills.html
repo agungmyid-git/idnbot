@@ -237,7 +237,7 @@ async function load(highlight) {
     render(highlight);
     loadHistory();
     const rej = $('rejected'); rej.innerHTML = '';
-    (r.rejected || []).forEach(x => rej.append(el('div', { class: 'msg warn', style: 'font-size:13px', text: 'Tidak dapat dipakai: ' + x.source.replace(/^bawaan:/, 'bawaan ') + ' — ' + x.reason + (/web_fetch/.test(x.reason) ? ' (aktifkan dengan IDNBOT_WEB_FETCH=1)' : '') })));
+    (r.rejected || []).forEach(x => rej.append(el('div', { class: 'msg warn', style: 'font-size:13px', text: 'Tidak dapat dipakai: ' + x.source.replace(/^bawaan:/, 'bawaan ') + ' — ' + x.reason + (/web_fetch/.test(x.reason) ? ' — aktifkan "Baca halaman web" di menu Tools' : /vault_/.test(x.reason) ? ' — hubungkan vault Obsidian di menu Tools' : '') })));
   } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
 }
 function render(highlight) {

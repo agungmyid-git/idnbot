@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"log/slog"
 	"net/http"
@@ -83,6 +84,7 @@ type Server struct {
 	skills    atomic.Pointer[skillsState]
 	unpriced  atomic.Pointer[[]string]
 	skillMgr  *skillManager
+	vault     *vault.Vault
 	evals     *eval.Runner
 	tg        TelegramStatusProvider
 	drafter   *evolve.Drafter
@@ -127,6 +129,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.registerSkillRoutes()
 	s.registerAgentRoutes()
+	s.mux.HandleFunc("GET /api/v1/vault/status", s.limit(s.auth(s.handleVaultStatus)))
+	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
+	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
 	s.mux.HandleFunc("GET /api/v1/skill-proposals", s.limit(s.auth(s.handleListSkillProposals)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/draft", s.limit(s.auth(s.handleDraftSkill)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/decide", s.limit(s.auth(s.handleDecideSkillProposal)))
@@ -979,4 +984,43 @@ func newID() string {
 		return time.Now().Format("20060102150405.000000")
 	}
 	return hex.EncodeToString(b)
+}
+
+// SetVault memasang vault Obsidian untuk endpoint status/indeks/cari.
+func (s *Server) SetVault(v *vault.Vault) { s.vault = v }
+
+func (s *Server) handleVaultStatus(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"configured": true, "status": s.vault.Status()})
+}
+
+func (s *Server) handleVaultReindex(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "vault Obsidian belum diatur", "")
+		return
+	}
+	start := time.Now()
+	n, err := s.vault.Scan()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "SCAN_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"changed": n, "ms": time.Since(start).Milliseconds(), "status": s.vault.Status()})
+}
+
+func (s *Server) handleVaultSearch(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "vault Obsidian belum diatur", "")
+		return
+	}
+	q := r.URL.Query().Get("q")
+	hits, err := s.vault.Search(q, 8)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "SEARCH_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hits": hits, "context": s.vault.Context(q, 3, 2500)})
 }
