@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -402,32 +403,56 @@ func TestBackup(t *testing.T) {
 		SizeBytes int64  `json:"size_bytes"`
 	}
 	json.Unmarshal(rec.Body.Bytes(), &resp)
-	if resp.SizeBytes == 0 {
-		t.Fatal("backup kosong")
+	if resp.SizeBytes == 0 || !strings.HasSuffix(resp.Name, ".zip") {
+		t.Fatalf("backup: %+v", resp)
 	}
-	// Backup dapat dibuka sebagai database dan memuat data.
-	restored, err := store.Open(s.backupDir + "/" + resp.Name)
-	if err != nil {
-		t.Fatal("backup tidak dapat dibuka:", err)
+	// Isi cadangan dapat diperiksa dan memuat data.
+	rec = doReq(t, s, http.MethodGet, "/api/v1/backups/"+resp.Name+"/info", "")
+	var sum struct {
+		Memories int `json:"memories"`
 	}
-	defer restored.Close()
-	mems, _ := restored.ListMemories(10)
-	if len(mems) != 1 || mems[0].Content != "data untuk backup" {
-		t.Fatalf("backup tidak memuat data: %+v", mems)
+	json.Unmarshal(rec.Body.Bytes(), &sum)
+	if rec.Code != http.StatusOK || sum.Memories != 1 {
+		t.Fatalf("info: %d %s", rec.Code, rec.Body.String())
 	}
-	// Daftar backup.
+	// Unduh.
+	rec = doReq(t, s, http.MethodGet, "/api/v1/backups/"+resp.Name, "")
+	if rec.Code != http.StatusOK || int64(rec.Body.Len()) != resp.SizeBytes {
+		t.Fatalf("unduh: %d %d", rec.Code, rec.Body.Len())
+	}
+	downloaded := rec.Body.Bytes()
+	// Nama berbahaya ditolak.
+	if rec = doReq(t, s, http.MethodGet, "/api/v1/backups/..%2Fidnbot.db", ""); rec.Code == http.StatusOK {
+		t.Fatal("path traversal tidak ditolak")
+	}
+	// Unggah ulang berkas yang sama → diperiksa dan tercatat.
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	fw, _ := mw.CreateFormFile("file", "cadangan.zip")
+	fw.Write(downloaded)
+	mw.Close()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/backups/upload", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	up := httptest.NewRecorder()
+	s.Handler().ServeHTTP(up, req)
+	if up.Code != http.StatusCreated {
+		t.Fatalf("unggah: %d %s", up.Code, up.Body.String())
+	}
+	// Daftar cadangan: buatan + unggahan.
 	rec = doReq(t, s, http.MethodGet, "/api/v1/backups", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("list backups: %d", rec.Code)
-	}
 	var list struct {
 		Backups []struct {
 			Name string `json:"name"`
+			Kind string `json:"kind"`
 		} `json:"backups"`
 	}
 	json.Unmarshal(rec.Body.Bytes(), &list)
-	if len(list.Backups) != 1 {
-		t.Fatalf("jumlah backup: %d", len(list.Backups))
+	if len(list.Backups) != 2 {
+		t.Fatalf("jumlah backup: %+v", list.Backups)
+	}
+	// Hapus.
+	if rec = doReq(t, s, http.MethodDelete, "/api/v1/backups/"+resp.Name, ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("hapus: %d", rec.Code)
 	}
 }
 

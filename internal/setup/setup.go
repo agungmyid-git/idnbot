@@ -97,6 +97,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/setup/save", s.guard(s.handleSave))
 	s.registerModelRoutes(mux)
 	s.registerAdvancedRoutes(mux)
+	s.registerBackupRoutes(mux)
 	s.registerMCPRoutes(mux)
 }
 

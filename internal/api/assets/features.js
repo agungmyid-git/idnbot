@@ -298,6 +298,23 @@ window.IDN_FEATURES = [
     },
   },
   {
+    id: 'backup', ico: '💾', href: '/#data-card',
+    title: { id: 'Cadangan & pulihkan', en: 'Backup & restore' },
+    short: { id: 'Cadangan harian otomatis; pulihkan atau pindah komputer dengan sekali klik.', en: 'Automatic daily backups; restore or move computers in one click.' },
+    what: {
+      id: 'Cadangan IDNBot berupa satu berkas .zip berisi database (memori, percakapan, agent, biaya, jadwal), skill buatanmu, dan — bila dipilih — pengaturan beserta kunci API. Cadangan dibuat otomatis setiap hari dan bisa disalin ke Google Drive/OneDrive. Berkas yang sama bisa dipakai untuk memulihkan data atau memindahkan IDNBot ke komputer lain, misalnya STB.',
+      en: 'An IDNBot backup is a single .zip file with the database (memories, conversations, agents, costs, schedules), your own skills, and — if chosen — settings with API keys. Backups are made automatically every day and can be copied to Google Drive/OneDrive. The same file can restore your data or move IDNBot to another computer, such as a set-top box.',
+    },
+    steps: {
+      id: ['Beranda → Data & cadangan → Buat cadangan sekarang (centang "Sertakan pengaturan" untuk pindah komputer).', 'Untuk memulihkan: klik Pulihkan pada cadangan di daftar, atau Unggah cadangan… dari komputer lain.', 'Periksa ringkasan isinya (jumlah memori, pesan, agent), lalu klik Pulihkan sekarang.', 'Atur cadangan otomatis dan folder salinan di bagian "Cadangan otomatis".'],
+      en: ['Home → Data & backups → Back up now (tick "Include settings" to move computers).', 'To restore: click Restore on a backup in the list, or Upload backup… from another computer.', 'Check the summary (number of memories, messages, agents), then click Restore now.', 'Set up automatic backups and a copy folder under "Automatic backups".'],
+    },
+    tips: {
+      id: ['Sebelum memulihkan, IDNBot selalu membuat cadangan "Pengaman" dari keadaan sekarang — jadi pemulihan bisa dibatalkan.', 'Cadangan yang berisi pengaturan memuat kunci API: simpan di tempat aman.', 'Cadangan dari IDNBot versi lebih baru ditolak — perbarui IDNBot dulu.'],
+      en: ['Before restoring, IDNBot always creates a "Safety" backup of the current state — so a restore can be undone.', 'Backups with settings contain API keys: keep them somewhere safe.', 'Backups from a newer IDNBot version are rejected — update IDNBot first.'],
+    },
+  },
+  {
     id: 'update', ico: '🔄', href: '/about#update-card',
     title: { id: 'Pembaruan otomatis', en: 'Automatic updates' },
     short: { id: 'Versi baru dipasang dengan satu klik — tanpa terminal.', en: 'New versions install with one click — no terminal.' },

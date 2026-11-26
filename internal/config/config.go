@@ -132,6 +132,13 @@ type Config struct {
 	UpdateRepo string
 	// UpdateCheck: periksa rilis baru berkala (bawaan aktif).
 	UpdateCheck bool
+	// BackupDaily membuat cadangan otomatis sekali sehari (bawaan aktif).
+	BackupDaily bool
+	// BackupCopyDir: folder salinan cadangan tambahan (mis. Google Drive).
+	BackupCopyDir string
+	// BackupWithConfig: cadangan otomatis ikut menyimpan pengaturan (berisi
+	// kunci API). Bawaan mati.
+	BackupWithConfig bool
 }
 
 // DefaultPort adalah port bawaan dashboard/API IDNBot.
@@ -157,6 +164,7 @@ func Default() Config {
 		VaultWriteFolder:  "IDNBot",
 		FilesDir:          "files",
 		UpdateCheck:       true,
+		BackupDaily:       true,
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
@@ -279,6 +287,12 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
 		cfg.GitHubEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_BACKUP_DAILY"); v != "" {
+		cfg.BackupDaily = v != "0"
+	}
+	if v := os.Getenv("IDNBOT_BACKUP_COPY_DIR"); v != "" {
+		cfg.BackupCopyDir = v
 	}
 	if v := os.Getenv("IDNBOT_UPDATE_REPO"); v != "" {
 		cfg.UpdateRepo = v

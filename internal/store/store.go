@@ -34,6 +34,9 @@ func (s *Store) Close() error { return s.DB.Close() }
 // migrate menjalankan migrasi skema secara berurutan (idempotent).
 // Versi saat ini: 3 (v1: sesi/pesan/biaya; v2: task/tool/approval/scheduler/audit;
 // v3: memori + FTS5 + konteks task).
+// LatestSchema adalah versi skema database terbaru yang dikenal program ini.
+const LatestSchema = 9
+
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
 		return err

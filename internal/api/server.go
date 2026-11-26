@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/backup"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
@@ -19,7 +20,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -79,28 +79,31 @@ type TelegramStatusProvider interface {
 
 // Server adalah HTTP server IDNBot.
 type Server struct {
-	store     *store.Store
-	loop      *agent.Loop
-	toolReg   *tools.Registry
-	mem       *memory.Service
-	authToken string
-	skills    atomic.Pointer[skillsState]
-	unpriced  atomic.Pointer[[]string]
-	skillMgr  *skillManager
-	vault     *vault.Vault
-	updater   *update.Updater
-	relaunch  func()
-	files     *files.Store
-	mcp       []MCPStatus
-	evals     *eval.Runner
-	tg        TelegramStatusProvider
-	drafter   *evolve.Drafter
-	shutdown  func()
-	backupDir string
-	startedAt time.Time
-	log       *slog.Logger
-	mux       *http.ServeMux
-	limiter   *rateLimiter
+	store       *store.Store
+	loop        *agent.Loop
+	toolReg     *tools.Registry
+	mem         *memory.Service
+	authToken   string
+	skills      atomic.Pointer[skillsState]
+	unpriced    atomic.Pointer[[]string]
+	skillMgr    *skillManager
+	vault       *vault.Vault
+	updater     *update.Updater
+	backupPaths backup.Paths
+	backupVer   string
+	restart     func()
+	relaunch    func()
+	files       *files.Store
+	mcp         []MCPStatus
+	evals       *eval.Runner
+	tg          TelegramStatusProvider
+	drafter     *evolve.Drafter
+	shutdown    func()
+	backupDir   string
+	startedAt   time.Time
+	log         *slog.Logger
+	mux         *http.ServeMux
+	limiter     *rateLimiter
 }
 
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
@@ -172,6 +175,11 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/telegram/status", s.limit(s.auth(s.handleTelegramStatus)))
 	s.mux.HandleFunc("POST /api/v1/backup", s.limit(s.auth(s.handleBackup)))
 	s.mux.HandleFunc("GET /api/v1/backups", s.limit(s.auth(s.handleListBackups)))
+	s.mux.HandleFunc("POST /api/v1/backups/upload", s.auth(s.handleUploadBackup))
+	s.mux.HandleFunc("GET /api/v1/backups/{name}", s.limit(s.auth(s.handleDownloadBackup)))
+	s.mux.HandleFunc("DELETE /api/v1/backups/{name}", s.limit(s.auth(s.handleDeleteBackup)))
+	s.mux.HandleFunc("GET /api/v1/backups/{name}/info", s.limit(s.auth(s.handleInspectBackup)))
+	s.mux.HandleFunc("POST /api/v1/backups/{name}/restore", s.limit(s.auth(s.handleRestoreBackup)))
 	return s
 }
 
@@ -903,76 +911,175 @@ func (s *Server) handleTelegramStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.tg.Status())
 }
 
-// maxBackups adalah jumlah backup yang dipertahankan (yang lama dihapus).
-const maxBackups = 7
+// SetBackup memasang lokasi data untuk cadangan & pemulihan. restart
+// memuat ulang IDNBot agar pemulihan yang disiapkan dipasang.
+func (s *Server) SetBackup(p backup.Paths, ver string, restart func()) {
+	s.backupPaths, s.backupVer, s.restart = p, ver, restart
+	s.backupDir = p.Backups
+}
+
+func (s *Server) backupPathsOrDefault() backup.Paths {
+	p := s.backupPaths
+	if p.Backups == "" {
+		p.Backups = s.backupDir
+	}
+	if p.Backups == "" {
+		p.Backups = "backups"
+	}
+	return p
+}
 
 func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
-	dir := s.backupDir
-	if dir == "" {
-		dir = "backups"
+	var in struct {
+		WithConfig bool `json:"with_config"`
 	}
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat direktori backup", "")
+	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
+	info, err := backup.Create(s.store, s.backupPathsOrDefault(), s.backupVer, in.WithConfig, "manual")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat cadangan: "+err.Error(), "")
 		return
 	}
-	name := "idnbot-" + time.Now().UTC().Format("20060102-150405") + ".db"
-	path := filepath.Join(dir, name)
-	if err := s.store.Backup(path); err != nil {
-		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat backup: "+err.Error(), "")
-		return
-	}
-	s.pruneBackups(dir)
-	info, _ := os.Stat(path)
-	s.store.AddAuditEntry("owner", "data:backup", name, "created", "")
-	writeJSON(w, http.StatusCreated, map[string]any{"name": name, "size_bytes": info.Size()})
+	s.store.AddAuditEntry("owner", "data:backup", info.Name, "created", "")
+	writeJSON(w, http.StatusCreated, map[string]any{"name": info.Name, "size_bytes": info.SizeBytes})
 }
 
 func (s *Server) handleListBackups(w http.ResponseWriter, r *http.Request) {
-	dir := s.backupDir
-	if dir == "" {
-		dir = "backups"
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		writeJSON(w, http.StatusOK, map[string]any{"backups": []any{}})
-		return
-	}
-	type backupInfo struct {
-		Name      string `json:"name"`
-		SizeBytes int64  `json:"size_bytes"`
-		CreatedAt string `json:"created_at"`
-	}
-	var out []backupInfo
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".db") {
-			continue
-		}
-		info, err := e.Info()
-		if err != nil {
-			continue
-		}
-		out = append(out, backupInfo{Name: e.Name(), SizeBytes: info.Size(), CreatedAt: info.ModTime().UTC().Format(time.RFC3339)})
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name > out[j].Name })
-	writeJSON(w, http.StatusOK, map[string]any{"backups": out})
+	p := s.backupPathsOrDefault()
+	dir, _ := filepath.Abs(p.Backups)
+	writeJSON(w, http.StatusOK, map[string]any{"backups": backup.List(p.Backups), "dir": dir, "copy_dir": p.CopyDir})
 }
 
-// pruneBackups menghapus backup lama di luar maxBackups.
-func (s *Server) pruneBackups(dir string) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+func (s *Server) backupFile(w http.ResponseWriter, r *http.Request) (string, bool) {
+	name := r.PathValue("name")
+	if !backup.ValidName(name) {
+		writeError(w, http.StatusBadRequest, "INVALID", "nama cadangan tidak valid", "")
+		return "", false
+	}
+	path := filepath.Join(s.backupPathsOrDefault().Backups, name)
+	if _, err := os.Stat(path); err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "cadangan tidak ditemukan", "")
+		return "", false
+	}
+	return path, true
+}
+
+func (s *Server) handleDownloadBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
 		return
 	}
-	var names []string
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".db") {
-			names = append(names, e.Name())
-		}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filepath.Base(path)+`"`)
+	http.ServeFile(w, r, path)
+}
+
+func (s *Server) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
+		return
 	}
-	sort.Strings(names)
-	for len(names) > maxBackups {
-		os.Remove(filepath.Join(dir, names[0]))
-		names = names[1:]
+	if err := os.Remove(path); err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "data:backup_delete", filepath.Base(path), "deleted", "")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleInspectBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
+		return
+	}
+	sum, err := backup.Inspect(path)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, sum)
+}
+
+// handleRestoreBackup menyiapkan pemulihan lalu memuat ulang IDNBot;
+// pemulihan dipasang saat database tertutup, setelah cadangan pengaman dibuat.
+func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.backupFile(w, r)
+	if !ok {
+		return
+	}
+	if s.restart == nil || s.backupPaths.DB == "" {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "pemulihan tidak tersedia", "")
+		return
+	}
+	var in struct {
+		WithConfig bool `json:"with_config"`
+	}
+	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in)
+	sum, err := backup.Stage(path, s.backupPaths, in.WithConfig)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "data:restore_staged", sum.Name, "restarting", "")
+	writeJSON(w, http.StatusOK, map[string]any{"staged": sum, "restarting": true})
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
+	go func() { time.Sleep(700 * time.Millisecond); s.restart() }()
+}
+
+// maxUpload adalah batas ukuran cadangan yang diunggah.
+const maxUpload = 1 << 30
+
+// handleUploadBackup menerima berkas cadangan (.zip/.db), menyimpannya di
+// folder cadangan, lalu memeriksanya. Berkas yang tidak valid dihapus.
+func (s *Server) handleUploadBackup(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
+	mr, err := r.MultipartReader()
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID", "unggah berkas lewat formulir (multipart)", "")
+		return
+	}
+	for {
+		part, err := mr.NextPart()
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID", "berkas tidak ditemukan dalam unggahan", "")
+			return
+		}
+		if part.FormName() != "file" {
+			continue
+		}
+		ext := strings.ToLower(filepath.Ext(part.FileName()))
+		if ext != ".zip" && ext != ".db" {
+			writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", "pilih berkas cadangan IDNBot (.zip atau .db)", "")
+			return
+		}
+		dir := s.backupPathsOrDefault().Backups
+		os.MkdirAll(dir, 0o750)
+		name := "idnbot-backup-" + time.Now().Format("20060102-150405") + "-unggahan" + ext
+		path := filepath.Join(dir, name)
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "INTERNAL", err.Error(), "")
+			return
+		}
+		_, err = io.Copy(f, part)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			os.Remove(path)
+			writeError(w, http.StatusRequestEntityTooLarge, "UPLOAD_FAILED", "gagal mengunggah: "+err.Error(), "")
+			return
+		}
+		sum, err := backup.Inspect(path)
+		if err != nil {
+			os.Remove(path)
+			writeError(w, http.StatusUnprocessableEntity, "INVALID_BACKUP", err.Error(), "")
+			return
+		}
+		s.store.AddAuditEntry("owner", "data:backup_upload", name, "ok", "")
+		writeJSON(w, http.StatusCreated, sum)
+		return
 	}
 }
 

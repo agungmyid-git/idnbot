@@ -44,6 +44,10 @@ type File struct {
 	// Vault Obsidian (menu Tools).
 	VaultDir         *string `json:"vault_dir,omitempty"`
 	VaultWriteFolder string  `json:"vault_write_folder,omitempty"`
+	// Cadangan (Beranda → Data).
+	BackupDaily      *bool   `json:"backup_daily,omitempty"`
+	BackupCopyDir    *string `json:"backup_copy_dir,omitempty"`
+	BackupWithConfig *bool   `json:"backup_with_config,omitempty"`
 }
 
 // Jenis penyedia model.
@@ -190,6 +194,15 @@ func (f File) apply(c *Config) {
 		c.VaultDir = *f.VaultDir
 	}
 	setStr(&c.VaultWriteFolder, f.VaultWriteFolder)
+	if f.BackupDaily != nil {
+		c.BackupDaily = *f.BackupDaily
+	}
+	if f.BackupCopyDir != nil {
+		c.BackupCopyDir = *f.BackupCopyDir
+	}
+	if f.BackupWithConfig != nil {
+		c.BackupWithConfig = *f.BackupWithConfig
+	}
 }
 
 // EnvLocked mengembalikan nama kolom berkas konfigurasi yang nilainya
@@ -206,6 +219,7 @@ func EnvLocked() []string {
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
 		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},
 		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
+		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
 	}
 	var out []string
 	for _, p := range pairs {
