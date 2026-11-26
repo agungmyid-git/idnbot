@@ -543,6 +543,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		if err != nil {
 			return fmt.Errorf("kanal Telegram: %w", err)
 		}
+		if v := os.Getenv("IDNBOT_TELEGRAM_API"); v != "" { // server Bot API sendiri / pengujian
+			tg.SetAPIBase(strings.TrimRight(v, "/"))
+		}
 		tg.OnFile = func(name string, data []byte) (string, error) {
 			m, err := fileStore.Save(name, data, "telegram")
 			if err != nil {

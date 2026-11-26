@@ -64,6 +64,16 @@ var catalog = map[string]string{
 	"berkas tidak ditemukan dalam unggahan":    "no file found in the upload",
 	"unggah berkas lewat formulir (multipart)": "upload the file through a form (multipart)",
 
+	// Masuk lewat Telegram
+	"Telegram belum terhubung — masuk dengan token dashboard": "Telegram is not connected — sign in with the dashboard token",
+	"gagal mengirim kode ke Telegram: %s":                     "failed to send the code to Telegram: %s",
+	"autentikasi dashboard tidak aktif":                       "dashboard authentication is not enabled",
+	"terlalu banyak permintaan kode — tunggu beberapa menit":  "too many code requests — wait a few minutes",
+	"minta kode baru dulu":                                    "request a new code first",
+	"kode sudah kedaluwarsa — minta kode baru":                "the code has expired — request a new one",
+	"kode salah — periksa lagi angka di Telegram":             "wrong code — check the digits in Telegram again",
+	"terlalu banyak percobaan salah — minta kode baru":        "too many wrong attempts — request a new code",
+
 	// Cadangan
 	"cadangan tidak ditemukan":                      "backup not found",
 	"nama cadangan tidak valid":                     "invalid backup name",

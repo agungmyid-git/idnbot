@@ -56,8 +56,8 @@ window.IDN_FEATURES = [
       en: ['setuju / tolak — approve or reject a request', '/id — show your user ID', '@researcher find the latest scholarship info'],
     },
     tips: {
-      id: ['Token bot itu rahasia — jangan dibagikan. Bila bocor, buat ulang lewat /revoke di BotFather.'],
-      en: ['The bot token is secret — never share it. If it leaks, regenerate it with /revoke in BotFather.'],
+      id: ['Token bot itu rahasia — jangan dibagikan. Bila bocor, buat ulang lewat /revoke di BotFather.', 'Bot juga dipakai untuk masuk ke dashboard: klik "Kirim kode ke Telegram" lalu ketik 6 angka yang dikirim bot.'],
+      en: ['The bot token is secret — never share it. If it leaks, regenerate it with /revoke in BotFather.', 'The bot also signs you in to the dashboard: click "Send code to Telegram" and type the 6 digits it sends.'],
     },
   },
   {

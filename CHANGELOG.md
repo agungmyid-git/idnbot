@@ -8,6 +8,19 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.25.0
+- **Masuk lewat Telegram**: halaman masuk kini punya tombol **Kirim kode ke
+  Telegram** — bot mengirim kode 6 angka ke pemilik, ketik kodenya dan langsung
+  masuk. Tidak perlu lagi menyalin token panjang.
+  - *Ingat perangkat ini* (30 hari) atau hanya sampai tab ditutup (12 jam).
+  - Kode sekali pakai, berlaku 5 menit; maks 3 kode per 10 menit; 5 kali salah
+    → kode hangus. Semua percobaan tercatat di audit.
+  - Sesi ditandatangani dengan token dashboard: tetap berlaku setelah IDNBot
+    dimuat ulang, dan langsung batal semua bila token dashboard diganti.
+  - Tombol **Keluar** di kiri bawah. Token dashboard tetap bisa dipakai
+    (*Masuk dengan token dashboard*) dan untuk akses API.
+- `IDNBOT_TELEGRAM_API` untuk memakai server Bot API sendiri.
+
 ## 0.24.0
 - **Format dibekukan menuju v1.0** (lihat `docs/KOMPATIBILITAS.md`):
   - Berkas pengaturan kini berversi (`config_version`); berkas lama

@@ -16,12 +16,12 @@ package setup
 import (
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"log/slog"
 	"net"
@@ -112,9 +112,7 @@ func (s *Service) guard(next http.HandlerFunc) http.HandlerFunc {
 				return
 			}
 		} else {
-			want := s.cfg.AuthToken
-			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+			if s.cfg.AuthToken == "" || !auth.Check(s.cfg.AuthToken, r.Header.Get("Authorization")) {
 				writeErr(w, http.StatusUnauthorized, "Masuk ke dashboard dulu (token tidak valid).")
 				return
 			}
