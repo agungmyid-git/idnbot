@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/ghub"
+	"github.com/agungmyid-git/idnbot/internal/mcp"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -314,6 +316,8 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			return err
 		}
 	}
+	// Server MCP: tool dari server didaftarkan saat mulai (paralel, maks 20 dtk).
+	mcpStatus := connectMCP(ctx, cfg.MCPServers, toolReg, log)
 	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
 	var vlt *vault.Vault
 	if cfg.VaultDir != "" {
@@ -561,6 +565,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	apiServer.SetSkillDrafter(drafter)
 	apiServer.SetSkillManager(cfg.SkillsDir, reloadSkills)
 	apiServer.SetFiles(fileStore)
+	apiServer.SetMCPStatus(mcpStatus)
 	if vlt != nil {
 		apiServer.SetVault(vlt)
 	}
@@ -672,4 +677,38 @@ func openBrowser(url string) {
 		cmd = exec.Command("xdg-open", url)
 	}
 	_ = cmd.Start()
+}
+
+// connectMCP menghubungkan server MCP aktif dan mendaftarkan tool-nya.
+// Server yang gagal tidak menghentikan IDNBot — statusnya tampil di menu Tools.
+func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.Registry, log *slog.Logger) []api.MCPStatus {
+	out := make([]api.MCPStatus, len(servers))
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	for i, sv := range servers {
+		out[i] = api.MCPStatus{ID: sv.ID, Name: sv.Name, URL: sv.URL, Trusted: sv.Trusted, Enabled: sv.Enabled, Tools: []string{}}
+		if !sv.Enabled {
+			continue
+		}
+		wg.Add(1)
+		go func(i int, sv config.MCPServerConf) {
+			defer wg.Done()
+			c := mcp.New(sv.URL, sv.Token, version.String())
+			cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+			defer cancel()
+			list, err := c.ListTools(cctx)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				out[i].Error = err.Error()
+				log.Warn("server MCP tidak terhubung", "server", sv.Name, "error", err)
+				return
+			}
+			names, _ := tools.RegisterMCPTools(reg, sv.ID, sv.Name, c, list, sv.Trusted)
+			out[i].Connected, out[i].Tools = true, names
+			log.Info("server MCP terhubung", "server", sv.Name, "tool", len(names))
+		}(i, sv)
+	}
+	wg.Wait()
+	return out
 }

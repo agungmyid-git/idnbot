@@ -86,6 +86,24 @@
         </div>
       </section>
 
+      <section class="card" id="mcp-card">
+        <h2>🔌 Server MCP</h2>
+        <p class="lead">Tambahkan tool dari server <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> (transport HTTP). Tool server yang tidak ditandai <b>dipercaya</b> selalu minta persetujuanmu sebelum dijalankan.</p>
+        <div id="mcp-list"></div>
+        <div class="set" style="border-bottom:0">
+          <div><b>Tambah server</b><div class="d">Isi nama, alamat endpoint MCP (mis. <code>https://contoh.com/mcp</code>), dan token bila diminta server. Klik <b>Uji</b> untuk melihat tool-nya.</div></div>
+          <div class="ctl">
+            <input type="text" id="mcp-name" placeholder="Nama, mis. Kalender Kantor" maxlength="60">
+            <input type="text" id="mcp-url" placeholder="https://…/mcp">
+            <input type="password" id="mcp-token" placeholder="Token (opsional)" autocomplete="off">
+            <label class="row" style="font-weight:500;font-size:13px"><input type="checkbox" id="mcp-trusted"> Dipercaya (tool jalan tanpa persetujuan)</label>
+            <div class="row"><button class="ghost small" id="mcp-test">Uji</button><button class="small" id="mcp-add">Tambah ke daftar</button></div>
+          </div>
+        </div>
+        <div id="mcp-msg"></div>
+        <div class="row hidden" id="mcp-save-row" style="margin-top:8px"><button id="mcp-save">Simpan server MCP &amp; muat ulang</button><span class="muted">Perubahan daftar server belum disimpan.</span></div>
+      </section>
+
       <section class="card">
         <h2>Pengaturan lanjutan</h2>
         <p class="lead">Perubahan disimpan ke konfigurasi lalu IDNBot dimuat ulang otomatis (beberapa detik).</p>
@@ -181,7 +199,6 @@ const CATALOG = {
   web_fetch: { ico: '🌐', label: 'Baca halaman web', d: 'Membuka URL publik dan membaca isinya (setiap pemakaian meminta persetujuanmu). Dibutuhkan skill /baca-halaman.', optional: 'web_fetch' },
 };
 const SOON = [
-  { ico: '🔌', label: 'Server MCP', d: 'Menambah tool dari server Model Context Protocol.' },
 ];
 const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
 
@@ -227,7 +244,8 @@ function renderTools(registered, settings) {
   const names = registered.map(t => t.name);
   const order = [...names, ...Object.keys(CATALOG).filter(n => CATALOG[n].optional && !names.includes(n))];
   order.forEach(n => {
-    const t = registered.find(x => x.name === n), c = CATALOG[n] || { ico: '🔧', label: n, d: t ? t.description : '' };
+    const t = registered.find(x => x.name === n);
+    const c = CATALOG[n] || (n.startsWith('mcp_') ? { ico: '🔌', label: n.replace(/^mcp_/, 'MCP · '), d: t ? t.description : '' } : { ico: '🔧', label: n, d: t ? t.description : '' });
     let ctl;
     if (c.optional) {
       const cb = el('input', { type: 'checkbox', 'data-opt': c.optional }); cb.checked = !!settings[c.optional];
@@ -240,7 +258,7 @@ function renderTools(registered, settings) {
         c.optional && locked.includes(c.optional) ? el('span', { class: 'lock', text: 'diatur lewat environment' }) : null), el('div', { class: 'd', text: c.d })),
       ctl));
   });
-  SOON.forEach(c => box.append(el('div', { class: 'tool soon' }, el('div', { class: 'ico', text: c.ico }),
+  (SOON || []).forEach(c => box.append(el('div', { class: 'tool soon' }, el('div', { class: 'ico', text: c.ico }),
     el('div', {}, el('div', { class: 'name' }, c.label), el('div', { class: 'd', text: c.d })), el('span', { class: 'badge', text: 'Segera' }))));
 }
 async function load() {
@@ -261,7 +279,7 @@ async function load() {
     if (locked.includes('embed_model')) $('embed_model').disabled = true;
     if (locked.includes('vault_dir')) { $('vault_dir').disabled = true; $('lock-vault_dir').classList.remove('hidden'); }
     if (locked.includes('vault_write_folder')) $('vault_write_folder').disabled = true;
-    loadVault();
+    loadVault(); loadMCP();
     if (locked.includes('skill_draft_tier')) $('skill_draft_tier').disabled = true;
     $('savebar').classList.remove('show');
   } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
@@ -310,6 +328,64 @@ async function loadVault() {
     box.append(el('div', { class: 'hint', text: 'Folder: ' + st.root + ' · tulis ke ' + st.write_folder + '/ · catatan berubah dipindai ulang otomatis setiap 2 menit.' }));
   } catch (e) { if (e.message !== 'unauthorized') box.append(el('div', { class: 'msg bad', text: e.message })); }
 }
+// ---------- Server MCP ----------
+let mcpServers = [], mcpStatus = {};
+function mcpMsg(kind, text, extra) { const m = $('mcp-msg'); m.innerHTML = ''; if (!text) return; m.append(el('div', { class: 'msg ' + kind, text }), extra || null); }
+function mcpDirty() { $('mcp-save-row').classList.remove('hidden'); }
+async function loadMCP() {
+  try {
+    const [cfg, st] = await Promise.all([api('/api/v1/mcp-config'), api('/api/v1/mcp/status')]);
+    mcpServers = cfg.servers.map(x => Object.assign({}, x, { token: '' }));
+    mcpStatus = {}; st.servers.forEach(x => mcpStatus[x.id] = x);
+    renderMCP();
+  } catch (e) { if (e.message !== 'unauthorized') mcpMsg('bad', e.message); }
+}
+function renderMCP() {
+  const box = $('mcp-list'); box.innerHTML = '';
+  if (!mcpServers.length) { box.append(el('div', { class: 'empty', text: 'Belum ada server MCP.' })); return; }
+  mcpServers.forEach((sv, i) => {
+    const st = mcpStatus[sv.id];
+    let badge;
+    if (!sv.enabled) badge = el('span', { class: 'badge', text: 'Nonaktif' });
+    else if (!st) badge = el('span', { class: 'badge warn', text: 'Belum disimpan' });
+    else if (st.connected) badge = el('span', { class: 'badge ok', text: 'Terhubung · ' + st.tools.length + ' tool' });
+    else badge = el('span', { class: 'badge bad', text: 'Gagal terhubung', title: st.error || '' });
+    const en = el('input', { type: 'checkbox' }); en.checked = sv.enabled; en.onchange = () => { sv.enabled = en.checked; mcpDirty(); renderMCP(); };
+    const tr = el('input', { type: 'checkbox' }); tr.checked = sv.trusted; tr.onchange = () => { sv.trusted = tr.checked; mcpDirty(); };
+    box.append(el('div', { class: 'tool' }, el('div', { class: 'ico', text: '🔌' }),
+      el('div', {}, el('div', { class: 'name' }, sv.name, badge), el('div', { class: 'd', text: sv.url + (sv.has_token ? ' · token tersimpan' : '') }),
+        st && st.error ? el('div', { class: 'd', style: 'color:var(--bad)', text: st.error }) : null,
+        st && st.tools.length ? el('div', { class: 'd', text: 'Tool: ' + st.tools.map(n => n.replace('mcp_' + sv.id + '_', '')).join(', ') }) : null,
+        el('label', { class: 'row', style: 'font-size:12.5px;font-weight:500;margin-top:4px' }, tr, 'Dipercaya (tanpa persetujuan)')),
+      el('div', { class: 'row' }, el('label', { class: 'switch', title: 'Aktif/mati' }, en, el('span')),
+        el('button', { class: 'icon small danger', text: '✕', title: 'Hapus server', onclick: () => { if (confirm('Hapus server ' + sv.name + '?')) { mcpServers.splice(i, 1); mcpDirty(); renderMCP(); } } }))));
+  });
+}
+$('mcp-test').onclick = async () => {
+  mcpMsg('info', 'Menghubungi server…');
+  try {
+    const r = await api('/api/v1/mcp-config/test', { method: 'POST', body: JSON.stringify({ url: $('mcp-url').value, token: $('mcp-token').value }) });
+    const ul = el('ul', { style: 'margin:6px 0 0;padding-left:20px;font-size:13px' }, r.tools.slice(0, 30).map(t => el('li', {}, el('code', { text: t.name }), ' — ' + (t.description || ''))));
+    mcpMsg('ok', '✓ Terhubung ke ' + (r.server || 'server') + ': ' + r.tools.length + ' tool.', ul);
+  } catch (e) { mcpMsg('bad', e.message); }
+};
+$('mcp-add').onclick = () => {
+  const name = $('mcp-name').value.trim(), url = $('mcp-url').value.trim();
+  if (!name || !url) { mcpMsg('bad', 'Isi nama dan alamat server.'); return; }
+  mcpServers.push({ id: '', name, url, token: $('mcp-token').value.trim(), trusted: $('mcp-trusted').checked, enabled: true, has_token: !!$('mcp-token').value.trim() });
+  ['mcp-name', 'mcp-url', 'mcp-token'].forEach(id => $(id).value = ''); $('mcp-trusted').checked = false;
+  mcpMsg('', ''); mcpDirty(); renderMCP();
+};
+$('mcp-save').onclick = async () => {
+  $('mcp-save').disabled = true;
+  try {
+    await api('/api/v1/mcp-config/save', { method: 'POST', body: JSON.stringify({ servers: mcpServers }) });
+    mcpMsg('info', 'Tersimpan — IDNBot dimuat ulang…');
+    await new Promise(r => setTimeout(r, 1500));
+    for (let i = 0; i < 40; i++) { try { if ((await fetch('/healthz', { cache: 'no-store' })).ok) break; } catch {} await new Promise(r => setTimeout(r, 750)); }
+    location.reload();
+  } catch (e) { mcpMsg('bad', e.message); $('mcp-save').disabled = false; }
+};
 $('discard').onclick = () => { fill(saved); renderTools([], saved); load(); };
 $('save').onclick = async () => {
   $('save').disabled = true; $('save-note').style.color = ''; $('save-note').textContent = 'Menyimpan…';

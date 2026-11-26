@@ -39,6 +39,8 @@ type File struct {
 	// GitHub (menu Tools). Token rahasia — tidak pernah ditampilkan utuh.
 	GitHub      *bool  `json:"github,omitempty"`
 	GitHubToken string `json:"github_token,omitempty"`
+	// Server MCP (menu Tools).
+	MCPServers []MCPServerConf `json:"mcp_servers,omitempty"`
 	// Vault Obsidian (menu Tools).
 	VaultDir         *string `json:"vault_dir,omitempty"`
 	VaultWriteFolder string  `json:"vault_write_folder,omitempty"`
@@ -50,6 +52,16 @@ const (
 	ProviderOpenAI    = "openai"    // OpenAI-compatible (OpenRouter, Vikey, DeepSeek, Groq, …)
 	ProviderOllama    = "ollama"    // Ollama lokal (gratis, tanpa data keluar)
 )
+
+// MCPServerConf adalah satu server MCP (Streamable HTTP).
+type MCPServerConf struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	URL     string `json:"url"`
+	Token   string `json:"token,omitempty"` // rahasia: Authorization Bearer
+	Trusted bool   `json:"trusted"`         // true = tool jalan tanpa persetujuan
+	Enabled bool   `json:"enabled"`
+}
 
 // ProviderConf adalah penyedia model yang didaftarkan pemilik.
 type ProviderConf struct {
@@ -169,6 +181,7 @@ func (f File) apply(c *Config) {
 	if f.SkillDraftTier != nil {
 		c.SkillDraftTier = *f.SkillDraftTier
 	}
+	c.MCPServers = f.MCPServers
 	if f.GitHub != nil {
 		c.GitHubEnabled = *f.GitHub
 	}
