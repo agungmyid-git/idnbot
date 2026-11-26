@@ -1,0 +1,51 @@
+## Roadmap menuju v1.0
+
+Posisi saat ini: **v0.20.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
+tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
+format konfigurasinya tidak lagi berubah-ubah.
+
+Estimasi dihitung dalam **sesi** (satu sesi ≈ satu percakapan pengembangan
+bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
+
+### P0 — wajib sebelum v1.0
+
+| # | Fitur | Kenapa | Estimasi |
+|---|---|---|---|
+| 1 | **Pembaruan otomatis**: rilis binary di GitHub Releases + tombol "Perbarui" di dashboard | Kini setiap pembaruan perlu `git pull` dan `go build` secara manual | 2 sesi |
+| 2 | **Pemasang untuk STB Armbian / Linux**: skrip satu baris + layanan systemd (menyala otomatis, restart bila crash) | Target utama: STB 2 GB sebagai server 24 jam | 1 sesi |
+| 3 | **Backup & pulihkan dari dashboard**: unduh/unggah cadangan, backup terjadwal ke folder lain (mis. Google Drive) | Saat ini backup bisa dibuat, tetapi belum bisa dipulihkan dari UI | 1 sesi |
+| 4 | **Akses dashboard dari luar dengan aman**: panduan Tailscale/Cloudflare Tunnel + halaman masuk yang lebih kuat | STB tidak punya layar; dashboard perlu dibuka dari laptop/HP | 1 sesi |
+| 5 | **Pembekuan format**: migrasi konfigurasi berversi, pesan error server dua bahasa, dokumentasi pengguna lengkap | Syarat "stabil" — pembaruan tidak merusak data lama | 1–2 sesi |
+
+### P1 — sangat berguna
+
+| # | Fitur | Kenapa | Estimasi |
+|---|---|---|---|
+| 6 | **MCP lewat stdio** (menjalankan server MCP lokal, mis. `npx …`) | Sebagian besar server MCP populer memakai stdio, bukan HTTP | 1 sesi |
+| 7 | **Gambar & foto** dari Telegram (model vision) | Foto dokumen, papan tulis, struk | 1 sesi |
+| 8 | **Pencarian web** (tool `web_search`, mis. Brave/Tavily/SearXNG) | Saat ini hanya bisa membaca URL yang sudah diketahui | 1 sesi |
+| 9 | **Agent pengembang**: IDNBot mencatat ide/bug ke vault dan membuat issue GitHub untuk dikerjakan | Langkah pertama menuju "mengembangkan dirinya sendiri" yang tetap terkendali | 1 sesi |
+| 10 | **Laporan berkala**: ringkasan mingguan biaya, tugas, dan catatan baru ke Telegram | Pemantauan tanpa membuka dashboard | 0,5 sesi |
+
+### P2 — nanti
+
+| # | Fitur | Estimasi |
+|---|---|---|
+| 11 | Pesan suara Telegram → teks (transkripsi) | 1 sesi |
+| 12 | OCR untuk PDF hasil pindaian | 1 sesi |
+| 13 | Integrasi kalender & email (lewat MCP) | 1 sesi |
+| 14 | Multi-pengguna dengan memori terpisah per orang | 2 sesi |
+| 15 | Kanal tambahan (WhatsApp resmi / Discord) | 2 sesi |
+
+### Perkiraan total
+
+- **P0 (wajib v1.0): ±6–7 sesi.** Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
+  tercapai dalam **±3 minggu**.
+- P1 bisa dikerjakan sambil jalan, termasuk di v1.x.
+
+### Sudah selesai (dari daftar ide)
+
+- [x] Halaman versi & status build: menu **Tentang IDNBot** dan `/healthz` (versi + commit)
+- [x] Manajemen memori: menu **Memori** (lihat, tambah, ubah, hapus, uji ingatan)
+- [x] Log pengembangan per rilis: catatan otomatis di `IDNBot/Rilis/` pada vault (v0.20.0)
+- [x] Uji tulis ke vault: tombol **Uji tulis** → `IDNBot/tes-koneksi.md` (v0.20.0)

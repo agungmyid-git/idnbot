@@ -154,3 +154,32 @@ func TestVaultWriteFolderCreated(t *testing.T) {
 		t.Fatal("catatan pengantar dibuat ulang padahal folder sudah ada")
 	}
 }
+
+func TestVaultTestWriteAndRelease(t *testing.T) {
+	v, root := testVault(t)
+	res, err := v.TestWrite()
+	if err != nil || res.Path != "IDNBot/tes-koneksi.md" {
+		t.Fatalf("test write: %+v %v", res, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "IDNBot", "tes-koneksi.md")); err != nil {
+		t.Fatal(err)
+	}
+	ok, err := v.WriteRelease("1.2.3", "- fitur baru", "# Catatan\n\n## 1.2.3\n- fitur baru")
+	if err != nil || !ok {
+		t.Fatalf("release: %v %v", ok, err)
+	}
+	b, err := os.ReadFile(filepath.Join(root, "IDNBot", "Rilis", "IDNBot v1.2.3.md"))
+	if err != nil || !strings.Contains(string(b), "fitur baru") || !strings.Contains(string(b), "[[Riwayat rilis]]") {
+		t.Fatalf("isi rilis: %q %v", b, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "IDNBot", "Rilis", "Riwayat rilis.md")); err != nil {
+		t.Fatal(err)
+	}
+	// Versi yang sama tidak ditulis ulang.
+	if ok, _ := v.WriteRelease("1.2.3", "- lain", ""); ok {
+		t.Fatal("rilis yang sama ditulis ulang")
+	}
+	if n, err := v.Read("IDNBot v1.2.3"); err != nil || n == nil {
+		t.Fatalf("catatan rilis tidak terindeks: %v", err)
+	}
+}

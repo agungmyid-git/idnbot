@@ -608,3 +608,79 @@ func wikiList(titles []string, n int) string {
 	}
 	return strings.Join(out, ", ")
 }
+
+// TestWriteResult adalah hasil uji tulis ke vault.
+type TestWriteResult struct {
+	Path string `json:"path"`
+	Full string `json:"full"`
+	MS   int64  `json:"ms"`
+}
+
+// TestWrite menulis catatan kecil "<folder tulis>/tes-koneksi.md", membacanya
+// kembali, dan memastikan isinya sama — bukti IDNBot benar-benar bisa menulis
+// ke vault (izin folder, sinkronisasi Drive, dll.).
+func (v *Vault) TestWrite() (TestWriteResult, error) {
+	start := time.Now()
+	rel := v.writeFolder + "/tes-koneksi.md"
+	full, err := v.safePath(rel)
+	if err != nil {
+		return TestWriteResult{}, err
+	}
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		return TestWriteResult{}, fmt.Errorf("gagal membuat folder: %w", err)
+	}
+	now := time.Now().Format("2006-01-02 15:04:05")
+	content := "---\ntags: [idnbot]\n---\n# Tes koneksi\n\nIDNBot berhasil menulis ke vault ini pada **" + now +
+		"**.\n\nCatatan ini ditimpa setiap kali tombol *Uji tulis* di menu Tools ditekan, dan boleh dihapus.\n"
+	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+		return TestWriteResult{}, fmt.Errorf("gagal menulis: %w", err)
+	}
+	got, err := os.ReadFile(full)
+	if err != nil {
+		return TestWriteResult{}, fmt.Errorf("tertulis, tetapi gagal dibaca kembali: %w", err)
+	}
+	if string(got) != content {
+		return TestWriteResult{}, errors.New("isi yang dibaca kembali berbeda dari yang ditulis")
+	}
+	v.reindexOne(rel, full)
+	return TestWriteResult{Path: rel, Full: full, MS: time.Since(start).Milliseconds()}, nil
+}
+
+// WriteRelease mencatat rilis IDNBot ke "<folder tulis>/Rilis/":
+// satu catatan per versi (dibuat sekali, tidak ditimpa) dan "Riwayat rilis.md"
+// berisi seluruh catatan perubahan (diperbarui bila versinya baru).
+// Mengembalikan true bila catatan versi baru dibuat.
+func (v *Vault) WriteRelease(ver, notes, changelog string) (bool, error) {
+	if ver == "" || strings.TrimSpace(notes) == "" {
+		return false, nil
+	}
+	dir := v.writeFolder + "/Rilis"
+	rel := dir + "/IDNBot v" + ver + ".md"
+	full, err := v.safePath(rel)
+	if err != nil {
+		return false, err
+	}
+	if _, err := os.Stat(full); err == nil {
+		return false, nil // versi ini sudah tercatat
+	}
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		return false, err
+	}
+	today := time.Now().Format("2006-01-02")
+	body := "---\ntags: [idnbot, rilis]\nversi: " + ver + "\ntanggal: " + today + "\n---\n# IDNBot v" + ver +
+		"\n\nTerpasang pada " + today + ". Lihat juga [[Riwayat rilis]].\n\n" + strings.TrimSpace(notes) + "\n"
+	if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+		return false, err
+	}
+	v.reindexOne(rel, full)
+	if strings.TrimSpace(changelog) != "" {
+		hrel := dir + "/Riwayat rilis.md"
+		if hfull, err := v.safePath(hrel); err == nil {
+			h := "---\ntags: [idnbot, rilis]\n---\n" + strings.TrimSpace(changelog) + "\n"
+			if os.WriteFile(hfull, []byte(h), 0o644) == nil {
+				v.reindexOne(hrel, hfull)
+			}
+		}
+	}
+	return true, nil
+}

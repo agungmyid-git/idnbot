@@ -144,6 +144,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/vault/status", s.limit(s.auth(s.handleVaultStatus)))
 	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
 	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
+	s.mux.HandleFunc("POST /api/v1/vault/test-write", s.limit(s.auth(s.handleVaultTestWrite)))
 	s.mux.HandleFunc("GET /api/v1/skill-proposals", s.limit(s.auth(s.handleListSkillProposals)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/draft", s.limit(s.auth(s.handleDraftSkill)))
 	s.mux.HandleFunc("POST /api/v1/skill-proposals/{id}/decide", s.limit(s.auth(s.handleDecideSkillProposal)))
@@ -996,6 +997,19 @@ func newID() string {
 		return time.Now().Format("20060102150405.000000")
 	}
 	return hex.EncodeToString(b)
+}
+
+func (s *Server) handleVaultTestWrite(w http.ResponseWriter, r *http.Request) {
+	if s.vault == nil {
+		writeError(w, http.StatusUnprocessableEntity, "NOT_CONFIGURED", "vault Obsidian belum diatur", "")
+		return
+	}
+	res, err := s.vault.TestWrite()
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "WRITE_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 // SetVault memasang vault Obsidian untuk endpoint status/indeks/cari.

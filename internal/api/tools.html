@@ -324,7 +324,16 @@ async function loadVault() {
       try { const x = await api('/api/v1/vault/reindex', { method: 'POST' }); reidx.textContent = '✓ ' + x.changed + ' berubah (' + x.ms + ' md)'; setTimeout(loadVault, 1500); }
       catch (e) { reidx.textContent = 'Gagal'; alert(e.message); }
     } });
-    box.append(el('div', { class: 'row' }, q, el('button', { text: 'Uji', onclick: run }), reidx), out);
+    const wout = el('div', {});
+    const wtest = el('button', { class: 'ghost', text: 'Uji tulis', title: 'Tulis catatan tes-koneksi ke vault lalu baca kembali', onclick: async () => {
+      wtest.disabled = true; wout.innerHTML = '';
+      try {
+        const x = await api('/api/v1/vault/test-write', { method: 'POST' });
+        wout.append(el('div', { class: 'msg ok', style: 'margin-top:10px' }, el('span', { text: '✓ Berhasil menulis & membaca kembali ' }), el('code', { text: x.path }), el('span', { text: ' (' + x.ms + ' md). Buka Obsidian untuk melihatnya.' })));
+      } catch (e) { wout.append(el('div', { class: 'msg bad', style: 'margin-top:10px', text: 'Uji tulis gagal: ' + e.message })); }
+      wtest.disabled = false;
+    } });
+    box.append(el('div', { class: 'row' }, q, el('button', { text: 'Uji', onclick: run }), wtest, reidx), out, wout);
     box.append(el('div', { class: 'hint', text: 'Folder: ' + st.root + ' · tulis ke ' + st.write_folder + '/ · catatan berubah dipindai ulang otomatis setiap 2 menit.' }));
   } catch (e) { if (e.message !== 'unauthorized') box.append(el('div', { class: 'msg bad', text: e.message })); }
 }
