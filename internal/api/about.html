@@ -46,6 +46,10 @@
   .fmodal .ex code { display: inline-block; white-space: normal; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
   .fmodal .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
   .fmodal .foot .nav-btns { display: flex; gap: 8px; }
+  .upd-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .upd-head .big { font-size: 20px; font-weight: 700; }
+  .upd-notes { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); max-height: 260px; overflow: auto; font-size: 14px; }
+  .upd-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .fact { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
   .fact .label { font-size: 13px; color: var(--muted); }
@@ -68,6 +72,14 @@
           <div class="tag">Ultralight · Supersmart · Effortless</div>
           <p>IDNBot adalah asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop, STB, atau VPS. Kamu mengobrol dengannya lewat Telegram atau dashboard ini; IDNBot mengingat hal penting tentangmu, mengerjakan tugas dengan bantuan model AI pilihanmu, dan selalu meminta izin sebelum melakukan hal yang berisiko.</p>
         </div>
+      </section>
+
+      <section class="card" id="update-card">
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h2 style="margin:0">Pembaruan</h2>
+          <button class="ghost small" id="upd-check">Periksa sekarang</button>
+        </div>
+        <div id="upd-body" style="margin-top:10px"><p class="muted">memuat…</p></div>
       </section>
 
       <section class="card">
@@ -164,6 +176,76 @@
   });
   window.addEventListener('hashchange', () => { if (location.hash) open(location.hash.slice(1), false); else close(false); });
   if (location.hash) open(location.hash.slice(1), false);
+})();
+
+// ---------- Pembaruan ----------
+(() => {
+  const body = document.getElementById('upd-body'), chk = document.getElementById('upd-check');
+  const hdr = () => IDN.headers({ 'Content-Type': 'application/json' });
+  const tr = t => (IDN.tr ? IDN.tr(t) : t);
+  const when = d => d && !d.startsWith('0001') ? new Date(d).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+  function h(tag, attrs, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); } e.append(...kids.filter(Boolean)); return e; }
+  async function call(path, method) {
+    const r = await fetch(path, { method: method || 'GET', headers: hdr() });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new Error(tr('Masuk ke dashboard dulu (menu Beranda) untuk memeriksa pembaruan.'));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+    return j;
+  }
+  function render(s) {
+    body.innerHTML = '';
+    const head = h('div', { class: 'upd-head' });
+    if (s.available) {
+      head.append(h('span', { class: 'badge warn', text: tr('Versi baru tersedia') }), h('span', { class: 'big', text: 'v' + s.current + ' → v' + s.latest }));
+    } else if (s.latest) {
+      head.append(h('span', { class: 'badge ok', text: tr('Sudah terbaru') }), h('span', { class: 'big', text: 'v' + s.current }));
+    } else {
+      head.append(h('span', { class: 'big', text: 'v' + s.current }));
+    }
+    body.append(head);
+    body.append(h('div', { class: 'hint', style: 'margin-top:6px', text: tr('Terakhir diperiksa') + ': ' + when(s.checked_at) + ' · ' + tr('sumber') + ': github.com/' + s.repo }));
+    if (s.error) body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: s.error }));
+    if (s.available) {
+      if (s.notes) { const n = h('div', { class: 'upd-notes md' }); n.innerHTML = IDN.markdown(s.notes); body.append(n); }
+      const acts = h('div', { class: 'upd-actions' });
+      if (s.can_apply) {
+        const btn = h('button', { text: tr('Perbarui sekarang') });
+        btn.onclick = () => apply(btn, s.latest);
+        acts.append(btn, h('span', { class: 'hint', text: tr('IDNBot mengunduh, memverifikasi, lalu menyala ulang sendiri (±10–30 detik). Data dan pengaturan tetap.') }));
+      } else {
+        acts.append(h('div', { class: 'msg info', text: tr('Tidak bisa dipasang otomatis') + ': ' + (s.reason || '') }));
+      }
+      if (s.url) acts.append(h('a', { href: s.url, target: '_blank', rel: 'noopener', text: tr('Lihat di GitHub ↗') }));
+      body.append(acts);
+    }
+  }
+  async function apply(btn, latest) {
+    if (!confirm(tr('Perbarui IDNBot ke versi baru sekarang? IDNBot akan berhenti sebentar lalu menyala lagi.'))) return;
+    btn.disabled = true; btn.textContent = tr('Mengunduh & memverifikasi…');
+    try {
+      await call('/api/v1/update/apply', 'POST');
+      btn.textContent = tr('Menyalakan ulang…');
+      const start = Date.now();
+      const poll = async () => {
+        try { const j = await (await fetch('/healthz', { cache: 'no-store' })).json(); if (j.version === 'v' + latest) { location.reload(); return; } } catch {}
+        if (Date.now() - start > 90000) { body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: tr('IDNBot belum menyala lagi. Jalankan ulang lewat ikon di Desktop.') })); return; }
+        setTimeout(poll, 1500);
+      };
+      setTimeout(poll, 2000);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = tr('Perbarui sekarang');
+      body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: e.message }));
+    }
+  }
+  async function load(force) {
+    try {
+      const s = await call(force ? '/api/v1/update/check' : '/api/v1/update', force ? 'POST' : 'GET');
+      render(s);
+      return s;
+    } catch (e) { body.innerHTML = ''; body.append(h('div', { class: 'msg info', text: e.message })); }
+  }
+  chk.onclick = async () => { chk.disabled = true; chk.textContent = tr('Memeriksa…'); await load(true); chk.disabled = false; chk.textContent = tr('Periksa sekarang'); };
+  load(false).then(s => { if (s && (!s.checked_at || s.checked_at.startsWith('0001'))) load(true); });
 })();
 (async () => {
   try {

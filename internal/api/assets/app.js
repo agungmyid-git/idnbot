@@ -256,6 +256,17 @@
       let ver = '';
       try { ver = (await r.json()).version || ''; } catch {}
       txt.textContent = ok ? 'IDNBot berjalan' + (ver ? ' · ' + ver : '') : 'IDNBot bermasalah';
+      if (ok && IDN.token()) {
+        try {
+          const u = await fetch('/api/v1/update', { headers: IDN.headers(), cache: 'no-store' });
+          const s = u.ok ? await u.json() : null;
+          let a = document.getElementById('upd-link');
+          if (s && s.available) {
+            if (!a) { a = document.createElement('a'); a.id = 'upd-link'; a.className = 'upd-link'; a.href = '/about#update-card'; txt.parentElement.after(a); }
+            a.textContent = '🆕 v' + s.latest + ' tersedia — perbarui';
+          } else if (a) a.remove();
+        } catch {}
+      }
     } catch { dot.className = 'dot bad'; txt.textContent = 'IDNBot tidak terjangkau'; }
   }
   document.addEventListener('DOMContentLoaded', () => {

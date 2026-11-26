@@ -64,6 +64,9 @@ Konfigurasi lewat environment:
 | `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval. Juga bisa lewat menu Tools |
 | `IDNBOT_VAULT_DIR` | kosong | Folder vault Obsidian sebagai memori terstruktur (indeks catatan, tautan, backlink, tag; tool `vault_*`). Juga bisa lewat menu Tools |
 | `IDNBOT_VAULT_WRITE_FOLDER` | `IDNBot` | Subfolder vault tempat IDNBot menulis catatan sendiri |
+| `IDNBOT_UPDATE_REPO` | `agungmyid-git/idnbot` | Repositori GitHub sumber pembaruan otomatis. Repo privat memakai token GitHub (menu Tools) dengan izin Contents: Read |
+| `IDNBOT_UPDATE_CHECK` | `1` | `0` mematikan pemeriksaan rilis berkala (tiap 6 jam) dan kabar pembaruan ke Telegram |
+| `IDNBOT_UPDATE_API` | `https://api.github.com` | Alamat API rilis (GitHub Enterprise / pengujian) |
 
 **Tarif wajib dikonfigurasi untuk provider berbayar.** Model tanpa tarif
 ditolak (fail-closed) agar biaya tidak tercatat tanpa dasar. Tarif diambil
@@ -389,3 +392,18 @@ chat Telegram pemilik (bila kanal aktif).
 - **Test store gagal** — pastikan tidak ada proses lain yang mengunci berkas
   `.db`; test memakai `:memory:` sehingga seharusnya tidak terjadi.
 - **Port 47200 dipakai** — IDNBot otomatis memakai port berikutnya (lihat log `dashboard IDNBot`); untuk port tetap: `IDNBOT_PORT=47300 make run`.
+
+## Rilis & pembaruan otomatis
+
+1. Naikkan `Number` di `internal/version/version.go` dan tambahkan bagian
+   `## X.Y.Z` di `CHANGELOG.md`.
+2. Push. Workflow `.github/workflows/release.yml` mendeteksi perubahan versi,
+   menjalankan tes, membangun biner semua platform (`make dist`), dan membuat
+   GitHub Release `vX.Y.Z` berisi biner + `SHA256SUMS.txt`, dengan catatan rilis
+   dari CHANGELOG.
+3. IDNBot di komputer pengguna memeriksa rilis tiap 6 jam (dan lewat tombol
+   *Periksa sekarang* di Tentang IDNBot), mengabari pemilik lewat Telegram,
+   lalu memasang pembaruan dari tombol *Perbarui sekarang*:
+   unduh → cocokkan SHA-256 → program lama disisihkan sebagai `*.old` →
+   program baru dijalankan dengan argumen yang sama. Di bawah systemd, IDNBot
+   keluar dengan kode 75 agar systemd menyalakannya lagi.
