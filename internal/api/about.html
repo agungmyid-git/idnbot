@@ -28,6 +28,24 @@
   .feat .ico { font-size: 20px; width: 28px; text-align: center; flex: none; }
   .feat b { display: block; font-size: 14px; }
   .feat span { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  button.feat { cursor: pointer; font: inherit; font-weight: 400; text-align: left; background: var(--surface); color: var(--text); width: 100%; white-space: normal; justify-content: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+  button.feat:hover, button.feat:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+  .feat .more { display: block; margin-top: 6px; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  .fmodal { position: fixed; inset: 0; background: rgba(10,14,22,.45); z-index: 40; display: grid; place-items: center; padding: 16px; }
+  .fmodal .card { width: 100%; max-width: 640px; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; position: relative; }
+  .fmodal .head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; padding-right: 36px; }
+  .fmodal .head .ico { font-size: 30px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); flex: none; }
+  .fmodal .head h2 { margin: 0; }
+  .fmodal .head .sub { color: var(--muted); font-size: 14px; }
+  .fmodal .x { position: absolute; top: 14px; right: 14px; }
+  .fmodal h3 { font-size: 14.5px; margin: 18px 0 6px; }
+  .fmodal p { line-height: 1.65; margin: 0; }
+  .fmodal ol, .fmodal ul { margin: 0; padding-left: 22px; }
+  .fmodal li { margin: 5px 0; line-height: 1.55; }
+  .fmodal .ex li { list-style: none; margin-left: -22px; }
+  .fmodal .ex code { display: inline-block; white-space: normal; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
+  .fmodal .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .fmodal .foot .nav-btns { display: flex; gap: 8px; }
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .fact { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
   .fact .label { font-size: 13px; color: var(--muted); }
@@ -76,23 +94,8 @@
 
       <section class="card">
         <h2>Fitur</h2>
-        <p class="lead">Klik untuk membuka menunya.</p>
-        <div class="features">
-          <a class="feat" href="/chat"><span class="ico">💬</span><div><b>Chat</b><span>Mengobrol dari browser; panggil agent dengan @nama; grup chat.</span></div></a>
-          <a class="feat" href="/agents"><span class="ico">🤖</span><div><b>Tim agent</b><span>Agent dengan peran, model, skill, tool, memori, dan anggaran sendiri.</span></div></a>
-          <div class="feat"><span class="ico">✈️</span><div><b>Telegram</b><span>Chat, persetujuan, laporan, dan peringatan biaya langsung ke HP.</span></div></div>
-          <a class="feat" href="/memory"><span class="ico">🗂️</span><div><b>Memori</b><span>Hal yang diingat IDNBot — lihat, ubah, dan uji ingatannya.</span></div></a>
-          <a class="feat" href="/tools"><span class="ico">📒</span><div><b>Vault Obsidian</b><span>Catatanmu jadi memori terstruktur: tautan, backlink, tag.</span></div></a>
-          <a class="feat" href="/skills"><span class="ico">🧩</span><div><b>Skill</b><span>Keahlian siap pakai; pasang dari GitHub atau tulis sendiri.</span></div></a>
-          <a class="feat" href="/tools"><span class="ico">🔧</span><div><b>Tools</b><span>Kemampuan agen (jam, memori, web) dan pengaturan lanjutan.</span></div></a>
-          <a class="feat" href="/models"><span class="ico">🧠</span><div><b>Model AI</b><span>Pilih penyedia dan model per tingkat, lengkap dengan harga.</span></div></a>
-          <a class="feat" href="/"><span class="ico">✅</span><div><b>Persetujuan</b><span>Tindakan berisiko menunggu izinmu di Beranda atau Telegram.</span></div></a>
-          <a class="feat" href="/"><span class="ico">💰</span><div><b>Biaya &amp; plafon</b><span>Biaya setiap jawaban dalam rupiah dan batas bulanan.</span></div></a>
-          <a class="feat" href="/"><span class="ico">⏰</span><div><b>Jadwal</b><span>Perintah otomatis dengan jadwal cron.</span></div></a>
-          <a class="feat" href="/tools"><span class="ico">📈</span><div><b>Evaluasi &amp; perbaikan diri</b><span>Uji kualitas berkala dan draf skill yang kamu setujui.</span></div></a>
-          <a class="feat" href="/setup"><span class="ico">⚙️</span><div><b>Pengaturan</b><span>Bot Telegram, pemilik, plafon biaya, mode ringan.</span></div></a>
-
-        </div>
+        <p class="lead">Klik fitur untuk melihat penjelasan lengkap dan cara memakainya.</p>
+        <div class="features" id="features"></div>
       </section>
 
       <section class="card">
@@ -106,7 +109,62 @@
     </div>
   </main>
 </div>
+<script src="/assets/features.js"></script>
 <script>
+(() => {
+  const L = (window.IDN && IDN.lang) === 'en' ? 'en' : 'id';
+  const T = {
+    id: { what: 'Apa ini?', steps: 'Cara memakai', ex: 'Contoh', tips: 'Tips & catatan', open: 'Buka menu', prev: '← Sebelumnya', next: 'Berikutnya →', close: 'Tutup', more: 'Selengkapnya →' },
+    en: { what: 'What is it?', steps: 'How to use', ex: 'Examples', tips: 'Tips & notes', open: 'Open', prev: '← Previous', next: 'Next →', close: 'Close', more: 'Learn more →' },
+  }[L];
+  const F = window.IDN_FEATURES || [];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const grid = document.getElementById('features');
+  grid.setAttribute('data-raw', '');
+  grid.innerHTML = F.map(f => '<button type="button" class="feat" data-id="' + f.id + '"><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) +
+    '</b><span>' + esc(f.short[L]) + '</span><span class="more">' + T.more + '</span></div></button>').join('');
+  grid.onclick = e => { const b = e.target.closest('.feat'); if (b) open(b.dataset.id); };
+  let modal = null;
+  function list(items, cls, ordered, code) {
+    if (!items || !items[L] || !items[L].length) return '';
+    const tag = ordered ? 'ol' : 'ul';
+    return '<' + tag + (cls ? ' class="' + cls + '"' : '') + '>' + items[L].map(x => '<li>' + (code ? '<code>' + esc(x) + '</code>' : esc(x)) + '</li>').join('') + '</' + tag + '>';
+  }
+  function open(id, push = true) {
+    const i = F.findIndex(f => f.id === id); if (i < 0) return;
+    const f = F[i], prev = F[(i - 1 + F.length) % F.length], next = F[(i + 1) % F.length];
+    close(false);
+    modal = document.createElement('div'); modal.className = 'fmodal'; modal.setAttribute('data-raw', '');
+    modal.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="' + esc(f.title[L]) + '">' +
+      '<button class="ghost small x" data-act="close" aria-label="' + T.close + '">✕</button>' +
+      '<div class="head"><span class="ico">' + f.ico + '</span><div><h2>' + esc(f.title[L]) + '</h2><div class="sub">' + esc(f.short[L]) + '</div></div></div>' +
+      '<h3>' + T.what + '</h3><p>' + esc(f.what[L]) + '</p>' +
+      (f.steps ? '<h3>' + T.steps + '</h3>' + list(f.steps, '', true) : '') +
+      (f.examples ? '<h3>' + T.ex + '</h3>' + list(f.examples, 'ex', false, true) : '') +
+      (f.tips ? '<h3>' + T.tips + '</h3>' + list(f.tips) : '') +
+      '<div class="foot"><div class="nav-btns"><button class="ghost small" data-go="' + prev.id + '">' + T.prev + '</button>' +
+      '<button class="ghost small" data-go="' + next.id + '">' + T.next + '</button></div>' +
+      (f.href ? '<a class="btn" href="' + f.href + '">' + T.open + ' ' + esc(f.title[L]) + ' →</a>' : '') + '</div></div>';
+    modal.onclick = e => {
+      if (e.target === modal || e.target.closest('[data-act=close]')) return close();
+      const g = e.target.closest('[data-go]'); if (g) open(g.dataset.go);
+    };
+    document.body.append(modal);
+    modal.querySelector('.x').focus();
+    if (push) history.replaceState(null, '', '#' + id);
+  }
+  function close(clear = true) {
+    if (modal) { modal.remove(); modal = null; }
+    if (clear && location.hash) history.replaceState(null, '', location.pathname);
+  }
+  document.addEventListener('keydown', e => {
+    if (!modal) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const b = modal.querySelectorAll('[data-go]')[e.key === 'ArrowRight' ? 1 : 0]; if (b) open(b.dataset.go); }
+  });
+  window.addEventListener('hashchange', () => { if (location.hash) open(location.hash.slice(1), false); else close(false); });
+  if (location.hash) open(location.hash.slice(1), false);
+})();
 (async () => {
   try {
     const h = await (await fetch('/healthz', { cache: 'no-store' })).json();

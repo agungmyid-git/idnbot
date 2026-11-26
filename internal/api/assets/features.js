@@ -1,0 +1,317 @@
+// IDNBot — penjelasan rinci setiap fitur (dua bahasa) untuk halaman Tentang.
+// Teks ditulis langsung per bahasa, sehingga tidak melewati penerjemah otomatis.
+window.IDN_FEATURES = [
+  {
+    id: 'chat', ico: '💬', href: '/chat',
+    title: { id: 'Chat', en: 'Chat' },
+    short: { id: 'Mengobrol dari browser; panggil agent dengan @nama; grup chat.', en: 'Chat from the browser; call agents with @name; group chats.' },
+    what: {
+      id: 'Halaman Chat adalah tempat mengobrol dengan IDNBot langsung dari browser, tanpa membuka Telegram. Di sisi kiri ada daftar percakapan; setiap percakapan bisa dengan satu agent atau sebuah grup berisi beberapa agent. Jawaban ditampilkan rapi (tebal, miring, daftar, tabel, kode).',
+      en: 'The Chat page lets you talk to IDNBot straight from the browser, without opening Telegram. The left side lists your conversations; each one is with a single agent or a group of several agents. Answers are nicely formatted (bold, italics, lists, tables, code).',
+    },
+    steps: {
+      id: ['Klik "+ Chat baru", lalu pilih agent yang ingin diajak bicara.', 'Tulis pesan dan tekan Enter (Shift+Enter untuk baris baru).', 'Ketik @nama-agent di tengah pesan untuk memanggil agent lain di percakapan yang sama.', 'Pilih "Grup baru" untuk membuat diskusi beberapa agent sekaligus.', 'Pakai tombol 📎 untuk melampirkan PDF/TXT/MD/CSV.'],
+      en: ['Click "+ New chat", then choose the agent to talk to.', 'Type a message and press Enter (Shift+Enter for a new line).', 'Type @agent-name in a message to call another agent into the same conversation.', 'Choose "New group" to let several agents discuss together.', 'Use the 📎 button to attach a PDF/TXT/MD/CSV file.'],
+    },
+    examples: {
+      id: ['ingat: rapat guru setiap Senin jam 7', '@penulis buatkan caption Instagram untuk lomba 17-an', 'Ringkas berkas yang saya lampirkan dalam 5 poin'],
+      en: ['remember: teachers meeting every Monday at 7', '@writer make an Instagram caption for the Independence Day contest', 'Summarize the attached file in 5 points'],
+    },
+    tips: {
+      id: ['Percakapan dari Telegram juga tampil di sini, tetapi hanya bisa dibaca.', 'Awali pesan dengan "ingat:" untuk langsung menyimpan memori.'],
+      en: ['Telegram conversations also appear here, but are read-only.', 'Start a message with "ingat:" (remember) to save a memory right away.'],
+    },
+  },
+  {
+    id: 'agents', ico: '🤖', href: '/agents',
+    title: { id: 'Tim agent', en: 'Agent team' },
+    short: { id: 'Agent dengan peran, model, skill, tool, memori, dan anggaran sendiri.', en: 'Agents with their own role, model, skills, tools, memory, and budget.' },
+    what: {
+      id: 'Agent adalah "anggota tim" IDNBot dengan keahlian masing-masing — misalnya Penulis, Peneliti, atau Keuangan. Setiap agent punya instruksi, model AI, skill, tool, cara memakai memori, dan plafon biaya bulanan sendiri, sehingga kamu bisa membagi pekerjaan seperti dalam tim sungguhan.',
+      en: 'Agents are IDNBot "team members" with their own expertise — for example Writer, Researcher, or Finance. Each agent has its own instructions, AI model, skills, tools, memory mode, and monthly budget, so you can split work like a real team.',
+    },
+    steps: {
+      id: ['Buka menu Agent → "Agent baru", atau mulai dari templat.', 'Isi nama, ikon, peran singkat, dan instruksi khusus (gaya bahasa, hal yang boleh/tidak).', 'Pilih model (Otomatis disarankan), skill, dan tool yang boleh dipakai.', 'Atur memori: Bersama, Pribadi, atau Mati — lalu plafon bulanan bila perlu.', 'Simpan, lalu panggil di Chat dengan @nama.'],
+      en: ['Open Agents → "New agent", or start from a template.', 'Fill in name, icon, short role, and custom instructions (tone, dos and don\'ts).', 'Choose the model (Automatic recommended), skills, and allowed tools.', 'Set memory: Shared, Private, or Off — and a monthly cap if needed.', 'Save, then call it in Chat with @name.'],
+    },
+    tips: {
+      id: ['Memori "Pribadi" cocok untuk agent yang mengurus hal rahasia (mis. keuangan).', 'Biaya per agent tercatat terpisah, terlihat di kartu agent.', 'Matikan agent yang jarang dipakai agar daftar tetap rapi.'],
+      en: ['"Private" memory suits agents handling sensitive things (e.g. finance).', 'Each agent\'s cost is tracked separately and shown on its card.', 'Disable rarely used agents to keep the list tidy.'],
+    },
+  },
+  {
+    id: 'telegram', ico: '✈️', href: '/setup',
+    title: { id: 'Telegram', en: 'Telegram' },
+    short: { id: 'Chat, persetujuan, laporan, dan peringatan biaya langsung ke HP.', en: 'Chat, approvals, reports, and cost alerts straight to your phone.' },
+    what: {
+      id: 'IDNBot terhubung dengan bot Telegram pribadimu, sehingga kamu bisa memakainya dari HP di mana saja. Persetujuan tindakan berisiko, laporan, draf skill, dan peringatan biaya juga dikirim ke Telegram. Hanya pemilik dan pengguna yang diizinkan yang bisa mengobrol.',
+      en: 'IDNBot connects to your private Telegram bot so you can use it from your phone anywhere. Approvals for risky actions, reports, skill drafts, and cost alerts are also sent to Telegram. Only the owner and allowed users can chat.',
+    },
+    steps: {
+      id: ['Buat bot di @BotFather dengan perintah /newbot dan salin tokennya.', 'Tempel token di menu Pengaturan, lalu klik Periksa.', 'Kirim "halo" ke bot, lalu pilih namamu sebagai pemilik.', 'Mulai mengobrol; kirim berkas PDF langsung ke bot bila perlu.'],
+      en: ['Create a bot with @BotFather using /newbot and copy its token.', 'Paste the token in Settings, then click Check.', 'Send "halo" to the bot, then pick your name as the owner.', 'Start chatting; send PDF files directly to the bot when needed.'],
+    },
+    examples: {
+      id: ['setuju / tolak — membalas permintaan persetujuan', '/id — melihat user ID', '@peneliti cari info beasiswa terbaru'],
+      en: ['setuju / tolak — approve or reject a request', '/id — show your user ID', '@researcher find the latest scholarship info'],
+    },
+    tips: {
+      id: ['Token bot itu rahasia — jangan dibagikan. Bila bocor, buat ulang lewat /revoke di BotFather.'],
+      en: ['The bot token is secret — never share it. If it leaks, regenerate it with /revoke in BotFather.'],
+    },
+  },
+  {
+    id: 'memory', ico: '🗂️', href: '/memory',
+    title: { id: 'Memori', en: 'Memory' },
+    short: { id: 'Hal yang diingat IDNBot — lihat, ubah, dan uji ingatannya.', en: 'What IDNBot remembers — view, edit, and test its recall.' },
+    what: {
+      id: 'Memori berisi fakta, preferensi, dan instruksi tentang dirimu. Setiap kali kamu mengirim pesan, IDNBot otomatis mengambil 5 memori paling relevan sebagai konteks, sehingga jawabannya makin sesuai dengan kebutuhanmu dari waktu ke waktu.',
+      en: 'Memory holds facts, preferences, and instructions about you. For every message, IDNBot automatically pulls the 5 most relevant memories as context, so its answers fit you better over time.',
+    },
+    steps: {
+      id: ['Tambah memori di menu Memori, atau tulis "ingat: …" di chat.', 'Pilih jenisnya: Fakta, Preferensi, atau Instruksi.', 'Pakai "Uji ingatan" untuk melihat memori mana yang dipakai untuk sebuah pesan.', 'Ubah atau hapus memori yang sudah tidak berlaku.'],
+      en: ['Add memories in the Memory menu, or write "ingat: …" in chat.', 'Choose a type: Fact, Preference, or Instruction.', 'Use "Test recall" to see which memories would be used for a message.', 'Edit or delete memories that no longer apply.'],
+    },
+    tips: {
+      id: ['Satu hal per memori, maksimal 500 karakter — jumlahnya tidak dibatasi.', 'Pencarian berbasis makna (vektor) bisa diaktifkan di Tools bila ada Ollama.', 'Untuk catatan panjang yang saling terkait, pakai Vault Obsidian.'],
+      en: ['One thing per memory, up to 500 characters — no limit on how many.', 'Meaning-based (vector) search can be enabled in Tools if you run Ollama.', 'For long, interlinked notes, use the Obsidian vault.'],
+    },
+  },
+  {
+    id: 'vault', ico: '📒', href: '/tools',
+    title: { id: 'Vault Obsidian', en: 'Obsidian vault' },
+    short: { id: 'Catatanmu jadi memori terstruktur: tautan, backlink, tag.', en: 'Your notes become structured memory: links, backlinks, tags.' },
+    what: {
+      id: 'Hubungkan folder vault Obsidian, dan IDNBot akan mengindeks semua catatan beserta [[tautan]], backlink, alias, dan tag-nya. Saat menjawab, IDNBot membawa catatan yang relevan sekaligus catatan yang terhubung, sehingga ia memahami konteks yang saling berkaitan — seperti otak kedua.',
+      en: 'Connect an Obsidian vault folder and IDNBot indexes all notes with their [[links]], backlinks, aliases, and tags. When answering, it brings relevant notes plus the notes linked to them, so it understands interconnected context — like a second brain.',
+    },
+    steps: {
+      id: ['Buka Tools → Vault Obsidian.', 'Isi path folder vault (folder yang berisi .obsidian).', 'Klik Simpan & muat ulang; indeks dibuat otomatis dan diperbarui tiap 2 menit.', 'Uji dengan kotak pencarian untuk melihat catatan yang akan dipakai.'],
+      en: ['Open Tools → Obsidian vault.', 'Enter the vault folder path (the folder containing .obsidian).', 'Click Save & reload; the index is built automatically and refreshed every 2 minutes.', 'Use the test box to see which notes would be used.'],
+    },
+    examples: {
+      id: ['Apa saja yang sudah saya catat tentang kurikulum merdeka?', 'Buat catatan ringkasan rapat hari ini dan tautkan ke [[Rapat Guru]]'],
+      en: ['What have I noted about the new curriculum?', 'Create a summary note of today\'s meeting and link it to [[Teachers Meeting]]'],
+    },
+    tips: {
+      id: ['IDNBot hanya menulis di subfolder khususnya (bawaan: IDNBot).', 'Menambah teks ke catatanmu sendiri selalu meminta persetujuan.'],
+      en: ['IDNBot only writes in its own subfolder (default: IDNBot).', 'Appending to your own notes always asks for approval.'],
+    },
+  },
+  {
+    id: 'files', ico: '📎', href: '/chat',
+    title: { id: 'Berkas & PDF', en: 'Files & PDF' },
+    short: { id: 'Baca PDF, TXT, MD, dan CSV dari Telegram, Chat, atau tautan.', en: 'Read PDF, TXT, MD, and CSV from Telegram, Chat, or a link.' },
+    what: {
+      id: 'IDNBot bisa membaca berkas yang kamu kirim — surat edaran, laporan, jadwal, atau data CSV — lalu meringkas, menjawab pertanyaan, atau mengolah isinya. PDF dari internet juga bisa diunduh dan dibaca setelah kamu setujui.',
+      en: 'IDNBot can read files you send — circulars, reports, schedules, or CSV data — then summarize them, answer questions, or work with the content. PDFs from the internet can also be downloaded and read after your approval.',
+    },
+    steps: {
+      id: ['Di Telegram: kirim berkas langsung ke bot, boleh dengan keterangan.', 'Di Chat: klik 📎, pilih berkas (maks 20 MB), lalu tulis perintahnya.', 'Untuk PDF online: kirim tautannya dan minta IDNBot membacanya.'],
+      en: ['On Telegram: send the file directly to the bot, optionally with a caption.', 'In Chat: click 📎, pick a file (max 20 MB), then write your request.', 'For online PDFs: send the link and ask IDNBot to read it.'],
+    },
+    examples: {
+      id: ['Ringkas surat edaran ini dan buat daftar tugas untuk wali kelas', 'Dari CSV ini, siapa yang belum membayar SPP?'],
+      en: ['Summarize this circular and make a task list for homeroom teachers', 'From this CSV, who hasn\'t paid tuition yet?'],
+    },
+    tips: {
+      id: ['PDF hasil pindaian (gambar) tidak punya teks, sehingga belum bisa dibaca.', 'Berkas disimpan di folder files di komputermu sendiri.'],
+      en: ['Scanned (image-only) PDFs have no text and can\'t be read yet.', 'Files are stored in the files folder on your own computer.'],
+    },
+  },
+  {
+    id: 'skills', ico: '🧩', href: '/skills',
+    title: { id: 'Skill', en: 'Skills' },
+    short: { id: 'Keahlian siap pakai; pasang dari GitHub atau tulis sendiri.', en: 'Ready-made expertise; install from GitHub or write your own.' },
+    what: {
+      id: 'Skill adalah instruksi siap pakai yang membuat IDNBot lebih ahli untuk tugas tertentu, misalnya menulis email resmi atau membaca halaman web. Skill dipilih otomatis bila pesanmu memuat kata pemicunya, atau dipanggil langsung dengan /nama-skill.',
+      en: 'Skills are ready-made instructions that make IDNBot better at specific tasks, such as writing formal emails or reading web pages. A skill is chosen automatically when your message contains its trigger words, or called directly with /skill-name.',
+    },
+    steps: {
+      id: ['Buka menu Skill → Tambah skill.', 'Tempel tautan GitHub (repositori, folder, atau SKILL.md), lalu klik Ambil — atau tulis sendiri.', 'Periksa pratinjau, lalu klik Pasang skill.', 'Aktifkan, matikan, atau hapus skill kapan saja tanpa restart.'],
+      en: ['Open Skills → Add skill.', 'Paste a GitHub link (repository, folder, or SKILL.md), then click Fetch — or write your own.', 'Review the preview, then click Install skill.', 'Enable, disable, or remove skills anytime without restarting.'],
+    },
+    tips: {
+      id: ['Pasang skill hanya dari sumber yang kamu percaya — isinya dibaca sebagai perintah.', 'Skill panjang dibaca bertahap, jadi tetap hemat token.', 'Riwayat pemasangan mencatat semua percobaan, termasuk yang gagal.'],
+      en: ['Only install skills from sources you trust — their content is read as instructions.', 'Long skills are read in parts, so they stay token-efficient.', 'The install history records every attempt, including failures.'],
+    },
+  },
+  {
+    id: 'tools', ico: '🔧', href: '/tools',
+    title: { id: 'Tools', en: 'Tools' },
+    short: { id: 'Kemampuan agen (jam, memori, web, berkas) dan pengaturan lanjutan.', en: 'Agent capabilities (time, memory, web, files) and advanced settings.' },
+    what: {
+      id: 'Tool adalah "tangan" IDNBot: kemampuan yang bisa dipakai saat bekerja, seperti mengetahui jam, menyimpan memori, membaca halaman web atau berkas, dan mengakses GitHub. Tool berlabel "Otomatis" berjalan langsung; tool berlabel "Butuh persetujuan" menunggu izinmu.',
+      en: 'Tools are IDNBot\'s "hands": capabilities it uses while working, such as knowing the time, saving memories, reading web pages or files, and accessing GitHub. "Automatic" tools run right away; "Needs approval" tools wait for your OK.',
+    },
+    steps: {
+      id: ['Buka menu Tools untuk melihat semua tool dan statusnya.', 'Aktifkan tool tambahan (mis. Baca halaman web) dengan sakelar.', 'Atur Vault Obsidian, GitHub, dan server MCP di bagian bawah.', 'Pengaturan lanjutan: batas langkah agen, pencarian vektor, evaluasi, dan draf skill.'],
+      en: ['Open Tools to see all tools and their status.', 'Enable extra tools (e.g. Read web page) with the switch.', 'Set up the Obsidian vault, GitHub, and MCP servers further down.', 'Advanced settings: agent step limit, vector search, evaluation, and skill drafts.'],
+    },
+    tips: {
+      id: ['Setiap agent bisa dibatasi hanya memakai tool tertentu di menu Agent.'],
+      en: ['Each agent can be limited to specific tools in the Agents menu.'],
+    },
+  },
+  {
+    id: 'github', ico: '🐙', href: '/tools',
+    title: { id: 'GitHub', en: 'GitHub' },
+    short: { id: 'Baca issue, PR, dan berkas; buat issue & komentar dengan persetujuan.', en: 'Read issues, PRs, and files; create issues & comments with approval.' },
+    what: {
+      id: 'IDNBot bisa membaca issue, pull request, dan berkas di repositori GitHub — cocok untuk memantau proyek, meringkas diskusi, atau membaca kode. Membuat issue dan menulis komentar juga bisa, tetapi selalu menunggu persetujuanmu.',
+      en: 'IDNBot can read issues, pull requests, and files in GitHub repositories — great for tracking projects, summarizing discussions, or reading code. It can also create issues and write comments, but always waits for your approval.',
+    },
+    steps: {
+      id: ['Buka Tools → GitHub, centang Aktifkan tool GitHub.', 'Untuk repositori privat, buat fine-grained token di GitHub dan tempel di sana.', 'Klik Uji token, lalu Simpan & muat ulang.'],
+      en: ['Open Tools → GitHub and tick Enable GitHub tools.', 'For private repositories, create a fine-grained token on GitHub and paste it there.', 'Click Test token, then Save & reload.'],
+    },
+    examples: {
+      id: ['Apa saja issue terbuka di repo pemilik/proyek?', 'Ringkas diskusi di PR nomor 12', 'Buat issue: tombol simpan di halaman agent tidak berfungsi'],
+      en: ['What open issues are there in owner/project?', 'Summarize the discussion in PR number 12', 'Create an issue: the save button on the agent page doesn\'t work'],
+    },
+    tips: {
+      id: ['Tanpa token hanya repositori publik, maks 60 permintaan per jam.', 'Beri token izin seminimal mungkin (hanya repositori yang perlu).'],
+      en: ['Without a token only public repositories, max 60 requests per hour.', 'Give the token the least permissions possible (only the repositories needed).'],
+    },
+  },
+  {
+    id: 'mcp', ico: '🔌', href: '/tools',
+    title: { id: 'Server MCP', en: 'MCP servers' },
+    short: { id: 'Tambah tool dari server Model Context Protocol.', en: 'Add tools from Model Context Protocol servers.' },
+    what: {
+      id: 'MCP (Model Context Protocol) adalah standar terbuka untuk menghubungkan AI dengan layanan lain — kalender, basis data, aplikasi kantor, dan banyak lagi. Setiap server MCP yang kamu tambahkan membawa tool-nya sendiri, sehingga kemampuan IDNBot bisa bertambah tanpa menunggu pembaruan.',
+      en: 'MCP (Model Context Protocol) is an open standard for connecting AI to other services — calendars, databases, office apps, and more. Each MCP server you add brings its own tools, so IDNBot gains new abilities without waiting for an update.',
+    },
+    steps: {
+      id: ['Buka Tools → Server MCP → Tambah server.', 'Isi nama, alamat endpoint (mis. https://…/mcp), dan token bila diminta.', 'Klik Uji untuk melihat daftar tool-nya, lalu Tambah ke daftar.', 'Klik Simpan server MCP & muat ulang.'],
+      en: ['Open Tools → MCP servers → Add server.', 'Enter a name, the endpoint (e.g. https://…/mcp), and a token if required.', 'Click Test to see its tools, then Add to list.', 'Click Save MCP servers & reload.'],
+    },
+    tips: {
+      id: ['Saat ini mendukung transport HTTP (Streamable HTTP).', 'Tool dari server yang tidak ditandai "dipercaya" selalu minta persetujuan.'],
+      en: ['Currently supports the HTTP transport (Streamable HTTP).', 'Tools from servers not marked "trusted" always ask for approval.'],
+    },
+  },
+  {
+    id: 'models', ico: '🧠', href: '/models',
+    title: { id: 'Model AI', en: 'AI Models' },
+    short: { id: 'Pilih penyedia dan model per tingkat, lengkap dengan harga.', en: 'Choose providers and models per tier, with prices.' },
+    what: {
+      id: 'IDNBot bisa memakai model AI dari penyedia mana pun: Claude, OpenRouter, Vikey, OpenAI, Gemini, DeepSeek, Groq, sampai Ollama. Model dikelompokkan per tier — pesan ringan memakai model murah, tugas berat memakai model kuat — dan model kedua di tier yang sama menjadi cadangan bila yang pertama gagal.',
+      en: 'IDNBot can use AI models from any provider: Claude, OpenRouter, Vikey, OpenAI, Gemini, DeepSeek, Groq, and Ollama. Models are grouped into tiers — light messages use cheap models, heavy tasks use strong ones — and the second model in a tier is the fallback if the first fails.',
+    },
+    steps: {
+      id: ['Buka Model AI → + Tambah penyedia; isi endpoint dan API key.', 'Klik Ambil daftar model, lalu pilih model yang ingin dipakai.', 'Atur tier (0–4) dan urutan prioritas; harga opsional.', 'Klik Uji pada model, lalu Simpan & terapkan.'],
+      en: ['Open AI Models → + Add provider; enter the endpoint and API key.', 'Click Fetch model list, then pick the models to use.', 'Set the tier (0–4) and priority order; prices are optional.', 'Click Test on a model, then Save & apply.'],
+    },
+    tips: {
+      id: ['Tanpa harga, biaya model tidak dihitung dan tidak terkena plafon bulanan.', 'Pratinjau routing menunjukkan model mana yang melayani tiap tier.'],
+      en: ['Without a price, the model cost is not counted or capped.', 'The routing preview shows which model serves each tier.'],
+    },
+  },
+  {
+    id: 'approvals', ico: '✅', href: '/',
+    title: { id: 'Persetujuan', en: 'Approvals' },
+    short: { id: 'Tindakan berisiko menunggu izinmu di Beranda atau Telegram.', en: 'Risky actions wait for your OK on Home or Telegram.' },
+    what: {
+      id: 'Sebelum melakukan hal yang berisiko — membuka internet, mengunduh berkas, menulis ke catatanmu, membuat issue GitHub, atau memakai tool MCP yang belum dipercaya — IDNBot berhenti dan meminta izinmu. Kamu tetap memegang kendali penuh.',
+      en: 'Before doing anything risky — going online, downloading files, writing to your notes, creating GitHub issues, or using untrusted MCP tools — IDNBot stops and asks for your permission. You stay fully in control.',
+    },
+    steps: {
+      id: ['Permintaan muncul di Antrean approval (Beranda) dan dikirim ke Telegram.', 'Periksa rinciannya: tool apa, dengan data apa.', 'Klik Setujui/Tolak, atau balas "setuju"/"tolak" di Telegram.'],
+      en: ['Requests appear in the Approval queue (Home) and are sent to Telegram.', 'Check the details: which tool, with what data.', 'Click Approve/Reject, or reply "setuju"/"tolak" on Telegram.'],
+    },
+    tips: {
+      id: ['Permintaan yang tidak dijawab dalam 24 jam akan kedaluwarsa.'],
+      en: ['Requests not answered within 24 hours expire.'],
+    },
+  },
+  {
+    id: 'costs', ico: '💰', href: '/',
+    title: { id: 'Biaya & plafon', en: 'Costs & caps' },
+    short: { id: 'Biaya setiap jawaban dalam rupiah dan batas bulanan.', en: 'The cost of each answer in rupiah, and monthly limits.' },
+    what: {
+      id: 'IDNBot menghitung biaya setiap jawaban dalam rupiah berdasarkan jumlah token dan harga model. Plafon bulanan mencegah tagihan membengkak: peringatan dikirim saat mencapai 80%, dan model berbayar berhenti dipakai saat plafon habis.',
+      en: 'IDNBot calculates the cost of every answer in rupiah based on tokens and model prices. A monthly cap prevents bill shock: you get an alert at 80%, and paid models stop being used when the cap runs out.',
+    },
+    steps: {
+      id: ['Atur plafon bulanan di Pengaturan (langkah 4).', 'Lihat Biaya bulan ini dan Biaya terbaru di Beranda.', 'Atur plafon khusus per agent di menu Agent bila perlu.'],
+      en: ['Set the monthly cap in Settings (step 4).', 'See Cost this month and Recent costs on Home.', 'Set a per-agent cap in the Agents menu if needed.'],
+    },
+    tips: {
+      id: ['Isi harga model di menu Model AI agar biayanya ikut dihitung.', 'Routing per tier membuat pesan ringan tetap murah.'],
+      en: ['Fill in model prices in AI Models so their cost is counted.', 'Tier routing keeps light messages cheap.'],
+    },
+  },
+  {
+    id: 'schedules', ico: '⏰', href: '/',
+    title: { id: 'Jadwal', en: 'Schedules' },
+    short: { id: 'Perintah otomatis dengan jadwal cron.', en: 'Automatic prompts on a cron schedule.' },
+    what: {
+      id: 'Jadwal menjalankan perintah secara otomatis pada waktu tertentu — misalnya ringkasan pagi setiap hari, pengingat mingguan, atau laporan bulanan — dan hasilnya dikirim ke Telegram.',
+      en: 'Schedules run prompts automatically at set times — such as a daily morning briefing, a weekly reminder, or a monthly report — and send the result to Telegram.',
+    },
+    steps: {
+      id: ['Di Beranda, bagian Jadwal, isi nama dan pola cron.', 'Tulis perintah untuk agen, lalu klik Tambah.', 'Hapus jadwal yang sudah tidak diperlukan.'],
+      en: ['On Home, in the Schedules section, enter a name and cron pattern.', 'Write the prompt for the agent, then click Add.', 'Delete schedules you no longer need.'],
+    },
+    examples: {
+      id: ['0 6 * * 1-5 — setiap hari kerja jam 06.00', '0 9 * * 1 — setiap Senin jam 09.00', '0 8 1 * * — tanggal 1 setiap bulan jam 08.00'],
+      en: ['0 6 * * 1-5 — every weekday at 06:00', '0 9 * * 1 — every Monday at 09:00', '0 8 1 * * — the 1st of every month at 08:00'],
+    },
+    tips: {
+      id: ['Waktu jadwal mengikuti jam komputer tempat IDNBot berjalan.', 'Permintaan persetujuan dari jadwal tetap dikirim ke Telegram.'],
+      en: ['Schedule times follow the clock of the computer IDNBot runs on.', 'Approval requests from schedules are still sent to Telegram.'],
+    },
+  },
+  {
+    id: 'eval', ico: '📈', href: '/tools',
+    title: { id: 'Evaluasi & perbaikan diri', en: 'Evaluation & self-improvement' },
+    short: { id: 'Uji kualitas berkala dan draf skill yang kamu setujui.', en: 'Periodic quality tests and skill drafts you approve.' },
+    what: {
+      id: 'IDNBot bisa menguji kualitas jawabannya sendiri secara terjadwal dan mengusulkan perbaikan. Ia juga bisa mengenali permintaan yang sering kamu ulang, lalu menyusun draf skill baru. Semua usulan baru berlaku setelah kamu setujui.',
+      en: 'IDNBot can test its own answer quality on a schedule and propose improvements. It can also spot requests you repeat often and draft new skills for them. Every proposal only takes effect after you approve it.',
+    },
+    steps: {
+      id: ['Buka Tools → Pengaturan lanjutan.', 'Pilih jadwal Evaluasi berkala dan Draf skill otomatis.', 'Pilih tier model penyusun draf (tier 1 paling hemat).', 'Setujui atau tolak usulan yang dikirim ke Telegram.'],
+      en: ['Open Tools → Advanced settings.', 'Choose schedules for Periodic evaluation and Automatic skill drafts.', 'Pick the drafting model tier (tier 1 is cheapest).', 'Approve or reject proposals sent to Telegram.'],
+    },
+    tips: {
+      id: ['Fitur ini memakai sedikit biaya model; matikan bila tidak diperlukan.'],
+      en: ['This uses a little model cost; turn it off if you don\'t need it.'],
+    },
+  },
+  {
+    id: 'language', ico: '🌐', href: '',
+    title: { id: 'Dua bahasa', en: 'Two languages' },
+    short: { id: 'Dashboard dalam Bahasa Indonesia atau Inggris.', en: 'Dashboard in Indonesian or English.' },
+    what: {
+      id: 'Seluruh dashboard tersedia dalam Bahasa Indonesia dan Inggris. IDNBot sendiri membalas dalam bahasa yang kamu pakai saat menulis pesan.',
+      en: 'The whole dashboard is available in Indonesian and English. IDNBot itself replies in the language you write your message in.',
+    },
+    steps: {
+      id: ['Klik tombol 🇬🇧 EN / 🇮🇩 ID di kiri bawah, di sebelah tombol tema.', 'Pilihan bahasa diingat di browser ini.'],
+      en: ['Click the 🇬🇧 EN / 🇮🇩 ID button at the bottom left, next to the theme button.', 'Your choice is remembered in this browser.'],
+    },
+    tips: {
+      id: ['Isi chat, memori, dan catatan tidak diterjemahkan.'],
+      en: ['Chat, memory, and note content are not translated.'],
+    },
+  },
+  {
+    id: 'settings', ico: '⚙️', href: '/setup',
+    title: { id: 'Pengaturan', en: 'Settings' },
+    short: { id: 'Bot Telegram, pemilik, model utama, plafon biaya, mode ringan.', en: 'Telegram bot, owner, main model, cost cap, light mode.' },
+    what: {
+      id: 'Pengaturan adalah tempat mengatur hal dasar IDNBot: bot Telegram dan pemiliknya, penyedia model AI utama, plafon biaya bulanan, dan mode ringan. Semua diatur dari browser — tanpa menyunting berkas.',
+      en: 'Settings is where you configure IDNBot\'s basics: the Telegram bot and its owner, the main AI provider, the monthly cost cap, and light mode. Everything is done from the browser — no file editing.',
+    },
+    steps: {
+      id: ['Buka menu Pengaturan dan masuk dengan token dashboard.', 'Ubah bagian yang diperlukan; kolom rahasia yang dikosongkan tetap memakai nilai lama.', 'Klik Simpan — IDNBot memuat ulang dirinya sendiri.'],
+      en: ['Open Settings and sign in with the dashboard token.', 'Change what you need; secret fields left empty keep their old value.', 'Click Save — IDNBot reloads itself.'],
+    },
+    tips: {
+      id: ['Mode ringan (tanpa model lokal) disarankan untuk laptop, STB, dan VPS kecil.', 'Simpan token dashboard di pengelola kata sandi.'],
+      en: ['Light mode (no local model) is recommended for laptops, set-top boxes, and small VPSs.', 'Keep the dashboard token in a password manager.'],
+    },
+  },
+];

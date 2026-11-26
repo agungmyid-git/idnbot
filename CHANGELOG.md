@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.19.0
+- **Tentang IDNBot → Fitur**: setiap kartu fitur bisa diklik dan membuka
+  penjelasan rinci (apa itu, cara memakai, contoh, tips) dalam Bahasa
+  Indonesia dan Inggris, dengan tombol Sebelumnya/Berikutnya dan tautan
+  langsung ke menunya. Bisa dibuka lewat alamat, mis. `/about#github`.
+- Daftar fitur kini mencakup Berkas & PDF, GitHub, Server MCP, dan Dua bahasa.
+
 ## 0.18.0
 - **Versi bahasa Inggris**: tombol 🇬🇧 EN / 🇮🇩 ID di kiri bawah dashboard
   mengganti bahasa semua menu (Beranda, Chat, Agent, Memori, Skill, Tools,
