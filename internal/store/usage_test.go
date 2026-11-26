@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -51,5 +52,18 @@ func TestUsage(t *testing.T) {
 	}
 	if got["penulis"] != 20 || got["idnbot"] != 70 {
 		t.Fatalf("per agent: %+v", rep.Rows)
+	}
+}
+
+func TestRejectsNewerSchema(t *testing.T) {
+	path := t.TempDir() + "/x.db"
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.DB.Exec(`INSERT INTO schema_version (version) VALUES (?)`, LatestSchema+1)
+	st.Close()
+	if _, err := Open(path); err == nil || !errors.Is(err, ErrNewerSchema) {
+		t.Fatalf("harus menolak skema lebih baru: %v", err)
 	}
 }

@@ -13,6 +13,9 @@ import (
 // disimpan dengan izin 0600 dan tidak pernah ditampilkan ulang utuh.
 // Environment variable selalu menang atas nilai di berkas ini.
 type File struct {
+	// Version adalah versi format berkas (lihat ConfigVersion). Berkas lama
+	// tanpa kolom ini dianggap versi 0 dan dimigrasikan otomatis.
+	Version         int    `json:"config_version"`
 	SetupDone       bool   `json:"setup_done"`
 	TelegramToken   string `json:"telegram_token,omitempty"`
 	TelegramAllow   string `json:"telegram_allow,omitempty"`
@@ -89,6 +92,34 @@ type ModelConf struct {
 	Enabled     bool    `json:"enabled"`
 }
 
+// ConfigVersion adalah versi format berkas konfigurasi yang ditulis program
+// ini. Naikkan hanya bila arti/bentuk kolom berubah, lalu tambahkan langkah
+// di migrateFile. Kolom baru yang opsional TIDAK perlu menaikkan versi.
+const ConfigVersion = 1
+
+// ErrNewerConfig berarti berkas konfigurasi dibuat oleh IDNBot yang lebih baru.
+var ErrNewerConfig = errors.New("berkas pengaturan dibuat oleh IDNBot yang lebih baru — perbarui IDNBot dulu")
+
+// migrateFile menaikkan berkas konfigurasi lama ke ConfigVersion. Berkas asli
+// disimpan sebagai <path>.v<N>.bak sebelum ditulis ulang. Gagal menulis
+// (mis. folder hanya-baca) tidak fatal: konfigurasi tetap dipakai di memori.
+func migrateFile(path string, f File) File {
+	if f.Version >= ConfigVersion {
+		return f
+	}
+	from := f.Version
+	// v0 → v1: belum ada perubahan bentuk; hanya penanda versi.
+	f.Version = ConfigVersion
+	bak := fmt.Sprintf("%s.v%d.bak", path, from)
+	if _, err := os.Stat(bak); errors.Is(err, os.ErrNotExist) {
+		if data, err := os.ReadFile(path); err == nil {
+			os.WriteFile(bak, data, 0o600)
+		}
+	}
+	WriteFile(path, f)
+	return f
+}
+
 // ConfigPath mengembalikan path berkas konfigurasi.
 func ConfigPath() string {
 	if v := os.Getenv("IDNBOT_CONFIG_PATH"); v != "" {
@@ -109,12 +140,26 @@ func ReadFile(path string) (f File, exists bool, err error) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		return File{}, false, fmt.Errorf("berkas konfigurasi %s rusak: %w", path, err)
 	}
+	if f.Version > ConfigVersion {
+		return f, true, fmt.Errorf("%w (format %d, program ini %d): %s", ErrNewerConfig, f.Version, ConfigVersion, path)
+	}
 	return f, true, nil
 }
 
 // WriteFile menulis berkas konfigurasi secara atomik (berkas sementara +
 // rename) dengan izin 0600 — hanya pemilik proses yang dapat membacanya.
 func WriteFile(path string, f File) error {
+	// Jangan menimpa berkas dari IDNBot yang lebih baru: kolom yang tidak
+	// dikenal program ini akan hilang.
+	if raw, err := os.ReadFile(path); err == nil {
+		var cur struct {
+			Version int `json:"config_version"`
+		}
+		if json.Unmarshal(raw, &cur) == nil && cur.Version > ConfigVersion {
+			return fmt.Errorf("%w (format %d)", ErrNewerConfig, cur.Version)
+		}
+	}
+	f.Version = ConfigVersion
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return err

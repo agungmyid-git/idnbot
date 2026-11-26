@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/agungmyid-git/idnbot/internal/config"
 	"github.com/agungmyid-git/idnbot/internal/store"
 )
 
@@ -337,6 +338,11 @@ func extract(path, dst string) (Summary, error) {
 	}
 	if err := checkDB(filepath.Join(dst, dbName), &sum); err != nil {
 		return sum, err
+	}
+	if sum.WithConfig {
+		if _, _, err := config.ReadFile(filepath.Join(dst, configName)); err != nil {
+			return sum, fmt.Errorf("pengaturan di dalam cadangan tidak bisa dipakai: %w", err)
+		}
 	}
 	return sum, nil
 }

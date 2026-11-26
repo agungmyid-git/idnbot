@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"log/slog"
 	"net"
 	"net/http"
@@ -640,7 +641,7 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 }
 
 func writeErr(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]any{"error": msg})
+	writeJSON(w, code, map[string]any{"error": i18n.Translate(w, msg)})
 }
 
 // ErrRestart menandai bahwa IDNBot perlu dimuat ulang (konfigurasi baru).

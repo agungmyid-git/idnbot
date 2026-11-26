@@ -8,6 +8,20 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.24.0
+- **Format dibekukan menuju v1.0** (lihat `docs/KOMPATIBILITAS.md`):
+  - Berkas pengaturan kini berversi (`config_version`); berkas lama
+    dimigrasikan otomatis dan aslinya disimpan sebagai `*.v0.bak`.
+  - IDNBot menolak membuka database atau pengaturan dari versi yang lebih
+    baru (dan tidak pernah menimpanya), dengan pesan yang jelas.
+  - Cadangan yang berisi pengaturan dari versi lebih baru ditolak saat
+    diperiksa, sebelum ada data yang diganti.
+  - Sebelum memasang pembaruan, IDNBot membuat **cadangan pengaman**.
+- **Pesan galat server dua bahasa**: saat dashboard berbahasa Inggris, semua
+  pesan galat dari server ikut berbahasa Inggris (termasuk pesan bersusun).
+- **Dokumentasi pengguna lengkap**: `docs/PANDUAN.md` (Indonesia) dan
+  `docs/GUIDE.md` (English); README diperbarui.
+
 ## 0.23.0
 - **Rincian pemakaian token** di Beranda (kartu *Pemakaian token*):
   - Filter rentang tanggal: Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu,

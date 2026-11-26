@@ -216,6 +216,20 @@
     }
   }
   if (lang === 'en') {
+    // Pesan galat dari server ikut berbahasa Inggris.
+    const _fetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      init = init || {};
+      try {
+        const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+        if (url.origin === location.origin) {
+          const h = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+          h.set('X-IDNBot-Lang', 'en');
+          init = Object.assign({}, init, { headers: h });
+        }
+      } catch {}
+      return _fetch(input, init);
+    };
     const _c = window.confirm.bind(window), _a = window.alert.bind(window), _p = window.prompt.bind(window);
     window.confirm = m => _c(trLines(m));
     window.alert = m => _a(trLines(m));
