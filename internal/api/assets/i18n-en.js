@@ -241,6 +241,10 @@ window.IDN_EN = {
     'Bot Telegram, pemilik, plafon biaya, mode ringan.': 'Telegram bot, owner, cost cap, light mode.', 'Informasi': 'Information', 'Versi yang berjalan': 'Running version',
     'Berjalan': 'Running', 'Bermasalah': 'Problem', 'Tidak terjangkau': 'Unreachable', 'Pengembang': 'Developer',
     // Tambahan
+    'Masuk dengan token dashboard': 'Sign in with the dashboard token', 'Kami akan mengirim kode masuk ke Telegram pemilik.': 'We will send a sign-in code to the owner\'s Telegram.',
+    '📨 Kirim kode ke Telegram': '📨 Send code to Telegram', 'Ingat perangkat ini (30 hari)': 'Remember this device (30 days)', 'Kirim ulang kode': 'Resend code',
+    'Masukkan 6 angka dari Telegram.': 'Enter the 6 digits from Telegram.', 'Keluar': 'Sign out', 'Keluar dari dashboard di browser ini': 'Sign out of the dashboard in this browser',
+    'Kode masuk': 'Sign-in code',
     'Pemakaian token': 'Token usage', 'Hari ini': 'Today', '7 hari': '7 days', '30 hari': '30 days', 'Bulan ini': 'This month', 'Bulan lalu': 'Last month',
     'Dari tanggal': 'From', 'Sampai tanggal': 'To', 'Kelompokkan per': 'Group by', 'Tanggal': 'Date', 'Total biaya': 'Total cost',
     'Permintaan ke model': 'Model requests', 'Token masuk': 'Input tokens', 'Token keluar': 'Output tokens', 'Biaya per hari': 'Cost per day',
@@ -305,6 +309,6 @@ window.IDN_EN = {
     [/^(\d+) skill$/, '$1 skills'], [/^(\d+) skill ditemukan di repositori ini — pilih satu\.$/, '$1 skills found in this repository — pick one.'],
     [/^✓ Skill \/(\S+) terpasang dan langsung aktif\.$/, '✓ Skill /$1 installed and active.'], [/^📎 (.+) siap dikirim bersama pesan berikutnya\.$/, '📎 $1 will be sent with your next message.'],
     [/^(\d+) model tersedia — klik salah satu untuk memakainya\.$/, '$1 models available — click one to use it.'],
-    [/^✓ (\d+) berubah \((\d+) md\)$/, '✓ $1 changed ($2 ms)'], [/^berikutnya (.+)$/, 'next $1'], [/^🆕 v(\S+) tersedia — perbarui$/, '🆕 v$1 available — update'], [/^\((\d+) md\)\. Buka Obsidian untuk melihatnya\.$/, '($1 ms). Open Obsidian to see it.'], [/^Saring (\d+) model…$/, 'Filter $1 models…'],
+    [/^✓ (\d+) berubah \((\d+) md\)$/, '✓ $1 changed ($2 ms)'], [/^berikutnya (.+)$/, 'next $1'], [/^Kode dikirim ke Telegram lewat @(\S+)\. Berlaku 5 menit\.$/, 'Code sent to Telegram via @$1. Valid for 5 minutes.'], [/^Kode dikirim ke Telegram\. Berlaku 5 menit\.$/, 'Code sent to Telegram. Valid for 5 minutes.'], [/^🆕 v(\S+) tersedia — perbarui$/, '🆕 v$1 available — update'], [/^\((\d+) md\)\. Buka Obsidian untuk melihatnya\.$/, '($1 ms). Open Obsidian to see it.'], [/^Saring (\d+) model…$/, 'Filter $1 models…'],
   ],
 };

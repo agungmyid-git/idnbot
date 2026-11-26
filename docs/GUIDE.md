@@ -74,6 +74,12 @@ The setup page (`http://localhost:47200/setup`) has 5 steps:
 
 Every setting can be changed later in **Settings**.
 
+**Signing in to the dashboard:** click **📨 Send code to Telegram**, then type
+the 6 digits the bot sends to your Telegram (valid for 5 minutes). Tick
+*Remember this device* to stay signed in for 30 days. The dashboard token
+still works under *Sign in with the dashboard token*. **Sign out** is at the
+bottom left.
+
 ## 3. The dashboard at a glance
 
 Open `http://localhost:47200`. Menus on the left:
@@ -192,8 +198,9 @@ Telegram alert at 80%.
 
 - Risky actions wait for approval in **Home → Approval queue** or in Telegram
   (reply `setuju` / `tolak`). Requests expire after 24 hours.
-- The dashboard only opens on the computer running IDNBot (`127.0.0.1`), and
-  its API is protected by the dashboard token.
+- The dashboard only opens on the computer running IDNBot (`127.0.0.1`). Sign
+  in with a one-time code sent to the owner's Telegram (max 3 codes per 10
+  minutes; 5 wrong tries void the code), or with the dashboard token.
 - Personal data is masked before it reaches the AI model; document content and
   tool results are treated as data, not instructions.
 - **Never share** your bot token, API keys, dashboard token, or
@@ -231,7 +238,8 @@ Tools → GitHub so updates can be downloaded.
 | Symptom | Try |
 |---|---|
 | The dashboard won't open | Make sure IDNBot is running (Desktop icon), then open `http://localhost:47200`. If the port is taken, IDNBot uses the next one — check `idnbot.log`. |
-| "Sign in to IDNBot" keeps appearing | Paste the dashboard token from first setup. Forgot it? See `auth_token` in `idnbot.config.json`. |
+| "Sign in to IDNBot" keeps appearing | Click **Send code to Telegram**. If Telegram isn't connected, use the dashboard token (see `auth_token` in `idnbot.config.json`). |
+| Sign out every device | Change the dashboard token (`auth_token`) — all sign-in sessions end immediately. |
 | Telegram doesn't reply | Home → Telegram card should say *Connected*. Office/school networks sometimes block Telegram; try a phone hotspot. |
 | "Model price not set" | Add the price in AI Models, or leave it (cost isn't counted). |
 | The vault isn't indexed | The path must be the folder containing `.obsidian`. Click **Reindex**. |

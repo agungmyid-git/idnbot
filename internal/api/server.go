@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/backup"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
@@ -90,6 +91,7 @@ type Server struct {
 	skillMgr    *skillManager
 	vault       *vault.Vault
 	updater     *update.Updater
+	codes       *auth.Codes
 	backupPaths backup.Paths
 	backupVer   string
 	restart     func()
@@ -110,7 +112,7 @@ type Server struct {
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
 // (hanya untuk pengembangan lokal).
 func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, authToken, backupDir string, log *slog.Logger) *Server {
-	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
+	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst), codes: auth.NewCodes()}
 	// Halaman dashboard sendiri tidak berisi data (semua data lewat API yang
 	// wajib token), jadi disajikan tanpa token agar layar login di dalamnya
 	// tampil — sebelumnya browser hanya menerima JSON 401.
@@ -152,6 +154,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
 	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
 	s.mux.HandleFunc("POST /api/v1/vault/test-write", s.limit(s.auth(s.handleVaultTestWrite)))
+	s.mux.HandleFunc("GET /api/v1/auth/methods", s.limit(s.handleAuthMethods))
+	s.mux.HandleFunc("POST /api/v1/auth/code", s.limit(s.handleAuthCode))
+	s.mux.HandleFunc("POST /api/v1/auth/verify", s.limit(s.handleAuthVerify))
 	s.mux.HandleFunc("GET /api/v1/usage", s.limit(s.auth(s.handleUsage)))
 	s.mux.HandleFunc("GET /api/v1/update", s.limit(s.auth(s.handleUpdateStatus)))
 	s.mux.HandleFunc("POST /api/v1/update/check", s.limit(s.auth(s.handleUpdateCheck)))
@@ -193,7 +198,7 @@ func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 			next(w, r)
 			return
 		}
-		if r.Header.Get("Authorization") != "Bearer "+s.authToken {
+		if !auth.Check(s.authToken, r.Header.Get("Authorization")) {
 			writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "token autentikasi tidak valid", "")
 			return
 		}
@@ -1125,6 +1130,81 @@ func (s *Server) handleVaultTestWrite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// loginSender adalah kanal yang bisa mengirim kode masuk ke pemilik.
+type loginSender interface {
+	SelfID() string
+	Send(ctx context.Context, to, text string) error
+}
+
+func (s *Server) telegramLogin() (loginSender, string, bool) {
+	ls, ok := s.tg.(loginSender)
+	if !ok || s.authToken == "" {
+		return nil, "", false
+	}
+	st := s.tg.Status()
+	if st.Status != "connected" || ls.SelfID() == "" {
+		return nil, "", false
+	}
+	return ls, st.Bot, true
+}
+
+// handleAuthMethods memberi tahu halaman masuk cara masuk yang tersedia.
+func (s *Server) handleAuthMethods(w http.ResponseWriter, r *http.Request) {
+	_, bot, ok := s.telegramLogin()
+	writeJSON(w, http.StatusOK, map[string]any{"telegram": ok, "bot": bot, "auth": s.authToken != ""})
+}
+
+// handleAuthCode mengirim kode masuk 6 angka ke Telegram pemilik.
+func (s *Server) handleAuthCode(w http.ResponseWriter, r *http.Request) {
+	ls, bot, ok := s.telegramLogin()
+	if !ok {
+		writeError(w, http.StatusConflict, "TELEGRAM_UNAVAILABLE", "Telegram belum terhubung — masuk dengan token dashboard", "")
+		return
+	}
+	code, err := s.codes.Issue()
+	if err != nil {
+		writeError(w, http.StatusTooManyRequests, "RATE_LIMITED", err.Error(), "")
+		return
+	}
+	msg := fmt.Sprintf("🔐 Kode masuk dashboard IDNBot: **%s**\nBerlaku %d menit. Bila bukan kamu yang meminta, abaikan pesan ini.", code, int(auth.CodeTTL.Minutes()))
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	if err := ls.Send(ctx, ls.SelfID(), msg); err != nil {
+		writeError(w, http.StatusBadGateway, "SEND_FAILED", "gagal mengirim kode ke Telegram: "+err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("dashboard", "auth:code_sent", "telegram", "ok", "")
+	writeJSON(w, http.StatusOK, map[string]any{"sent": true, "bot": bot, "ttl_seconds": int(auth.CodeTTL.Seconds())})
+}
+
+// handleAuthVerify menukar kode yang benar dengan sesi masuk.
+func (s *Server) handleAuthVerify(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Code     string `json:"code"`
+		Remember bool   `json:"remember"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID", "badan JSON tidak valid", "")
+		return
+	}
+	if s.authToken == "" {
+		writeError(w, http.StatusConflict, "AUTH_DISABLED", "autentikasi dashboard tidak aktif", "")
+		return
+	}
+	if err := s.codes.Verify(in.Code); err != nil {
+		s.store.AddAuditEntry("dashboard", "auth:login_failed", "telegram", err.Error(), "")
+		writeError(w, http.StatusUnauthorized, "INVALID_CODE", err.Error(), "")
+		return
+	}
+	ttl := 12 * time.Hour
+	if in.Remember {
+		ttl = 30 * 24 * time.Hour
+	}
+	tok, exp := auth.NewSession(s.authToken, ttl)
+	s.store.AddAuditEntry("dashboard", "auth:login", "telegram", "ok", "")
+	writeJSON(w, http.StatusOK, map[string]any{"token": tok, "expires_at": exp.UTC().Format(time.RFC3339), "remember": in.Remember})
 }
 
 // handleUsage merinci pemakaian token & biaya untuk rentang tanggal

@@ -73,6 +73,12 @@ Halaman setup (`http://localhost:47200/setup`) terdiri dari 5 langkah:
 
 Semua pengaturan bisa diubah kapan saja lewat menu **Pengaturan**.
 
+**Masuk ke dashboard:** klik **📨 Kirim kode ke Telegram**, lalu ketik 6 angka
+yang dikirim bot ke Telegram-mu (berlaku 5 menit). Centang *Ingat perangkat
+ini* agar tidak perlu masuk lagi selama 30 hari. Token dashboard tetap bisa
+dipakai lewat *Masuk dengan token dashboard*. Tombol **Keluar** ada di kiri
+bawah.
+
 ## 3. Dashboard sekilas
 
 Buka `http://localhost:47200`. Menu di kiri:
@@ -195,7 +201,9 @@ peringatan dikirim ke Telegram saat mencapai 80%.
   atau di Telegram (balas `setuju` / `tolak`). Permintaan kedaluwarsa setelah
   24 jam.
 - Dashboard hanya bisa dibuka dari komputer tempat IDNBot berjalan
-  (`127.0.0.1`), dan API-nya dilindungi token dashboard.
+  (`127.0.0.1`). Masuk dengan kode sekali pakai yang dikirim ke Telegram
+  pemilik (maks 3 kode per 10 menit, 5 kali salah → kode hangus), atau dengan
+  token dashboard.
 - Data pribadi disamarkan sebelum dikirim ke model AI; isi dokumen dan hasil
   tool diperlakukan sebagai data, bukan perintah.
 - **Jangan pernah membagikan** token bot, API key, token dashboard, atau
@@ -235,7 +243,8 @@ Tools → GitHub agar pembaruan bisa diunduh.
 | Gejala | Coba |
 |---|---|
 | Halaman dashboard tidak terbuka | Pastikan IDNBot berjalan (ikon di Desktop), lalu buka `http://localhost:47200`. Bila port terpakai, IDNBot memakai port berikutnya — lihat `idnbot.log`. |
-| "Masuk ke IDNBot" terus muncul | Tempel token dashboard dari setup pertama. Lupa? Lihat `auth_token` di `idnbot.config.json`. |
+| "Masuk ke IDNBot" terus muncul | Klik **Kirim kode ke Telegram**. Bila Telegram belum terhubung, pakai token dashboard (lihat `auth_token` di `idnbot.config.json`). |
+| Ingin semua perangkat keluar | Ganti token dashboard (`auth_token`) — semua sesi masuk langsung batal. |
 | Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/sekolah kadang memblokir Telegram; coba hotspot HP. |
 | "Harga model belum diisi" | Isi harga di Model AI, atau biarkan (biaya tidak dihitung). |
 | Vault tidak terindeks | Path harus folder yang berisi `.obsidian`. Klik **Indeks ulang**. |
