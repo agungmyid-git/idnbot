@@ -3,8 +3,10 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"github.com/agungmyid-git/idnbot/internal/store"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -30,6 +32,7 @@ func (s *Server) SetSkillManager(dir string, reload func() error) {
 
 func (s *Server) registerSkillRoutes() {
 	s.mux.HandleFunc("GET /skills", s.limit(page(skillsHTML)))
+	s.mux.HandleFunc("GET /api/v1/skills/history", s.limit(s.auth(s.handleSkillHistory)))
 	s.mux.HandleFunc("GET /api/v1/skills/{name}", s.limit(s.auth(s.handleGetSkill)))
 	s.mux.HandleFunc("POST /api/v1/skills/fetch", s.limit(s.auth(s.handleFetchSkill)))
 	s.mux.HandleFunc("POST /api/v1/skills/preview", s.limit(s.auth(s.handlePreviewSkill)))
@@ -87,6 +90,7 @@ func (s *Server) handleFetchSkill(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	got, err := m.fetcher.Fetch(ctx, req.URL)
 	if err != nil {
+		s.store.AddAuditEntry("owner", "skill:install_failed", req.URL, "gagal mengambil: "+err.Error(), "")
 		writeError(w, http.StatusUnprocessableEntity, "FETCH_FAILED", err.Error(), "")
 		return
 	}
@@ -114,6 +118,9 @@ func (s *Server) handlePreviewSkill(w http.ResponseWriter, r *http.Request) {
 func (s *Server) writePreview(w http.ResponseWriter, content, triggers, source string) {
 	d, err := skills.Normalize(content, triggers, source, s.knownTool)
 	if err != nil {
+		if source != "" {
+			s.store.AddAuditEntry("owner", "skill:install_failed", source, "ditolak: "+err.Error(), "")
+		}
 		writeError(w, http.StatusUnprocessableEntity, "INVALID_SKILL", err.Error(), "")
 		return
 	}
@@ -156,6 +163,7 @@ func (s *Server) handleInstallSkill(w http.ResponseWriter, r *http.Request) {
 	}
 	sk, err := skills.Install(m.dir, d.Content, req.Replace)
 	if err != nil {
+		s.store.AddAuditEntry("owner", "skill:install_failed", d.Skill.Name, "gagal memasang: "+err.Error(), req.SourceURL)
 		writeError(w, http.StatusUnprocessableEntity, "INSTALL_FAILED", err.Error(), "")
 		return
 	}
@@ -229,4 +237,25 @@ func (s *Server) handleDeleteSkill(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.AddAuditEntry("owner", "skill:delete", sk.Name, "deleted", "")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// handleSkillHistory mengembalikan riwayat pasang/hapus/aktif/mati skill —
+// termasuk percobaan pasang yang gagal beserta alasannya.
+func (s *Server) handleSkillHistory(w http.ResponseWriter, r *http.Request) {
+	entries, err := s.store.ListAuditEntries(2000)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca riwayat", "")
+		return
+	}
+	out := []store.AuditEntry{}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Action, "skill:") && len(out) < 100 {
+			out = append(out, e)
+		}
+	}
+	dir := ""
+	if s.skillMgr != nil {
+		dir, _ = filepath.Abs(s.skillMgr.dir)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"history": out, "dir": dir})
 }
