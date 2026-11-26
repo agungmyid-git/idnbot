@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"io"
@@ -301,6 +302,11 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	if err := tools.RegisterMemoryTools(toolReg, mem); err != nil {
 		return err
 	}
+	// Berkas kiriman pemilik (PDF, TXT, MD, CSV) dan tool pembacanya.
+	fileStore := files.NewStore(cfg.FilesDir)
+	if err := tools.RegisterFileTools(toolReg, fileStore); err != nil {
+		return err
+	}
 	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
 	var vlt *vault.Vault
 	if cfg.VaultDir != "" {
@@ -449,6 +455,13 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		if err != nil {
 			return fmt.Errorf("kanal Telegram: %w", err)
 		}
+		tg.OnFile = func(name string, data []byte) (string, error) {
+			m, err := fileStore.Save(name, data, "telegram")
+			if err != nil {
+				return "", err
+			}
+			return "file:" + m.ID, nil
+		}
 		router := channel.NewRouter(st, loop, mem, nil, log)
 		router.Commands = drafter.HandleCommand
 		notifyTargets = append(notifyTargets, tg)
@@ -540,6 +553,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	skillMu.Unlock()
 	apiServer.SetSkillDrafter(drafter)
 	apiServer.SetSkillManager(cfg.SkillsDir, reloadSkills)
+	apiServer.SetFiles(fileStore)
 	if vlt != nil {
 		apiServer.SetVault(vlt)
 	}

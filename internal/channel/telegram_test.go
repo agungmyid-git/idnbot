@@ -29,6 +29,10 @@ type fakeBotAPI struct {
 
 func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/file/bot"+testToken+"/documents/laporan.pdf" {
+			w.Write([]byte("%PDF-1.4 isi"))
+			return
+		}
 		prefix := "/bot" + testToken + "/"
 		if !strings.HasPrefix(r.URL.Path, prefix) || f.badTok {
 			w.WriteHeader(401)
@@ -42,6 +46,8 @@ func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		switch method {
+		case "getFile":
+			w.Write([]byte(`{"ok":true,"result":{"file_path":"documents/laporan.pdf"}}`))
 		case "getMe":
 			w.Write([]byte(`{"ok":true,"result":{"id":1,"is_bot":true,"username":"idnbot_test_bot"}}`))
 		case "getUpdates":
@@ -281,5 +287,29 @@ func TestTelegramSendFormatted(t *testing.T) {
 	}
 	if m := api2.messages(); len(m) != 1 || m[0]["text"] != "Penting: cek" || m[0]["parse_mode"] != nil {
 		t.Fatalf("cadangan polos: %+v", m)
+	}
+}
+
+func TestTelegramReceivesDocument(t *testing.T) {
+	doc := update(1, 111, "private", "", false)
+	m := doc["message"].(map[string]any)
+	m["caption"] = "ringkas ya"
+	m["document"] = map[string]any{"file_id": "abc", "file_name": "laporan.pdf", "mime_type": "application/pdf", "file_size": 12}
+	api := &fakeBotAPI{updates: []map[string]any{doc}}
+	tg := newTestTelegram(t, api, "111")
+	var saved []byte
+	tg.OnFile = func(name string, data []byte) (string, error) { saved = data; return "file:f_0123456789abcdef", nil }
+	var mu sync.Mutex
+	var got []Message
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- tg.Start(ctx, func(ctx context.Context, m Message) { mu.Lock(); got = append(got, m); mu.Unlock() })
+	}()
+	waitFor(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(got) == 1 })
+	cancel()
+	<-done
+	if string(saved) != "%PDF-1.4 isi" || !strings.HasPrefix(got[0].Text, "ringkas ya") || !strings.Contains(got[0].Text, "file:f_0123456789abcdef") {
+		t.Fatalf("berkas: %q / %+v", saved, got)
 	}
 }

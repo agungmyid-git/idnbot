@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.15.0
+- **Baca PDF & berkas**: kirim PDF/TXT/MD/CSV (maks 20 MB) lewat **Telegram**
+  (dengan atau tanpa keterangan) atau tombol **📎** di Chat; IDNBot membaca
+  dan meringkasnya. Tool baru `file_read` (bagian per halaman/offset untuk
+  PDF panjang) dan `pdf_fetch` (unduh PDF dari tautan, minta persetujuan).
+  Ekstraksi teks pure Go; PDF hasil pindaian (gambar) diberi tahu butuh OCR.
+- Berkas disimpan di folder `files` (`IDNBOT_FILES_DIR`).
+
 ## 0.14.0
 - **Vault Obsidian sebagai memori terstruktur** (menu Tools): hubungkan folder
   vault; IDNBot mengindeks catatan, alias, tag (frontmatter & #tag),
