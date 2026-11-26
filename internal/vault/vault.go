@@ -49,8 +49,40 @@ func New(db *sql.DB, root, writeFolder string) (*Vault, error) {
 	if wf == "" || strings.Contains(wf, "..") {
 		wf = "IDNBot"
 	}
-	return &Vault{root: abs, writeFolder: wf, db: db}, nil
+	v := &Vault{root: abs, writeFolder: wf, db: db}
+	v.ensureWriteFolder()
+	return v, nil
 }
+
+// ensureWriteFolder membuat subfolder tulis IDNBot beserta catatan pengantar
+// bila belum ada, agar pengguna langsung melihat di mana IDNBot akan menulis.
+// Gagal membuat folder tidak menghentikan vault (cukup dicoba lagi saat menulis).
+func (v *Vault) ensureWriteFolder() {
+	dir := filepath.Join(v.root, filepath.FromSlash(v.writeFolder))
+	if _, err := os.Stat(dir); err == nil {
+		return
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return
+	}
+	_ = os.WriteFile(filepath.Join(dir, "Tentang folder ini.md"), []byte(welcomeNote), 0o644)
+}
+
+const welcomeNote = `---
+tags: [idnbot]
+---
+# Tentang folder ini
+
+Folder ini dibuat oleh **IDNBot**. Catatan yang ditulis IDNBot — ringkasan,
+hasil riset, notulen, dan lain-lain — disimpan di sini, lengkap dengan
+[[tautan]] dan #tag agar terhubung dengan catatanmu yang lain.
+
+- IDNBot **membaca** seluruh vault, tetapi hanya **menulis** di folder ini.
+- Menambah teks ke catatanmu di luar folder ini selalu meminta persetujuan.
+- Catatan ini boleh dihapus; foldernya tetap dipakai.
+
+Coba minta di chat: *"Buat catatan ringkasan rapat hari ini di Obsidian."*
+`
 
 // Root mengembalikan path folder vault.
 func (v *Vault) Root() string { return v.root }
