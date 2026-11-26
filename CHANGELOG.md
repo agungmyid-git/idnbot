@@ -8,6 +8,19 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.23.0
+- **Rincian pemakaian token** di Beranda (kartu *Pemakaian token*):
+  - Filter rentang tanggal: Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu,
+    atau tanggal sendiri (pilihan diingat browser).
+  - Ringkasan: total biaya (dan rata-rata per hari), jumlah permintaan ke model,
+    token masuk, token keluar.
+  - Grafik harian biaya / token / permintaan, dengan tooltip; klik batang untuk
+    melihat rincian hari itu per model.
+  - Tabel yang bisa dikelompokkan per tanggal, model, agent, atau penyedia,
+    lengkap dengan porsi biaya dan baris total.
+  - Tanggal mengikuti WIB, sehingga pemakaian dini hari tidak masuk ke hari sebelumnya.
+- API baru `GET /api/v1/usage?from=&to=&group=`.
+
 ## 0.22.0
 - **Cadangan & pulihkan dari dashboard** (Beranda → Data & cadangan):
   - Cadangan kini satu berkas `.zip`: database, skill buatanmu, dan (opsional)

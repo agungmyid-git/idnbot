@@ -241,6 +241,13 @@ window.IDN_EN = {
     'Bot Telegram, pemilik, plafon biaya, mode ringan.': 'Telegram bot, owner, cost cap, light mode.', 'Informasi': 'Information', 'Versi yang berjalan': 'Running version',
     'Berjalan': 'Running', 'Bermasalah': 'Problem', 'Tidak terjangkau': 'Unreachable', 'Pengembang': 'Developer',
     // Tambahan
+    'Pemakaian token': 'Token usage', 'Hari ini': 'Today', '7 hari': '7 days', '30 hari': '30 days', 'Bulan ini': 'This month', 'Bulan lalu': 'Last month',
+    'Dari tanggal': 'From', 'Sampai tanggal': 'To', 'Kelompokkan per': 'Group by', 'Tanggal': 'Date', 'Total biaya': 'Total cost',
+    'Permintaan ke model': 'Model requests', 'Token masuk': 'Input tokens', 'Token keluar': 'Output tokens', 'Biaya per hari': 'Cost per day',
+    'Token per hari': 'Tokens per day', 'Permintaan per hari': 'Requests per day', 'Permintaan': 'Requests',
+    'Klik batang untuk melihat rincian hari itu.': 'Click a bar to see that day in detail.', 'Porsi biaya': 'Cost share',
+    'Belum ada pemakaian pada rentang ini.': 'No usage in this range.', 'Lihat rincian per model hari ini': 'See this day by model',
+    'rata-rata': 'average', 'hari': 'day', 'hari aktif dari': 'active days of',
     'Data & cadangan': 'Data & backups', 'Buat cadangan sekarang': 'Back up now', 'Sertakan pengaturan & kunci API': 'Include settings & API keys',
     'Cadangan berisi database (memori, percakapan, agent, biaya), skill buatanmu, dan — bila dipilih — pengaturan. Bisa dipakai untuk memulihkan data atau pindah ke komputer lain (mis. STB).': 'A backup contains the database (memories, conversations, agents, costs), your own skills, and — if chosen — settings. Use it to restore data or move to another computer (e.g. a set-top box).',
     'Unggah cadangan…': 'Upload backup…', 'Cadangan': 'Backup', 'Ukuran': 'Size', 'Aksi': 'Actions', 'Belum ada cadangan.': 'No backups yet.',
