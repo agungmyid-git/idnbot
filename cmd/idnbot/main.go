@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/agungmyid-git/idnbot"
+	"github.com/agungmyid-git/idnbot/internal/backup"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"github.com/agungmyid-git/idnbot/internal/mcp"
@@ -175,11 +176,54 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	log := observability.NewLogger(cfg.LogLevel)
 
+	// Pemulihan cadangan yang disiapkan dari dashboard dipasang di sini,
+	// saat database belum dibuka (cadangan pengaman dibuat lebih dulu).
+	bkPaths := backup.Paths{DB: cfg.DBPath, Config: cfg.ConfigPath, Skills: cfg.SkillsDir, Backups: cfg.BackupDir, CopyDir: cfg.BackupCopyDir}
+	restored, rerr := backup.ApplyPending(bkPaths, version.Number)
+	if rerr != nil {
+		log.Error("pemulihan cadangan gagal — data sekarang tetap dipakai", "error", rerr)
+		os.RemoveAll(backup.PendingDir(bkPaths))
+	} else if restored.Applied {
+		log.Info("cadangan dipulihkan", "dari", restored.From, "cadangan_pengaman", restored.Safety, "pengaturan", restored.Config)
+		if restored.Config {
+			if c2, err := config.Load(); err == nil {
+				cfg = c2
+			}
+		}
+	}
+
 	st, err := store.Open(cfg.DBPath)
 	if err != nil {
 		return fmt.Errorf("buka database: %w", err)
 	}
 	defer st.Close()
+
+	if restored.Applied {
+		st.AddAuditEntry("owner", "data:restore", restored.From, "pengaman: "+restored.Safety, "")
+	}
+	// Cadangan otomatis harian (diperiksa tiap jam; dibuat bila yang
+	// terakhir lebih dari ±24 jam lalu), disalin ke folder tambahan bila diisi.
+	if cfg.BackupDaily {
+		go func() {
+			t := time.NewTimer(2 * time.Minute)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+				if backup.Due(bkPaths.Backups, time.Now()) {
+					if info, err := backup.Create(st, bkPaths, version.Number, cfg.BackupWithConfig, "otomatis"); err != nil {
+						log.Error("cadangan otomatis gagal", "error", err)
+					} else {
+						log.Info("cadangan otomatis dibuat", "nama", info.Name, "ukuran", info.SizeBytes)
+					}
+				}
+				t.Reset(time.Hour)
+			}
+		}()
+	}
 
 	// Pulihkan task yang terhenti restart (FR-016).
 	if n, err := st.RecoverInterruptedTasks(); err != nil {
@@ -625,6 +669,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiServer.SetVault(vlt)
 	}
 	apiServer.SetUpdater(updater, requestRelaunch)
+	apiServer.SetBackup(bkPaths, version.Number, requestRestart)
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetShutdown(quit)
 	apiServer.SetUnpriced(unpriced)

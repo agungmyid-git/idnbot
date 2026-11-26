@@ -8,6 +8,18 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.22.0
+- **Cadangan & pulihkan dari dashboard** (Beranda → Data & cadangan):
+  - Cadangan kini satu berkas `.zip`: database, skill buatanmu, dan (opsional)
+    pengaturan beserta kunci API — cukup untuk pindah ke komputer lain.
+  - Daftar cadangan dengan tombol **Unduh**, **Pulihkan**, dan **Hapus**;
+    **Unggah cadangan…** dari komputer lain (juga menerima `.db` lama).
+  - Sebelum dipulihkan, isi cadangan diperiksa (utuh, versi cocok) dan
+    ringkasannya ditampilkan. IDNBot membuat **cadangan pengaman** dari
+    keadaan sekarang dulu, lalu memuat ulang dengan data cadangan.
+  - **Cadangan otomatis harian** (10 terakhir disimpan) dan salinan ke folder
+    lain, mis. Google Drive / OneDrive.
+
 ## 0.21.0
 - **Pembaruan otomatis**: IDNBot memeriksa GitHub Releases tiap 6 jam, mengabari
   lewat Telegram (sekali per versi), dan menampilkan kartu **Pembaruan** di
