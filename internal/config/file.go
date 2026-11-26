@@ -36,6 +36,9 @@ type File struct {
 	EvalCron       *string `json:"eval_cron,omitempty"`
 	SkillDraftCron *string `json:"skill_draft_cron,omitempty"`
 	SkillDraftTier *int    `json:"skill_draft_tier,omitempty"`
+	// GitHub (menu Tools). Token rahasia — tidak pernah ditampilkan utuh.
+	GitHub      *bool  `json:"github,omitempty"`
+	GitHubToken string `json:"github_token,omitempty"`
 	// Vault Obsidian (menu Tools).
 	VaultDir         *string `json:"vault_dir,omitempty"`
 	VaultWriteFolder string  `json:"vault_write_folder,omitempty"`
@@ -166,6 +169,10 @@ func (f File) apply(c *Config) {
 	if f.SkillDraftTier != nil {
 		c.SkillDraftTier = *f.SkillDraftTier
 	}
+	if f.GitHub != nil {
+		c.GitHubEnabled = *f.GitHub
+	}
+	setStr(&c.GitHubToken, f.GitHubToken)
 	if f.VaultDir != nil {
 		c.VaultDir = *f.VaultDir
 	}
@@ -184,6 +191,7 @@ func EnvLocked() []string {
 		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"embed", "IDNBOT_EMBED"},
 		{"embed_model", "IDNBOT_EMBED_MODEL"}, {"eval_cron", "IDNBOT_EVAL_CRON"},
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
+		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},
 		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
 	}
 	var out []string

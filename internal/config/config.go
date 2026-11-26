@@ -114,6 +114,10 @@ type Config struct {
 	SkillDraftCron string
 	// SkillDraftTier adalah tier model penyusun draf. Default 2.
 	SkillDraftTier int
+	// GitHubEnabled mendaftarkan tool GitHub; GitHubToken (opsional) untuk
+	// repositori privat & menulis issue/komentar.
+	GitHubEnabled bool
+	GitHubToken   string
 	// FilesDir adalah folder berkas kiriman pemilik (PDF, dll). Default "files".
 	FilesDir string
 	// VaultDir adalah folder vault Obsidian (kosong = tidak dipakai).
@@ -261,6 +265,12 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
 		cfg.WebFetchEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_GITHUB_TOKEN"); v != "" {
+		cfg.GitHubToken, cfg.GitHubEnabled = v, true
+	}
+	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
+		cfg.GitHubEnabled = v == "1"
 	}
 	if v := os.Getenv("IDNBOT_FILES_DIR"); v != "" {
 		cfg.FilesDir = v

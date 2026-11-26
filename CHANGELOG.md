@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.16.0
+- **GitHub** (menu Tools): aktifkan, isi token (opsional; disimpan tersamar,
+  bisa diuji & dihapus). Tool `github_list` (issue/PR), `github_get` (isi +
+  komentar), `github_read_file` (berkas/folder), serta `github_create_issue`
+  dan `github_comment` yang selalu minta persetujuan.
+- Env: `IDNBOT_GITHUB=1`, `IDNBOT_GITHUB_TOKEN`.
+
 ## 0.15.0
 - **Baca PDF & berkas**: kirim PDF/TXT/MD/CSV (maks 20 MB) lewat **Telegram**
   (dengan atau tanpa keterangan) atau tombol **📎** di Chat; IDNBot membaca
