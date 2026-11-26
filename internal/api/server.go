@@ -151,6 +151,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
 	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
 	s.mux.HandleFunc("POST /api/v1/vault/test-write", s.limit(s.auth(s.handleVaultTestWrite)))
+	s.mux.HandleFunc("GET /api/v1/usage", s.limit(s.auth(s.handleUsage)))
 	s.mux.HandleFunc("GET /api/v1/update", s.limit(s.auth(s.handleUpdateStatus)))
 	s.mux.HandleFunc("POST /api/v1/update/check", s.limit(s.auth(s.handleUpdateCheck)))
 	s.mux.HandleFunc("POST /api/v1/update/apply", s.limit(s.auth(s.handleUpdateApply)))
@@ -1123,6 +1124,40 @@ func (s *Server) handleVaultTestWrite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// handleUsage merinci pemakaian token & biaya untuk rentang tanggal
+// (?from=YYYY-MM-DD&to=YYYY-MM-DD&group=date|model|provider|agent|tier).
+// Bawaan: awal bulan ini sampai hari ini (zona Asia/Jakarta).
+func (s *Server) handleUsage(w http.ResponseWriter, r *http.Request) {
+	loc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		loc = time.FixedZone("WIB", 7*3600)
+	}
+	now := time.Now().In(loc)
+	from, to := store.MonthStart(now).In(loc), now
+	parse := func(key string, dst *time.Time) bool {
+		v := r.URL.Query().Get(key)
+		if v == "" {
+			return true
+		}
+		t, err := time.ParseInLocation("2006-01-02", v, loc)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "INVALID", key+" harus berformat YYYY-MM-DD", "")
+			return false
+		}
+		*dst = t
+		return true
+	}
+	if !parse("from", &from) || !parse("to", &to) {
+		return
+	}
+	rep, err := s.store.Usage(from, to, r.URL.Query().Get("group"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, rep)
 }
 
 // SetUpdater memasang pemeriksa pembaruan; relaunch dipanggil setelah

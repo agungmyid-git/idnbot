@@ -27,6 +27,45 @@
   .restore-facts b { display: block; font-size: 18px; }
   .restore-facts span { font-size: 12.5px; color: var(--muted); }
   @media (max-width: 600px) { .restore-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .u-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px; gap: 2px; background: var(--surface); flex-wrap: wrap; }
+  .seg button { background: transparent; color: var(--muted); border: 0; padding: 6px 11px; font-size: 13px; font-weight: 600; border-radius: 6px; }
+  .seg button:hover { background: var(--surface-2); color: var(--text); }
+  .seg button.on { background: var(--accent); color: var(--on-accent); }
+  .seg.small button { padding: 4px 9px; font-size: 12.5px; }
+  .u-filters { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin: 14px 0; }
+  .u-filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .u-filters input[type=date] { padding: 7px 9px; }
+  .u-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .u-stat { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+  .u-stat .label { font-size: 12.5px; color: var(--muted); }
+  .u-stat .value { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .u-stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; min-height: 1em; }
+  .u-chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 16px 0 6px; flex-wrap: wrap; }
+  .u-chart { position: relative; height: 210px; }
+  .u-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .u-chart .grid line { stroke: var(--border); stroke-width: 1; }
+  .u-chart .axis text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .u-chart .bar { fill: var(--accent); }
+  .u-chart .hit { fill: transparent; cursor: pointer; }
+  .u-chart .hit:hover + .bar, .u-chart .bar.hl { fill: var(--accent); opacity: .75; }
+  .u-chart .hover-band { fill: var(--surface-2); }
+  .u-tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 8px 10px; font-size: 12.5px; min-width: 150px; z-index: 5; }
+  .u-tip b { display: block; margin-bottom: 4px; }
+  .u-tip .r { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+  .u-tip .r span:first-child { color: var(--muted); }
+  .u-table td.num, .u-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .u-scroll { max-height: 420px; overflow: auto; }
+  .u-table thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  .u-table tfoot td { font-weight: 700; border-bottom: 0; position: sticky; bottom: 0; background: var(--surface); box-shadow: 0 -1px 0 var(--border); }
+  .u-table .share { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+  .u-table .share i { display: block; height: 6px; border-radius: 3px; background: var(--accent); min-width: 2px; }
+  .u-table .share span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .u-table tr.clickable { cursor: pointer; }
+  .u-table tr.clickable:hover td { background: var(--surface-2); }
+  .u-key { white-space: nowrap; }
+  .u-key small { display: block; color: var(--muted); font-size: 12px; }
+  @media (max-width: 760px) { .u-stats { grid-template-columns: 1fr 1fr; } .share-col, .u-table td.sharecell { display: none; } }
 </style>
 </head>
 <body>
@@ -57,6 +96,41 @@
           <p class="muted" style="margin:8px 0 0">Chat, persetujuan (balas "setuju"/"tolak"), laporan, dan alert biaya dikirim ke chat pemilik. Mengobrol dari browser: menu <a href="/chat">Chat</a>.</p>
         </section>
       </div>
+
+      <section class="card" id="usage-card" style="margin-bottom:16px">
+        <div class="u-head">
+          <div><h2 style="margin:0">Pemakaian token</h2><div class="muted" id="u-range-label" style="font-size:13px;margin-top:2px"></div></div>
+          <div class="seg" id="u-presets">
+            <button data-p="today">Hari ini</button><button data-p="7d">7 hari</button><button data-p="30d">30 hari</button><button data-p="month">Bulan ini</button><button data-p="lastmonth">Bulan lalu</button>
+          </div>
+        </div>
+        <div class="u-filters">
+          <label>Dari tanggal<input type="date" id="u-from"></label>
+          <label>Sampai tanggal<input type="date" id="u-to"></label>
+          <label>Kelompokkan per
+            <span class="seg" id="u-group"><button data-g="date">Tanggal</button><button data-g="model">Model</button><button data-g="agent">Agent</button><button data-g="provider">Penyedia</button></span>
+          </label>
+        </div>
+        <div class="u-stats">
+          <div class="u-stat"><div class="label">Total biaya</div><div class="value" id="u-cost">—</div><div class="sub" id="u-cost-sub"></div></div>
+          <div class="u-stat"><div class="label">Permintaan ke model</div><div class="value" id="u-req">—</div><div class="sub" id="u-req-sub"></div></div>
+          <div class="u-stat"><div class="label">Token masuk</div><div class="value" id="u-in">—</div><div class="sub" id="u-in-sub"></div></div>
+          <div class="u-stat"><div class="label">Token keluar</div><div class="value" id="u-out">—</div><div class="sub" id="u-out-sub"></div></div>
+        </div>
+        <div class="u-chart-head">
+          <b id="u-chart-title">Biaya per hari</b>
+          <span class="seg small" id="u-metric"><button data-m="cost">Biaya</button><button data-m="tokens">Token</button><button data-m="requests">Permintaan</button></span>
+        </div>
+        <div class="u-chart" id="u-chart"><div class="u-tip hidden" id="u-tip"></div></div>
+        <div class="hint" style="margin-top:4px">Klik batang untuk melihat rincian hari itu.</div>
+        <div class="table-wrap u-scroll" style="margin-top:12px">
+          <table class="u-table">
+            <thead><tr><th id="u-col-key">Tanggal</th><th class="num">Permintaan</th><th class="num">Token masuk</th><th class="num">Token keluar</th><th class="num">Biaya</th><th class="share-col">Porsi biaya</th></tr></thead>
+            <tbody id="u-rows"><tr><td colspan="6" class="empty">memuat…</td></tr></tbody>
+            <tfoot id="u-foot"></tfoot>
+          </table>
+        </div>
+      </section>
 
       <div class="grid grid-2" style="margin-bottom:16px">
         <section class="card">
@@ -354,6 +428,173 @@ $('bk-save').onclick = async () => {
 };
 loadBackups();
 loadBackupSettings();
+// ---------- Pemakaian token ----------
+(() => {
+  const L = IDN.lang === 'en' ? 'en-GB' : 'id-ID';
+  const tt = t => (IDN.tr ? IDN.tr(t) : t);
+  const nf = new Intl.NumberFormat(L), cf = new Intl.NumberFormat(L, { notation: 'compact', maximumFractionDigits: 1 });
+  const rp = n => 'Rp' + nf.format(n);
+  const TOK = IDN.lang === 'en' ? 'tokens' : 'token';
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const dLong = s => parse(s).toLocaleDateString(L, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const dShort = s => parse(s).toLocaleDateString(L, { day: 'numeric', month: 'short' });
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+  let state = { preset: store.get('idnbot-usage-preset') || 'month', from: '', to: '', group: store.get('idnbot-usage-group') || 'date', metric: 'cost' };
+  let agents = {}, report = null;
+  const GROUP_COL = { date: 'Tanggal', model: 'Model', agent: 'Agent', provider: 'Penyedia' };
+  const METRIC = {
+    cost: { title: 'Biaya per hari', v: r => r.cost_idr, fmt: rp, axis: n => 'Rp' + cf.format(n) },
+    tokens: { title: 'Token per hari', v: r => r.input_tokens + r.output_tokens, fmt: n => nf.format(n), axis: n => cf.format(n) },
+    requests: { title: 'Permintaan per hari', v: r => r.requests, fmt: n => nf.format(n), axis: n => cf.format(n) },
+  };
+  function presetRange(p) {
+    const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const back = n => { const d = new Date(t); d.setDate(d.getDate() - n); return d; };
+    switch (p) {
+      case 'today': return [t, t];
+      case '7d': return [back(6), t];
+      case '30d': return [back(29), t];
+      case 'lastmonth': return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+      default: return [new Date(t.getFullYear(), t.getMonth(), 1), t];
+    }
+  }
+  function setOn(boxId, attr, val) { document.querySelectorAll('#' + boxId + ' button').forEach(b => b.classList.toggle('on', b.dataset[attr] === val)); }
+  function applyPreset(p) {
+    state.preset = p; store.set('idnbot-usage-preset', p);
+    const [a, b] = presetRange(p); state.from = iso(a); state.to = iso(b);
+    $('u-from').value = state.from; $('u-to').value = state.to;
+  }
+  async function loadAgents() {
+    try { const r = await bapi('/api/v1/agents'); (r.agents || []).forEach(a => { agents[a.id] = (a.emoji ? a.emoji + ' ' : '') + a.name; }); } catch {}
+  }
+  async function load() {
+    setOn('u-presets', 'p', state.preset); setOn('u-group', 'g', state.group); setOn('u-metric', 'm', state.metric);
+    $('u-range-label').textContent = state.from === state.to ? dLong(state.from) : dLong(state.from) + ' – ' + dLong(state.to);
+    try {
+      report = await bapi('/api/v1/usage?from=' + state.from + '&to=' + state.to + '&group=' + state.group);
+      render();
+    } catch (e) { if (e.message !== 'unauthorized') { $('u-rows').innerHTML = ''; $('u-rows').append(mk('tr', {}, mk('td', { colspan: '6', class: 'empty', text: e.message }))); } }
+  }
+  function render() {
+    const r = report, T = r.totals, days = r.daily.length || 1, active = r.daily.filter(d => d.requests > 0).length;
+    $('u-cost').textContent = rp(T.cost_idr);
+    $('u-cost-sub').textContent = active ? tt('rata-rata') + ' ' + rp(Math.round(T.cost_idr / days)) + ' / ' + tt('hari') : '';
+    $('u-req').textContent = nf.format(T.requests);
+    $('u-req-sub').textContent = T.requests ? active + ' ' + tt('hari aktif dari') + ' ' + days : '';
+    $('u-in').textContent = cf.format(T.input_tokens);
+    $('u-in-sub').textContent = T.requests ? nf.format(T.input_tokens) + ' ' + TOK : '';
+    $('u-out').textContent = cf.format(T.output_tokens);
+    $('u-out-sub').textContent = T.requests ? nf.format(T.output_tokens) + ' ' + TOK : '';
+    drawChart();
+    drawTable();
+  }
+  function drawChart() {
+    const box = $('u-chart'), tip = $('u-tip'), M = METRIC[state.metric];
+    $('u-chart-title').textContent = tt(M.title);
+    box.querySelectorAll('svg, .empty').forEach(n => n.remove());
+    const data = report.daily;
+    if (!report.totals.requests) { box.prepend(mk('div', { class: 'empty', style: 'padding:70px 0;text-align:center', text: tt('Belum ada pemakaian pada rentang ini.') })); return; }
+    const W = box.clientWidth || 600, H = box.clientHeight || 210, padL = 52, padR = 6, padT = 8, padB = 24;
+    const max = Math.max(...data.map(M.v), 1);
+    const step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
+    const top = nice / max > 1.6 ? Math.ceil(max / (step / 2)) * (step / 2) : nice;
+    const iw = W - padL - padR, ih = H - padT - padB, band = iw / data.length;
+    const bw = Math.max(2, Math.min(28, band * 0.62));
+    const y = v => padT + ih - (v / top) * ih;
+    const ns = 'http://www.w3.org/2000/svg', el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': tt(M.title) });
+    const grid = el('g', { class: 'grid' }), axis = el('g', { class: 'axis' });
+    for (let i = 0; i <= 3; i++) {
+      const v = top * i / 3, yy = Math.round(y(v)) + .5;
+      grid.append(el('line', { x1: padL, x2: W - padR, y1: yy, y2: yy }));
+      const t = el('text', { x: padL - 8, y: yy + 4, 'text-anchor': 'end' }); t.textContent = M.axis(Math.round(v)); axis.append(t);
+    }
+    const every = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(iw / 64))));
+    const last = data.length - 1, lastTick = last - (last % every);
+    data.forEach((d, i) => {
+      const tick = i % every === 0 && !(i === lastTick && i !== last && last - lastTick < every * 0.75);
+      if (tick || i === last) {
+        const t = el('text', { x: padL + band * i + band / 2, y: H - 6, 'text-anchor': i === last && data.length > 1 ? 'end' : 'middle' });
+        if (i === last && data.length > 1) t.setAttribute('x', W - padR);
+        t.textContent = dShort(d.key); axis.append(t);
+      }
+    });
+    svg.append(grid, axis);
+    const hover = el('rect', { class: 'hover-band', x: 0, y: padT, width: band, height: ih, visibility: 'hidden', rx: 4 });
+    svg.append(hover);
+    data.forEach((d, i) => {
+      const v = M.v(d), x = padL + band * i + (band - bw) / 2, yy = y(v), h = padT + ih - yy;
+      const hit = el('rect', { class: 'hit', x: padL + band * i, y: padT, width: band, height: ih + padB });
+      svg.append(hit);
+      let bar = null;
+      if (v > 0) {
+        const r = Math.min(4, bw / 2, h), hh = Math.max(h, 1.5);
+        bar = el('path', { class: 'bar', d: `M${x},${padT + ih} V${padT + ih - hh + r} Q${x},${padT + ih - hh} ${x + r},${padT + ih - hh} H${x + bw - r} Q${x + bw},${padT + ih - hh} ${x + bw},${padT + ih - hh + r} V${padT + ih} Z` });
+        svg.append(bar);
+      }
+      hit.addEventListener('mouseenter', () => {
+        hover.setAttribute('x', padL + band * i); hover.setAttribute('visibility', 'visible');
+        tip.innerHTML = '';
+        tip.append(mk('b', { text: dLong(d.key) }),
+          ...[[tt('Biaya'), rp(d.cost_idr)], [tt('Permintaan'), nf.format(d.requests)], [tt('Token masuk'), nf.format(d.input_tokens)], [tt('Token keluar'), nf.format(d.output_tokens)]]
+            .map(([a, b]) => mk('div', { class: 'r' }, mk('span', { text: a }), mk('span', { text: b }))));
+        tip.classList.remove('hidden');
+        const tx = padL + band * i + band / 2, tw = tip.offsetWidth;
+        tip.style.left = Math.min(Math.max(0, tx - tw / 2), W - tw) + 'px';
+        tip.style.top = Math.max(0, yy - tip.offsetHeight - 10) + 'px';
+      });
+      hit.addEventListener('mouseleave', () => { hover.setAttribute('visibility', 'hidden'); tip.classList.add('hidden'); });
+      hit.addEventListener('click', () => { if (!d.requests) return; state.preset = ''; state.from = state.to = d.key; $('u-from').value = $('u-to').value = d.key; if (state.group === 'date') state.group = 'model'; load(); });
+    });
+    box.prepend(svg);
+  }
+  function keyLabel(row) {
+    switch (report.group) {
+      case 'date': return mk('div', { class: 'u-key', text: dLong(row.key) });
+      case 'agent': return mk('div', { class: 'u-key', text: agents[row.key] || row.key });
+      case 'model': return mk('div', { class: 'u-key' }, document.createTextNode(row.key), mk('small', { text: row.extra || '' }));
+      default: return mk('div', { class: 'u-key', text: row.key });
+    }
+  }
+  function drawTable() {
+    const body = $('u-rows'), foot = $('u-foot'), T = report.totals;
+    $('u-col-key').textContent = tt(GROUP_COL[report.group] || 'Tanggal');
+    body.innerHTML = ''; foot.innerHTML = '';
+    if (!report.rows.length) { body.append(mk('tr', {}, mk('td', { colspan: '6', class: 'empty', text: tt('Belum ada pemakaian pada rentang ini.') }))); return; }
+    const maxCost = Math.max(...report.rows.map(r => r.cost_idr), 1);
+    const pct = v => !v ? '0%' : v < 0.005 ? '<1%' : Math.round(v * 100) + '%';
+    for (const row of report.rows) {
+      const share = T.cost_idr ? row.cost_idr / T.cost_idr : 0;
+      const tr = mk('tr', report.group === 'date' ? { class: 'clickable', title: tt('Lihat rincian per model hari ini') } : {},
+        mk('td', {}, keyLabel(row)),
+        mk('td', { class: 'num', text: nf.format(row.requests) }),
+        mk('td', { class: 'num', text: nf.format(row.input_tokens) }),
+        mk('td', { class: 'num', text: nf.format(row.output_tokens) }),
+        mk('td', { class: 'num', text: rp(row.cost_idr) }),
+        mk('td', { class: 'sharecell' }, mk('div', { class: 'share' }, mk('i', { style: 'width:' + Math.round(row.cost_idr / maxCost * 90) + 'px' }), mk('span', { text: pct(share) }))));
+      if (report.group === 'date') tr.onclick = () => { state.preset = ''; state.from = state.to = row.key; $('u-from').value = $('u-to').value = row.key; state.group = 'model'; load(); };
+      body.append(tr);
+    }
+    foot.append(mk('tr', {}, mk('td', { text: tt('Total') }), mk('td', { class: 'num', text: nf.format(T.requests) }), mk('td', { class: 'num', text: nf.format(T.input_tokens) }),
+      mk('td', { class: 'num', text: nf.format(T.output_tokens) }), mk('td', { class: 'num', text: rp(T.cost_idr) }), mk('td', { class: 'sharecell' })));
+  }
+  document.querySelectorAll('#u-presets button').forEach(b => b.onclick = () => { applyPreset(b.dataset.p); load(); });
+  document.querySelectorAll('#u-group button').forEach(b => b.onclick = () => { state.group = b.dataset.g; store.set('idnbot-usage-group', state.group); load(); });
+  document.querySelectorAll('#u-metric button').forEach(b => b.onclick = () => { state.metric = b.dataset.m; setOn('u-metric', 'm', state.metric); if (report) drawChart(); });
+  const onDate = () => {
+    if (!$('u-from').value || !$('u-to').value) return;
+    state.preset = ''; state.from = $('u-from').value; state.to = $('u-to').value;
+    if (state.from > state.to) { [state.from, state.to] = [state.to, state.from]; $('u-from').value = state.from; $('u-to').value = state.to; }
+    load();
+  };
+  $('u-from').onchange = onDate; $('u-to').onchange = onDate;
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => report && drawChart(), 150); });
+  applyPreset(state.preset || 'month');
+  loadAgents().then(load);
+  window.IDNUsageReload = load;
+})();
 refresh();
 setInterval(refresh, 15000);
 </script>

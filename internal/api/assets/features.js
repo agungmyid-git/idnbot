@@ -234,8 +234,8 @@ window.IDN_FEATURES = [
       en: 'IDNBot calculates the cost of every answer in rupiah based on tokens and model prices. A monthly cap prevents bill shock: you get an alert at 80%, and paid models stop being used when the cap runs out.',
     },
     steps: {
-      id: ['Atur plafon bulanan di Pengaturan (langkah 4).', 'Lihat Biaya bulan ini dan Biaya terbaru di Beranda.', 'Atur plafon khusus per agent di menu Agent bila perlu.'],
-      en: ['Set the monthly cap in Settings (step 4).', 'See Cost this month and Recent costs on Home.', 'Set a per-agent cap in the Agents menu if needed.'],
+      id: ['Atur plafon bulanan di Pengaturan (langkah 4).', 'Di Beranda → Pemakaian token, pilih rentang (Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu, atau tanggal sendiri).', 'Lihat grafik harian (biaya, token, atau permintaan); klik batang untuk rincian hari itu.', 'Kelompokkan tabel per tanggal, model, agent, atau penyedia untuk tahu ke mana biaya terpakai.', 'Atur plafon khusus per agent di menu Agent bila perlu.'],
+      en: ['Set the monthly cap in Settings (step 4).', 'On Home → Token usage, pick a range (Today, 7 days, 30 days, This month, Last month, or custom dates).', 'View the daily chart (cost, tokens, or requests); click a bar for that day in detail.', 'Group the table by date, model, agent, or provider to see where the money goes.', 'Set a per-agent cap in the Agents menu if needed.'],
     },
     tips: {
       id: ['Isi harga model di menu Model AI agar biayanya ikut dihitung.', 'Routing per tier membuat pesan ringan tetap murah.'],
