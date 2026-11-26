@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/agungmyid-git/idnbot/internal/files"
+	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"io"
@@ -306,6 +307,12 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	fileStore := files.NewStore(cfg.FilesDir)
 	if err := tools.RegisterFileTools(toolReg, fileStore); err != nil {
 		return err
+	}
+	// GitHub: baca issue/PR/berkas; tulis issue/komentar dengan persetujuan.
+	if cfg.GitHubEnabled {
+		if err := tools.RegisterGitHubTools(toolReg, ghub.New(cfg.GitHubToken)); err != nil {
+			return err
+		}
 	}
 	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
 	var vlt *vault.Vault

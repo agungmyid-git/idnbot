@@ -1,8 +1,10 @@
 package setup
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -24,6 +26,8 @@ type advancedSettings struct {
 	EvalCron       string `json:"eval_cron"`
 	SkillDraftCron string `json:"skill_draft_cron"`
 	SkillDraftTier int    `json:"skill_draft_tier"`
+	GitHub         bool   `json:"github"`
+	GitHubToken    string `json:"github_token"` // kosong = tetap; "-" = hapus
 	VaultDir       string `json:"vault_dir"`
 	VaultWrite     string `json:"vault_write_folder"`
 }
@@ -31,6 +35,7 @@ type advancedSettings struct {
 func (s *Service) registerAdvancedRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/settings/advanced", s.guard(s.handleAdvancedGet))
 	mux.HandleFunc("POST /api/v1/settings/advanced", s.guard(s.handleAdvancedSave))
+	mux.HandleFunc("POST /api/v1/settings/github/test", s.guard(s.handleGitHubTest))
 }
 
 func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
@@ -43,8 +48,9 @@ func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
 		"settings": advancedSettings{
 			MaxSteps: c.MaxSteps, WebFetch: c.WebFetchEnabled, Embed: c.EmbedEnabled, EmbedModel: c.EmbedModel,
 			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier,
-			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder,
+			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder, GitHub: c.GitHubEnabled,
 		},
+		"github_token": Mask(c.GitHubToken), "github_has_token": c.GitHubToken != "",
 		"env_locked": locked, "ollama_url": c.OllamaBaseURL, "local_model": c.LocalModel,
 	})
 }
@@ -120,6 +126,16 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 	set("eval_cron", func() { f.EvalCron = &in.EvalCron })
 	set("skill_draft_cron", func() { f.SkillDraftCron = &in.SkillDraftCron })
 	set("skill_draft_tier", func() { f.SkillDraftTier = &in.SkillDraftTier })
+	set("github", func() { f.GitHub = &in.GitHub })
+	set("github_token", func() {
+		switch t := strings.TrimSpace(in.GitHubToken); t {
+		case "":
+		case "-":
+			f.GitHubToken = ""
+		default:
+			f.GitHubToken = t
+		}
+	})
 	set("vault_dir", func() { f.VaultDir = &in.VaultDir })
 	set("vault_write_folder", func() { f.VaultWriteFolder = in.VaultWrite })
 	if err := config.WriteFile(s.cfg.ConfigPath, f); err != nil {
@@ -140,4 +156,24 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(700 * time.Millisecond)
 		s.restart()
 	}()
+}
+
+// handleGitHubTest memeriksa token GitHub (token baru, atau yang tersimpan).
+func (s *Service) handleGitHubTest(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Token string `json:"token"`
+	}
+	json.NewDecoder(r.Body).Decode(&in)
+	tok := strings.TrimSpace(in.Token)
+	if tok == "" {
+		tok = s.cfg.GitHubToken
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	login, err := ghub.New(tok).Whoami(ctx)
+	if err != nil {
+		writeErr(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"login": login})
 }

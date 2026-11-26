@@ -70,6 +70,22 @@
         <div id="vault-status"></div>
       </section>
 
+      <section class="card" id="github-card">
+        <h2>🐙 GitHub</h2>
+        <p class="lead">IDNBot bisa membaca issue, pull request, dan berkas di repositori GitHub; membuat issue dan komentar selalu minta persetujuanmu.</p>
+        <div class="set" style="border-top:0;padding-top:0">
+          <div><b>Aktifkan tool GitHub</b><div class="d">Tanpa token hanya repositori publik (maks 60 permintaan/jam).</div></div>
+          <div class="ctl"><label class="row" style="font-weight:500"><span class="switch"><input type="checkbox" id="github"><span></span></span> Aktif</label><span class="lock hidden" id="lock-github">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
+          <div><b>Token GitHub (opsional)</b><div class="d">Buat di GitHub → Settings → Developer settings → <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained tokens</a>: pilih repositori, beri izin <i>Issues: Read and write</i>, <i>Pull requests: Read</i>, <i>Contents: Read</i>. Disimpan hanya di komputer ini.</div></div>
+          <div class="ctl">
+            <input type="password" id="github_token" autocomplete="off" placeholder="github_pat_…">
+            <div class="row"><button class="ghost small" id="gh-test">Uji token</button><button class="ghost small danger hidden" id="gh-clear">Hapus token</button><span class="muted" id="gh-msg"></span></div>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <h2>Pengaturan lanjutan</h2>
         <p class="lead">Perubahan disimpan ke konfigurasi lalu IDNBot dimuat ulang otomatis (beberapa detik).</p>
@@ -157,16 +173,20 @@ const CATALOG = {
   vault_append: { ico: '➕', label: 'Tambah ke catatanmu', d: 'Menambah teks di akhir catatan milikmu — selalu minta persetujuan.' },
   file_read: { ico: '📄', label: 'Baca berkas (PDF, TXT, MD, CSV)', d: 'Membaca berkas yang kamu kirim lewat Telegram atau tombol 📎 di Chat.' },
   pdf_fetch: { ico: '⬇️', label: 'Unduh PDF dari tautan', d: 'Mengunduh PDF dari internet lalu membacanya — minta persetujuan.' },
+  github_list: { ico: '🐙', label: 'Daftar issue/PR GitHub', d: 'Melihat issue dan pull request di repositori.' },
+  github_get: { ico: '🐙', label: 'Baca issue/PR GitHub', d: 'Membaca isi issue/PR beserta komentar terakhir.' },
+  github_read_file: { ico: '🐙', label: 'Baca berkas GitHub', d: 'Membaca berkas atau isi folder di repositori.' },
+  github_create_issue: { ico: '🐙', label: 'Buat issue GitHub', d: 'Membuat issue baru — minta persetujuan.' },
+  github_comment: { ico: '🐙', label: 'Komentar GitHub', d: 'Menambah komentar ke issue/PR — minta persetujuan.' },
   web_fetch: { ico: '🌐', label: 'Baca halaman web', d: 'Membuka URL publik dan membaca isinya (setiap pemakaian meminta persetujuanmu). Dibutuhkan skill /baca-halaman.', optional: 'web_fetch' },
 };
 const SOON = [
-  { ico: '🐙', label: 'GitHub', d: 'Melihat issue & pull request, membuat issue (dengan persetujuan).' },
   { ico: '🔌', label: 'Server MCP', d: 'Menambah tool dari server Model Context Protocol.' },
 ];
 const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
 
-let saved = null, locked = [];
-const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'vault_dir', 'vault_write_folder'];
+let saved = null, locked = [], ghClear = false, ghInfo = {};
+const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
 const PRESETS = {
   eval: [['', 'Mati'], ['0 2 * * 0', 'Setiap Minggu 02.00'], ['0 2 * * *', 'Setiap hari 02.00'], ['custom', 'Jadwal lain (cron)…']],
   draft: [['', 'Mati'], ['0 3 * * 1', 'Setiap Senin 03.00'], ['0 3 1 * *', 'Setiap tanggal 1, 03.00'], ['custom', 'Jadwal lain (cron)…']],
@@ -185,7 +205,8 @@ function current() {
   return { max_steps: Number($('max_steps').value) || 0, embed: $('embed').checked, embed_model: $('embed_model').value.trim(),
     eval_cron: $('eval_cron').value.trim(), skill_draft_cron: $('skill_draft_cron').value.trim(),
     skill_draft_tier: Number($('skill_draft_tier').value), web_fetch: !!(document.querySelector('[data-opt=web_fetch]') || {}).checked,
-    vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot' };
+    vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot',
+    github: $('github').checked, github_token: ghClear ? '-' : $('github_token').value.trim() };
 }
 function dirty() {
   if (!saved) return;
@@ -198,6 +219,7 @@ function fill(s) {
   $('eval_cron').value = s.eval_cron; $('skill_draft_cron').value = s.skill_draft_cron; $('skill_draft_tier').value = String(s.skill_draft_tier || 2);
   const wf = document.querySelector('[data-opt=web_fetch]'); if (wf) wf.checked = s.web_fetch;
   $('vault_dir').value = s.vault_dir || ''; $('vault_write_folder').value = s.vault_write_folder || 'IDNBot';
+  $('github').checked = !!s.github; $('github_token').value = ''; ghClear = false;
   syncEval(); syncDraft();
 }
 function renderTools(registered, settings) {
@@ -224,7 +246,12 @@ function renderTools(registered, settings) {
 async function load() {
   try {
     const [tl, adv] = await Promise.all([api('/api/v1/tools'), api('/api/v1/settings/advanced')]);
-    locked = adv.env_locked || []; saved = adv.settings;
+    locked = adv.env_locked || []; saved = Object.assign({}, adv.settings, { github_token: '' });
+    ghInfo = { has: adv.github_has_token, masked: adv.github_token };
+    $('github_token').placeholder = ghInfo.has ? 'Tersimpan: ' + ghInfo.masked + ' — kosongkan untuk tetap' : 'github_pat_…';
+    $('gh-clear').classList.toggle('hidden', !ghInfo.has);
+    if (locked.includes('github')) { $('github').disabled = true; $('lock-github').classList.remove('hidden'); }
+    if (locked.includes('github_token')) $('github_token').disabled = true;
     $('ollama-url').textContent = adv.ollama_url || 'http://localhost:11434';
     renderTools(tl.tools || [], saved); fill(saved);
     ['max_steps', 'embed', 'eval_cron', 'skill_draft_cron'].forEach(f => {
@@ -240,7 +267,14 @@ async function load() {
   } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
 }
 ['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder'].forEach(id => $(id).addEventListener('input', dirty));
-['embed', 'skill_draft_tier'].forEach(id => $(id).addEventListener('change', dirty));
+['embed', 'skill_draft_tier', 'github'].forEach(id => $(id).addEventListener('change', dirty));
+$('github_token').addEventListener('input', () => { ghClear = false; dirty(); });
+$('gh-clear').onclick = () => { if (confirm('Hapus token GitHub tersimpan?')) { ghClear = true; $('github_token').value = ''; $('gh-msg').textContent = 'Token akan dihapus saat disimpan.'; dirty(); } };
+$('gh-test').onclick = async () => {
+  $('gh-msg').textContent = 'Memeriksa…';
+  try { const r = await api('/api/v1/settings/github/test', { method: 'POST', body: JSON.stringify({ token: $('github_token').value.trim() }) }); $('gh-msg').textContent = '✓ Token valid — akun @' + r.login; }
+  catch (e) { $('gh-msg').textContent = '✕ ' + e.message; }
+};
 const fmtTime = s => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'; };
 async function loadVault() {
   const box = $('vault-status'); box.innerHTML = '';
