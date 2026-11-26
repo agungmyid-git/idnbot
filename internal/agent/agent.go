@@ -35,6 +35,7 @@ type Loop struct {
 	executor   *tools.Executor
 	toolReg    *tools.Registry
 	mem        *memory.Service
+	vault      VaultContext
 	monthlyCap int
 	taskCap    int
 	// complexTaskCap adalah plafon biaya tugas kompleks (O-04).
@@ -75,6 +76,15 @@ func (l *Loop) SetMaxSteps(n int) {
 // SetSkills memasang kumpulan skill Markdown (FR-011). nil = tanpa skill.
 // Aman dipanggil saat loop berjalan (hot-reload).
 func (l *Loop) SetSkills(set *skills.Set) { l.skills.Store(set) }
+
+// VaultContext menyusun konteks catatan (mis. vault Obsidian) untuk pesan.
+type VaultContext interface {
+	Context(prompt string, maxNotes, budget int) string
+}
+
+// SetVault memasang vault Obsidian sebagai memori terstruktur: catatan
+// relevan + catatan terhubung ikut masuk konteks setiap tugas.
+func (l *Loop) SetVault(v VaultContext) { l.vault = v }
 
 // Run menjalankan task (sudah dibuat di DB, state queued) sampai terminal.
 // Mengembalikan jawaban akhir task.

@@ -68,21 +68,22 @@ func TestLoadBuiltinAndDir(t *testing.T) {
 	if set.Get("ringkasan-pagi").Description != "versi pengguna" {
 		t.Fatal("skill di dir harus menimpa bawaan")
 	}
-	// baca-halaman butuh web_fetch (tidak terdaftar) dan berkas rusak → ditolak.
+	// baca-halaman butuh web_fetch, catatan-obsidian butuh vault_* (tidak
+	// terdaftar), dan berkas rusak → ditolak.
 	var reasons []string
 	for _, r := range rejected {
 		reasons = append(reasons, r.Source+": "+r.Reason)
 	}
 	joined := strings.Join(reasons, "\n")
-	if len(rejected) != 2 || !strings.Contains(joined, `tool "web_fetch" tidak terdaftar`) || !strings.Contains(joined, "SKILL.md") {
+	if len(rejected) != 3 || !strings.Contains(joined, `tool "web_fetch" tidak terdaftar`) || !strings.Contains(joined, `tool "vault_search" tidak terdaftar`) || !strings.Contains(joined, "SKILL.md") {
 		t.Fatalf("penolakan: %s", joined)
 	}
 }
 
 func TestLoadMissingDir(t *testing.T) {
 	set, _, err := Load(filepath.Join(t.TempDir(), "tidak-ada"), nil)
-	if err != nil || len(set.List()) != 3 {
-		t.Fatalf("seharusnya 3 skill bawaan: %v %v", set.List(), err)
+	if err != nil || len(set.List()) != 4 {
+		t.Fatalf("seharusnya 4 skill bawaan: %v %v", set.List(), err)
 	}
 }
 

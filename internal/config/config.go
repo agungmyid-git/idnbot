@@ -114,6 +114,11 @@ type Config struct {
 	SkillDraftCron string
 	// SkillDraftTier adalah tier model penyusun draf. Default 2.
 	SkillDraftTier int
+	// VaultDir adalah folder vault Obsidian (kosong = tidak dipakai).
+	VaultDir string
+	// VaultWriteFolder adalah subfolder vault tempat IDNBot menulis catatan
+	// sendiri. Default "IDNBot".
+	VaultWriteFolder string
 }
 
 // DefaultPort adalah port bawaan dashboard/API IDNBot.
@@ -136,6 +141,7 @@ func Default() Config {
 		BackupDir:         "backups",
 		MaxSteps:          10,
 		SkillsDir:         "skills",
+		VaultWriteFolder:  "IDNBot",
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
@@ -252,6 +258,12 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
 		cfg.WebFetchEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_VAULT_DIR"); v != "" {
+		cfg.VaultDir = v
+	}
+	if v := os.Getenv("IDNBOT_VAULT_WRITE_FOLDER"); v != "" {
+		cfg.VaultWriteFolder = v
 	}
 	if v := os.Getenv("IDNBOT_SKILLS_DIR"); v != "" {
 		cfg.SkillsDir = v

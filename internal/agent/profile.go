@@ -14,7 +14,7 @@ import (
 )
 
 // memoryTools adalah tool yang ikut mati bila memori agent dimatikan.
-var memoryTools = []string{"memory_save", "memory_search"}
+var memoryTools = []string{"memory_save", "memory_search", "vault_search", "vault_read", "vault_write", "vault_append"}
 
 // profileFor mengambil profil agent pengerja task. Agent tak dikenal (mis.
 // sudah dihapus) → agent utama dengan pengaturan bawaan.

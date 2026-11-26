@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"io"
 	"net"
@@ -300,6 +301,35 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	if err := tools.RegisterMemoryTools(toolReg, mem); err != nil {
 		return err
 	}
+	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
+	var vlt *vault.Vault
+	if cfg.VaultDir != "" {
+		if v, err := vault.New(st.DB, cfg.VaultDir, cfg.VaultWriteFolder); err != nil {
+			log.Warn("vault Obsidian tidak dipakai", "folder", cfg.VaultDir, "error", err)
+		} else if err := tools.RegisterVaultTools(toolReg, v); err != nil {
+			return err
+		} else {
+			vlt = v
+			go func() {
+				// Indeks awal di latar, lalu pindai ulang berkala (hanya
+				// catatan yang berubah yang dibaca ulang).
+				for {
+					start := time.Now()
+					n, err := v.Scan()
+					if err != nil {
+						log.Warn("pindai vault gagal", "error", err)
+					} else if n > 0 {
+						log.Info("vault Obsidian diindeks", "berubah", n, "catatan", v.Status().Notes, "durasi", time.Since(start).Round(time.Millisecond))
+					}
+					select {
+					case <-ctx.Done():
+						return
+					case <-time.After(2 * time.Minute):
+					}
+				}
+			}()
+		}
+	}
 	if cfg.WebFetchEnabled {
 		if err := toolReg.Register(tools.NewWebFetchTool()); err != nil {
 			return err
@@ -307,6 +337,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	ex := tools.NewExecutor(st, toolReg, log)
 	loop := agent.NewLoop(st, gw, ex, toolReg, mem, cfg.MonthlyCapIDR, cfg.TaskCapIDR, cfg.ComplexTaskCapIDR, log)
+	if vlt != nil {
+		loop.SetVault(vlt)
+	}
 	loop.SetMaxSteps(cfg.MaxSteps)
 	// Skill dimuat saat start dan dimuat ulang (tanpa restart) setelah
 	// pemilik menyetujui/menonaktifkan draf skill.
@@ -507,6 +540,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	skillMu.Unlock()
 	apiServer.SetSkillDrafter(drafter)
 	apiServer.SetSkillManager(cfg.SkillsDir, reloadSkills)
+	if vlt != nil {
+		apiServer.SetVault(vlt)
+	}
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetShutdown(quit)
 	apiServer.SetUnpriced(unpriced)

@@ -78,6 +78,13 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: memory.FormatContext(mems)})
 		}
 	}
+	// Vault Obsidian: catatan relevan + tautannya (dibatasi ±3 catatan /
+	// 2.500 karakter agar biaya tetap kecil). Ikut mati bila memori agent mati.
+	if l.vault != nil && (prof == nil || prof.MemoryMode != store.MemoryOff) {
+		if vc := l.vault.Context(task.Prompt, 3, 2500); vc != "" {
+			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: vc})
+		}
+	}
 	hist, err := l.store.Messages(task.SessionID)
 	if err != nil {
 		hist = nil

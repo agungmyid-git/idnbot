@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -22,6 +24,8 @@ type advancedSettings struct {
 	EvalCron       string `json:"eval_cron"`
 	SkillDraftCron string `json:"skill_draft_cron"`
 	SkillDraftTier int    `json:"skill_draft_tier"`
+	VaultDir       string `json:"vault_dir"`
+	VaultWrite     string `json:"vault_write_folder"`
 }
 
 func (s *Service) registerAdvancedRoutes(mux *http.ServeMux) {
@@ -39,6 +43,7 @@ func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
 		"settings": advancedSettings{
 			MaxSteps: c.MaxSteps, WebFetch: c.WebFetchEnabled, Embed: c.EmbedEnabled, EmbedModel: c.EmbedModel,
 			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier,
+			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder,
 		},
 		"env_locked": locked, "ollama_url": c.OllamaBaseURL, "local_model": c.LocalModel,
 	})
@@ -65,6 +70,21 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 	case in.SkillDraftTier < 0 || in.SkillDraftTier > 3:
 		writeErr(w, http.StatusUnprocessableEntity, "Tier penyusun draf skill harus 0–3.")
 		return
+	}
+	in.VaultDir = strings.Trim(strings.TrimSpace(in.VaultDir), `"`)
+	in.VaultWrite = strings.Trim(strings.TrimSpace(filepath.ToSlash(in.VaultWrite)), "/")
+	if in.VaultWrite == "" {
+		in.VaultWrite = "IDNBot"
+	}
+	if strings.Contains(in.VaultWrite, "..") || filepath.IsAbs(in.VaultWrite) {
+		writeErr(w, http.StatusUnprocessableEntity, "Folder tulis harus subfolder di dalam vault (mis. IDNBot).")
+		return
+	}
+	if in.VaultDir != "" {
+		if st, err := os.Stat(in.VaultDir); err != nil || !st.IsDir() {
+			writeErr(w, http.StatusUnprocessableEntity, "Folder vault tidak ditemukan: "+in.VaultDir+" — salin path folder vault dari File Explorer.")
+			return
+		}
 	}
 	for label, expr := range map[string]string{"Jadwal evaluasi": in.EvalCron, "Jadwal draf skill": in.SkillDraftCron} {
 		if expr == "" {
@@ -100,6 +120,8 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 	set("eval_cron", func() { f.EvalCron = &in.EvalCron })
 	set("skill_draft_cron", func() { f.SkillDraftCron = &in.SkillDraftCron })
 	set("skill_draft_tier", func() { f.SkillDraftTier = &in.SkillDraftTier })
+	set("vault_dir", func() { f.VaultDir = &in.VaultDir })
+	set("vault_write_folder", func() { f.VaultWriteFolder = in.VaultWrite })
 	if err := config.WriteFile(s.cfg.ConfigPath, f); err != nil {
 		writeErr(w, http.StatusInternalServerError, "Gagal menyimpan: "+err.Error())
 		return

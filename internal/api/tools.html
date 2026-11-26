@@ -56,6 +56,20 @@
         <div id="tools"><div class="empty">memuat…</div></div>
       </section>
 
+      <section class="card" id="vault-card">
+        <h2>🗂️ Vault Obsidian — memori terstruktur</h2>
+        <p class="lead">Hubungkan folder vault Obsidian. IDNBot mengindeks catatan, <code>[[tautan]]</code>, backlink, alias, dan tag; setiap pesan otomatis membawa catatan yang relevan beserta catatan yang terhubung. IDNBot menulis catatan sendiri hanya di subfolder tulis; menambah ke catatanmu selalu minta persetujuan.</p>
+        <div class="set" style="border-top:0;padding-top:0">
+          <div><b>Folder vault</b><div class="d">Path lengkap folder vault (folder yang berisi <code>.obsidian</code>), mis. <code>C:\Users\Kabag\Documents\Catatanku</code> atau <code>/mnt/data/vault</code>. Kosongkan untuk mematikan.</div></div>
+          <div class="ctl"><input type="text" id="vault_dir" placeholder="C:\Users\…\Vault"><span class="lock hidden" id="lock-vault_dir">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
+          <div><b>Subfolder tulis IDNBot</b><div class="d">Catatan buatan IDNBot disimpan di sini (dibuat otomatis).</div></div>
+          <div class="ctl"><input type="text" id="vault_write_folder" placeholder="IDNBot"></div>
+        </div>
+        <div id="vault-status"></div>
+      </section>
+
       <section class="card">
         <h2>Pengaturan lanjutan</h2>
         <p class="lead">Perubahan disimpan ke konfigurasi lalu IDNBot dimuat ulang otomatis (beberapa detik).</p>
@@ -137,18 +151,21 @@ const CATALOG = {
   memory_search: { ico: '🔎', label: 'Cari memori', d: 'Mencari hal yang pernah diingat.' },
   echo: { ico: '🔁', label: 'Echo (uji)', d: 'Tool uji: mengembalikan teks apa adanya.' },
   skill_read: { ico: '📖', label: 'Baca skill', d: 'Membaca bagian skill yang panjang saat dibutuhkan (hanya aktif ketika sebuah skill dipakai).' },
+  vault_search: { ico: '🔎', label: 'Cari catatan Obsidian', d: 'Mencari catatan di vault (judul, alias, isi, tag).' },
+  vault_read: { ico: '📒', label: 'Baca catatan Obsidian', d: 'Membaca catatan beserta tautan & backlink-nya untuk menelusuri konteks terkait.' },
+  vault_write: { ico: '✏️', label: 'Tulis catatan Obsidian', d: 'Menulis catatan baru di subfolder tulis IDNBot (dengan [[tautan]] dan #tag).' },
+  vault_append: { ico: '➕', label: 'Tambah ke catatanmu', d: 'Menambah teks di akhir catatan milikmu — selalu minta persetujuan.' },
   web_fetch: { ico: '🌐', label: 'Baca halaman web', d: 'Membuka URL publik dan membaca isinya (setiap pemakaian meminta persetujuanmu). Dibutuhkan skill /baca-halaman.', optional: 'web_fetch' },
 };
 const SOON = [
   { ico: '📄', label: 'Baca PDF', d: 'Membaca dan meringkas PDF yang dikirim lewat Telegram atau tautan.' },
-  { ico: '🗂️', label: 'Obsidian', d: 'Memakai vault Obsidian sebagai memori terstruktur (catatan, tautan, backlink).' },
   { ico: '🐙', label: 'GitHub', d: 'Melihat issue & pull request, membuat issue (dengan persetujuan).' },
   { ico: '🔌', label: 'Server MCP', d: 'Menambah tool dari server Model Context Protocol.' },
 ];
 const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
 
 let saved = null, locked = [];
-const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch'];
+const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'vault_dir', 'vault_write_folder'];
 const PRESETS = {
   eval: [['', 'Mati'], ['0 2 * * 0', 'Setiap Minggu 02.00'], ['0 2 * * *', 'Setiap hari 02.00'], ['custom', 'Jadwal lain (cron)…']],
   draft: [['', 'Mati'], ['0 3 * * 1', 'Setiap Senin 03.00'], ['0 3 1 * *', 'Setiap tanggal 1, 03.00'], ['custom', 'Jadwal lain (cron)…']],
@@ -166,7 +183,8 @@ const syncDraft = presetSetup('draft_preset', 'skill_draft_cron', PRESETS.draft)
 function current() {
   return { max_steps: Number($('max_steps').value) || 0, embed: $('embed').checked, embed_model: $('embed_model').value.trim(),
     eval_cron: $('eval_cron').value.trim(), skill_draft_cron: $('skill_draft_cron').value.trim(),
-    skill_draft_tier: Number($('skill_draft_tier').value), web_fetch: !!(document.querySelector('[data-opt=web_fetch]') || {}).checked };
+    skill_draft_tier: Number($('skill_draft_tier').value), web_fetch: !!(document.querySelector('[data-opt=web_fetch]') || {}).checked,
+    vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot' };
 }
 function dirty() {
   if (!saved) return;
@@ -178,6 +196,7 @@ function fill(s) {
   $('max_steps').value = s.max_steps; $('embed').checked = s.embed; $('embed_model').value = s.embed_model;
   $('eval_cron').value = s.eval_cron; $('skill_draft_cron').value = s.skill_draft_cron; $('skill_draft_tier').value = String(s.skill_draft_tier || 2);
   const wf = document.querySelector('[data-opt=web_fetch]'); if (wf) wf.checked = s.web_fetch;
+  $('vault_dir').value = s.vault_dir || ''; $('vault_write_folder').value = s.vault_write_folder || 'IDNBot';
   syncEval(); syncDraft();
 }
 function renderTools(registered, settings) {
@@ -212,12 +231,50 @@ async function load() {
       if (on) document.querySelectorAll('#' + f + ', #' + f.replace('eval_cron', 'eval_preset').replace('skill_draft_cron', 'draft_preset')).forEach(x => x.disabled = true);
     });
     if (locked.includes('embed_model')) $('embed_model').disabled = true;
+    if (locked.includes('vault_dir')) { $('vault_dir').disabled = true; $('lock-vault_dir').classList.remove('hidden'); }
+    if (locked.includes('vault_write_folder')) $('vault_write_folder').disabled = true;
+    loadVault();
     if (locked.includes('skill_draft_tier')) $('skill_draft_tier').disabled = true;
     $('savebar').classList.remove('show');
   } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
 }
-['max_steps', 'embed_model'].forEach(id => $(id).addEventListener('input', dirty));
+['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder'].forEach(id => $(id).addEventListener('input', dirty));
 ['embed', 'skill_draft_tier'].forEach(id => $(id).addEventListener('change', dirty));
+const fmtTime = s => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'; };
+async function loadVault() {
+  const box = $('vault-status'); box.innerHTML = '';
+  try {
+    const r = await api('/api/v1/vault/status');
+    if (!r.configured) {
+      box.append(el('div', { class: 'msg info', text: saved && saved.vault_dir ? 'Vault belum aktif — simpan & muat ulang, lalu periksa path folder.' : 'Belum ada vault. Isi folder vault di atas, lalu Simpan & muat ulang.' }));
+      return;
+    }
+    const st = r.status;
+    box.append(el('div', { class: 'stats', style: 'margin:6px 0 12px' },
+      [['Catatan', st.notes], ['Tautan', st.links], ['Tag', st.tags], ['Indeks terakhir', fmtTime(st.last_scan)]].map(([l, v]) =>
+        el('div', { class: 'card stat', style: 'margin:0;padding:12px 14px' }, el('div', { class: 'label', text: l }), el('div', { class: 'value', style: 'font-size:18px', text: String(v) })))));
+    if (st.error) box.append(el('div', { class: 'msg bad', text: 'Pindai terakhir gagal: ' + st.error }));
+    const q = el('input', { type: 'text', placeholder: 'Uji: tulis pertanyaan, lihat catatan yang akan dipakai…', style: 'flex:1' });
+    const out = el('div', {});
+    const run = async () => {
+      if (!q.value.trim()) return;
+      out.innerHTML = '';
+      try {
+        const res = await api('/api/v1/vault/search?q=' + encodeURIComponent(q.value));
+        if (!res.hits.length) { out.append(el('div', { class: 'empty', text: 'Tidak ada catatan yang cocok.' })); return; }
+        out.append(el('pre', { style: 'white-space:pre-wrap;font-family:var(--mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;max-height:320px;overflow:auto;margin:10px 0 0', text: res.context }));
+      } catch (e) { out.append(el('div', { class: 'msg bad', text: e.message })); }
+    };
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+    const reidx = el('button', { class: 'ghost', text: 'Indeks ulang', onclick: async () => {
+      reidx.disabled = true; reidx.textContent = 'Mengindeks…';
+      try { const x = await api('/api/v1/vault/reindex', { method: 'POST' }); reidx.textContent = '✓ ' + x.changed + ' berubah (' + x.ms + ' md)'; setTimeout(loadVault, 1500); }
+      catch (e) { reidx.textContent = 'Gagal'; alert(e.message); }
+    } });
+    box.append(el('div', { class: 'row' }, q, el('button', { text: 'Uji', onclick: run }), reidx), out);
+    box.append(el('div', { class: 'hint', text: 'Folder: ' + st.root + ' · tulis ke ' + st.write_folder + '/ · catatan berubah dipindai ulang otomatis setiap 2 menit.' }));
+  } catch (e) { if (e.message !== 'unauthorized') box.append(el('div', { class: 'msg bad', text: e.message })); }
+}
 $('discard').onclick = () => { fill(saved); renderTools([], saved); load(); };
 $('save').onclick = async () => {
   $('save').disabled = true; $('save-note').style.color = ''; $('save-note').textContent = 'Menyimpan…';

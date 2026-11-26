@@ -8,6 +8,22 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.14.0
+- **Vault Obsidian sebagai memori terstruktur** (menu Tools): hubungkan folder
+  vault; IDNBot mengindeks catatan, alias, tag (frontmatter & #tag),
+  `[[wikilink]]`/tautan Markdown, dan backlink ke SQLite (FTS5), memindai ulang
+  catatan yang berubah setiap 2 menit. Folder `.obsidian`/tersembunyi dilewati.
+- Setiap pesan membawa hingga 3 catatan relevan beserta catatan yang
+  ditautkan & yang menautkan (±2.500 karakter) — konteks saling terkait.
+- Tool baru: `vault_search`, `vault_read` (isi + tautan + backlink),
+  `vault_write` (catatan baru di subfolder tulis IDNBot), `vault_append`
+  (menambah ke catatan pemilik — selalu minta persetujuan). Path dijaga tetap
+  di dalam vault.
+- Skill bawaan **catatan-obsidian**: cara mencari, menelusuri tautan, dan
+  menulis catatan Obsidian yang rapi (properti, wikilink, tag, callout).
+- Agent dengan memori "Mati" juga tidak membaca vault.
+- Database v9 (indeks vault).
+
 ## 0.13.1
 - Menu Skill: **Riwayat pemasangan** — semua percobaan pasang, hapus,
   aktif/mati, termasuk yang gagal beserta alasannya; lokasi folder skill

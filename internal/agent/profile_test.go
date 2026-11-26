@@ -122,3 +122,26 @@ func TestGroupHistory(t *testing.T) {
 		t.Fatalf("balasan sendiri = assistant: %+v", own)
 	}
 }
+
+type stubVault struct{}
+
+func (stubVault) Context(prompt string, n, budget int) string {
+	return "Catatan Obsidian: [[Proyek X]] tenggat Desember"
+}
+
+func TestVaultContextInjected(t *testing.T) {
+	loop, st, p := scriptedLoop(t, gateway.Completion{Reply: "ok"}, gateway.Completion{Reply: "ok"})
+	loop.SetVault(stubVault{})
+	st.CreateTask("t1", "s1", "kapan tenggat proyek x?", 1)
+	loop.Run(context.Background(), "t1")
+	if !strings.Contains(systemText(p.reqs[0]), "[[Proyek X]]") {
+		t.Fatal("konteks vault harus masuk")
+	}
+	st.SaveAgent(store.Agent{ID: "netral", Name: "Netral", MemoryMode: store.MemoryOff, Enabled: true})
+	st.CreateTask("t2", "s2", "kapan tenggat proyek x?", 1)
+	st.SetTaskAgent("t2", "netral")
+	loop.Run(context.Background(), "t2")
+	if strings.Contains(systemText(p.reqs[1]), "[[Proyek X]]") {
+		t.Fatal("agent tanpa memori tidak boleh membaca vault")
+	}
+}
