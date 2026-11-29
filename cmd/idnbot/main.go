@@ -46,6 +46,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/netx"
 	"github.com/agungmyid-git/idnbot/internal/observability"
+	"github.com/agungmyid-git/idnbot/internal/report"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
 	"github.com/agungmyid-git/idnbot/internal/service"
 	"github.com/agungmyid-git/idnbot/internal/setup"
@@ -788,6 +789,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	apiServer.SetMissions(missions)
 	apiServer.SetTidier(tidier)
 	apiServer.SetHookNotify(hookNotify)
+	if cfg.WeeklyReport && hookNotify != nil { // Senin 07.13 (zona jadwal), tanpa model
+		report.Start(ctx, st, scheduler.Location, 7, 13, hookNotify, log)
+	}
 	if os.Getenv("IDNBOT_MEMORY_TIDY") != "0" { // tiap malam 02.30 (zona jadwal)
 		tidier.Start(ctx, scheduler.Location, 2, 30)
 	}
