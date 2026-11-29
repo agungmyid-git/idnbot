@@ -63,7 +63,7 @@ Python/Node).
 | 3 | Ringkasan otomatis percakapan panjang (hemat token) | Nouride, Hermes, OpenBot | ✅ v0.29.0 |
 | 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | Hermes | ✅ v0.30.0 |
 | 5 | Buat agent dengan satu kalimat | OpenBot | ✅ v0.31.0 |
-| 6 | Agent saling minta bantuan (`tanya_agent`) | Nouride | rencana |
+| 6 | Agent saling minta bantuan (`ask_agent`) | Nouride | ✅ v0.32.0 |
 | 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | Nouride | rencana |
 | 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | Nouride | rencana |
 | 9 | Profil orang + rapikan memori tiap malam | Nouride, Hermes | rencana |

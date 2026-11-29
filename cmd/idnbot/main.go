@@ -489,6 +489,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		loop.SetVault(vlt)
 	}
 	loop.SetMaxSteps(cfg.MaxSteps)
+	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
+		return err
+	}
 	// Skill dimuat saat start dan dimuat ulang (tanpa restart) setelah
 	// pemilik menyetujui/menonaktifkan draf skill.
 	var (

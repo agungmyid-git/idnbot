@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.32.0
+- **Agent saling membantu** (tool `ask_agent` / *Tanya agent lain*): agent
+  bisa meminta bantuan agent lain yang lebih ahli di tengah tugas — mis.
+  Penulis bertanya ke Peneliti, lalu memakai jawabannya. Daftar agent beserta
+  perannya otomatis diketahui model.
+- Aman & hemat: maks 3 pertanyaan per tugas; agent yang ditanya hanya memakai
+  tool berisiko rendah, tidak bisa bertanya balik, dan tidak memicu
+  persetujuan. Biayanya tercatat atas nama agent yang ditanya (tampil di
+  halaman detail agent); plafon bulanan tetap berlaku.
+
 ## 0.31.0
 - **Buat agent dengan satu kalimat**: di editor Agent baru ada kotak
   *✨ Jelaskan agent yang kamu mau* — mis. "agent yang membantu merencanakan
