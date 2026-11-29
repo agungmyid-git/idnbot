@@ -308,6 +308,23 @@ internet. Every remote sign-in is reported to Telegram; 10 failures in 10
 minutes lock that address for 15 minutes. Suspicious? **System → Sign out all
 devices**. To turn off: `sudo tailscale serve --https=443 off`.
 
+### Via your own domain (Cloudflare Tunnel)
+
+If the dashboard is opened via a public domain (e.g. `https://idnbot.yourdomain.com`)
+with Cloudflare Tunnel (`cloudflared` on the IDNBot device, pointing to
+`http://localhost:<port>`), it is reachable from the whole internet — so:
+
+- Make sure dashboard sign-in is on (it always is after browser setup).
+  Without it IDNBot refuses all remote access.
+- Sign in with a Telegram code; 10 failures lock that address for 15 minutes
+  and you're notified. Every remote sign-in is reported too.
+- The first-time setup page can never be opened via the domain — only from the
+  device itself.
+- Webhooks can be called by internet services via
+  `https://idnbot.yourdomain.com/hook/…`.
+- Extra layer (optional, recommended): *Cloudflare Access* (email/Google login
+  in front of the dashboard) — exclude the `/hook/` path so webhooks still work.
+
 ### Webhooks — triggered by other services
 
 **Tools → Webhooks**: enter a name, pick an agent, write instructions (e.g.

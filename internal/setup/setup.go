@@ -24,7 +24,6 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"log/slog"
-	"net"
 	"net/http"
 	"regexp"
 	"slices"
@@ -134,15 +133,9 @@ func (s *Service) guard(next http.HandlerFunc) http.HandlerFunc {
 
 // isDirectLoopback: koneksi dari loopback dan tidak diteruskan proxy.
 func isDirectLoopback(r *http.Request) bool {
-	if r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Forwarded") != "" || r.Header.Get("X-Real-Ip") != "" {
-		return false
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return false
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
+	// Sama dengan deteksi dashboard: lewat proxy apa pun (Tailscale,
+	// Cloudflare Tunnel, Caddy/nginx) dianggap dari luar.
+	return !auth.IsRemote(r)
 }
 
 func (s *Service) handlePage(w http.ResponseWriter, r *http.Request) {

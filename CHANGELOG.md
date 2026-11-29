@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.39.1
+- Akses lewat domain sendiri (Cloudflare Tunnel, Caddy/nginx): halaman setup
+  awal kini menolak semua permintaan lewat proxy apa pun (termasuk header
+  Cloudflare & Tailscale), sama dengan pemeriksaan dashboard.
+- Kartu *Akses dari luar* menampilkan alamat domain yang dipakai (bukan hanya
+  `.ts.net`). Panduan Cloudflare Tunnel + saran Cloudflare Access.
+
 ## 0.39.0
 - **Akses dari luar lewat Tailscale** (P0 terakhir sebelum v1.0): kartu baru
   *🌐 Akses dari luar* di halaman Sistem — status Tailscale, alamat

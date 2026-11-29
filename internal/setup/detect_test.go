@@ -40,3 +40,19 @@ func TestFreeModelsAndRecommend(t *testing.T) {
 		t.Fatal("rekomendasi model menurut RAM salah")
 	}
 }
+
+func TestDirectLoopbackRejectsProxies(t *testing.T) {
+	for _, h := range []string{"Cf-Connecting-Ip", "Tailscale-User-Login", "X-Forwarded-For", "X-Real-Ip", "Forwarded"} {
+		r := httptest.NewRequest("GET", "/setup", nil)
+		r.RemoteAddr = "127.0.0.1:5555"
+		r.Header.Set(h, "203.0.113.9")
+		if isDirectLoopback(r) {
+			t.Errorf("lewat %s dianggap lokal", h)
+		}
+	}
+	r := httptest.NewRequest("GET", "/setup", nil)
+	r.RemoteAddr = "127.0.0.1:5555"
+	if !isDirectLoopback(r) {
+		t.Error("akses lokal langsung ditolak")
+	}
+}
