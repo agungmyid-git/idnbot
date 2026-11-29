@@ -636,6 +636,14 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			}
 			return "file:" + m.ID, nil
 		}
+		if tr := pickTranscriber(cfg); tr != nil && os.Getenv("IDNBOT_TRANSCRIBE") != "0" {
+			log.Info("pesan suara Telegram aktif", "penyedia", tr.Name, "model", tr.Model)
+			tg.OnVoice = func(ctx context.Context, audio []byte, name string) (string, error) {
+				cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+				defer cancel()
+				return tr.Transcribe(cctx, audio, name)
+			}
+		}
 		router := channel.NewRouter(st, loop, mem, nil, log)
 		router.Commands = drafter.HandleCommand
 		router.Tools = toolReg
@@ -917,6 +925,29 @@ func openBrowser(url string) {
 
 // connectMCP menghubungkan server MCP aktif dan mendaftarkan tool-nya.
 // Server yang gagal tidak menghentikan IDNBot — statusnya tampil di menu Tools.
+// pickTranscriber memilih penyedia transkripsi suara dari penyedia yang
+// sudah didaftarkan: Groq (Whisper, ada kuota gratis) lalu OpenAI.
+func pickTranscriber(cfg config.Config) *gateway.Transcriber {
+	type cand struct{ name, url, key string }
+	var cs []cand
+	for _, p := range cfg.Providers {
+		if p.Type == config.ProviderOpenAI && p.APIKey != "" {
+			cs = append(cs, cand{p.Name, p.BaseURL, p.APIKey})
+		}
+	}
+	if cfg.DirectAPIKey != "" {
+		cs = append(cs, cand{"API langsung", cfg.DirectBaseURL, cfg.DirectAPIKey})
+	}
+	for _, want := range []string{"api.groq.com", "api.openai.com"} {
+		for _, c := range cs {
+			if strings.Contains(c.url, want) {
+				return gateway.NewTranscriber(c.name, c.url, c.key, gateway.TranscribeFor(c.url))
+			}
+		}
+	}
+	return nil
+}
+
 // mcpEnv: lingkungan tambahan untuk server MCP lokal. Layanan systemd
 // berjalan sebagai pengguna tanpa folder rumah yang bisa ditulisi, padahal
 // npx/uvx butuh tempat cache — pakai folder data IDNBot.

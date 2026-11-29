@@ -58,7 +58,7 @@ var setupPresets = []Preset{
 	{Name: "OpenAI", ID: "openai", Type: config.ProviderOpenAI, BaseURL: "https://api.openai.com/v1", KeyURL: "https://platform.openai.com/api-keys", Currency: "USD"},
 	{Name: "Google Gemini", ID: "gemini", Type: config.ProviderOpenAI, BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", KeyURL: "https://aistudio.google.com/apikey", Currency: "USD", Free: "ada kuota gratis harian"},
 	{Name: "DeepSeek", ID: "deepseek", Type: config.ProviderOpenAI, BaseURL: "https://api.deepseek.com/v1", KeyURL: "https://platform.deepseek.com/api_keys", Currency: "USD", ModelHint: "deepseek-chat"},
-	{Name: "Groq", ID: "groq", Type: config.ProviderOpenAI, BaseURL: "https://api.groq.com/openai/v1", KeyURL: "https://console.groq.com/keys", Currency: "USD", Free: "ada kuota gratis harian"},
+	{Name: "Groq", ID: "groq", Type: config.ProviderOpenAI, BaseURL: "https://api.groq.com/openai/v1", KeyURL: "https://console.groq.com/keys", Currency: "USD", Free: "kuota gratis harian · bisa pesan suara"},
 	{Name: "Ollama", ID: "ollama-2", Type: config.ProviderOllama, BaseURL: "http://localhost:11434", Currency: "IDR", Free: "gratis, di komputer sendiri"},
 	{Name: "", ID: "", Type: config.ProviderOpenAI, BaseURL: "https://", Currency: "USD"},
 }

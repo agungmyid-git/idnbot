@@ -31,9 +31,9 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 
 | # | Fitur | Estimasi |
 |---|---|---|
-| 11 | Pesan suara Telegram → teks (transkripsi) | 1 sesi |
+| 11 | ✅ Pesan suara Telegram → teks (v0.45.0) | 1 sesi |
 | 12 | OCR untuk PDF hasil pindaian | 1 sesi |
-| 13 | Integrasi kalender & email (lewat MCP) | 1 sesi |
+| 13 | ✅ Integrasi kalender & email lewat MCP — panduan (v0.45.0) | 1 sesi |
 | 14 | Multi-pengguna dengan memori terpisah per orang | 2 sesi |
 | 15 | Kanal tambahan (WhatsApp resmi / Discord) | 2 sesi |
 

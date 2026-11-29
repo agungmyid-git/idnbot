@@ -356,6 +356,35 @@ mendengarkan di `127.0.0.1`: skrip di komputer yang sama bisa langsung
 memanggilnya, sedangkan dari internet perlu reverse proxy (mis. Caddy di VPS)
 atau terowongan (mis. Cloudflare Tunnel).
 
+### Pesan suara (Telegram)
+
+Kirim pesan suara ke bot — IDNBot membalas dulu dengan transkripnya
+(🎤 "…"), lalu mengerjakannya seperti pesan biasa. Butuh penyedia **Groq**
+(model `whisper-large-v3-turbo`, ada kuota gratis) atau **OpenAI** di menu
+Model AI; dipilih otomatis (Groq diutamakan). Maks 10 menit per pesan.
+Matikan dengan `IDNBOT_TRANSCRIBE=0`.
+
+### Kalender & email lewat MCP
+
+IDNBot tidak memasang integrasi kalender/email sendiri (agar tetap ringan);
+gunakan **server MCP** — di Tools → Server MCP:
+
+1. **Layanan MCP ber-alamat HTTP** — banyak layanan otomasi dan penyedia
+   kalender/email kini menawarkan alamat MCP (`https://…/mcp`) setelah kamu
+   menghubungkan akun di situs mereka. Tempel alamat + token, klik **Uji**.
+2. **Server MCP lokal** — cari "Google Calendar", "Gmail", "Outlook", atau
+   "CalDAV/IMAP" di direktori server MCP (mis.
+   `github.com/modelcontextprotocol/servers`), lalu tempel perintahnya
+   (`npx -y …` atau `uvx …`). Ikuti petunjuk server itu untuk login
+   (biasanya sekali, menyimpan token di komputer IDNBot).
+
+Saran aman: biarkan server **tidak dipercaya** dulu (setiap aksi minta
+persetujuan), lalu atur **Setujui selalu** hanya untuk tool baca (mis.
+"lihat agenda"), sedangkan tool kirim email/buat acara tetap **Tanya dulu**.
+Contoh pemakaian: *"apa agendaku besok?"*, *"buat draf balasan email terakhir
+dari Rina"*, atau jadwal *"setiap hari kerja jam 6 pagi: ringkas agenda hari
+ini"*.
+
 ### Profil orang & memori rapi otomatis
 
 Di menu **Memori**, jenis **Orang** menyimpan profil orang yang kamu kenal

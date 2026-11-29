@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.45.0
+- **Pesan suara Telegram → teks**: kirim pesan suara (atau berkas audio),
+  IDNBot membalas transkripnya dulu (🎤 "…") lalu mengerjakannya seperti
+  pesan biasa. Memakai Whisper di **Groq** (ada kuota gratis) atau **OpenAI**
+  dari penyedia yang sudah kamu daftarkan — dipilih otomatis, tanpa model
+  lokal. Maks 10 menit; `IDNBOT_TRANSCRIBE=0` mematikan.
+- **Panduan kalender & email lewat MCP** (PANDUAN/GUIDE + halaman Tentang),
+  termasuk pengaturan aman: tool baca "Setujui selalu", kirim/buat tetap
+  "Tanya dulu".
+
 ## 0.44.0
 - **Agent pengembang**: skill bawaan `catat-ide-bug` + templat agent
   **🛠️ Pengembang**. Ucapkan "catat ide: …" atau "ada bug: …" — IDNBot

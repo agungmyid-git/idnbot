@@ -33,6 +33,10 @@ func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
 			w.Write([]byte("%PDF-1.4 isi"))
 			return
 		}
+		if r.URL.Path == "/file/bot"+testToken+"/voice/v.ogg" {
+			w.Write([]byte("OggS-suara"))
+			return
+		}
 		if r.URL.Path == "/file/bot"+testToken+"/photos/p.jpg" {
 			w.Write([]byte{0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3})
 			return
@@ -51,6 +55,10 @@ func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
 		defer f.mu.Unlock()
 		switch method {
 		case "getFile":
+			if body["file_id"] == "suara-1" {
+				w.Write([]byte(`{"ok":true,"result":{"file_path":"voice/v.ogg"}}`))
+				return
+			}
 			if body["file_id"] == "foto-besar" {
 				w.Write([]byte(`{"ok":true,"result":{"file_path":"photos/p.jpg"}}`))
 				return
@@ -342,5 +350,39 @@ func TestTelegramReceivesPhoto(t *testing.T) {
 	<-done
 	if len(saved) != 7 || !strings.Contains(got[0].Text, "Tolong jelaskan gambar ini.") || !strings.Contains(got[0].Text, "[Gambar dari pemilik: foto.jpg — file:f_00000000000000aa]") {
 		t.Fatalf("foto: %d bita / %+v", len(saved), got)
+	}
+}
+
+func TestTelegramVoice(t *testing.T) {
+	up := update(1, 111, "private", "", false)
+	up["message"].(map[string]any)["voice"] = map[string]any{"file_id": "suara-1", "duration": 4, "file_size": 10}
+	api := &fakeBotAPI{updates: []map[string]any{up}}
+	tg := newTestTelegram(t, api, "111")
+	var heardAudio string
+	tg.OnVoice = func(ctx context.Context, audio []byte, name string) (string, error) {
+		heardAudio = string(audio)
+		return "ingatkan saya rapat jam tiga", nil
+	}
+	var mu sync.Mutex
+	var got []Message
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- tg.Start(ctx, func(ctx context.Context, m Message) { mu.Lock(); got = append(got, m); mu.Unlock() })
+	}()
+	waitFor(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(got) == 1 })
+	cancel()
+	<-done
+	if heardAudio != "OggS-suara" || got[0].Text != "ingatkan saya rapat jam tiga" {
+		t.Fatalf("suara: %q / %+v", heardAudio, got)
+	}
+	echoed := false
+	for _, m := range api.messages() {
+		if s, _ := m["text"].(string); strings.Contains(s, "🎤") && strings.Contains(s, "rapat jam tiga") {
+			echoed = true
+		}
+	}
+	if !echoed {
+		t.Fatalf("transkrip tidak dikirim balik: %+v", api.messages())
 	}
 }

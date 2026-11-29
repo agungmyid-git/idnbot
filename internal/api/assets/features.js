@@ -66,7 +66,7 @@ window.IDN_FEATURES = [
   {
     id: 'telegram', cat: 'tools', ico: '✈️', href: '/setup',
     title: { id: 'Telegram', en: 'Telegram' },
-    short: { id: 'Chat, persetujuan, kode masuk, laporan misi, dan peringatan langsung ke HP.', en: 'Chat, approvals, sign-in codes, mission reports, and alerts straight to your phone.' },
+    short: { id: 'Chat, pesan suara, foto, persetujuan, laporan, dan peringatan langsung ke HP.', en: 'Chat, voice messages, photos, approvals, reports, and alerts straight to your phone.' },
     what: {
       id: 'IDNBot terhubung dengan bot Telegram pribadimu, sehingga kamu bisa memakainya dari HP di mana saja. Persetujuan tindakan berisiko, laporan, draf skill, dan peringatan biaya juga dikirim ke Telegram. Hanya pemilik dan pengguna yang diizinkan yang bisa mengobrol.',
       en: 'IDNBot connects to your private Telegram bot so you can use it from your phone anywhere. Approvals for risky actions, reports, skill drafts, and cost alerts are also sent to Telegram. Only the owner and allowed users can chat.',
@@ -83,7 +83,7 @@ window.IDN_FEATURES = [
       id: ['Token bot itu rahasia — jangan dibagikan. Bila bocor, buat ulang lewat /revoke di BotFather.', 'Bot juga dipakai untuk masuk ke dashboard: klik "Kirim kode ke Telegram" lalu ketik 6 angka yang dikirim bot.'],
       en: ['The bot token is secret — never share it. If it leaks, regenerate it with /revoke in BotFather.', 'The bot also signs you in to the dashboard: click "Send code to Telegram" and type the 6 digits it sends.'],
     },
-    how: { id: ["Hanya pemilik dan ID yang diizinkan yang bisa mengobrol; pesan lain diabaikan.", "Balas setuju / selalu / tolak untuk permintaan izin. Kode masuk dashboard, laporan misi, hasil webhook, peringatan biaya & sistem juga datang lewat sini."], en: ["Only the owner and allowed IDs can chat; other messages are ignored.", "Reply setuju / selalu / tolak to approval requests. Dashboard sign-in codes, mission reports, webhook results, cost & system alerts also arrive here."] },
+    how: { id: ['Pesan suara diubah ke teks lewat Whisper di Groq (ada kuota gratis) atau OpenAI — dipilih otomatis dari menu Model AI; transkripnya dikirim balik dulu agar kamu tahu IDNBot mendengar dengan benar. Maks 10 menit.', "Hanya pemilik dan ID yang diizinkan yang bisa mengobrol; pesan lain diabaikan.", "Balas setuju / selalu / tolak untuk permintaan izin. Kode masuk dashboard, laporan misi, hasil webhook, peringatan biaya & sistem juga datang lewat sini."], en: ['Voice messages are transcribed via Whisper on Groq (free quota) or OpenAI — picked automatically from AI Models; the transcript is sent back first so you know IDNBot heard you right. Max 10 minutes.', "Only the owner and allowed IDs can chat; other messages are ignored.", "Reply setuju / selalu / tolak to approval requests. Dashboard sign-in codes, mission reports, webhook results, cost & system alerts also arrive here."] },
   },
   {
     id: 'memory', cat: 'memory', ico: '🗂️', href: '/memory',
@@ -257,8 +257,8 @@ window.IDN_FEATURES = [
       en: ['Open Tools → MCP servers → Add server.', 'Enter a name, the endpoint (e.g. https://…/mcp), and a token if required.', 'Click Test to see its tools, then Add to list.', 'Click Save MCP servers & reload.'],
     },
     tips: {
-      id: ['Saat ini mendukung transport HTTP (Streamable HTTP).', 'Tool dari server yang tidak ditandai "dipercaya" selalu minta persetujuan.'],
-      en: ['Currently supports the HTTP transport (Streamable HTTP).', 'Tools from servers not marked "trusted" always ask for approval.'],
+      id: ['Kalender & email: tambahkan server MCP Google Calendar/Gmail/Outlook/CalDAV (alamat HTTP dari layanan, atau perintah npx/uvx) — lalu Setujui selalu untuk tool baca saja; kirim email & buat acara tetap Tanya dulu.', 'Saat ini mendukung transport HTTP (Streamable HTTP).', 'Tool dari server yang tidak ditandai "dipercaya" selalu minta persetujuan.'],
+      en: ['Calendar & email: add a Google Calendar/Gmail/Outlook/CalDAV MCP server (an HTTP address from a service, or an npx/uvx command) — then Always approve only read tools; keep send-email & create-event on Ask first.', 'Currently supports the HTTP transport (Streamable HTTP).', 'Tools from servers not marked "trusted" always ask for approval.'],
     },
     how: { id: ['Server berupa program (stdio) dijalankan IDNBot sendiri saat dibutuhkan, berhenti bersama IDNBot, dan dinyalakan ulang otomatis bila mati. Di STB, cache npx/uvx disimpan di folder data IDNBot.', "IDNBot tersambung ke server MCP lewat HTTP (Streamable HTTP) dan mendaftarkan setiap tool-nya sebagai tool IDNBot berawalan mcp_.", "Tool server yang tidak ditandai dipercaya berisiko menengah (minta persetujuan) — bisa diubah per tool di daftar Tools."], en: ['Program (stdio) servers are started by IDNBot when needed, stop together with IDNBot, and restart automatically if they crash. On an STB, the npx/uvx cache lives in IDNBot\'s data folder.', "IDNBot connects to MCP servers over HTTP (Streamable HTTP) and registers each of their tools as an IDNBot tool prefixed mcp_.", "Tools from servers not marked trusted are medium risk (ask for approval) — changeable per tool in the Tools list."] },
   },

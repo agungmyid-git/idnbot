@@ -40,6 +40,8 @@ type Telegram struct {
 	// mendeteksi pemilik. Pesan tidak diteruskan ke agen.
 	OnStranger func(id, name, text string)
 
+	// OnVoice mengubah pesan suara menjadi teks (nil = belum didukung).
+	OnVoice func(ctx context.Context, audio []byte, filename string) (string, error)
 	// OnFile (opsional) menyimpan berkas yang dikirim pemilik (mis. PDF) dan
 	// mengembalikan rujukan "file:f_…" untuk dibaca agen lewat file_read.
 	OnFile func(name string, data []byte) (ref string, err error)
@@ -193,7 +195,18 @@ type tgUpdate struct {
 type tgMessage struct {
 	Text    string `json:"text"`
 	Caption string `json:"caption"`
-	Photo   []struct {
+	Voice   *struct {
+		FileID   string `json:"file_id"`
+		Duration int    `json:"duration"`
+		FileSize int64  `json:"file_size"`
+	} `json:"voice"`
+	Audio *struct {
+		FileID   string `json:"file_id"`
+		Duration int    `json:"duration"`
+		FileName string `json:"file_name"`
+		FileSize int64  `json:"file_size"`
+	} `json:"audio"`
+	Photo []struct {
 		FileID   string `json:"file_id"`
 		FileSize int64  `json:"file_size"`
 		Width    int    `json:"width"`
@@ -224,36 +237,46 @@ func (t *Telegram) receiveFile(ctx context.Context, fileID, name string, size in
 	return ref, err
 }
 
-// receive mengunduh berkas dan melaporkan apakah isinya gambar.
+// receive mengunduh berkas, menyimpannya lewat OnFile, dan melaporkan
+// apakah isinya gambar.
 func (t *Telegram) receive(ctx context.Context, fileID, name string, size int64) (string, bool, error) {
+	data, err := t.download(ctx, fileID, size)
+	if err != nil {
+		return "", false, err
+	}
+	ref, err := t.OnFile(name, data)
+	return ref, files.ImageMIME(data[:min(len(data), 16)]) != "", err
+}
+
+// download mengunduh isi berkas dari server Telegram (maks 20 MB).
+func (t *Telegram) download(ctx context.Context, fileID string, size int64) ([]byte, error) {
 	const maxFile = 20 << 20
 	if size > maxFile {
-		return "", false, errors.New("berkas lebih dari 20 MB (batas bot Telegram)")
+		return nil, errors.New("berkas lebih dari 20 MB (batas bot Telegram)")
 	}
 	var f struct {
 		FilePath string `json:"file_path"`
 	}
 	if err := t.call(ctx, "getFile", map[string]any{"file_id": fileID}, &f); err != nil {
-		return "", false, err
+		return nil, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, t.baseURL+"/file/bot"+t.token+"/"+f.FilePath, nil)
 	if err != nil {
-		return "", false, errors.New(t.redact(err.Error()))
+		return nil, errors.New(t.redact(err.Error()))
 	}
 	resp, err := t.client.Do(req)
 	if err != nil {
-		return "", false, errors.New(t.redact(err.Error()))
+		return nil, errors.New(t.redact(err.Error()))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", false, fmt.Errorf("unduh berkas: HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("unduh berkas: HTTP %d", resp.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxFile+1))
 	if err != nil {
-		return "", false, errors.New(t.redact(err.Error()))
+		return nil, errors.New(t.redact(err.Error()))
 	}
-	ref, err := t.OnFile(name, data)
-	return ref, files.ImageMIME(data[:min(len(data), 16)]) != "", err
+	return data, nil
 }
 
 // HTTP1Transport mengembalikan salinan transport bawaan (ikut pengaturan
@@ -359,7 +382,7 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 	if text == "" {
 		text = strings.TrimSpace(m.Caption)
 	}
-	if text == "" && m.Document == nil && len(m.Photo) == 0 {
+	if text == "" && m.Document == nil && len(m.Photo) == 0 && m.Voice == nil && m.Audio == nil {
 		return // stiker dll. belum didukung
 	}
 	from := strconv.FormatInt(m.From.ID, 10)
@@ -401,6 +424,44 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 			return
 		}
 		text = withAttachment(text, m.Document.FileName, ref, isImg)
+	}
+	if m.Voice != nil || m.Audio != nil {
+		fileID, dur, size, name := "", 0, int64(0), "suara.ogg"
+		if m.Voice != nil {
+			fileID, dur, size = m.Voice.FileID, m.Voice.Duration, m.Voice.FileSize
+		} else {
+			fileID, dur, size = m.Audio.FileID, m.Audio.Duration, m.Audio.FileSize
+			if m.Audio.FileName != "" {
+				name = m.Audio.FileName
+			}
+		}
+		if t.OnVoice == nil {
+			t.Send(ctx, from, "🎤 Pesan suara belum bisa diubah ke teks — tambahkan penyedia Groq (ada kuota gratis) atau OpenAI di menu Model AI.")
+			return
+		}
+		if dur > maxVoiceSeconds {
+			t.Send(ctx, from, fmt.Sprintf("🎤 Pesan suara terlalu panjang (maks %d menit).", maxVoiceSeconds/60))
+			return
+		}
+		audio, err := t.download(ctx, fileID, size)
+		if err != nil {
+			t.Send(ctx, from, "Pesan suara tidak bisa diunduh: "+err.Error())
+			return
+		}
+		heard, err := t.OnVoice(ctx, audio, name)
+		if err != nil || strings.TrimSpace(heard) == "" {
+			msg := "tidak ada suara yang dikenali"
+			if err != nil {
+				msg = err.Error()
+			}
+			t.Send(ctx, from, "🎤 Gagal mengubah suara ke teks: "+msg)
+			return
+		}
+		t.Send(ctx, from, "🎤 \u201c"+heard+"\u201d")
+		if text != "" { // keterangan (caption) ikut sebagai konteks
+			heard = text + "\n\n" + heard
+		}
+		text = heard
 	}
 	if len(m.Photo) > 0 && m.Document == nil {
 		if t.OnFile == nil {
@@ -488,6 +549,9 @@ func splitText(s string, n int) []string {
 }
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
+
+// maxVoiceSeconds membatasi panjang pesan suara (biaya & waktu tunggu).
+const maxVoiceSeconds = 10 * 60
 
 // withAttachment menambahkan penanda lampiran ke pesan: gambar dilihat
 // langsung oleh model (bila mendukung), dokumen dibaca dengan file_read.
