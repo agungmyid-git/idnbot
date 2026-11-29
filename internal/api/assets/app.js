@@ -84,7 +84,7 @@
       '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
       '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
-      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🇮🇩 ID' : '🇬🇧 EN') + '</button>' +
+      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🌐 ID' : '🌐 EN') + '</button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
       '<div class="foot-links"><button class="linkish hidden" id="install-btn" title="Pasang dashboard sebagai aplikasi">📲 Pasang aplikasi</button>' +
       '<button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
