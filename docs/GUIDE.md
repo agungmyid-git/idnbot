@@ -142,6 +142,12 @@ Send **files** (PDF, TXT, MD, CSV, max 20 MB) straight to the Telegram bot or
 with the 📎 button in Chat, then ask for a summary or analysis. Scanned
 (image-only) PDFs can't be read yet.
 
+**Photos & images**: send a photo to the Telegram bot (or a JPG/PNG/WebP image
+via 📎) — receipts, documents, whiteboards, screenshots — then ask about it.
+This needs a model that can see images (e.g. Claude, GPT-4o/4.1, Gemini,
+Qwen-VL, Ollama `gemma3`/`qwen2.5vl`); if the model can't, IDNBot tells you.
+Tip: a photo of a document works instead of a scanned PDF.
+
 ## 5. Agent team
 
 **Agents** → **New agent**. Fastest: write one sentence in

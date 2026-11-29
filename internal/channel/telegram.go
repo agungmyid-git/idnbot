@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/files"
 	"io"
 	"log/slog"
 	"net/http"
@@ -190,8 +191,13 @@ type tgUpdate struct {
 }
 
 type tgMessage struct {
-	Text     string `json:"text"`
-	Caption  string `json:"caption"`
+	Text    string `json:"text"`
+	Caption string `json:"caption"`
+	Photo   []struct {
+		FileID   string `json:"file_id"`
+		FileSize int64  `json:"file_size"`
+		Width    int    `json:"width"`
+	} `json:"photo"`
 	Document *struct {
 		FileID   string `json:"file_id"`
 		FileName string `json:"file_name"`
@@ -214,33 +220,40 @@ type tgMessage struct {
 // receiveFile mengunduh berkas kiriman pemilik dari server Telegram (maks
 // 20 MB, batas bot API) lalu menyimpannya lewat OnFile.
 func (t *Telegram) receiveFile(ctx context.Context, fileID, name string, size int64) (string, error) {
+	ref, _, err := t.receive(ctx, fileID, name, size)
+	return ref, err
+}
+
+// receive mengunduh berkas dan melaporkan apakah isinya gambar.
+func (t *Telegram) receive(ctx context.Context, fileID, name string, size int64) (string, bool, error) {
 	const maxFile = 20 << 20
 	if size > maxFile {
-		return "", errors.New("berkas lebih dari 20 MB (batas bot Telegram)")
+		return "", false, errors.New("berkas lebih dari 20 MB (batas bot Telegram)")
 	}
 	var f struct {
 		FilePath string `json:"file_path"`
 	}
 	if err := t.call(ctx, "getFile", map[string]any{"file_id": fileID}, &f); err != nil {
-		return "", err
+		return "", false, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, t.baseURL+"/file/bot"+t.token+"/"+f.FilePath, nil)
 	if err != nil {
-		return "", errors.New(t.redact(err.Error()))
+		return "", false, errors.New(t.redact(err.Error()))
 	}
 	resp, err := t.client.Do(req)
 	if err != nil {
-		return "", errors.New(t.redact(err.Error()))
+		return "", false, errors.New(t.redact(err.Error()))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("unduh berkas: HTTP %d", resp.StatusCode)
+		return "", false, fmt.Errorf("unduh berkas: HTTP %d", resp.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxFile+1))
 	if err != nil {
-		return "", errors.New(t.redact(err.Error()))
+		return "", false, errors.New(t.redact(err.Error()))
 	}
-	return t.OnFile(name, data)
+	ref, err := t.OnFile(name, data)
+	return ref, files.ImageMIME(data[:min(len(data), 16)]) != "", err
 }
 
 // HTTP1Transport mengembalikan salinan transport bawaan (ikut pengaturan
@@ -346,8 +359,8 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 	if text == "" {
 		text = strings.TrimSpace(m.Caption)
 	}
-	if text == "" && m.Document == nil {
-		return // stiker/foto belum didukung
+	if text == "" && m.Document == nil && len(m.Photo) == 0 {
+		return // stiker dll. belum didukung
 	}
 	from := strconv.FormatInt(m.From.ID, 10)
 	if !t.allow[from] && t.OnStranger != nil {
@@ -382,15 +395,26 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 			t.Send(ctx, from, "Berkas belum bisa diterima.")
 			return
 		}
-		ref, err := t.receiveFile(ctx, m.Document.FileID, m.Document.FileName, m.Document.FileSize)
+		ref, isImg, err := t.receive(ctx, m.Document.FileID, m.Document.FileName, m.Document.FileSize)
 		if err != nil {
 			t.Send(ctx, from, "Berkas tidak bisa dibaca: "+err.Error())
 			return
 		}
-		if text == "" {
-			text = "Tolong baca dan ringkas berkas ini."
+		text = withAttachment(text, m.Document.FileName, ref, isImg)
+	}
+	if len(m.Photo) > 0 && m.Document == nil {
+		if t.OnFile == nil {
+			t.Send(ctx, from, "Foto belum bisa diterima.")
+			return
 		}
-		text += "\n\n[Berkas dari pemilik: " + m.Document.FileName + " — " + ref + ". Baca isinya dengan file_read.]"
+		// Telegram mengirim beberapa ukuran; pakai yang terbesar (±1280 px).
+		p := m.Photo[len(m.Photo)-1]
+		ref, _, err := t.receive(ctx, p.FileID, "foto.jpg", p.FileSize)
+		if err != nil {
+			t.Send(ctx, from, "Foto tidak bisa dibaca: "+err.Error())
+			return
+		}
+		text = withAttachment(text, "foto.jpg", ref, true)
 	}
 	// IsSelf: pengirim sudah lolos allowlist adaptor (Router memakai
 	// allowlist-nya sendiri untuk kanal lain).
@@ -464,3 +488,18 @@ func splitText(s string, n int) []string {
 }
 
 func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
+
+// withAttachment menambahkan penanda lampiran ke pesan: gambar dilihat
+// langsung oleh model (bila mendukung), dokumen dibaca dengan file_read.
+func withAttachment(text, name, ref string, image bool) string {
+	if image {
+		if text == "" {
+			text = "Tolong jelaskan gambar ini."
+		}
+		return text + "\n\n[Gambar dari pemilik: " + name + " — " + ref + "]"
+	}
+	if text == "" {
+		text = "Tolong baca dan ringkas berkas ini."
+	}
+	return text + "\n\n[Berkas dari pemilik: " + name + " — " + ref + ". Baca isinya dengan file_read.]"
+}

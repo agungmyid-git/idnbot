@@ -108,7 +108,8 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 			msgs = append(msgs, summaryMessage(sum))
 		}
 	}
-	return append(msgs, historyMessages(hist, task.Prompt, me, names)...)
+	msgs = append(msgs, historyMessages(hist, task.Prompt, me, names)...)
+	return l.attachImages(msgs, task.Prompt)
 }
 
 // closeDanglingToolCalls memastikan setiap tool call pada pesan assistant

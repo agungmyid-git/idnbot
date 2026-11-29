@@ -302,6 +302,13 @@ func (g *Gateway) Complete(ctx context.Context, taskID string, tier int, req Req
 			}
 		}
 		comp, err := p.Complete(ctx, r)
+		if err != nil && HasImages(r.Messages) && ctx.Err() == nil {
+			// Model mungkin tidak bisa membaca gambar: coba sekali tanpa gambar
+			// (dengan catatan agar model memberi tahu pemilik).
+			g.log.Warn("model gagal dengan gambar; mencoba tanpa gambar", "provider", att.Provider, "model", att.Model, "error", err)
+			r.Messages = WithoutImages(r.Messages)
+			comp, err = p.Complete(ctx, r)
+		}
 		if err != nil {
 			lastErr = err
 			g.log.Warn("provider gagal", "provider", att.Provider, "model", att.Model, "attempt", i+1, "error", err)

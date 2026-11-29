@@ -8,6 +8,17 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.42.0
+- **Foto & gambar**: kirim foto lewat Telegram (atau gambar JPG/PNG/WebP/GIF
+  lewat 📎 di Chat) — struk, dokumen, papan tulis, tangkapan layar — lalu
+  tanyakan isinya. Gambar dikirim ke model yang bisa melihat gambar (Claude,
+  GPT-4o/4.1, Gemini, Qwen-VL, Llama 3.2 Vision, Ollama gemma3/qwen2.5vl, …)
+  dalam format yang sesuai tiap penyedia.
+- Hemat: gambar hanya dikirim untuk pesan yang sedang dijawab (maks 4 gambar,
+  5 MB per gambar), tidak diulang dari riwayat. Bila model tidak mendukung
+  gambar, IDNBot mencoba lagi tanpa gambar dan memberi tahu cara memilih
+  model yang mendukung.
+
 ## 0.41.0
 - **Pencarian web** (tool `web_search`, aktif bawaan): agent bisa mencari
   informasi terbaru — 5 hasil teratas (judul, alamat, cuplikan), lalu membaca
