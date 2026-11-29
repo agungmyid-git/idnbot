@@ -8,6 +8,10 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.1
+- Menu Tools: teks tebal di keterangan (WhatsApp, Pencarian web, Pengguna
+  lain, MCP) tidak lagi terpecah per baris.
+
 ## 0.48.0
 - **WhatsApp resmi (Cloud API Meta)**: mengobrol dengan IDNBot lewat
   WhatsApp — cukup HTTP (webhook `/wa/webhook` + Graph API), tanpa pustaka
