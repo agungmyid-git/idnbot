@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -94,5 +95,47 @@ func TestHookLimiter(t *testing.T) {
 	}
 	if l.allow("a") || !l.allow("b") {
 		t.Fatal("batas per webhook salah")
+	}
+}
+
+func TestRemoteAuth(t *testing.T) {
+	s, _ := testServer(t)
+	// Tanpa token dashboard: lokal boleh, dari luar ditolak.
+	req := func(hdr map[string]string) int {
+		r := httptest.NewRequest(http.MethodGet, "/api/v1/tools", nil)
+		r.RemoteAddr = "127.0.0.1:1111"
+		for k, v := range hdr {
+			r.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, r)
+		return rec.Code
+	}
+	if c := req(nil); c != 200 {
+		t.Fatalf("lokal: %d", c)
+	}
+	if c := req(map[string]string{"Tailscale-User-Login": "x@example.com", "X-Forwarded-For": "100.64.0.9"}); c != 403 {
+		t.Fatalf("luar tanpa token: %d", c)
+	}
+	// Dengan token: 10 token salah → dikunci (429), alamat lain tidak.
+	s.authToken = "tok-dashboard-uji"
+	bad := map[string]string{"X-Forwarded-For": "100.64.0.10", "Authorization": "Bearer salah"}
+	for i := 0; i < 10; i++ {
+		if c := req(bad); c != 401 {
+			t.Fatalf("token salah %d: %d", i, c)
+		}
+	}
+	if c := req(map[string]string{"X-Forwarded-For": "100.64.0.10", "Authorization": "Bearer tok-dashboard-uji"}); c != 429 {
+		t.Fatalf("harus terkunci walau token benar: %d", c)
+	}
+	if c := req(map[string]string{"X-Forwarded-For": "100.64.0.11", "Authorization": "Bearer tok-dashboard-uji"}); c != 200 {
+		t.Fatalf("alamat lain: %d", c)
+	}
+	// Halaman tanpa token (belum masuk) tidak dihitung sebagai salah.
+	for i := 0; i < 15; i++ {
+		req(map[string]string{"X-Forwarded-For": "100.64.0.12"})
+	}
+	if c := req(map[string]string{"X-Forwarded-For": "100.64.0.12", "Authorization": "Bearer tok-dashboard-uji"}); c != 200 {
+		t.Fatalf("tanpa token tidak boleh mengunci: %d", c)
 	}
 }

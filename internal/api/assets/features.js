@@ -2,7 +2,7 @@
 // Teks ditulis langsung per bahasa, sehingga tidak melewati penerjemah otomatis.
 window.IDN_FEATURES = [
   {
-    id: 'chat', ico: '💬', href: '/chat',
+    id: 'chat', cat: 'work', ico: '💬', href: '/chat',
     title: { id: 'Chat', en: 'Chat' },
     short: { id: 'Mengobrol dari browser; panggil agent dengan @nama; grup chat.', en: 'Chat from the browser; call agents with @name; group chats.' },
     what: {
@@ -21,9 +21,10 @@ window.IDN_FEATURES = [
       id: ['Percakapan dari Telegram juga tampil di sini, tetapi hanya bisa dibaca.', 'Awali pesan dengan "ingat:" untuk langsung menyimpan memori.'],
       en: ['Telegram conversations also appear here, but are read-only.', 'Start a message with "ingat:" (remember) to save a memory right away.'],
     },
+    how: { id: ["Setiap pesan menjadi tugas: IDNBot memilih tingkat model (tier) sesuai kesulitan, memasukkan memori & catatan relevan, lalu boleh memanggil tool beberapa langkah sebelum menjawab.", "Riwayat yang dikirim ke model dibatasi 10 pesan terakhir; yang lebih lama diwakili ringkasan otomatis agar hemat token.", "Di grup, setiap agent menjawab bergiliran dan melihat jawaban agent lain."], en: ["Each message becomes a task: IDNBot picks a model tier by difficulty, adds relevant memories & notes, and may call tools over several steps before answering.", "History sent to the model is limited to the last 10 messages; older ones are represented by an automatic summary to save tokens.", "In groups, each agent answers in turn and sees the others' answers."] },
   },
   {
-    id: 'agents', ico: '🤖', href: '/agents',
+    id: 'agents', cat: 'work', ico: '🤖', href: '/agents',
     title: { id: 'Tim agent', en: 'Agent team' },
     short: { id: 'Agent dengan peran, model, skill, tool, memori, dan anggaran sendiri.', en: 'Agents with their own role, model, skills, tools, memory, and budget.' },
     what: {
@@ -38,9 +39,10 @@ window.IDN_FEATURES = [
       id: ['Agent saling membantu: misalnya Penulis otomatis bertanya ke Peneliti bila butuh fakta (tool "Tanya agent lain", maks 3 kali per tugas). Isi peran agent dengan jelas agar mereka tahu siapa ahli apa.', 'Klik "Detail & aktivitas" pada kartu agent untuk melihat status kerjanya, riwayat tugas, biaya 30 hari per model, memori pribadi, dan percakapannya.', 'Memori "Pribadi" cocok untuk agent yang mengurus hal rahasia (mis. data pribadi).', 'Biaya per agent tercatat terpisah, terlihat di kartu agent.', 'Matikan agent yang jarang dipakai agar daftar tetap rapi.'],
       en: ['Agents help each other: e.g. Writer automatically asks Researcher when it needs facts (the "Ask another agent" tool, up to 3 times per task). Write clear roles so they know who is expert in what.', 'Click "Details & activity" on an agent card to see its working status, task history, 30-day cost per model, private memory, and conversations.', '"Private" memory suits agents handling sensitive things (e.g. personal data).', 'Each agent\'s cost is tracked separately and shown on its card.', 'Disable rarely used agents to keep the list tidy.'],
     },
+    how: { id: ["Kotak \"Jelaskan agent yang kamu mau\" meminta model menyusun nama, ikon, peran, instruksi, dan mode memori — tidak ada yang tersimpan sebelum kamu klik Simpan.", "Agent bisa meminta bantuan agent lain (tool \"Tanya agent lain\", maks 3 kali per tugas). Agent yang ditanya hanya memakai tool aman, tidak bisa bertanya balik, dan biayanya tercatat atas namanya.", "Daftar tool & skill per agent membatasi apa yang boleh ia lakukan; plafon bulanan agent berlaku di samping plafon IDNBot."], en: ["The \"Describe the agent you want\" box asks the model to draft the name, icon, role, instructions, and memory mode — nothing is saved until you click Save.", "Agents can ask other agents for help (\"Ask another agent\" tool, max 3 times per task). The agent asked only uses safe tools, can't ask back, and its cost is recorded under its own name.", "Per-agent tool & skill lists limit what it may do; the agent's monthly cap applies on top of IDNBot's cap."] },
   },
   {
-    id: 'missions', ico: '🎯', href: '/missions',
+    id: 'missions', cat: 'work', ico: '🎯', href: '/missions',
     title: { id: 'Misi', en: 'Missions' },
     short: { id: 'Satu tujuan besar, dikerjakan sampai selesai di latar, lalu dilaporkan.', en: 'One big goal, worked on in the background until done, then reported.' },
     what: {
@@ -59,11 +61,12 @@ window.IDN_FEATURES = [
       id: ['Misi berhenti sendiri bila batas biaya tercapai; klik Lanjutkan untuk menaikkan batas dan meneruskan.', 'Langkah yang butuh izin (mis. membuka web) menunggu persetujuanmu seperti biasa.', 'Bila IDNBot dimatikan di tengah misi, misi terjeda dan bisa dilanjutkan.', 'Maksimal 2 misi berjalan bersamaan, masing-masing hingga 7 langkah.'],
       en: ['A mission stops by itself at its cost limit; click Resume to raise the limit and continue.', 'Steps that need permission (e.g. opening the web) wait for your approval as usual.', 'If IDNBot is shut down mid-mission, the mission pauses and can be resumed.', 'Up to 2 missions run at once, each with up to 7 steps.'],
     },
+    how: { id: ["Langkah 1: model menyusun 1–7 langkah. Langkah 2: setiap langkah dikerjakan sebagai tugas agent biasa dan menerima hasil langkah sebelumnya. Langkah 3: laporan akhir dirangkum dari semua hasil.", "Biaya dihitung per misi (perencanaan + semua langkah + laporan) dan misi berhenti sendiri di batasnya; maks 2 misi berjalan bersamaan.", "Misi tidak bisa memulai misi lain; bila IDNBot mati di tengah jalan, misi terjeda dan bisa dilanjutkan dari langkah terakhir."], en: ["Step 1: the model plans 1–7 steps. Step 2: each step runs as a normal agent task and receives the previous results. Step 3: a final report summarizes everything.", "Cost is counted per mission (planning + all steps + report) and the mission stops itself at its limit; max 2 missions run at once.", "A mission can't start another mission; if IDNBot stops midway, the mission pauses and can resume from its last step."] },
   },
   {
-    id: 'telegram', ico: '✈️', href: '/setup',
+    id: 'telegram', cat: 'tools', ico: '✈️', href: '/setup',
     title: { id: 'Telegram', en: 'Telegram' },
-    short: { id: 'Chat, persetujuan, laporan, dan peringatan biaya langsung ke HP.', en: 'Chat, approvals, reports, and cost alerts straight to your phone.' },
+    short: { id: 'Chat, persetujuan, kode masuk, laporan misi, dan peringatan langsung ke HP.', en: 'Chat, approvals, sign-in codes, mission reports, and alerts straight to your phone.' },
     what: {
       id: 'IDNBot terhubung dengan bot Telegram pribadimu, sehingga kamu bisa memakainya dari HP di mana saja. Persetujuan tindakan berisiko, laporan, draf skill, dan peringatan biaya juga dikirim ke Telegram. Hanya pemilik dan pengguna yang diizinkan yang bisa mengobrol.',
       en: 'IDNBot connects to your private Telegram bot so you can use it from your phone anywhere. Approvals for risky actions, reports, skill drafts, and cost alerts are also sent to Telegram. Only the owner and allowed users can chat.',
@@ -80,9 +83,10 @@ window.IDN_FEATURES = [
       id: ['Token bot itu rahasia — jangan dibagikan. Bila bocor, buat ulang lewat /revoke di BotFather.', 'Bot juga dipakai untuk masuk ke dashboard: klik "Kirim kode ke Telegram" lalu ketik 6 angka yang dikirim bot.'],
       en: ['The bot token is secret — never share it. If it leaks, regenerate it with /revoke in BotFather.', 'The bot also signs you in to the dashboard: click "Send code to Telegram" and type the 6 digits it sends.'],
     },
+    how: { id: ["Hanya pemilik dan ID yang diizinkan yang bisa mengobrol; pesan lain diabaikan.", "Balas setuju / selalu / tolak untuk permintaan izin. Kode masuk dashboard, laporan misi, hasil webhook, peringatan biaya & sistem juga datang lewat sini."], en: ["Only the owner and allowed IDs can chat; other messages are ignored.", "Reply setuju / selalu / tolak to approval requests. Dashboard sign-in codes, mission reports, webhook results, cost & system alerts also arrive here."] },
   },
   {
-    id: 'memory', ico: '🗂️', href: '/memory',
+    id: 'memory', cat: 'memory', ico: '🗂️', href: '/memory',
     title: { id: 'Memori', en: 'Memory' },
     short: { id: 'Hal yang diingat IDNBot — lihat, ubah, dan uji ingatannya.', en: 'What IDNBot remembers — view, edit, and test its recall.' },
     what: {
@@ -97,9 +101,28 @@ window.IDN_FEATURES = [
       id: ['Pilih jenis Orang untuk mencatat orang yang kamu kenal ("Rina: rekan kerja, mengurus laporan") — profilnya otomatis dipakai setiap kali namanya disebut.', 'Setiap malam IDNBot merapikan memori: memperbarui profil orang dari chat hari itu dan menggabungkan memori yang dobel. Bisa juga klik Rapikan sekarang.', 'Satu hal per memori, maksimal 500 karakter — jumlahnya tidak dibatasi.', 'Pencarian berbasis makna (vektor) bisa diaktifkan di Tools bila ada Ollama.', 'Untuk catatan panjang yang saling terkait, pakai Vault Obsidian.'],
       en: ['Choose the People type to note people you know ("Rina: coworker, handles reports") — the profile is used automatically whenever the name comes up.', 'Every night IDNBot tidies memory: it updates people profiles from that day\'s chats and merges duplicate memories. You can also click Tidy up now.', 'One thing per memory, up to 500 characters — no limit on how many.', 'Meaning-based (vector) search can be enabled in Tools if you run Ollama.', 'For long, interlinked notes, use the Obsidian vault.'],
     },
+    how: { id: ["Setiap pesan, 5 memori paling relevan (kata kunci, atau makna bila vektor aktif) ditambah profil orang yang namanya disebut ikut dikirim ke model.", "Perapian malam (02.30) hanya MENGGABUNGKAN yang dobel dan memperbarui profil orang — tidak pernah menghapus memori karena dianggap usang. Setiap penggabungan tercatat di audit.", "Memori \"Pribadi\" milik agent tertentu tidak terlihat agent lain."], en: ["Each message, the 5 most relevant memories (keywords, or meaning when vectors are on) plus profiles of people mentioned by name are sent to the model.", "The nightly tidy-up (02:30) only MERGES duplicates and updates people profiles — it never deletes memories as outdated. Every merge is audited.", "\"Private\" memories of an agent are invisible to other agents."] },
   },
   {
-    id: 'vault', ico: '📒', href: '/tools',
+    id: 'recall', cat: 'memory', ico: '🔎', href: '/chat',
+    title: { id: 'Ingatan percakapan', en: 'Conversation recall' },
+    short: { id: 'Cari semua obrolan lama; percakapan panjang diringkas otomatis.', en: 'Search all past chats; long conversations are summarized automatically.' },
+    what: {
+      id: 'IDNBot tidak melupakan obrolan lama. Kotak "Cari di semua percakapan" di halaman Chat menemukan pesan dari dashboard maupun Telegram, dan agent bisa mencarinya sendiri saat kamu bertanya "apa yang kita bahas minggu lalu soal …?". Percakapan yang panjang diringkas otomatis, sehingga konteks lama tetap terbawa tanpa membuat biaya membengkak.',
+      en: 'IDNBot doesn\'t forget old chats. The "Search all conversations" box on the Chat page finds messages from the dashboard and Telegram, and agents can search on their own when you ask "what did we discuss last week about …?". Long conversations are summarized automatically, so old context carries over without inflating cost.',
+    },
+    steps: {
+      id: ['Buka Chat, ketik kata kunci di kotak cari di atas daftar percakapan.', 'Klik hasil untuk membuka percakapannya — kata yang cocok disorot.', 'Atau tanyakan langsung di chat; agent memakai tool "Cari obrolan lama".'],
+      en: ['Open Chat and type a keyword in the search box above the conversation list.', 'Click a result to open that conversation — matching words are highlighted.', 'Or just ask in chat; the agent uses the "Search old chats" tool.'],
+    },
+    examples: {
+      id: ['apa yang kita bahas soal rencana liburan bulan lalu?', 'cari obrolan tentang harga sewa'],
+      en: ['what did we discuss about the holiday plan last month?', 'find the chat about rental prices'],
+    },
+    how: { id: ["Semua pesan diindeks dengan pencarian teks penuh SQLite (FTS5) di perangkatmu — cepat dan tanpa layanan tambahan.", "Ringkasan dibuat di latar oleh model murah setelah percakapan bertambah panjang, lalu dipakai sebagai pengganti pesan lama."], en: ["All messages are indexed with SQLite full-text search (FTS5) on your device — fast, with no extra service.", "Summaries are made in the background by a cheap model once a conversation grows, then used in place of old messages."] },
+  },
+  {
+    id: 'vault', cat: 'memory', ico: '📒', href: '/tools',
     title: { id: 'Vault Obsidian', en: 'Obsidian vault' },
     short: { id: 'Catatanmu jadi memori terstruktur: tautan, backlink, tag.', en: 'Your notes become structured memory: links, backlinks, tags.' },
     what: {
@@ -118,9 +141,10 @@ window.IDN_FEATURES = [
       id: ['IDNBot hanya menulis di subfolder khususnya (bawaan: IDNBot).', 'Menambah teks ke catatanmu sendiri selalu meminta persetujuan.'],
       en: ['IDNBot only writes in its own subfolder (default: IDNBot).', 'Appending to your own notes always asks for approval.'],
     },
+    how: { id: ["Catatan diindeks di database IDNBot (judul, alias, tag, [[tautan]], backlink, teks penuh) dan diperbarui otomatis bila berkas berubah.", "Setiap pesan membawa ±3 catatan paling relevan beserta catatan yang terhubung (maks ±2.500 karakter) — vault tidak pernah dikirim utuh.", "Menulis ke vault hanya di folder IDNBot dan selalu minta persetujuan."], en: ["Notes are indexed in IDNBot's database (title, aliases, tags, [[links]], backlinks, full text) and refreshed automatically when files change.", "Each message brings about 3 most relevant notes plus linked notes (max ~2,500 characters) — the vault is never sent whole.", "Writing to the vault only happens in the IDNBot folder and always asks for approval."] },
   },
   {
-    id: 'files', ico: '📎', href: '/chat',
+    id: 'files', cat: 'work', ico: '📎', href: '/chat',
     title: { id: 'Berkas & PDF', en: 'Files & PDF' },
     short: { id: 'Baca PDF, TXT, MD, dan CSV dari Telegram, Chat, atau tautan.', en: 'Read PDF, TXT, MD, and CSV from Telegram, Chat, or a link.' },
     what: {
@@ -139,9 +163,10 @@ window.IDN_FEATURES = [
       id: ['PDF hasil pindaian (gambar) tidak punya teks, sehingga belum bisa dibaca.', 'Berkas disimpan di folder files di komputermu sendiri.'],
       en: ['Scanned (image-only) PDFs have no text and can\'t be read yet.', 'Files are stored in the files folder on your own computer.'],
     },
+    how: { id: ["Teks diambil dari PDF/TXT/MD/CSV di komputermu sendiri; hanya potongan yang relevan yang dikirim ke model.", "Mengunduh PDF dari internet selalu minta persetujuan (atau atur Setujui selalu di Tools)."], en: ["Text is extracted from PDF/TXT/MD/CSV on your own computer; only the relevant parts go to the model.", "Downloading a PDF from the internet always asks for approval (or set Always approve in Tools)."] },
   },
   {
-    id: 'skills', ico: '🧩', href: '/skills',
+    id: 'skills', cat: 'work', ico: '🧩', href: '/skills',
     title: { id: 'Skill', en: 'Skills' },
     short: { id: 'Keahlian siap pakai; pasang dari GitHub atau tulis sendiri.', en: 'Ready-made expertise; install from GitHub or write your own.' },
     what: {
@@ -156,11 +181,12 @@ window.IDN_FEATURES = [
       id: ['Pasang skill hanya dari sumber yang kamu percaya — isinya dibaca sebagai perintah.', 'Skill panjang dibaca bertahap, jadi tetap hemat token.', 'Riwayat pemasangan mencatat semua percobaan, termasuk yang gagal.'],
       en: ['Only install skills from sources you trust — their content is read as instructions.', 'Long skills are read in parts, so they stay token-efficient.', 'The install history records every attempt, including failures.'],
     },
+    how: { id: ["Skill adalah berkas SKILL.md: IDNBot memilihnya bila pesanmu memuat kata pemicu, lalu memuat instruksinya sebelum menjawab.", "Skill bisa membatasi tool yang boleh dipakai saat ia aktif."], en: ["A skill is a SKILL.md file: IDNBot picks it when your message contains a trigger word and loads its instructions before answering.", "A skill can restrict which tools may be used while it is active."] },
   },
   {
-    id: 'tools', ico: '🔧', href: '/tools',
+    id: 'tools', cat: 'tools', ico: '🔧', href: '/tools',
     title: { id: 'Tools', en: 'Tools' },
-    short: { id: 'Kemampuan agen (jam, memori, web, berkas) dan pengaturan lanjutan.', en: 'Agent capabilities (time, memory, web, files) and advanced settings.' },
+    short: { id: 'Kemampuan agen, aturan persetujuan per tool, webhook, dan pengaturan lanjutan.', en: 'Agent capabilities, per-tool approval rules, webhooks, and advanced settings.' },
     what: {
       id: 'Tool adalah "tangan" IDNBot: kemampuan yang bisa dipakai saat bekerja, seperti mengetahui jam, menyimpan memori, membaca halaman web atau berkas, dan mengakses GitHub. Tool berlabel "Otomatis" berjalan langsung; tool berlabel "Butuh persetujuan" menunggu izinmu.',
       en: 'Tools are IDNBot\'s "hands": capabilities it uses while working, such as knowing the time, saving memories, reading web pages or files, and accessing GitHub. "Automatic" tools run right away; "Needs approval" tools wait for your OK.',
@@ -173,9 +199,10 @@ window.IDN_FEATURES = [
       id: ['Setiap agent bisa dibatasi hanya memakai tool tertentu di menu Agent.'],
       en: ['Each agent can be limited to specific tools in the Agents menu.'],
     },
+    how: { id: ["Setiap tool punya tingkat risiko: rendah jalan otomatis, menengah & tinggi minta persetujuan.", "Aturan per tool: Setujui selalu (hanya risiko menengah), Tanya dulu (tool aman yang ingin diawasi), atau Matikan (tidak ditawarkan ke model). Tool risiko tinggi selalu bertanya.", "Setiap pemakaian tool dan setiap persetujuan otomatis tercatat di audit."], en: ["Each tool has a risk level: low runs automatically, medium & high ask for approval.", "Per-tool rules: Always approve (medium risk only), Ask first (safe tools you want to supervise), or Turn off (not offered to the model). High-risk tools always ask.", "Every tool use and every automatic approval is audited."] },
   },
   {
-    id: 'github', ico: '🐙', href: '/tools',
+    id: 'github', cat: 'tools', ico: '🐙', href: '/tools',
     title: { id: 'GitHub', en: 'GitHub' },
     short: { id: 'Baca issue, PR, dan berkas; buat issue & komentar dengan persetujuan.', en: 'Read issues, PRs, and files; create issues & comments with approval.' },
     what: {
@@ -194,9 +221,10 @@ window.IDN_FEATURES = [
       id: ['Tanpa token hanya repositori publik, maks 60 permintaan per jam.', 'Beri token izin seminimal mungkin (hanya repositori yang perlu).'],
       en: ['Without a token only public repositories, max 60 requests per hour.', 'Give the token the least permissions possible (only the repositories needed).'],
     },
+    how: { id: ["Memakai token GitHub milikmu (disimpan terenkripsi). Membaca langsung jalan; membuat issue dan komentar minta persetujuan.", "Token juga dipakai pembaruan otomatis bila repositori IDNBot dibuat privat."], en: ["Uses your GitHub token (stored encrypted). Reading runs directly; creating issues and comments asks for approval.", "The token is also used by automatic updates if the IDNBot repository is private."] },
   },
   {
-    id: 'mcp', ico: '🔌', href: '/tools',
+    id: 'mcp', cat: 'tools', ico: '🔌', href: '/tools',
     title: { id: 'Server MCP', en: 'MCP servers' },
     short: { id: 'Tambah tool dari server Model Context Protocol.', en: 'Add tools from Model Context Protocol servers.' },
     what: {
@@ -211,11 +239,12 @@ window.IDN_FEATURES = [
       id: ['Saat ini mendukung transport HTTP (Streamable HTTP).', 'Tool dari server yang tidak ditandai "dipercaya" selalu minta persetujuan.'],
       en: ['Currently supports the HTTP transport (Streamable HTTP).', 'Tools from servers not marked "trusted" always ask for approval.'],
     },
+    how: { id: ["IDNBot tersambung ke server MCP lewat HTTP (Streamable HTTP) dan mendaftarkan setiap tool-nya sebagai tool IDNBot berawalan mcp_.", "Tool server yang tidak ditandai dipercaya berisiko menengah (minta persetujuan) — bisa diubah per tool di daftar Tools."], en: ["IDNBot connects to MCP servers over HTTP (Streamable HTTP) and registers each of their tools as an IDNBot tool prefixed mcp_.", "Tools from servers not marked trusted are medium risk (ask for approval) — changeable per tool in the Tools list."] },
   },
   {
-    id: 'models', ico: '🧠', href: '/models',
+    id: 'models', cat: 'tools', ico: '🧠', href: '/models',
     title: { id: 'Model AI', en: 'AI Models' },
-    short: { id: 'Pilih penyedia dan model per tingkat, lengkap dengan harga.', en: 'Choose providers and models per tier, with prices.' },
+    short: { id: 'Pilih penyedia dan model per tingkat — termasuk pilihan gratis (Ollama, 🆓).', en: 'Choose providers and models per tier — including free options (Ollama, 🆓).' },
     what: {
       id: 'IDNBot bisa memakai model AI dari penyedia mana pun: Claude, OpenRouter, Vikey, OpenAI, Gemini, DeepSeek, Groq, sampai Ollama. Model dikelompokkan per tier — pesan ringan memakai model murah, tugas berat memakai model kuat — dan model kedua di tier yang sama menjadi cadangan bila yang pertama gagal.',
       en: 'IDNBot can use AI models from any provider: Claude, OpenRouter, Vikey, OpenAI, Gemini, DeepSeek, Groq, and Ollama. Models are grouped into tiers — light messages use cheap models, heavy tasks use strong ones — and the second model in a tier is the fallback if the first fails.',
@@ -228,9 +257,10 @@ window.IDN_FEATURES = [
       id: ['Tanpa harga, biaya model tidak dihitung dan tidak terkena plafon bulanan.', 'Pratinjau routing menunjukkan model mana yang melayani tiap tier.'],
       en: ['Without a price, the model cost is not counted or capped.', 'The routing preview shows which model serves each tier.'],
     },
+    how: { id: ["Tier 0–4: pesan ringan memakai model murah/lokal, tugas berat model kuat; bila gagal atau tool sering salah, IDNBot naik satu tier otomatis (maks tier 3).", "Saat setup, IDNBot mendeteksi Ollama di komputer ini dan menyarankan model yang muat di RAM; penyedia dengan pilihan gratis diberi label 🆓."], en: ["Tiers 0–4: light messages use cheap/local models, heavy tasks strong models; on failure or repeated tool errors IDNBot escalates one tier automatically (max tier 3).", "During setup IDNBot detects Ollama on this computer and suggests a model that fits the RAM; providers with free options are marked 🆓."] },
   },
   {
-    id: 'approvals', ico: '✅', href: '/',
+    id: 'approvals', cat: 'control', ico: '✅', href: '/',
     title: { id: 'Persetujuan', en: 'Approvals' },
     short: { id: 'Tindakan berisiko menunggu izinmu di Beranda atau Telegram.', en: 'Risky actions wait for your OK on Home or Telegram.' },
     what: {
@@ -245,9 +275,10 @@ window.IDN_FEATURES = [
       id: ['Bosan menyetujui tool yang sama berulang kali? Klik "Setujui selalu" (atau balas "selalu" di Telegram) — atau atur tiap tool di menu Tools: Setujui selalu, Tanya dulu, atau Matikan.', 'Permintaan yang tidak dijawab dalam 24 jam akan kedaluwarsa.'],
       en: ['Tired of approving the same tool again and again? Click "Always approve" (or reply "selalu" in Telegram) — or set each tool in Tools: Always approve, Ask first, or Turn off.', 'Requests not answered within 24 hours expire.'],
     },
+    how: { id: ["Tugas yang butuh izin berhenti dan menyimpan seluruh percakapannya; setelah kamu setujui, ia lanjut tepat dari titik itu.", "Permintaan kedaluwarsa setelah 24 jam."], en: ["A task needing approval stops and saves its whole conversation; once approved, it resumes exactly from there.", "Requests expire after 24 hours."] },
   },
   {
-    id: 'costs', ico: '💰', href: '/',
+    id: 'costs', cat: 'control', ico: '💰', href: '/',
     title: { id: 'Biaya & plafon', en: 'Costs & caps' },
     short: { id: 'Biaya setiap jawaban dalam rupiah dan batas bulanan.', en: 'The cost of each answer in rupiah, and monthly limits.' },
     what: {
@@ -262,9 +293,10 @@ window.IDN_FEATURES = [
       id: ['Isi harga model di menu Model AI agar biayanya ikut dihitung.', 'Routing per tier membuat pesan ringan tetap murah.'],
       en: ['Fill in model prices in AI Models so their cost is counted.', 'Tier routing keeps light messages cheap.'],
     },
+    how: { id: ["Biaya dihitung dari token × harga model yang kamu isi, dibulatkan ke atas ke rupiah penuh agar plafon tidak terlewati.", "Ada tiga lapis batas: plafon bulanan IDNBot, plafon per agent, dan batas per tugas/misi."], en: ["Cost = tokens × the model price you entered, rounded up to whole rupiah so caps are never exceeded.", "Three layers of limits: IDNBot's monthly cap, per-agent caps, and per-task/mission limits."] },
   },
   {
-    id: 'schedules', ico: '⏰', href: '/',
+    id: 'schedules', cat: 'work', ico: '⏰', href: '/',
     title: { id: 'Jadwal', en: 'Schedules' },
     short: { id: 'Perintah otomatis — tulis waktunya dengan kalimat biasa.', en: 'Automatic prompts — write the time in plain words.' },
     what: {
@@ -283,9 +315,10 @@ window.IDN_FEATURES = [
       id: ['Waktu jadwal mengikuti zona waktu yang tampil di kartu Jadwal (bawaan WIB bila komputer memakai UTC; ubah dengan IDNBOT_TZ).', 'Permintaan persetujuan dari jadwal tetap dikirim ke Telegram.'],
       en: ['Times follow the time zone shown on the Schedules card (WIB by default when the computer uses UTC; change it with IDNBOT_TZ).', 'Approval requests from schedules are still sent to Telegram.'],
     },
+    how: { id: ["Kalimat waktu diubah menjadi jadwal tanpa memanggil model (gratis): hari, jam, \"hari kerja\", \"setiap N menit/jam\", tanggal bulanan — Indonesia & Inggris.", "Zona waktu: IDNBOT_TZ bila diisi; bila komputer memakai UTC (umum di STB/VPS) dipakai WIB.", "Agent bisa membuat, melihat, dan menghapus jadwal sendiri; menghapus selalu minta persetujuan. Maks 50 jadwal."], en: ["Time phrases are turned into schedules without calling a model (free): days, times, \"weekdays\", \"every N minutes/hours\", monthly dates — Indonesian & English.", "Time zone: IDNBOT_TZ if set; if the computer uses UTC (common on STBs/VPSs) WIB is used.", "Agents can create, list, and delete schedules themselves; deleting always asks for approval. Max 50 schedules."] },
   },
   {
-    id: 'eval', ico: '📈', href: '/tools',
+    id: 'eval', cat: 'control', ico: '📈', href: '/tools',
     title: { id: 'Evaluasi & perbaikan diri', en: 'Evaluation & self-improvement' },
     short: { id: 'Uji kualitas berkala dan draf skill yang kamu setujui.', en: 'Periodic quality tests and skill drafts you approve.' },
     what: {
@@ -300,9 +333,10 @@ window.IDN_FEATURES = [
       id: ['Fitur ini memakai sedikit biaya model; matikan bila tidak diperlukan.'],
       en: ['This uses a little model cost; turn it off if you don\'t need it.'],
     },
+    how: { id: ["Evaluasi memakai IDNBot terpisah tanpa memorimu dan hanya tool aman, jadi tidak bisa mengubah apa pun.", "Draf skill disusun dari pola permintaan yang sering muncul dan baru aktif setelah kamu setujui di Telegram/dashboard."], en: ["Evaluation uses a separate IDNBot without your memories and only safe tools, so it can't change anything.", "Skill drafts come from frequently repeated requests and only take effect after you approve them in Telegram/dashboard."] },
   },
   {
-    id: 'webhooks', ico: '🔔', href: '/tools#webhook-card',
+    id: 'webhooks', cat: 'work', ico: '🔔', href: '/tools#webhook-card',
     title: { id: 'Webhook', en: 'Webhooks' },
     short: { id: 'Layanan lain bisa menyuruh agent bekerja lewat URL rahasia.', en: 'Other services can put an agent to work via a secret URL.' },
     what: {
@@ -321,9 +355,10 @@ window.IDN_FEATURES = [
       id: ['URL bocor? Klik Ganti URL — URL lama langsung mati.', 'Maks 30 panggilan per jam per webhook; isi maks 64 KB.', 'IDNBot hanya mendengarkan di komputer ini; untuk dipanggil dari internet perlu reverse proxy atau terowongan.'],
       en: ['URL leaked? Click New URL — the old one dies immediately.', 'Max 30 calls per hour per webhook; body max 64 KB.', 'IDNBot only listens on this computer; calling from the internet needs a reverse proxy or tunnel.'],
     },
+    how: { id: ["URL berisi token acak 48 karakter; yang disimpan hanya hash-nya, jadi URL tidak bisa dilihat ulang — hanya diganti.", "Isi kiriman (JSON dirapikan, teks, parameter URL) ditempel setelah instruksimu dan diberi tanda DATA; rahasia di dalamnya disamarkan sebelum ke model.", "Token salah dan ID salah sama-sama dijawab 404; maks 30 panggilan/jam dan 64 KB per kiriman; setiap panggilan tercatat di audit."], en: ["The URL holds a random 48-character token; only its hash is stored, so the URL can't be viewed again — only replaced.", "The payload (pretty JSON, text, URL parameters) is appended after your instructions and marked as DATA; secrets inside are masked before reaching the model.", "Wrong token and wrong ID both get 404; max 30 calls/hour and 64 KB per call; every call is audited."] },
   },
   {
-    id: 'language', ico: '🌐', href: '',
+    id: 'language', cat: 'system', ico: '🌐', href: '',
     title: { id: 'Dua bahasa', en: 'Two languages' },
     short: { id: 'Dashboard dalam Bahasa Indonesia atau Inggris.', en: 'Dashboard in Indonesian or English.' },
     what: {
@@ -340,7 +375,7 @@ window.IDN_FEATURES = [
     },
   },
   {
-    id: 'system', ico: '🖥️', href: '/system',
+    id: 'system', cat: 'system', ico: '🖥️', href: '/system',
     title: { id: 'Pemantauan sistem 24/7', en: '24/7 system monitoring' },
     short: { id: 'CPU, RAM, disk, suhu, dan kesehatan IDNBot — dengan riwayat & peringatan.', en: 'CPU, RAM, disk, temperature, and IDNBot health — with history & alerts.' },
     what: {
@@ -355,9 +390,10 @@ window.IDN_FEATURES = [
       id: ['Peringatan: disk > 90%, RAM > 92% selama 10 menit, CPU > 90% selama 15 menit, suhu > 80°C selama 5 menit.', 'Celah pada grafik berarti IDNBot atau komputernya sedang mati.', 'Pemantauan memakai sangat sedikit sumber daya (sekali ukur per menit).'],
       en: ['Alerts: disk > 90%, RAM > 92% for 10 minutes, CPU > 90% for 15 minutes, temperature > 80°C for 5 minutes.', 'Gaps in the chart mean IDNBot or the computer was off.', 'Monitoring uses very few resources (one measurement per minute).'],
     },
+    how: { id: ["Diukur setiap menit dari /proc dan /sys (Linux) atau API Windows — tanpa agen tambahan; disimpan ringkas tiap 5 menit selama 30 hari.", "Peringatan Telegram hanya bila masalah bertahan (mis. RAM > 92% selama 10 menit), dan sekali lagi saat pulih."], en: ["Measured every minute from /proc and /sys (Linux) or the Windows API — no extra agent; stored compactly every 5 minutes for 30 days.", "Telegram alerts only when a problem persists (e.g. RAM > 92% for 10 minutes), and once more on recovery."] },
   },
   {
-    id: 'backup', ico: '💾', href: '/#data-card',
+    id: 'backup', cat: 'system', ico: '💾', href: '/#data-card',
     title: { id: 'Cadangan & pulihkan', en: 'Backup & restore' },
     short: { id: 'Cadangan harian otomatis; pulihkan atau pindah komputer dengan sekali klik.', en: 'Automatic daily backups; restore or move computers in one click.' },
     what: {
@@ -372,9 +408,10 @@ window.IDN_FEATURES = [
       id: ['Sebelum memulihkan, IDNBot selalu membuat cadangan "Pengaman" dari keadaan sekarang — jadi pemulihan bisa dibatalkan.', 'Cadangan yang berisi pengaturan memuat kunci API: simpan di tempat aman.', 'Cadangan dari IDNBot versi lebih baru ditolak — perbarui IDNBot dulu.'],
       en: ['Before restoring, IDNBot always creates a "Safety" backup of the current state — so a restore can be undone.', 'Backups with settings contain API keys: keep them somewhere safe.', 'Backups from a newer IDNBot version are rejected — update IDNBot first.'],
     },
+    how: { id: ["Cadangan = satu .zip berisi database, skill, dan (bila dipilih) pengaturan + idnbot.key.", "Sebelum memulihkan atau memperbarui, IDNBot selalu membuat cadangan pengaman dulu. Cadangan dari versi yang lebih baru ditolak sebelum ada data yang diganti."], en: ["A backup = one .zip with the database, skills, and (if chosen) settings + idnbot.key.", "Before restoring or updating, IDNBot always makes a safety backup first. Backups from a newer version are refused before any data is replaced."] },
   },
   {
-    id: 'update', ico: '🔄', href: '/about#update-card',
+    id: 'update', cat: 'system', ico: '🔄', href: '/about#update-card',
     title: { id: 'Pembaruan otomatis', en: 'Automatic updates' },
     short: { id: 'Versi baru dipasang dengan satu klik — tanpa terminal.', en: 'New versions install with one click — no terminal.' },
     what: {
@@ -389,9 +426,28 @@ window.IDN_FEATURES = [
       id: ['Bila repositori IDNBot dibuat privat, isi token GitHub (izin Contents: Read) di menu Tools → GitHub.', 'Unduhan yang checksum-nya tidak cocok selalu ditolak — program lama tetap dipakai.', 'Program lama disimpan sementara sebagai .old dan dihapus otomatis saat start berikutnya.'],
       en: ['If the IDNBot repository is made private, add a GitHub token (Contents: Read) in Tools → GitHub.', 'Downloads with a mismatching checksum are always rejected — the old program keeps running.', 'The old program is kept briefly as .old and removed automatically on the next start.'],
     },
+    how: { id: ["Unduhan diperiksa dengan checksum SHA-256 dari rilis resmi; program lama disimpan sebagai .old dan dihapus otomatis setelah berhasil.", "Di STB/VPS yang dipasang dengan idnbot install, systemd menyalakan ulang IDNBot setelah pembaruan."], en: ["Downloads are verified with the SHA-256 checksum from the official release; the old program is kept as .old and removed after success.", "On an STB/VPS installed with idnbot install, systemd restarts IDNBot after updating."] },
   },
   {
-    id: 'install', ico: '📲', href: '',
+    id: 'server', cat: 'system', ico: '📦', href: '',
+    title: { id: 'Jalan 24 jam di STB/VPS', en: 'Runs 24/7 on an STB/VPS' },
+    short: { id: 'Satu perintah memasang IDNBot sebagai layanan yang menyala sendiri.', en: 'One command installs IDNBot as a service that starts by itself.' },
+    what: {
+      id: 'Di Linux (STB Armbian, Raspberry Pi, VPS), perintah sudo ./idnbot install memasang IDNBot sebagai layanan systemd: menyala otomatis saat perangkat hidup, dinyalakan ulang bila berhenti, dan bisa memperbarui dirinya dari dashboard. Program, data, dan pengaturan ditempatkan di folder yang benar dengan izin yang ketat.',
+      en: 'On Linux (Armbian STB, Raspberry Pi, VPS), sudo ./idnbot install sets IDNBot up as a systemd service: it starts when the device boots, restarts if it stops, and can update itself from the dashboard. Program, data, and settings go into the right folders with strict permissions.',
+    },
+    steps: {
+      id: ['Unduh berkas untuk perangkatmu dari GitHub Releases (linux-arm64 untuk kebanyakan STB).', 'Jalankan: sudo ./idnbot install', 'Buka dashboard, selesaikan setup, lalu nyalakan Akses dari luar bila perlu.', 'Cek status: ./idnbot service — lepas: sudo ./idnbot uninstall (data tetap disimpan).'],
+      en: ['Download the file for your device from GitHub Releases (linux-arm64 for most STBs).', 'Run: sudo ./idnbot install', 'Open the dashboard, finish setup, then turn on Remote access if needed.', 'Check status: ./idnbot service — remove: sudo ./idnbot uninstall (data is kept).'],
+    },
+    tips: {
+      id: ['Memakai ±20–40 MB RAM — cocok untuk STB 1–2 GB.', 'Pemasangan lama dipakai ulang; folder program yang terkunci dibuka agar pembaruan sekali klik bisa jalan.'],
+      en: ['Uses about 20–40 MB of RAM — fits a 1–2 GB STB.', 'An existing install is reused; a locked program folder is opened up so one-click updates work.'],
+    },
+    how: { id: ["Layanan systemd memakai pengguna sistem khusus 'idnbot', folder data terpisah, dan pengamanan ProtectSystem=strict — hanya folder IDNBot yang bisa ditulis.", "Restart=always: bila program berhenti atau selesai memperbarui diri, systemd menyalakannya lagi dalam hitungan detik."], en: ["The systemd service uses a dedicated 'idnbot' system user, a separate data folder, and ProtectSystem=strict hardening — only IDNBot's folders are writable.", "Restart=always: if the program stops or finishes updating itself, systemd starts it again within seconds."] },
+  },
+  {
+    id: 'install', cat: 'system', ico: '📲', href: '',
     title: { id: 'Pasang di HP', en: 'Install on your phone' },
     short: { id: 'Dashboard jadi ikon aplikasi di layar utama HP atau laptop.', en: 'The dashboard as an app icon on your phone or laptop home screen.' },
     what: {
@@ -406,9 +462,46 @@ window.IDN_FEATURES = [
       id: ['Pemasangan penuh (jendela sendiri) butuh alamat HTTPS atau localhost. Lewat alamat jaringan rumah (http://192.168.…), Android membuat pintasan biasa; iPhone tetap membuka layar penuh.', 'HP harus berada di jaringan yang sama dengan IDNBot, kecuali kamu menyiapkan akses jarak jauh yang aman.'],
       en: ['A full install (own window) needs an HTTPS or localhost address. Over a home network address (http://192.168.…), Android creates a regular shortcut; iPhone still opens full screen.', 'Your phone must be on the same network as IDNBot, unless you set up secure remote access.'],
     },
+    how: { id: ["Dashboard adalah PWA: manifest + service worker kecil yang selalu mengambil data baru dari IDNBot; percakapan & data API tidak pernah disimpan di HP.", "Pemasangan penuh butuh HTTPS — alamat Tailscale (.ts.net) sudah HTTPS."], en: ["The dashboard is a PWA: a manifest + a small service worker that always fetches fresh data from IDNBot; conversations & API data are never stored on the phone.", "A full install needs HTTPS — the Tailscale (.ts.net) address already is."] },
   },
   {
-    id: 'settings', ico: '⚙️', href: '/setup',
+    id: 'security', cat: 'control', ico: '🛡️', href: '/system#remote-card',
+    title: { id: 'Keamanan & rahasia', en: 'Security & secrets' },
+    short: { id: 'Rahasia terenkripsi, disamarkan sebelum ke model, login terlindungi.', en: 'Encrypted secrets, masked before reaching the model, protected sign-in.' },
+    what: {
+      id: 'IDNBot menjaga datamu berlapis: data tersimpan di perangkatmu sendiri, token dan API key di berkas pengaturan dienkripsi, teks yang mirip rahasia disamarkan sebelum dikirim ke model AI, tindakan berisiko menunggu izinmu, dan login dashboard dilindungi dari tebak-tebakan.',
+      en: 'IDNBot protects your data in layers: data stays on your own device, tokens and API keys in the settings file are encrypted, secret-looking text is masked before it reaches the AI model, risky actions wait for your OK, and dashboard sign-in is protected against guessing.',
+    },
+    steps: {
+      id: ['Tidak perlu diatur — semuanya aktif otomatis.', 'Simpan berkas idnbot.key selalu bersama idnbot.config.json (keduanya ikut cadangan "dengan pengaturan").', 'Bila curiga ada yang masuk, buka Sistem → Keluarkan semua perangkat.'],
+      en: ['Nothing to set up — everything is on automatically.', 'Always keep idnbot.key together with idnbot.config.json (both are included in backups "with settings").', 'If you suspect someone signed in, open System → Sign out all devices.'],
+    },
+    tips: {
+      id: ['Jangan pernah membagikan token bot, API key, token dashboard, atau idnbot.key.', 'Bila token bot bocor, buat ulang dengan /revoke di @BotFather.', 'Model lokal (Ollama) menerima teks apa adanya karena data tidak keluar dari komputer.'],
+      en: ['Never share your bot token, API keys, dashboard token, or idnbot.key.', 'If the bot token leaks, regenerate it with /revoke in @BotFather.', 'A local model (Ollama) gets text as-is because data never leaves the computer.'],
+    },
+    how: { id: ["Token & API key di idnbot.config.json disimpan dengan AES-256-GCM; kuncinya berkas idnbot.key (izin 0600) yang dibuat otomatis.", "Sebelum ke model: email, nomor HP, API key berformat dikenal (OpenAI/Claude/OpenRouter, GitHub, Google, AWS, Slack, Groq), token bot, JWT, kunci privat, kata sandi/PIN yang ditulis, dan semua token IDNBot sendiri diganti [RAHASIA].", "Login: kode Telegram sekali pakai (5 menit) atau token; 10 kali salah dalam 10 menit → alamat dikunci 15 menit dan kamu dikabari. \"Keluarkan semua perangkat\" mengganti token sehingga semua sesi lain batal.", "Isi dokumen, halaman web, dan kiriman webhook selalu diperlakukan sebagai data, bukan perintah."], en: ["Tokens & API keys in idnbot.config.json are stored with AES-256-GCM; the key is idnbot.key (mode 0600), created automatically.", "Before reaching the model: emails, phone numbers, known-format API keys (OpenAI/Claude/OpenRouter, GitHub, Google, AWS, Slack, Groq), bot tokens, JWTs, private keys, written passwords/PINs, and all of IDNBot's own tokens are replaced with [RAHASIA].", "Sign-in: one-time Telegram code (5 minutes) or token; 10 failures in 10 minutes → the address is locked for 15 minutes and you're notified. \"Sign out all devices\" rotates the token so all other sessions end.", "Document content, web pages, and webhook payloads are always treated as data, never as commands."] },
+  },
+  {
+    id: 'remote', cat: 'control', ico: '🌐', href: '/system#remote-card',
+    title: { id: 'Akses dari luar', en: 'Remote access' },
+    short: { id: 'Buka dashboard dari HP/laptop lain lewat Tailscale — tanpa membuka port.', en: 'Open the dashboard from your phone/laptop via Tailscale — no open ports.' },
+    what: {
+      id: 'IDNBot (misalnya di STB) hanya mendengarkan di komputernya sendiri, jadi tidak bisa diserang dari internet. Untuk membukanya dari HP atau laptop lain, pakai Tailscale Serve: jaringan pribadi terenkripsi yang hanya berisi perangkatmu, lengkap dengan alamat HTTPS seperti https://stb.nama-tailnet.ts.net. Setiap login dari luar dikabarkan ke Telegram.',
+      en: 'IDNBot (e.g. on an STB) only listens on its own computer, so it can\'t be attacked from the internet. To open it from a phone or another laptop, use Tailscale Serve: a private encrypted network with only your devices, with an HTTPS address like https://stb.your-tailnet.ts.net. Every remote sign-in is reported to Telegram.',
+    },
+    steps: {
+      id: ['Pasang Tailscale di komputer/STB IDNBot dan masuk ke akunmu.', 'Jalankan sekali: sudo tailscale serve --bg 47200 (port dashboard; lihat Sistem → Akses dari luar).', 'Pasang aplikasi Tailscale di HP, masuk dengan akun yang sama, buka alamat https://….ts.net.', 'Masuk dengan kode Telegram, centang "Ingat saya", lalu pasang sebagai aplikasi (📲).'],
+      en: ['Install Tailscale on the IDNBot computer/STB and sign in.', 'Run once: sudo tailscale serve --bg 47200 (dashboard port; see System → Remote access).', 'Install the Tailscale app on your phone, sign in with the same account, open the https://….ts.net address.', 'Sign in with a Telegram code, tick "Remember me", then install it as an app (📲).'],
+    },
+    tips: {
+      id: ['Alamat .ts.net hanya bisa dibuka perangkat di tailnet-mu — orang lain tidak bisa.', 'Webhook juga bisa dipanggil lewat alamat ini dari perangkat di tailnet.', 'Matikan kapan saja: sudo tailscale serve --https=443 off.'],
+      en: ['The .ts.net address only opens for devices in your tailnet — nobody else can.', 'Webhooks can also be called via this address from devices in your tailnet.', 'Turn it off any time: sudo tailscale serve --https=443 off.'],
+    },
+    how: { id: ["IDNBot tetap hanya mendengarkan di 127.0.0.1; Tailscale Serve di perangkat yang sama meneruskan HTTPS dari tailnet ke sana.", "IDNBot mengenali permintaan dari luar (header Tailscale/penerus) dan menolaknya bila login dashboard belum aktif.", "Header keamanan (anti-iframe, HSTS saat HTTPS) dipasang otomatis; setiap login dari luar dicatat di audit beserta akun Tailscale & perangkatnya."], en: ["IDNBot still only listens on 127.0.0.1; Tailscale Serve on the same device forwards HTTPS from your tailnet to it.", "IDNBot recognizes remote requests (Tailscale/forwarding headers) and refuses them if dashboard sign-in isn't enabled.", "Security headers (anti-iframe, HSTS over HTTPS) are set automatically; every remote sign-in is audited with the Tailscale account & device."] },
+  },
+  {
+    id: 'settings', cat: 'system', ico: '⚙️', href: '/setup',
     title: { id: 'Pengaturan', en: 'Settings' },
     short: { id: 'Bot Telegram, pemilik, model utama, plafon biaya, mode ringan.', en: 'Telegram bot, owner, main model, cost cap, light mode.' },
     what: {
@@ -423,5 +516,6 @@ window.IDN_FEATURES = [
       id: ['Mode ringan (tanpa model lokal) disarankan untuk laptop, STB, dan VPS kecil.', 'Simpan token dashboard di pengelola kata sandi.'],
       en: ['Light mode (no local model) is recommended for laptops, set-top boxes, and small VPSs.', 'Keep the dashboard token in a password manager.'],
     },
+    how: { id: ["Pengaturan disimpan di idnbot.config.json (rahasia terenkripsi) dengan nomor format; versi lama dimigrasikan otomatis, versi lebih baru tidak pernah ditimpa.", "Environment variable (IDNBOT_*) selalu menang atas nilai di berkas — kolom yang dikunci environment ditandai di dashboard."], en: ["Settings live in idnbot.config.json (secrets encrypted) with a format number; older versions are migrated automatically, newer ones are never overwritten.", "Environment variables (IDNBOT_*) always win over the file — fields locked by the environment are marked in the dashboard."] },
   },
 ];
