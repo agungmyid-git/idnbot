@@ -8,6 +8,20 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.47.0
+- **Pengguna lain (mode tamu)**: ID Telegram tambahan di allowlist (selain
+  ID pertama = pemilik) kini dibantu tanpa akses ke data pemilik — memori
+  sendiri (`ingat:` dan memori agent), tanpa memori/profil orang/vault/
+  obrolan/jadwal/misi pemilik, hanya tool aman (jam, memori sendiri, berkas
+  kirimannya), tidak bisa menyetujui permintaan izin, dan **batas biaya
+  bulanan per orang** (bawaan Rp10.000; Tools → Pengaturan lanjutan atau
+  `IDNBOT_GUEST_CAP`).
+- **Keamanan**: sebelumnya pengguna tambahan berbagi memori & catatan pemilik
+  — kini ditutup.
+- Laporan mingguan menampilkan pemakaian pengguna lain; menu Memori menandai
+  memori tamu (👥).
+- Skema database 15 (`tasks.user_id`), migrasi otomatis.
+
 ## 0.46.0
 - **PDF hasil pindaian**: PDF tanpa teks dikenali saat disimpan dan dikirim
   langsung ke model yang bisa membaca PDF — Claude (blok dokumen), OpenAI/

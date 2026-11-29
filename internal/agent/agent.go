@@ -61,6 +61,8 @@ type Loop struct {
 	asks map[string]int
 	// images membaca gambar lampiran (nil = tanpa dukungan gambar).
 	images ImageLoader
+	// guestCap adalah batas biaya bulanan per tamu (Rp).
+	guestCap int
 }
 
 // NewLoop membuat agent loop.
@@ -118,6 +120,8 @@ type runOpts struct {
 	noEscalate bool
 	agent      *store.Agent
 	delegate   bool
+	// guest: tugas milik pengguna lain (lihat guest.go).
+	guest string
 }
 
 // RunWith menjalankan task dengan opsi.
@@ -172,7 +176,12 @@ func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (str
 	if !opts.Delegate {
 		defer l.forgetAsks(taskID)
 	}
-	return l.runLoop(withAgentScope(ctx, prof), task, l.buildMessages(task, skill, prof), tier, 1, runOpts{skill: skill, noEscalate: noEsc, agent: prof, delegate: opts.Delegate})
+	scoped := withAgentScope(ctx, prof)
+	guest := l.store.TaskUser(taskID)
+	if guest != "" {
+		scoped = guestScope(ctx, guest)
+	}
+	return l.runLoop(scoped, task, l.buildMessages(task, skill, prof), tier, 1, runOpts{skill: skill, noEscalate: noEsc, agent: prof, delegate: opts.Delegate, guest: guest})
 }
 
 // Resume melanjutkan task yang menunggu approval setelah keputusan dibuat.
@@ -207,7 +216,12 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	msgs := saved.Messages
 	skill := l.skills.Load().Get(saved.Skill)
 	prof := l.profileFor(taskID)
-	ctx = withTask(withAgentScope(ctx, prof), taskID)
+	guest := l.store.TaskUser(taskID)
+	if guest != "" {
+		ctx = withTask(guestScope(ctx, guest), taskID)
+	} else {
+		ctx = withTask(withAgentScope(ctx, prof), taskID)
+	}
 	if appr.Action != "budget:continue" {
 		toolName := strings.TrimPrefix(appr.Action, "tool:")
 		var args map[string]any
@@ -230,7 +244,7 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	if err := l.store.UpdateTaskState(taskID, store.StateRunning); err != nil {
 		return "", err
 	}
-	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), runOpts{skill: skill, agent: prof, noEscalate: pinFor(prof) != nil})
+	return l.runLoop(ctx, task, msgs, task.Tier, l.nextStep(taskID), runOpts{skill: skill, agent: prof, noEscalate: pinFor(prof) != nil, guest: guest})
 }
 
 // nextStep mengembalikan nomor langkah berikutnya berdasarkan langkah yang
@@ -297,6 +311,9 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 	if ro.delegate {
 		toolDefs = l.delegateTools(toolDefs)
 	}
+	if ro.guest != "" {
+		toolDefs = guestFilter(toolDefs)
+	}
 	inMission := strings.HasPrefix(task.SessionID, "mission:")
 	if inMission {
 		toolDefs = withoutTool(toolDefs, MissionStartTool)
@@ -321,6 +338,12 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 		if err := l.checkAgentBudget(ro.agent); err != nil {
 			l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
 			return "", err
+		}
+		if ro.guest != "" {
+			if err := l.checkGuestBudget(ro.guest); err != nil {
+				l.store.FinishTask(taskID, store.StateFailed, "", err.Error())
+				return "", err
+			}
 		}
 		// Dua target biaya (O-04): standar jalan senyap; kompleks jalan
 		// dengan catatan audit sekali per task; di atas plafon kompleks
@@ -418,6 +441,8 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				err = fmt.Errorf("tool %q tidak diizinkan oleh skill %s", tc.Name, skill.Name)
 			case !agentAllowsTool(ro.agent, tc.Name):
 				err = fmt.Errorf("tool %q tidak diizinkan untuk agent %s", tc.Name, ro.agent.Name)
+			case ro.guest != "" && !GuestTools[tc.Name]:
+				err = fmt.Errorf("tool %q tidak tersedia untuk pengguna ini", tc.Name)
 			case (inMission || ro.delegate) && tc.Name == MissionStartTool:
 				err = fmt.Errorf("tidak bisa memulai misi baru dari dalam misi atau saat menjawab agent lain")
 			case ro.delegate && !l.delegateAllows(tc.Name):

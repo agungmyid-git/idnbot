@@ -157,3 +157,35 @@ func TestRouterCommands(t *testing.T) {
 		t.Fatal("perintah tidak boleh menjadi task")
 	}
 }
+
+func TestRouterGuest(t *testing.T) {
+	r, st, fake := testRouter(t, []string{"628111111111"})
+	guest := Message{Channel: "fake", From: "628111111111", IsSelf: true}
+	guest.Text = "ingat: saya alergi kacang"
+	r.Handle(context.Background(), fake, guest)
+	waitFor(t, func() bool { return len(fake.Sent()) == 1 })
+	mems, _ := st.ListMemories(10)
+	if len(mems) != 1 || mems[0].UserID != store.GuestMemoryOwner("fake:628111111111") {
+		t.Fatalf("memori tamu harus terpisah: %+v", mems)
+	}
+	guest.Text = "halo"
+	r.Handle(context.Background(), fake, guest)
+	waitFor(t, func() bool { return len(fake.Sent()) == 2 })
+	tasks, _ := st.ListTasks(10)
+	if len(tasks) != 1 || st.TaskUser(tasks[0].ID) != "fake:628111111111" {
+		t.Fatalf("tugas tamu harus ditandai: %+v", tasks)
+	}
+	// Pemilik tetap tanpa tanda tamu.
+	r.Handle(context.Background(), fake, Message{Channel: "fake", From: "628000000001", Text: "halo", IsSelf: true})
+	waitFor(t, func() bool { return len(fake.Sent()) == 3 })
+	tasks, _ = st.ListTasks(10)
+	owners := 0
+	for _, tk := range tasks {
+		if st.TaskUser(tk.ID) == "" {
+			owners++
+		}
+	}
+	if owners != 1 {
+		t.Fatalf("tugas pemilik: %d", owners)
+	}
+}

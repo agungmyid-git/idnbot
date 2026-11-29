@@ -48,6 +48,11 @@ func (t memorySaveTool) Execute(ctx context.Context, args map[string]any) (strin
 		return "", fmt.Errorf("isi memori terlalu panjang (maks 500 karakter)")
 	}
 	kind, _ := args["kind"].(string)
+	if sc, ok := memory.ScopeFrom(ctx); ok && kind == memory.KindPerson && sc.Write != "" && sc.Write != "owner" {
+		// Profil orang hanya di memori utama pemilik; memori terpisah
+		// (tamu / agent pribadi) menyimpannya sebagai fakta biasa.
+		kind = "fact"
+	}
 	if kind == memory.KindPerson {
 		name := memory.PersonName(content)
 		if name == "" {

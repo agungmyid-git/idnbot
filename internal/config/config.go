@@ -148,6 +148,9 @@ type Config struct {
 	// MonitorAlerts mengirim peringatan kondisi komputer (disk, RAM, CPU,
 	// suhu) ke Telegram. Bawaan aktif.
 	MonitorAlerts bool
+	// GuestCapIDR adalah batas biaya bulanan per pengguna lain (tamu) di
+	// allowlist Telegram. 0 = bawaan (Rp10.000).
+	GuestCapIDR int
 	// WeeklyReport mengirim laporan mingguan (Senin pagi) ke Telegram.
 	// Bawaan aktif; tanpa panggilan model.
 	WeeklyReport bool
@@ -319,6 +322,13 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_MONITOR_ALERTS"); v != "" {
 		cfg.MonitorAlerts = v != "0"
+	}
+	if v := os.Getenv("IDNBOT_GUEST_CAP"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return Config{}, fmt.Errorf("IDNBOT_GUEST_CAP tidak valid (Rp per bulan per pengguna lain): %q", v)
+		}
+		cfg.GuestCapIDR = n
 	}
 	if v := os.Getenv("IDNBOT_WEEKLY_REPORT"); v != "" {
 		cfg.WeeklyReport = v != "0"

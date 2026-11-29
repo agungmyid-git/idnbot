@@ -67,6 +67,17 @@ func Build(st *store.Store, end time.Time, loc *time.Location) string {
 	for _, e := range extra {
 		b.WriteString(e + "\n")
 	}
+	if gu := st.GuestUsageBetween(start, end); len(gu) > 0 {
+		var parts []string
+		for i, g := range gu {
+			if i == 3 {
+				parts = append(parts, fmt.Sprintf("+%d lainnya", len(gu)-3))
+				break
+			}
+			parts = append(parts, fmt.Sprintf("%s: %d tugas, Rp%s", strings.TrimPrefix(g.User, "tg:"), g.Tasks, rupiah(g.CostIDR)))
+		}
+		b.WriteString("👥 Pengguna lain: " + strings.Join(parts, " · ") + "\n")
+	}
 	if w.Pending > 0 {
 		fmt.Fprintf(&b, "\n⏸️ %d persetujuan masih menunggu keputusanmu di dashboard.\n", w.Pending)
 	}

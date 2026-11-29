@@ -196,7 +196,7 @@ function row(m) {
   const text = el('div', { class: 'text', text: m.content });
   const edit = el('div', { class: 'edit hidden' });
   const box = el('div', {},
-    el('div', { class: 'meta' }, el('span', { class: 'badge k-' + m.kind, text: KIND[m.kind] || m.kind }), el('span', { text: fmtDate(m.updated_at || m.created_at) })),
+    el('div', { class: 'meta' }, el('span', { class: 'badge k-' + m.kind, text: KIND[m.kind] || m.kind }), (m.user_id || '').startsWith('user:') ? el('span', { class: 'badge', title: TT('Memori milik pengguna lain (tamu)'), text: '👥 ' + m.user_id.replace(/^user:tg:/, '') }) : null, el('span', { text: fmtDate(m.updated_at || m.created_at) })),
     text);
   const r = el('div', { class: 'mem' }, box, el('div', { class: 'acts' },
     el('button', { class: 'ghost small', text: 'Ubah', onclick: () => {
