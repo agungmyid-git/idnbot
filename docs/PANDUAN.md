@@ -89,6 +89,8 @@ Halaman setup (`http://localhost:47200/setup`) terdiri dari 5 langkah:
 3. **Model AI** — pilih penyedia (OpenRouter, Vikey, Claude, OpenAI, Gemini,
    DeepSeek, Groq, Ollama, …) atau isi sendiri: nama, endpoint, API key, ID
    model. Klik **Uji koneksi**. Harga per juta token boleh dikosongkan.
+   **Ingin gratis?** Bila Ollama berjalan di komputer ini, klik **Pakai Ollama
+   (gratis)**; penyedia berlabel 🆓 punya model atau kuota gratis.
 4. **Batas biaya & mode** — plafon biaya per bulan (Rp). *Mode ringan*
    disarankan untuk laptop, STB, dan VPS kecil.
 5. **Simpan & jalankan** — salin **token dashboard** yang ditampilkan dan

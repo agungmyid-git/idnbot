@@ -95,6 +95,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/setup/telegram", s.guard(s.handleTelegram))
 	mux.HandleFunc("GET /api/v1/setup/telegram/senders", s.guard(s.handleSenders))
 	mux.HandleFunc("POST /api/v1/setup/test-model", s.guard(s.handleTestModel))
+	mux.HandleFunc("GET /api/v1/setup/detect", s.guard(s.handleDetect))
 	mux.HandleFunc("POST /api/v1/setup/save", s.guard(s.handleSave))
 	s.registerModelRoutes(mux)
 	s.registerAdvancedRoutes(mux)

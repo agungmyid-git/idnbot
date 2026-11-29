@@ -8,6 +8,18 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.36.0
+- **Mulai gratis saat setup**: langkah *Model AI* otomatis memeriksa apakah
+  **Ollama** berjalan di komputer ini. Bila ada, cukup klik **Pakai Ollama
+  (gratis)** — endpoint dan model terisi sendiri (tanpa API key, data tidak
+  keluar dari komputer). Bila belum ada, IDNBot menyarankan model yang muat di
+  RAM komputer ini (`qwen3:1.7b` / `4b` / `8b`) beserta perintah
+  pemasangannya.
+- Penyedia yang punya pilihan gratis diberi label 🆓 (Ollama, OpenRouter
+  `:free`, kuota harian Gemini & Groq). Daftar model menandai model gratis dan
+  punya pilihan **Tampilkan hanya model gratis**.
+- Endpoint `GET /api/v1/setup/detect`; daftar model kini menyertakan `free`.
+
 ## 0.35.0
 - **Profil orang**: jenis memori baru *Orang* (`Nama: keterangan`). Setiap kali
   nama itu disebut — "jadwalkan rapat dengan Rina" — profilnya otomatis ikut

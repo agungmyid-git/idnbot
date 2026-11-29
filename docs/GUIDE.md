@@ -81,6 +81,8 @@ The setup page (`http://localhost:47200/setup`) has 5 steps:
 3. **AI model** — pick a provider (OpenRouter, Vikey, Claude, OpenAI, Gemini,
    DeepSeek, Groq, Ollama, …) or enter your own: name, endpoint, API key,
    model ID. Click **Test connection**. Token prices are optional.
+   **Want it free?** If Ollama runs on this computer, click **Use Ollama
+   (free)**; providers marked 🆓 have free models or quotas.
 4. **Cost limit & mode** — monthly cost cap (Rp). *Light mode* is recommended
    for laptops, set-top boxes, and small VPSs.
 5. **Save & run** — copy the **dashboard token** shown and keep it in a
