@@ -12,14 +12,14 @@ v7 mengintegrasikan hasil riset Thread 01 ke dalam framework — bukan sebagai l
 - **Thread 04:** environment support policy diisi (VPS Pro utama, STB best effort); toolchain mencatat Go (ADR-001 diusulkan).
 - **Thread 05:** seksi bahasa/runtime Core (Go tanpa framework orkestrasi berat; fallback GoAI SDK → Eino; LangChainGo ditolak).
 - **Thread 06:** hanya header versi (isi tidak berubah).
-- **Thread 07:** daftar pantau awal REA (repo agen Go, rilis Nanobot, harga provider, harga VPSHosting.id, lisensi Nouride); paket handover Thread 01 dicatat.
+- **Thread 07:** daftar pantau awal REA (repo agen Go, rilis Nanobot, harga provider, harga VPSHosting.id, lisensi Referensi A); paket handover Thread 01 dicatat.
 - **Thread 08:** target deployment v0.1 (VPS Pro) + verifikasi pra-deploy (IPv4, distro/snapshot, smoke test).
 - **TEMPLATES.md:** baris VPS di T11 memakai harga nyata terverifikasi (VPSHosting.id VPS Pro Rp32.000/bln) menggantikan angka contoh Rp150.000; total Rp1.632.000; catatan bahwa baris lain tetap contoh dan plafon Q6 ditetapkan pemilik (D-012).
 - **IMPLEMENTATION-CHECKLIST-v7.md:** item riset Thread 01 APPROVED dengan bukti; Q5 APPROVED (D-011); Q6 OPEN (D-012); item baru (verifikasi IPv4, order VPS Pro, pengukuran baseline); status board diperbarui (EX-001/EX-002 IN PROGRESS; EX-010/EX-011 baru).
 - **README-INDEX-v7.md:** indeks 24 berkas; urutan penggunaan diperbarui (riset selesai, discovery menyusul).
 
 ## Koreksi atas laporan riset (K-01–K-05, detail di Thread 01)
-- **K-01:** Nouride 64 MB adalah lantai startup (cold start 9–68 detik; vendor: "Do not deploy at the floor"), bukan RAM kerja.
+- **K-01:** Referensi A 64 MB adalah lantai startup (cold start 9–68 detik; vendor: "Do not deploy at the floor"), bukan RAM kerja.
 - **K-02:** Asumsi platform Contabo dihapus; diganti D-011 (VPSHosting.id).
 - **K-03:** Angka plafon Rp150.000/bln ditarik; Q6 kembali OPEN (D-012).
 - **K-04:** Versi Nanobot yang benar v0.4.2 (21 Nov 2026), bukan v0.4.1.

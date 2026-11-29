@@ -17,39 +17,39 @@ Sesuai Thread 01 v6, setiap klaim faktual memakai satu label:
 
 Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 22 Nov 2026 16:17 UTC = 23 Nov 2026 23:17 WIB). Harga dan lisensi selalu dicantumkan tanggalnya. Angka yang tidak ditemukan ditulis "tidak tersedia" — tidak ada angka yang dikarang.
 
-**Catatan cakupan:** Mandat Thread 01 juga menyebut Hermes Agent dan OpenClaw; keduanya berada di luar daftar trek (b) ini (diasumsikan ditangani trek lain) dan hanya disinggung bila relevan sebagai pembanding.
+**Catatan cakupan:** Mandat Thread 01 juga menyebut Referensi B dan OpenClaw; keduanya berada di luar daftar trek (b) ini (diasumsikan ditangani trek lain) dan hanya disinggung bila relevan sebagai pembanding.
 
 ## Ringkasan eksekutif
 
-- **Nouride adalah bukti hidup bahwa target ultralight IDNBot dapat dicapai** — daemon satu biner, lantai RAM 64 MB terukur, tanpa Postgres/Redis/GPU — tetapi lisensinya (FSL-1.1-ALv2) melarang pemakaian untuk produk pesaing, dan IDNBot adalah produk pesaing. Jadi: **tolak sebagai basis kode, jadikan benchmark arsitektur**.
+- **Referensi A adalah bukti hidup bahwa target ultralight IDNBot dapat dicapai** — daemon satu biner, lantai RAM 64 MB terukur, tanpa Postgres/Redis/GPU — tetapi lisensinya (FSL-1.1-ALv2) melarang pemakaian untuk produk pesaing, dan IDNBot adalah produk pesaing. Jadi: **tolak sebagai basis kode, jadikan benchmark arsitektur**.
 - **Nanobot (HKUDS) adalah satu-satunya kandidat reuse yang kuat**: MIT, 50.270 bintang, sangat aktif, gateway Python satu proses, WebUI+TUI, MCP, skills, memori Dream, scheduler, 15+ kanal chat, tanpa telemetri. Satu-satunya yang belum terjawab: angka footprint RAM-nya (tidak dipublikasikan) — wajib diukur pada baseline sebelum G1.
-- **OpenBot (CopilotKit)** tampak MIT, tetapi memori/threads-nya bergantung pada CopilotKit Intelligence yang berlisensi terpisah (gratis untuk personal, berbayar untuk produksi), dan arsitekturnya kelas enterprise (Kubernetes, ~3,15 vCPU, Postgres, komputer Docker per bot) — bertolak belakang dengan ultralight.
+- **Referensi C (pengembang Referensi C)** tampak MIT, tetapi memori/threads-nya bergantung pada pengembang Referensi C Intelligence yang berlisensi terpisah (gratis untuk personal, berbayar untuk produksi), dan arsitekturnya kelas enterprise (Kubernetes, ~3,15 vCPU, Postgres, komputer Docker per bot) — bertolak belakang dengan ultralight.
 - **Dify, n8n, Langflow, Activepieces, Windmill** semuanya mematok minimum 1,5–4 GB RAM — 6–16× target IDNBot — dan berorientasi platform/workflow, bukan agen personal. n8n layak dipertimbangkan hanya sebagai backend workflow eksternal opsional (bukan tertanam).
 - **Flowise sudah mati** (diarsipkan 13 Agustus 2026, EOL 31 Agustus 2026), **Rasa Open Source dalam maintenance mode**, dan **Botpress sudah cloud-first** (tidak ada lagi runtime self-hosted versi saat ini; v12 sunset, AGPL-3.0). Ketiganya ditolak.
-- **Rekomendasi teratas:** (1) bangun Core IDNBot mengikuti pola Nouride (satu proses, satu biner, SQLite, bridge in-process) sebagai target arsitektur; (2) evaluasi Nanobot sebagai kandidat fork/adaptasi setelah pengukuran footprint; (3) siapkan integrasi opsional ke n8n (webhook/API) dan protokol AG-UI (OpenBot) untuk interoperabilitas masa depan.
+- **Rekomendasi teratas:** (1) bangun Core IDNBot mengikuti pola Referensi A (satu proses, satu biner, SQLite, bridge in-process) sebagai target arsitektur; (2) evaluasi Nanobot sebagai kandidat fork/adaptasi setelah pengukuran footprint; (3) siapkan integrasi opsional ke n8n (webhook/API) dan protokol AG-UI (Referensi C) untuk interoperabilitas masa depan.
 
 ---
 
-## 1. Nouride — nouverse/nouride (nouride.com)
+## 1. Referensi A — [tautan Referensi A dihapus] ([tautan Referensi A dihapus])
 
-**Identifikasi:** Nouride adalah mesin agen AI multi-agen ultralight dalam satu daemon biner tunggal, dibuat Nouverse Technologies. Relevansi khusus: Agung memakai Nouride untuk portal keluarganya (cemari.agung.my.id / cuhama.my.id / kasiah.my.id di STB bekas modem IndiHome), sehingga Nouride adalah pembanding yang sudah dikenal pengguna, bukan sekadar kandidat teoretis. **Terverifikasi** (README repo + nouride.com/docs).
+**Identifikasi:** Referensi A adalah mesin agen AI multi-agen ultralight dalam satu daemon biner tunggal, dibuat pengembang Referensi A Technologies. Relevansi khusus: Agung memakai Referensi A untuk portal keluarganya (cemari.agung.my.id / cuhama.my.id / kasiah.my.id di STB bekas modem IndiHome), sehingga Referensi A adalah pembanding yang sudah dikenal pengguna, bukan sekadar kandidat teoretis. **Terverifikasi** (README repo + [tautan Referensi A dihapus]).
 
 ### Arsitektur & agent loop
 
-- Satu proses daemon yang menampung semuanya: agen, gateway chat, tool loop, scheduler, server HTTP, dan dashboard. Agen bukan container/subproses — agen adalah direktori berkas Markdown yang dirakit menjadi prompt saat pesan tiba. **Terverifikasi** (nouride.com/en/docs/architecture/overview/, diakses 23 Nov 2026).
+- Satu proses daemon yang menampung semuanya: agen, gateway chat, tool loop, scheduler, server HTTP, dan dashboard. Agen bukan container/subproses — agen adalah direktori berkas Markdown yang dirakit menjadi prompt saat pesan tiba. **Terverifikasi** ([tautan Referensi A dihapus], diakses 23 Nov 2026).
 - Alur pesan: Discord (WebSocket), Telegram (polling), WhatsApp (bridge in-process), dashboard/CLI → access gate (pesan dari orang asing tidak memulai turn dan tidak memakan panggilan model) → antrean per-chat (satu turn berjalan pada satu waktu per chat 1:1) → prompt → context → executor. Setiap langkah turn ditulis ke SQLite selagi berjalan, sehingga restart/mati listrik tidak menghilangkan progres. **Terverifikasi** (arsitektur overview).
-- Runtime: Bun (tertanam di biner; `.bun-version`, `bun.lock` di repo). Dependensi langsung daemon hanya empat paket pihak ketiga: Hono (HTTP), discord.js, grammY, dan satu lagi (disebut di halaman What is Nouride). **Terverifikasi** (repo + docs).
+- Runtime: Bun (tertanam di biner; `.bun-version`, `bun.lock` di repo). Dependensi langsung daemon hanya empat paket pihak ketiga: Hono (HTTP), discord.js, grammY, dan satu lagi (disebut di halaman What is Referensi A). **Terverifikasi** (repo + docs).
 - External agent: Claude Code dan Codex dapat bergabung sebagai agen lewat CLI coding-nya, satu proses per agen, dimulai pada turn pertama dan dihentikan setelah 5 menit sepi. **Terverifikasi** (arsitektur overview + README).
 
 ### Tools & skill system
 
-- Tool bawaan: baca/tulis berkas, pencarian dan fetch web, eksekusi perintah, MCP server (stdio), dan web search; tiap tool diaktifkan per agen. **Terverifikasi** (README + What is Nouride).
+- Tool bawaan: baca/tulis berkas, pencarian dan fetch web, eksekusi perintah, MCP server (stdio), dan web search; tiap tool diaktifkan per agen. **Terverifikasi** (README + What is Referensi A).
 - Skills: satu pool skill bersama untuk semua agen, dengan sakelar per agen; agen dapat mempelajari skill dari pekerjaan yang dilakukannya ("skills learned from work it did"); skill dan template agen bawaan di `content/` berlisensi MIT. **Terverifikasi** (README + homepage).
 - Nougate: LLM gateway in-process (opsional, mati secara default; bila aktif mendengarkan di port 18256) yang memungkinkan sign-in dengan akun Claude/ChatGPT/Copilot/Gemini/Kiro sebagai ganti API key, lalu melayani model-modelnya ke agen sebagai provider. Biaya saat dibawa tapi mati: ~1,3 MB RAM. **Terverifikasi** (README).
 
 ### Memory / context
 
-- Memori: orang, fakta, dan dokumen disimpan di perangkat; setiap percakapan difile-kan tiap malam (nightly pass: ringkasan + fakta tentang orang di dalamnya) — tetapi nightly pass mati sampai diaktifkan (`nouride memory set pass on`). Agen punya `MEMORY.md` yang dipeliharanya sendiri; pencarian lewat `memory_search`, `memory_read`, `memory_analyze`, `memory_write`. **Terverifikasi** (README + FAQ + What is Nouride).
+- Memori: orang, fakta, dan dokumen disimpan di perangkat; setiap percakapan difile-kan tiap malam (nightly pass: ringkasan + fakta tentang orang di dalamnya) — tetapi nightly pass mati sampai diaktifkan (`refa memory set pass on`). Agen punya `MEMORY.md` yang dipeliharanya sendiri; pencarian lewat `memory_search`, `memory_read`, `memory_analyze`, `memory_write`. **Terverifikasi** (README + FAQ + What is Referensi A).
 - Angka biaya token/konteks per turn: **tidak tersedia** (dicari di halaman footprint, FAQ, dan architecture overview, 23 Nov 2026 — tidak ada angka token).
 
 ### Scheduler
@@ -65,33 +65,33 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 - Dashboard web bawaan di `http://127.0.0.1:18254/` (loopback secara default): halaman Home, Chats, Agents, Memory, Skills, Automations; "Office" bergaya pixel-cat. Dashboard dan CLI berbicara ke daemon lewat HTTP control API yang sama, sehingga semua yang dilakukan dashboard dapat di-skrip. **Terverifikasi** (README + homepage + arsitektur overview).
 - Kanal chat: Telegram, Discord, WhatsApp, plus dashboard. Satu nomor WhatsApp per daemon. **Terverifikasi** (README + arsitektur overview).
-- Nouride Home: aplikasi Android (ponsel 64-bit, tanpa terminal/root) dan Mac yang menjalankan Nouride. **Terverifikasi** (README + homepage).
+- Referensi A Home: aplikasi Android (ponsel 64-bit, tanpa terminal/root) dan Mac yang menjalankan Referensi A. **Terverifikasi** (README + homepage).
 
 ### Keamanan & permission model
 
 - Approval gate: perintah yang mengubah sistem, menyentuh kredensial, atau tidak dapat dibatalkan meminta persetujuan dulu — izinkan sekali, selalu, atau tidak sama sekali — dari chat atau dashboard. **Terverifikasi** (README).
 - Access gate berjalan sebelum antrean: pesan orang asing tidak memulai turn. Kredensial terenkripsi saat disimpan (at rest); percakapan, memori, dan kredensial adalah berkas di satu direktori mesin pengguna; "nothing phones home". Dashboard mendengarkan di loopback secara default. **Terverifikasi** (README + arsitektur overview).
-- Keamanan: laporan kerentanan ke security@nouverse.tech; tidak ditemukan SECURITY.md terpisah di root repo (dicari 23 Nov 2026). Riwayat insiden keamanan: **tidak tersedia**.
-- Peringatan: agen dapat menginstal paket sistem (di container via `nouride pkg install`, atau agen meminta dan pengguna menyetujui tiap perubahan kecuali agen `trusted`). **Terverifikasi** (README).
+- Keamanan: laporan kerentanan ke security@[tautan Referensi A dihapus]; tidak ditemukan SECURITY.md terpisah di root repo (dicari 23 Nov 2026). Riwayat insiden keamanan: **tidak tersedia**.
+- Peringatan: agen dapat menginstal paket sistem (di container via `refa pkg install`, atau agen meminta dan pengguna menyetujui tiap perubahan kecuali agen `trusted`). **Terverifikasi** (README).
 
 ### Lisensi & kompatibilitas dengan opsi lisensi IDNBot
 
-- **Lisensi saat ini (diakses 23 Nov 2026): Functional Source License 1.1, ALv2 Future License (FSL-1.1-ALv2).** Ringkasan README: boleh dipakai untuk apa pun kecuali produk pesaing (di rumah, homelab, kantor, perusahaan, dan disiapkan untuk klien); produk pesaing membutuhkan lisensi dari Nouverse Technologies; tiap versi menjadi Apache 2.0 dua tahun setelah dirilis; nama dan logo Nouride adalah merek dagang (salinan yang diubah tidak boleh disebut Nouride). Pengecualian: WhatsApp bridge (`packages/wa-bridge`) dan skill/template agen bawaan (`content/`) berlisensi MIT. Komponen Nouride Pro tidak ada di repo. **Terverifikasi** (README repo, seksi Licence + badge FSL-1.1-ALv2).
+- **Lisensi saat ini (diakses 23 Nov 2026): Functional Source License 1.1, ALv2 Future License (FSL-1.1-ALv2).** Ringkasan README: boleh dipakai untuk apa pun kecuali produk pesaing (di rumah, homelab, kantor, perusahaan, dan disiapkan untuk klien); produk pesaing membutuhkan lisensi dari pengembang Referensi A Technologies; tiap versi menjadi Apache 2.0 dua tahun setelah dirilis; nama dan logo Referensi A adalah merek dagang (salinan yang diubah tidak boleh disebut Referensi A). Pengecualian: WhatsApp bridge (`packages/wa-bridge`) dan skill/template agen bawaan (`content/`) berlisensi MIT. Komponen Referensi A Pro tidak ada di repo. **Terverifikasi** (README repo, seksi Licence + badge FSL-1.1-ALv2).
 - **Perubahan lisensi (parsial):** cuplikan hasil pencarian yang di-crawl ~15 hari sebelum riset ini menampilkan lisensi "PolyForm Noncommercial License 1.0.0" ("free for personal and other noncommercial use"), sedangkan README saat diakses 23 Nov 2026 menampilkan FSL-1.1-ALv2. Tanggal pasti perubahan tidak terverifikasi — yang pasti, lisensi proyek berusia 2 bulan ini sudah berubah sekali.
-- **Kompatibilitas dengan IDNBot: TIDAK KOMPATIBEL untuk reuse/integrasi kode.** IDNBot adalah asisten/agen AI mandiri — yaitu produk yang "melakukan apa yang dilakukan Nouride" — sehingga mendistribusikan IDNBot yang mengandung kode Nouride (dalam bentuk apa pun: open source, tertutup, maupun freemium) memerlukan lisensi komersial dari Nouverse. Satu-satunya bagian yang bebas dipakai ulang adalah komponen MIT (wa-bridge, skill/template bawaan). Klausul konversi ke Apache 2.0 setelah 2 tahun belum membantu: Nouride dibuat September 2026, sehingga versi paling awal baru menjadi Apache 2.0 pada September 2028.
-- Kontributor wajib menyetujui CLA (Nouverse boleh memakai kontribusi di semua edisi, dengan syarat apa pun). **Terverifikasi** (README).
+- **Kompatibilitas dengan IDNBot: TIDAK KOMPATIBEL untuk reuse/integrasi kode.** IDNBot adalah asisten/agen AI mandiri — yaitu produk yang "melakukan apa yang dilakukan Referensi A" — sehingga mendistribusikan IDNBot yang mengandung kode Referensi A (dalam bentuk apa pun: open source, tertutup, maupun freemium) memerlukan lisensi komersial dari pengembang Referensi A. Satu-satunya bagian yang bebas dipakai ulang adalah komponen MIT (wa-bridge, skill/template bawaan). Klausul konversi ke Apache 2.0 setelah 2 tahun belum membantu: Referensi A dibuat September 2026, sehingga versi paling awal baru menjadi Apache 2.0 pada September 2028.
+- Kontributor wajib menyetujui CLA (pengembang Referensi A boleh memakai kontribusi di semua edisi, dengan syarat apa pun). **Terverifikasi** (README).
 
 ### Komunitas & pemeliharaan
 
 - Repo dibuat 11 September 2026; per 23 Nov 2026: **116 bintang, 13 fork, 868 commit, 31 rilis, 104 tag**. Komunitas sangat kecil dan proyek sangat muda. **Terverifikasi** (halaman repo GitHub).
 - Rilis berjalan cepat (0.7.x → 0.8.x; Router digabung ke Community sejak 0.8.28). Jumlah kontributor dan isu terbuka: **tidak tersedia** (tidak dibaca dari halaman repo pada akses ini; angka bintang/fork di atas adalah yang terverifikasi).
-- Pembuatnya adalah developer Indonesia (Sutan Gading Fadhillah Nasution; tautan donasi Trakteer dan KaryaKarsa di README) — konteks yang relevan karena pengguna IDNBot juga developer Indonesia. **Belum terverifikasi** (CV di gading.dev; klaim "Creator Nouride" di CV tersebut belum dicek ke sumber primer lain, meskipun tautan Trakteer/KaryaKarsa di README resmi menguatkannya).
+- Pembuatnya adalah developer Indonesia (Sutan Gading Fadhillah Nasution; tautan donasi Trakteer dan KaryaKarsa di README) — konteks yang relevan karena pengguna IDNBot juga developer Indonesia. **Belum terverifikasi** (CV di gading.dev; klaim "Creator Referensi A" di CV tersebut belum dicek ke sumber primer lain, meskipun tautan Trakteer/KaryaKarsa di README resmi menguatkannya).
 
 ### Resource footprint
 
-- **Lantai 64 MB RAM** (first start termasuk, terukur 17 Okt 2026, linux-arm64, dari cold page cache; start memakan waktu puluhan detik pada batas itu). Idle 1 agen: ~65–75 MB resident (anonim 27,3–27,5 MB); live daemon 6 agen + 9 gateway: 117–128 MB resident. Boot peak kira-kira 2× angka istirahat. CPU idle 0,17–0,18% dari satu core (diukur ulang 8 Nov 2026). Disk: ~95 MB terinstal, unduhan 40 MB, `data/` segar 364 KB. Tiap agen tambahan ~0,4 MB. Tidak butuh Postgres, Redis, vector DB, GPU, atau model lokal. **Terverifikasi** (nouride.com/en/docs/architecture/performance/ + deployment/homelab/, diakses 23 Nov 2026).
+- **Lantai 64 MB RAM** (first start termasuk, terukur 17 Okt 2026, linux-arm64, dari cold page cache; start memakan waktu puluhan detik pada batas itu). Idle 1 agen: ~65–75 MB resident (anonim 27,3–27,5 MB); live daemon 6 agen + 9 gateway: 117–128 MB resident. Boot peak kira-kira 2× angka istirahat. CPU idle 0,17–0,18% dari satu core (diukur ulang 8 Nov 2026). Disk: ~95 MB terinstal, unduhan 40 MB, `data/` segar 364 KB. Tiap agen tambahan ~0,4 MB. Tidak butuh Postgres, Redis, vector DB, GPU, atau model lokal. **Terverifikasi** ([tautan Referensi A dihapus] + deployment/homelab/, diakses 23 Nov 2026).
 - Rekomendasi vendor sendiri: 512 MB nyaman; 1 GB bila agen bekerja lewat `exec`. External agent (coding CLI) menambah beban besar: Claude Code idle ~324–330 MB, Codex ~187–190 MB; butuh 512 MiB untuk perintah agen, sehingga perangkat 512 MB tidak mendapat external agent. Satu server MCP berbasis Node terukur 91,5 MB — lebih besar dari daemonnya sendiri (73,3 MB). **Terverifikasi** (halaman footprint + homelab).
-- Edisi Community: satu akun + password lokal, SQLite in-process, konfigurasi TOML. Pro (multi-user, Sign in with Nouverse, pairing Nouride Box) tidak publik — tidak ada unduhan/citra publik. Harga Pro dan Cloud: **tidak tersedia** (dicari di nouride.com dan pencarian web 23 Nov 2026 — tidak ada halaman harga yang ditemukan).
+- Edisi Community: satu akun + password lokal, SQLite in-process, konfigurasi TOML. Pro (multi-user, Sign in with pengembang Referensi A, pairing Referensi A Box) tidak publik — tidak ada unduhan/citra publik. Harga Pro dan Cloud: **tidak tersedia** (dicari di [tautan Referensi A dihapus] dan pencarian web 23 Nov 2026 — tidak ada halaman harga yang ditemukan).
 
 ### Pola token / biaya
 
@@ -100,26 +100,26 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 ### Kematangan & risiko
 
 - Sangat muda (2 bulan), komunitas kecil (116 bintang), vendor tunggal, lisensi sudah berubah sekali, komponen Pro tertutup. Namun dokumentasi luar biasa teliti (semua angka footprint berlabel terukur dengan tanggal dan provenance), dan arsitekturnya terbukti berjalan di perangkat kecil (Pi 4 2 GB, VPS 512 MB, STB bekas modem — sesuai pengalaman pengguna sendiri).
-- Risiko khusus IDNBot: memakai Nouride sebagai basis berarti IDNBot terkunci pada lisensi FSL pesaing + roadmap vendor tunggal yang dapat mengubah syarat lagi.
+- Risiko khusus IDNBot: memakai Referensi A sebagai basis berarti IDNBot terkunci pada lisensi FSL pesaing + roadmap vendor tunggal yang dapat mengubah syarat lagi.
 
 ### Rekomendasi: REJECT (sebagai basis kode) — jadikan BENCHMARK arsitektur
 
 **Alasan:** lisensi FSL-1.1-ALv2 secara eksplisit melarang pemakaian untuk produk pesaing tanpa lisensi komersial, dan IDNBot adalah produk pesaing. Alasan kedua: proyek berusia 2 bulan dengan 116 bintang dan vendor tunggal terlalu rapuh sebagai fondasi.
 
-**Trade-off & yang diadopsi:** Nouride adalah pembuktian empiris terkuat bahwa target IDNBot (≤256 MB idle, jalan di perangkat kecil/VPS murah) realistis — Nouride melakukannya di 64 MB. Adopsi pola desainnya (bukan kodenya): satu proses daemon, satu biner dengan runtime tertanam, SQLite in-process, bridge chat in-process (menghemat ~40 MB dibanding proses terpisah), agen sebagai direktori Markdown, approval gate, nightly memory pass, dan halaman footprint terukur sebagai standar dokumentasi. Komponen MIT-nya (wa-bridge, skill/template) boleh dipakai ulang secara sah. Pertimbangkan juga: karena Agung sudah memakai Nouride untuk portal keluarga, IDNBot perlu diferensiasi yang jelas (atau interoperabilitas) agar tidak menjadi duplikat yang lebih lemah.
+**Trade-off & yang diadopsi:** Referensi A adalah pembuktian empiris terkuat bahwa target IDNBot (≤256 MB idle, jalan di perangkat kecil/VPS murah) realistis — Referensi A melakukannya di 64 MB. Adopsi pola desainnya (bukan kodenya): satu proses daemon, satu biner dengan runtime tertanam, SQLite in-process, bridge chat in-process (menghemat ~40 MB dibanding proses terpisah), agen sebagai direktori Markdown, approval gate, nightly memory pass, dan halaman footprint terukur sebagai standar dokumentasi. Komponen MIT-nya (wa-bridge, skill/template) boleh dipakai ulang secara sah. Pertimbangkan juga: karena Agung sudah memakai Referensi A untuk portal keluarga, IDNBot perlu diferensiasi yang jelas (atau interoperabilitas) agar tidak menjadi duplikat yang lebih lemah.
 
 ---
 
-## 2. OpenBot — CopilotKit/OpenBot (open.bot)
+## 2. Referensi C — [tautan Referensi C dihapus] (open.bot)
 
-**Identifikasi & ambiguitas nama:** "OpenBot" dipakai beberapa proyek berbeda. Yang diaudit di sini adalah **CopilotKit/OpenBot** — platform "AI coworker" self-hostable berbasis protokol AG-UI, diumumkan 19 Agustus 2026. Proyek lain bernama OpenBot (mis. robotika open-source dan alat scraping) tidak diaudit. **Terverifikasi** (github.com/CopilotKit/OpenBot).
+**Identifikasi & ambiguitas nama:** "Referensi C" dipakai beberapa proyek berbeda. Yang diaudit di sini adalah **[tautan Referensi C dihapus] — platform "AI coworker" self-hostable berbasis protokol AG-UI, diumumkan 19 Agustus 2026. Proyek lain bernama Referensi C (mis. robotika open-source dan alat scraping) tidak diaudit. **Terverifikasi** ([tautan Referensi C dihapus]).
 
 ### Arsitektur & agent loop
 
 - Bukan satu runtime agen, melainkan **workspace + lapisan governansi** di atas agen yang dibawa pengguna: "A Bot is any endpoint speaking AG-UI". Repo menyertakan contoh bot untuk LangGraph, CrewAI, Mastra, Pydantic AI, Google ADK, Claude Agent SDK, Microsoft Agent Framework, AWS Strands, Agno, LlamaIndex, dan lain-lain. **Terverifikasi** (README).
-- Tiga bagian: (1) frontend OpenBot (Mac, Windows, web, iOS, Android, Slack, Teams); (2) backend OpenBot (API workspace, bot bawaan, komputer bot, identitas, permission, kebijakan aksi, audit; Postgres + persistent storage; deploy Kubernetes); (3) **CopilotKit Intelligence** — percakapan durable, memori, Automatic Learning, layanan governansi enterprise — **berlisensi terpisah**, berjalan di Kubernetes berdampingan dengan OpenBot. **Terverifikasi** (README, seksi Architecture).
+- Tiga bagian: (1) frontend Referensi C (Mac, Windows, web, iOS, Android, Slack, Teams); (2) backend Referensi C (API workspace, bot bawaan, komputer bot, identitas, permission, kebijakan aksi, audit; Postgres + persistent storage; deploy Kubernetes); (3) **pengembang Referensi C Intelligence** — percakapan durable, memori, Automatic Learning, layanan governansi enterprise — **berlisensi terpisah**, berjalan di Kubernetes berdampingan dengan Referensi C. **Terverifikasi** (README, seksi Architecture).
 - Setiap bot mendapat "komputer" sendiri (container dengan folder + profil browser); bot dapat memakai browser, menjalankan shell di workspace-nya, dan menginstal yang dibutuhkannya. **Terverifikasi** (README, seksi Features).
-- Agent loop itu sendiri milik framework agen yang dipilih pengguna (bukan milik OpenBot); OpenBot mengatur percakapan, tools, dan governansi di sekelilingnya.
+- Agent loop itu sendiri milik framework agen yang dipilih pengguna (bukan milik Referensi C); Referensi C mengatur percakapan, tools, dan governansi di sekelilingnya.
 
 ### Tools & skill system
 
@@ -128,7 +128,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### Memory / context
 
-- Percakapan durable dan memori hidup di **CopilotKit Intelligence** (bukan di kode MIT OpenBot). Tanpa lisensi Intelligence yang valid, deployment self-hosted "refuses memory" (log `intelligence-entitlement-not-ready` saat boot). Automatic Learning memakai model key pengguna juga. **Terverifikasi** (README, seksi Configuration + Architecture).
+- Percakapan durable dan memori hidup di **pengembang Referensi C Intelligence** (bukan di kode MIT Referensi C). Tanpa lisensi Intelligence yang valid, deployment self-hosted "refuses memory" (log `intelligence-entitlement-not-ready` saat boot). Automatic Learning memakai model key pengguna juga. **Terverifikasi** (README, seksi Configuration + Architecture).
 - Di node arm64, server embeddings Intelligence tidak berjalan (amd64 saja), sehingga Memory hanya recall berbasis keyword. **Terverifikasi** (README, seksi Deploy on Kubernetes).
 
 ### Scheduler
@@ -148,25 +148,25 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 ### Keamanan & permission model
 
 - Model keamanan adalah kekuatan utama proyek ini: **gateway adalah satu-satunya jalan masuk** — gateway me-resolve target dari snapshot server, mengevaluasi kebijakan, menulis baris audit, baru memanggil komputer; tidak ada jalur aksi tanpa rekaman. Kebijakan CEL, fail-closed: deny dievaluasi sebelum allow, kebijakan yang hilang tidak mengizinkan apa pun, rule rusak menolak alih-alih membuka. Kredensial terenkripsi at rest, tidak pernah dikembalikan API, disunting dari audit. Rahasia tidak pernah masuk transkrip (yang dicatat hanya bahwa rahasia diminta dan panjangnya). **Terverifikasi** (README, seksi Features).
-- Sign-in: Google/Microsoft/Okta dari environment, atau SAML/OIDC perusahaan yang didaftarkan saat berjalan, dirutekan per domain email. `.env.example` memakai `OPENBOT_SINGLE_USER=true` (satu admin, tanpa sign-in) untuk percobaan lokal; tanpa identity provider yang dikonfigurasi, server menolak start daripada menerima semua orang sebagai admin. **Terverifikasi** (README, seksi Sign in).
+- Sign-in: Google/Microsoft/Okta dari environment, atau SAML/OIDC perusahaan yang didaftarkan saat berjalan, dirutekan per domain email. `.env.example` memakai `REFC_SINGLE_USER=true` (satu admin, tanpa sign-in) untuk percobaan lokal; tanpa identity provider yang dikonfigurasi, server menolak start daripada menerima semua orang sebagai admin. **Terverifikasi** (README, seksi Sign in).
 - Isolasi komputer: satu container per orang (opsional per bot bila "Isolated"); `COMPUTER_RUNTIME=runsc` menjalankan di bawah gVisor; mode "shared computers" pada evaluasi K8s secara eksplisit hanya untuk proof-of-concept (satu bot dapat membaca berkas orang lain). **Terverifikasi** (README).
-- Telemetri/manajemen: sejak rilis setelah v1.1.2, chart menginstal management agent ke namespace `openbot-system`; dengan lisensi tim, server menghubungkan instalasi ke layanan manajemen CopilotKit secara otomatis (heartbeat per menit via mutual TLS: versi, digest image, migrasi DB, kesiapan pod — tanpa percakapan/prompt/rahasia/log). Dapat dimatikan (`management.enabled=false`). Ada `docs/TELEMETRY.md`. **Terverifikasi** (README).
+- Telemetri/manajemen: sejak rilis setelah v1.1.2, chart menginstal management agent ke namespace `refc-system`; dengan lisensi tim, server menghubungkan instalasi ke layanan manajemen pengembang Referensi C secara otomatis (heartbeat per menit via mutual TLS: versi, digest image, migrasi DB, kesiapan pod — tanpa percakapan/prompt/rahasia/log). Dapat dimatikan (`management.enabled=false`). Ada `docs/TELEMETRY.md`. **Terverifikasi** (README).
 - Catatan keamanan awal (belum terverifikasi): ulasan sekunder Agustus 2026 menyebut status alpha, default tanpa auth, dan isu terbuka soal otorisasi — tetapi README saat ini (v1.1.x) menunjukkan banyak kontrol sudah dibangun; klaim sekunder lama itu tidak lagi dapat dipakai apa adanya.
 
 ### Lisensi & kompatibilitas dengan opsi lisensi IDNBot
 
-- **Template aplikasi OpenBot: MIT** (boleh di-fork, dimodifikasi, di-white-label). **CopilotKit Intelligence: berlisensi terpisah.** Skema lisensi Intelligence (per README, diakses 23 Nov 2026): laptop/personal — lisensi lokal gratis (desktop mengurusnya; lisensi lokal berlaku 30 hari, dapat diperpanjang dengan `npx copilotkit local renew`); evaluasi Kubernetes — lisensi trial gratis; Kubernetes/produksi — lisensi produksi (OpenBot for Business sudah mencakup Intelligence). **Terverifikasi** (README, seksi Open source, local operation, and licensing).
-- **Kompatibilitas: parsial dan menipu.** Kode MIT-nya kompatibel dengan ketiga opsi lisensi IDNBot, tetapi produk yang berfungsi penuh membutuhkan Intelligence — layanan berlisensi CopilotKit yang menyimpan percakapan dan memori. IDNBot yang dibangun di atas OpenBot berarti IDNBot bergantung pada lisensi vendor lain untuk fungsi inti (memori), dan distribusi komersialnya terikat syarat CopilotKit. Harga lisensi produksi Intelligence: **tidak tersedia** (dirujuk ke open.bot/plans — tidak dibuka dalam riset ini).
+- **Template aplikasi Referensi C: MIT** (boleh di-fork, dimodifikasi, di-white-label). **pengembang Referensi C Intelligence: berlisensi terpisah.** Skema lisensi Intelligence (per README, diakses 23 Nov 2026): laptop/personal — lisensi lokal gratis (desktop mengurusnya; lisensi lokal berlaku 30 hari, dapat diperpanjang dengan `(perintah CLI lisensi)`); evaluasi Kubernetes — lisensi trial gratis; Kubernetes/produksi — lisensi produksi (Referensi C for Business sudah mencakup Intelligence). **Terverifikasi** (README, seksi Open source, local operation, and licensing).
+- **Kompatibilitas: parsial dan menipu.** Kode MIT-nya kompatibel dengan ketiga opsi lisensi IDNBot, tetapi produk yang berfungsi penuh membutuhkan Intelligence — layanan berlisensi pengembang Referensi C yang menyimpan percakapan dan memori. IDNBot yang dibangun di atas Referensi C berarti IDNBot bergantung pada lisensi vendor lain untuk fungsi inti (memori), dan distribusi komersialnya terikat syarat pengembang Referensi C. Harga lisensi produksi Intelligence: **tidak tersedia** (dirujuk ke open.bot/plans — tidak dibuka dalam riset ini).
 
 ### Komunitas & pemeliharaan
 
 - Repo dibuat 17 Agustus 2026; per 23 Nov 2026: **13.190 bintang, 1.650 fork, 1.446 commit, 47 rilis**. Rilis berjalan sangat cepat (v0.0.1 Agustus → v0.2.0 12 Okt 2026 → v1.1.x pada November, dirujuk di README). **Terverifikasi** (halaman repo GitHub + README). Jumlah kontributor dan isu terbuka: **tidak tersedia** (tidak dibaca pada akses ini).
-- Proyek dari CopilotKit (perusahaan di balik protokol AG-UI). Klaim README bahwa CopilotKit "used in production by a majority of Fortune 500 companies" adalah klaim vendor, **belum terverifikasi** secara independen.
+- Proyek dari pengembang Referensi C (perusahaan di balik protokol AG-UI). Klaim README bahwa pengembang Referensi C "used in production by a majority of Fortune 500 companies" adalah klaim vendor, **belum terverifikasi** secara independen.
 
 ### Resource footprint
 
-- **Tidak ada angka RAM idle yang dipublikasikan di README.** Yang terverifikasi: instalasi evaluasi Kubernetes "requests about 3.15 vCPU" (+0,4 vCPU untuk install Jobs; di EKS butuh tiga node t3.large, bukan dua). Arsitektur membutuhkan Docker, PostgreSQL, dan komputer Docker per bot (Chromium + workspace + profil browser) — kelas beban gigabyte, jauh di atas target IDNBot ≤256 MB. Ada opsi satu container (`ghcr.io/copilotkit/openbot` dengan `EMBEDDED_POSTGRES=on`), tetapi ukuran minimumnya dirujuk ke `docs/deployment.md` yang tidak dibuka di sini. **Parsial** — angka vCPU terverifikasi; angka RAM tidak tersedia di sumber yang dibuka.
-- Kebutuhan run-from-source: Docker, Bun 1.4+, akun CopilotKit (untuk Intelligence), model key. Local Intelligence adalah preview untuk macOS + Docker Desktop, bukan instalasi produksi. **Terverifikasi** (README).
+- **Tidak ada angka RAM idle yang dipublikasikan di README.** Yang terverifikasi: instalasi evaluasi Kubernetes "requests about 3.15 vCPU" (+0,4 vCPU untuk install Jobs; di EKS butuh tiga node t3.large, bukan dua). Arsitektur membutuhkan Docker, PostgreSQL, dan komputer Docker per bot (Chromium + workspace + profil browser) — kelas beban gigabyte, jauh di atas target IDNBot ≤256 MB. Ada opsi satu container (`[tautan Referensi C dihapus]` dengan `EMBEDDED_POSTGRES=on`), tetapi ukuran minimumnya dirujuk ke `docs/deployment.md` yang tidak dibuka di sini. **Parsial** — angka vCPU terverifikasi; angka RAM tidak tersedia di sumber yang dibuka.
+- Kebutuhan run-from-source: Docker, Bun 1.4+, akun pengembang Referensi C (untuk Intelligence), model key. Local Intelligence adalah preview untuk macOS + Docker Desktop, bukan instalasi produksi. **Terverifikasi** (README).
 
 ### Pola token / biaya
 
@@ -174,13 +174,13 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### Kematangan & risiko
 
-- Usia 3 bulan, 47 rilis dalam ~3 bulan (kecepatan tinggi = API/perilaku bergerak cepat), arsitektur enterprise (K8s-first), dependensi lisensi pada satu vendor untuk memori, dan kebutuhan akun CopilotKit bahkan untuk menjalankan dari source. Kelebihannya: desain governansi (fail-closed gateway, audit-first, CEL policy) adalah yang paling matang di antara semua kandidat — layak dijadikan referensi desain keamanan IDNBot.
+- Usia 3 bulan, 47 rilis dalam ~3 bulan (kecepatan tinggi = API/perilaku bergerak cepat), arsitektur enterprise (K8s-first), dependensi lisensi pada satu vendor untuk memori, dan kebutuhan akun pengembang Referensi C bahkan untuk menjalankan dari source. Kelebihannya: desain governansi (fail-closed gateway, audit-first, CEL policy) adalah yang paling matang di antara semua kandidat — layak dijadikan referensi desain keamanan IDNBot.
 
 ### Rekomendasi: REJECT (sebagai basis) — pantau AG-UI sebagai protokol interop
 
 **Alasan:** footprint kelas enterprise (K8s + Postgres + komputer Docker per bot) bertentangan langsung dengan target ultralight; fungsi inti (memori, threads) bergantung pada layanan berlisensi terpisah; usia 3 bulan dengan perubahan sangat cepat.
 
-**Trade-off & yang diadopsi:** adopsi pola governansinya sebagai referensi (gateway tunggal fail-closed, audit ditulis sebelum aksi, deny-sebelum-allow, rahasia tak masuk transkrip). Protokol **AG-UI** (terbuka; didukung LangChain, Mastra, Pydantic AI, Google, Microsoft, AWS) layak dipantau Thread 07 sebagai jalur interoperabilitas masa depan: bila IDNBot kelak mengekspos endpoint AG-UI, agen IDNBot dapat dipakai dari workspace OpenBot dan sebaliknya — tanpa mengadopsi OpenBot sebagai basis.
+**Trade-off & yang diadopsi:** adopsi pola governansinya sebagai referensi (gateway tunggal fail-closed, audit ditulis sebelum aksi, deny-sebelum-allow, rahasia tak masuk transkrip). Protokol **AG-UI** (terbuka; didukung LangChain, Mastra, Pydantic AI, Google, Microsoft, AWS) layak dipantau Thread 07 sebagai jalur interoperabilitas masa depan: bila IDNBot kelak mengekspos endpoint AG-UI, agen IDNBot dapat dipakai dari workspace Referensi C dan sebaliknya — tanpa mengadopsi Referensi C sebagai basis.
 
 ---
 
@@ -207,7 +207,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 - **Dream**: sistem memori dua tahap (sejak v0.1.5, 6 April 2026) yang memisahkan riwayat percakapan live dari pengetahuan jangka panjang yang dikonsolidasikan; berjalan sebagai proses latar ("agent sleeping on what it learned"), disimpan sebagai berkas Markdown biasa dengan versioning Git sehingga setiap state memori dapat dipulihkan. **Terverifikasi** (README menyebut "builds long-term memory with Dream"; detail dua tahap dari release notes v0.1.5 — sekunder via whatsnew.fyi, **belum terverifikasi** ke release notes GitHub langsung).
 - WebUI menampilkan pemakaian konteks per percakapan: token usage, cache reuse, dan file graph antar turn. **Terverifikasi** (README, seksi WebUI).
-- Sesi, memori, dan pengaturan tinggal di `~/.nanobot`. **Belum terverifikasi** (review openbotlist.com, Nov 2026).
+- Sesi, memori, dan pengaturan tinggal di `~/.nanobot`. **Belum terverifikasi** (review [tautan direktori dihapus], Nov 2026).
 
 ### Scheduler
 
@@ -216,7 +216,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### Multi-agent
 
-- Topik "multi-agent" tercantum di repo; ada penyebutan subagent (tugas subagent yang terinterupsi) dan mention topik lain dengan `@` untuk menarik konteksnya. Mekanisme multi-agent formal (handoff antar agen, orkestrasi): **tidak tersedia** di README — tidak ditemukan deskripsi agen-ke-agen yang setara Nouride/OpenBot. Perlu dibaca docs Architecture untuk kepastian (di luar akses ini).
+- Topik "multi-agent" tercantum di repo; ada penyebutan subagent (tugas subagent yang terinterupsi) dan mention topik lain dengan `@` untuk menarik konteksnya. Mekanisme multi-agent formal (handoff antar agen, orkestrasi): **tidak tersedia** di README — tidak ditemukan deskripsi agen-ke-agen yang setara Referensi A/Referensi C. Perlu dibaca docs Architecture untuk kepastian (di luar akses ini).
 
 ### API / UI
 
@@ -227,10 +227,10 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 ### Keamanan & permission model
 
 - Perintah `exec` kini di-sandbox via `bwrap` (sejak v0.1.5) dan container berjalan non-root secara default; API port bind ke localhost secara default; tool `exec` tidak lagi membocorkan environment variable host ke LLM. **Belum terverifikasi** (release notes v0.1.5 via whatsnew.fyi — sekunder).
-- Namun menurut review openbotlist.com (8 Nov 2026, mengutip docs konfigurasi — **belum terverifikasi** ke docs primer): secara default perintah shell **tidak** di-sandbox; sandbox bubblewrap (Linux) dan Seatbelt (macOS) harus diaktifkan manual; Windows tidak punya sandbox. Kontradiksi semu ini (sandbox "ada sejak v0.1.5" vs "tidak aktif secara default") perlu dicek ke docs keamanan primer sebelum G1.
+- Namun menurut review [tautan direktori dihapus] (8 Nov 2026, mengutip docs konfigurasi — **belum terverifikasi** ke docs primer): secara default perintah shell **tidak** di-sandbox; sandbox bubblewrap (Linux) dan Seatbelt (macOS) harus diaktifkan manual; Windows tidak punya sandbox. Kontradiksi semu ini (sandbox "ada sejak v0.1.5" vs "tidak aktif secara default") perlu dicek ke docs keamanan primer sebelum G1.
 - Repo memiliki `SECURITY.md`, `docker-compose.bwrap.yml`, dan CI test suite. Izin workspace per topik + mode akses (Restricted). **Terverifikasi** (daftar berkas root repo + README).
 - Audit keamanan Februari 2026 menemukan isu nyata yang lalu ditambal tim (review andrew.ooo — **belum terverifikasi**).
-- **Tidak ada telemetri pemakaian** (docs tidak menyebutkannya, kode tidak punya analytics client; Langfuse tracing hanya berjalan bila diaktifkan dengan key sendiri) — **belum terverifikasi** (review openbotlist.com).
+- **Tidak ada telemetri pemakaian** (docs tidak menyebutkannya, kode tidak punya analytics client; Langfuse tracing hanya berjalan bila diaktifkan dengan key sendiri) — **belum terverifikasi** (review [tautan direktori dihapus]).
 
 ### Lisensi & kompatibilitas dengan opsi lisensi IDNBot
 
@@ -259,7 +259,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 **Alasan:** satu-satunya kandidat yang sekaligus (a) MIT murni tanpa dependensi berlisensi tersembunyi, (b) arsitektur satu-gateway yang selaras dengan target ultralight/effortless, (c) komunitas besar dan pemeliharaan sangat aktif, (d) fitur lengkap yang dibutuhkan IDNBot (MCP, skills, Dream memory, scheduler, 15+ kanal, WebUI+TUI), (e) tanpa telemetri, (f) dokumentasi berbahasa Indonesia.
 
-**Trade-off & langkah berikut:** sebelum G1, ukur footprint riil (instalasi, idle, 1 agen, saat turn) di perangkat target dan bandingkan dengan ambang 256 MB. Bila Python melewati ambang secara signifikan, dua jalur: (i) tetap fork Nanobot dan terima target RAM yang direvisi berbasis bukti (Thread 02 memperbarui target dari baseline — sesuai mandat), atau (ii) bangun Core baru mengikuti pola Nanobot/Nouride dalam runtime yang lebih ringan, dengan Nanobot sebagai referensi perilaku. Apa pun jalurnya, adopsi pola Dream (memori Markdown berversioning Git) dan pola Automations+heartbeat. Jangan reuse sebelum sandbox default dan perilaku replay jadwal diklarifikasi dari docs primer.
+**Trade-off & langkah berikut:** sebelum G1, ukur footprint riil (instalasi, idle, 1 agen, saat turn) di perangkat target dan bandingkan dengan ambang 256 MB. Bila Python melewati ambang secara signifikan, dua jalur: (i) tetap fork Nanobot dan terima target RAM yang direvisi berbasis bukti (Thread 02 memperbarui target dari baseline — sesuai mandat), atau (ii) bangun Core baru mengikuti pola Nanobot/Referensi A dalam runtime yang lebih ringan, dengan Nanobot sebagai referensi perilaku. Apa pun jalurnya, adopsi pola Dream (memori Markdown berversioning Git) dan pola Automations+heartbeat. Jangan reuse sebelum sandbox default dan perilaku replay jadwal diklarifikasi dari docs primer.
 
 ---
 
@@ -371,7 +371,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### Tools & skill system
 
-- Tools adalah node (HTTP Request, Code, dan 1.500+ node integrasi) yang disambungkan sebagai sub-node tool pada node AI Agent. Tidak ada konsep "skill" seperti Nouride/Nanobot/OpenBot — kemampuan dikemas sebagai node dan template workflow. **Belum terverifikasi** (sekunder).
+- Tools adalah node (HTTP Request, Code, dan 1.500+ node integrasi) yang disambungkan sebagai sub-node tool pada node AI Agent. Tidak ada konsep "skill" seperti Referensi A/Nanobot/Referensi C — kemampuan dikemas sebagai node dan template workflow. **Belum terverifikasi** (sekunder).
 
 ### Memory / context
 
@@ -478,7 +478,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 **Alasan:** tidak ada lagi runtime self-hosted versi saat ini; satu-satunya kode self-hosted (v12) sunset, AGPL-3.0, dan tanpa patch keamanan. Botpress hari ini adalah produk cloud, bukan kandidat platform untuk IDNBot yang mandiri dan self-hostable.
 
-**Trade-off:** tidak ada. Pola integrasi Hub/SDK-nya tidak relevan untuk Core IDNBot; kebutuhan integrasi kanal chat lebih baik dipenuhi Nanobot/Nouride (yang sudah mencakup Telegram/Discord/WhatsApp).
+**Trade-off:** tidak ada. Pola integrasi Hub/SDK-nya tidak relevan untuk Core IDNBot; kebutuhan integrasi kanal chat lebih baik dipenuhi Nanobot/Referensi A (yang sudah mencakup Telegram/Discord/WhatsApp).
 
 ---
 
@@ -555,8 +555,8 @@ Legenda label: ✅ terverifikasi (primer) · ◐ parsial · ❓ belum terverifik
 
 | Kandidat | Jenis | Lisensi | Bintang | Rilis terakhir | RAM minimum / idle | Arsitektur | Scheduler | Multi-agent | Memory | Status | Rekomendasi |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **Nouride** | Runtime agen personal | FSL-1.1-ALv2 ✅ (MIT utk wa-bridge/skill) | 116 ✅ | 0.8.x ✅ | **64 MB lantai terukur** ✅; ~65–75 MB idle 1 agen | 1 biner, 1 proses (Bun), SQLite ✅ | ✅ jobs, misi, webhook | ✅ mention + ask_agent | ✅ nightly pass + MEMORY.md | Aktif, umur 2 bln | **REJECT** (basis) / benchmark |
-| **OpenBot** (CopilotKit) | Workspace coworker + governansi | MIT ✅ + Intelligence berlisensi terpisah ✅ | 13.190 ✅ | v1.1.x ✅ | — (K8s ~3,15 vCPU ✅) | K8s/Docker, Postgres, komputer/bot ✅ | ✅ Routines (lantai 15 mnt) | ◐ handoff bot | ✅ via Intelligence (berlisensi) | Aktif, umur 3 bln | **REJECT** / pantau AG-UI |
+| **Referensi A** | Runtime agen personal | FSL-1.1-ALv2 ✅ (MIT utk wa-bridge/skill) | 116 ✅ | 0.8.x ✅ | **64 MB lantai terukur** ✅; ~65–75 MB idle 1 agen | 1 biner, 1 proses (Bun), SQLite ✅ | ✅ jobs, misi, webhook | ✅ mention + ask_agent | ✅ nightly pass + MEMORY.md | Aktif, umur 2 bln | **REJECT** (basis) / benchmark |
+| **Referensi C** (pengembang Referensi C) | Workspace coworker + governansi | MIT ✅ + Intelligence berlisensi terpisah ✅ | 13.190 ✅ | v1.1.x ✅ | — (K8s ~3,15 vCPU ✅) | K8s/Docker, Postgres, komputer/bot ✅ | ✅ Routines (lantai 15 mnt) | ◐ handoff bot | ✅ via Intelligence (berlisensi) | Aktif, umur 3 bln | **REJECT** / pantau AG-UI |
 | **Nanobot** (HKUDS) | Runtime agen personal | **MIT** ✅ | 50.270 ✅ | v0.4.1 ✅ | — (klaim "low", tanpa angka) | 1 gateway Python, WebUI+TUI ✅ | ✅ automasi, trigger, goals | ◐ subagent, @mention | ✅ Dream (Markdown + Git) | Sangat aktif | **INTEGRATE** (kandidat reuse utama) |
 | **Dify** | Platform aplikasi LLM | Dify OSL (Apache 2.0 + syarat) ◐ | 161.679 ✅ | v1.20.0 ❓ (18 Nov 2026) | **min 4 GiB** ✅; idle ~2,3–3 GB ❓ | 15–16 container ❓ | — | — | ✅ RAG + memori percakapan | Sangat aktif | **REJECT** |
 | **Flowise** | Visual builder agen | Apache 2.0 ◐ (enterprise komersial) | 55.583 ✅ | 3.1.4 (29 Jul 2026) ❓ | — (~1 GB ❓) | Node.js, 1 container, SQLite | — | ✅ AgentFlow v2 ❓ | ◐ node memori LangChain | **ARCHIVED / EOL 31 Agu 2026** ✅ | **REJECT** |
@@ -571,9 +571,9 @@ Legenda label: ✅ terverifikasi (primer) · ◐ parsial · ❓ belum terverifik
 
 ## 11. Rekomendasi teratas untuk Thread 02/03
 
-1. **Target arsitektur Core = pola Nouride.** Satu proses, satu biner dengan runtime tertanam, SQLite in-process, bridge chat in-process, agen sebagai konfigurasi deklaratif (Markdown/TOML), approval gate, nightly memory pass. Nouride membuktikan angka 64 MB itu nyata — target IDNBot ≤256 MB punya margin 4× terhadap bukti yang ada. Jangan reuse kodenya (FSL melarang produk pesaing); adopsi polanya.
+1. **Target arsitektur Core = pola Referensi A.** Satu proses, satu biner dengan runtime tertanam, SQLite in-process, bridge chat in-process, agen sebagai konfigurasi deklaratif (Markdown/TOML), approval gate, nightly memory pass. Referensi A membuktikan angka 64 MB itu nyata — target IDNBot ≤256 MB punya margin 4× terhadap bukti yang ada. Jangan reuse kodenya (FSL melarang produk pesaing); adopsi polanya.
 2. **Kandidat reuse utama = Nanobot (MIT).** Satu-satunya kandidat yang lolos semua hard gate (lisensi, aktif, fitur lengkap, tanpa telemetri). Keputusan fork vs bangun-baru ditunda sampai **pengukuran footprint baseline** (Thread 01, sebelum G1): instalasi + idle + 1 agen + turn di perangkat target. Bila Python melewati 256 MB secara material, bangun Core baru dengan pola yang sama dalam runtime lebih ringan dan jadikan Nanobot referensi perilaku + sumber pola (Dream memory, Automations, WebUI).
-3. **Keamanan = pola OpenBot + CALM.** Gateway tunggal fail-closed, audit ditulis sebelum aksi, deny-sebelum-allow (OpenBot); LLM memahami, kode deterministik menegakkan aturan (Rasa CALM sebagai ide). Keduanya diadopsi sebagai prinsip, bukan sebagai dependensi.
+3. **Keamanan = pola Referensi C + CALM.** Gateway tunggal fail-closed, audit ditulis sebelum aksi, deny-sebelum-allow (Referensi C); LLM memahami, kode deterministik menegakkan aturan (Rasa CALM sebagai ide). Keduanya diadopsi sebagai prinsip, bukan sebagai dependensi.
 4. **Integrasi eksternal (bukan tertanam): n8n via webhook/API** untuk otomasi terjadwal multi-langkah dengan 1.500+ integrasi — pengguna menjalankan n8n-nya sendiri di bawah SUL, IDNBot tidak mendistribusikan n8n. **AG-UI** dipantau Thread 07 sebagai protokol interop masa depan.
 5. **Ditolak dengan alasan tercatat:** Dify (footprint + lisensi multi-tenant), Flowise (EOL), Botpress (cloud-only + v12 sunset/AGPL), Rasa (maintenance mode + paradigma NLU), Langflow (prototyping + tanpa RBAC), Activepieces (agen terkunci EE + riwayat keamanan), Windmill (AGPLv3 + larangan pembungkusan).
 
@@ -582,8 +582,8 @@ Legenda label: ✅ terverifikasi (primer) · ◐ parsial · ❓ belum terverifik
 - [ ] **Ukur footprint Nanobot** (instalasi, idle, 1 agen, saat turn) di perangkat target — penentu keputusan fork vs bangun-baru.
 - [ ] Klarifikasi dari docs primer Nanobot: apakah sandbox `bwrap` aktif default atau opt-in; perilaku replay jadwal yang terlewat; mekanisme multi-agent formal.
 - [ ] Verifikasi teks LICENSE Dify (kondisi multi-tenant + logo) dan teks LICENSE n8n (SUL) dari berkas primer sebelum keputusan integrasi final.
-- [ ] Pantau Thread 07: perubahan lisensi Nouride (sudah berubah sekali dalam 2 bulan), harga lisensi produksi CopilotKit Intelligence, nasib Flowise Cloud, dan advisories keamanan Activepieces.
-- [ ] OpenClaw & Hermes Agent (mandat Thread 01) tidak dicakup trek ini — pastikan trek lain menanganinya; keduanya adalah pembanding langsung terdekat IDNBot.
+- [ ] Pantau Thread 07: perubahan lisensi Referensi A (sudah berubah sekali dalam 2 bulan), harga lisensi produksi pengembang Referensi C Intelligence, nasib Flowise Cloud, dan advisories keamanan Activepieces.
+- [ ] OpenClaw & Referensi B (mandat Thread 01) tidak dicakup trek ini — pastikan trek lain menanganinya; keduanya adalah pembanding langsung terdekat IDNBot.
 - [ ] Harga-harga yang belum terverifikasi (Dify Cloud, Botpress Cloud, n8n Cloud, Intelligence) tidak dipakai sebagai dasar keputusan apa pun di laporan ini.
 
 ---
@@ -594,20 +594,20 @@ Format: ID | sumber | jenis | tanggal akses | klaim yang didukung | label
 
 | ID | Sumber | Jenis | Tgl akses | Klaim yang didukung | Label |
 |---|---|---|---|---|---|
-| S01 | github.com/nouverse/nouride (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
-| S02 | nouride.com/en/docs/start/what-is-nouride/ | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
-| S03 | nouride.com/en/docs/architecture/overview/ | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
-| S04 | nouride.com/en/docs/architecture/performance/ | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
-| S05 | nouride.com/en/docs/deployment/homelab/ | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
-| S06 | nouride.com/en/docs/deployment/binaries/ | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
-| S07 | nouride.com/en/docs/reference/faq/ | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
-| S08 | github.com/CopilotKit/OpenBot (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
-| S09 | explainx.ai/blog/copilotkit-openbot-open-source-grok-bot-august-2026 | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
-| S10 | zilvernet.com/news/openbot-open-source-ai-coworkers/ | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
+| S01 | [tautan Referensi A dihapus] (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
+| S02 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
+| S03 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
+| S04 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
+| S05 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
+| S06 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
+| S07 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
+| S08 | [tautan Referensi C dihapus] (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
+| S09 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
+| S10 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
 | S11 | github.com/HKUDS/nanobot (repo + README) | repo | 23 Nov 2026 | MIT; 50.270 bintang/8.761 fork/5.397 commit/23 rilis; dibuat 1 Feb 2026; v0.4.1; gateway Python; WebUI+TUI; 15+ kanal; MCP; Dream; Automations; instalasi | Terverifikasi |
 | S12 | github.com/obot-platform/nanobot (repo) | repo | 23 Nov 2026 | Proyek "Nanobot" kedua: MCP host, Apache-2.0, maintenance mode/arsip, digantikan MCP Go SDK + mmmcp | Terverifikasi |
 | S13 | andrew.ooo/posts/nanobot-hkuds-ultra-lightweight-personal-ai-agent/ | ulasan | 23 Nov 2026 | Inti ~4K baris; audit keamanan Feb 2026 + patch; 20 provider/14 kanal | Belum terverifikasi |
-| S14 | openbotlist.com/tools/nanobot/ | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.nanobot | Belum terverifikasi |
+| S14 | [tautan direktori dihapus] | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.nanobot | Belum terverifikasi |
 | S15 | whatsnew.fyi/product/nanobot/releases/v0.1.5 | catatan rilis | 23 Nov 2026 | v0.1.5 (6 Apr 2026): Dream dua tahap + Git versioning; sandbox bwrap; non-root; exec tak bocorkan env | Belum terverifikasi |
 | S16 | github.com/langgenius/dify (repo + README) | repo | 23 Nov 2026 | 161.679 bintang/25.536 fork/15.433 commit/173 rilis; dibuat 12 Apr 2023; min CPU 2 core/RAM 4 GiB; Dify Open Source License (Apache 2.0 + syarat); fitur Workflow/RAG/Agent/LLMOps | Terverifikasi |
 | S17 | tailkits.com/tools/dify/ | ulasan hands-on | 23 Nov 2026 | Pengujian 12 Nov 2026 (v1.19.0): 15 container, 11,4 GB image, idle ~3 GB; harga Cloud Professional $59/Team $159; larangan multi-tenant + logo | Belum terverifikasi |
@@ -635,8 +635,8 @@ Format: ID | sumber | jenis | tanggal akses | klaim yang didukung | label
 | S39 | opensourcedrop.com/tools/activepieces/activepieces | direktori | 23 Nov 2026 | Community murni matikan agents/chat/SSO/audit; min 2 vCPU/4 GB; insiden keamanan musim panas 2026; harga Plus $20/Team $200 | Belum terverifikasi |
 | S40 | windmill.dev/platform/self-host | dok | 23 Nov 2026 | AGPLv3; min 2 CPU/4 GB/20 GB disk; server + worker + Postgres; tanpa phone-home/license server di OSS | Terverifikasi |
 | S41 | selfhostmap.com/apps/windmill/ | direktori | 23 Nov 2026 | v1.881.1 (21 Nov 2026); image CE mengandung proprietary (larang jual/wrap/modifikasi); LICENSE berubah 26 Okt 2026; telemetri harian | Belum terverifikasi |
-| S42 | opensourcedex.com/tool/openbot | direktori | 23 Nov 2026 | OpenBot sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
+| S42 | [tautan Referensi C dihapus] | direktori | 23 Nov 2026 | Referensi C sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
 
-**Catatan registry:** pencarian harga Nouride Pro/Cloud (23 Nov 2026, nouride.com + pencarian web) tidak menemukan harga yang dipublikasikan — dicatat "tidak tersedia" di seksi 1. Pencarian angka RAM resmi Nanobot, Flowise, Botpress, dan Rasa di README/doks masing-masing juga tidak menemukan angka — dicatat "tidak tersedia" di seksi masing-masing.
+**Catatan registry:** pencarian harga Referensi A Pro/Cloud (23 Nov 2026, [tautan Referensi A dihapus] + pencarian web) tidak menemukan harga yang dipublikasikan — dicatat "tidak tersedia" di seksi 1. Pencarian angka RAM resmi Nanobot, Flowise, Botpress, dan Rasa di README/doks masing-masing juga tidak menemukan angka — dicatat "tidak tersedia" di seksi masing-masing.
 
 *— Akhir laporan trek (b). Disusun 23 November 2026 untuk Thread 01 IDNBot v6. Berkas ini tidak mengubah apa pun di `~/workspace/idnbot-framework/v6/`.*

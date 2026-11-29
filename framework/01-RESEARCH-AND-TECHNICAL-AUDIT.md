@@ -3,7 +3,7 @@
 Menyediakan dasar berbukti untuk keputusan produk, stack, arsitektur, dan strategi IDNBot.
 ## Area riset
 1. Kebutuhan pengguna, use case, dan definisi terukur ultralight/supersmart/effortless.
-2. Audit Nouride, Hermes Agent, OpenClaw, OpenBot, Nanobot, serta alternatif relevan: arsitektur, agent loop, tools, memory, scheduler, multi-agent, API/UI, keamanan, lisensi, komunitas, resource, token, biaya.
+2. Audit Referensi A, Referensi B, OpenClaw, Referensi C, Nanobot, serta alternatif relevan: arsitektur, agent loop, tools, memory, scheduler, multi-agent, API/UI, keamanan, lisensi, komunitas, resource, token, biaya.
 3. Evaluasi model/provider: kualitas, harga, latency, context, tool calling, structured output, multimodal, rate limit, privasi, stabilitas.
 4. Evaluasi framework, bahasa, database, queue, observability, packaging, dan infrastruktur.
 5. REA (Research, Evaluation & Adaptation): pantau perkembangan, temukan kandidat, deduplikasi, nilai relevansi/risiko/biaya/lisensi, benchmark di sandbox, bandingkan baseline, hasilkan rekomendasi.

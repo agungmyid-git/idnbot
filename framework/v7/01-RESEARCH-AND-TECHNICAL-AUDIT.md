@@ -6,7 +6,7 @@ Menyediakan dasar berbukti untuk keputusan produk, stack, arsitektur, dan strate
 
 ## Area riset
 1. Kebutuhan pengguna, use case, dan definisi terukur ultralight/supersmart/effortless.
-2. Audit Nouride, Hermes Agent, OpenClaw, OpenBot, Nanobot, serta alternatif relevan: arsitektur, agent loop, tools, memory, scheduler, multi-agent, API/UI, keamanan, lisensi, komunitas, resource, token, biaya.
+2. Audit Referensi A, Referensi B, OpenClaw, Referensi C, Nanobot, serta alternatif relevan: arsitektur, agent loop, tools, memory, scheduler, multi-agent, API/UI, keamanan, lisensi, komunitas, resource, token, biaya.
 3. Evaluasi model/provider: kualitas, harga, latency, context, tool calling, structured output, multimodal, rate limit, privasi, stabilitas.
 4. Evaluasi framework, bahasa, database, queue, observability, packaging, dan infrastruktur.
 5. REA (Research, Evaluation & Adaptation): pantau perkembangan, temukan kandidat, deduplikasi, nilai relevansi/risiko/biaya/lisensi, benchmark di sandbox, bandingkan baseline, hasilkan rekomendasi. **Rancangan pipeline REA dibuat di sini, lalu dimiliki Thread 07 setelah G1.**
@@ -75,10 +75,10 @@ Paket handover REA harus berisi: source registry; daftar sumber yang boleh dipan
 Riset dijalankan 22 Nov 2026 dalam 4 trek paralel (framework agen; platform bot; model/provider; stack pendukung) dengan sumber primer dan label verifikasi per klaim. Artefak: `research-thread01/` — `LAPORAN-RISET.md`, `MATRIKS-KANDIDAT.md`, `EVALUASI-MODEL-PROVIDER.md`, `PETA-GAP.md`, `SOURCE-REGISTRY.md` (200 sumber: A01–A42, B01–B42, C01–C40, D01–D74, K01–K02; hitungan terverifikasi, tanpa duplikat), `DISCOVERY-DRAF-PROVISIONAL.md`, `RENCANA-BASELINE.md`, plus catatan trek mentah di `notes/`.
 
 Temuan utama (ringkasan; detail dan label bukti ada di laporan):
-- **Tidak ada kandidat yang memenuhi keempat syarat sekaligus** (Core ≤256 MB, provider-agnostic, tanpa lock-in lisensi/platform, permission ketat). Arah: **Core tipis build-sendiri** mengikuti pola Nouride (satu proses, satu biner, SQLite in-process).
-- **Nouride: REJECT sebagai basis kode** — lisensi FSL-1.1-ALv2 melarang produk pesaing (IDNBot adalah pesaing); jadikan benchmark arsitektur. Komponen MIT-nya (wa-bridge, skill) bebas dipakai.
+- **Tidak ada kandidat yang memenuhi keempat syarat sekaligus** (Core ≤256 MB, provider-agnostic, tanpa lock-in lisensi/platform, permission ketat). Arah: **Core tipis build-sendiri** mengikuti pola Referensi A (satu proses, satu biner, SQLite in-process).
+- **Referensi A: REJECT sebagai basis kode** — lisensi FSL-1.1-ALv2 melarang produk pesaing (IDNBot adalah pesaing); jadikan benchmark arsitektur. Komponen MIT-nya (wa-bridge, skill) bebas dipakai.
 - **Nanobot (HKUDS, MIT, ~50.270 bintang): INTEGRATE** — kandidat fork/adaptasi utama, bersyarat pengukuran footprint langsung (klaim 160–178 MB idle berasal dari benchmark sekunder, belum terverifikasi).
-- **Hermes Agent / OpenClaw / OpenBot:** adopsi pola saja (approval model kedua, format `SKILL.md`, governance fail-closed); tolak sebagai basis (footprint, keamanan, arsitektur enterprise).
+- **Referensi B / OpenClaw / Referensi C:** adopsi pola saja (approval model kedua, format `SKILL.md`, governance fail-closed); tolak sebagai basis (footprint, keamanan, arsitektur enterprise).
 - **Framework:** LangGraph/Pydantic AI (Python) dan Vercel AI SDK (TS) integrate bila Core memakai bahasa itu; AutoGen resmi diarsipkan; CrewAI/OpenHands ditolak untuk Core; Dify, Flowise (EOL 31 Agu 2026), n8n, Botpress, Rasa ditolak sebagai core (berat/lisensi/sunset).
 - **Model/harga (tarif resmi, 22 Nov 2026):** lantai harga $0,10/1 jt token input (GPT-6 Luna, Gemini 2.5 Flash-Lite, Claude Haiku 5.5); flagship $8/$40. Rp500/task longgar untuk chat kecil (Rp7–8) tetapi ketat untuk task agen besar — hanya tier 0–2 yang lolos. Routing 5 tier diusulkan (lokal Ollama+Qwen3 4B → Luna → DeepSeek Flash off-peak → Sol/Sonnet → flagship terbatas). DeepSeek: jangan kirim data sensitif (disimpan di Tiongkok, training default, tanpa ZDR — belum terverifikasi, analisis sekunder mengutip dok resmi).
 - **Stack pendukung v0.1:** Go 1.27 + SQLite (WAL) + sqlite-vec + antrean SQLite in-Core + systemd timer + log JSON/journald + OTel SDK + biner statis + systemd. PostgreSQL 19 + pgvector, Qdrant, NATS, Prometheus/Grafana sebagai eskalasi. Redis (RSAL/SSPL/AGPL), Chroma, Zep, Sentry self-hosted ditolak.
@@ -87,7 +87,7 @@ Temuan utama (ringkasan; detail dan label bukti ada di laporan):
 
 ### Koreksi v7 atas laporan riset (K-01–K-05)
 Laporan riset diaudit sebelum diintegrasikan; koreksi berikut dicatat dan berlaku:
-- **K-01 — Nouride 64 MB adalah lantai startup, bukan RAM kerja.** Laporan menulis "lantai RAM 64 MB terukur" dan "idle 1 agen ~65–75 MB". Verifikasi tambahan (lockergnome.com, mengutip dok resmi Nouride): 64 MB diukur sebagai batas startup — cold start pertama di bawah batas memakan 9–68 detik, dan dokumentasi vendor sendiri menyatakan "Do not deploy at the floor." Benchmark arsitektur tetap valid; framing diperbaiki: 64 MB membuktikan lantai startup yang rendah, bukan rekomendasi RAM kerja.
+- **K-01 — Referensi A 64 MB adalah lantai startup, bukan RAM kerja.** Laporan menulis "lantai RAM 64 MB terukur" dan "idle 1 agen ~65–75 MB". Verifikasi tambahan (lockergnome.com, mengutip dok resmi Referensi A): 64 MB diukur sebagai batas startup — cold start pertama di bawah batas memakan 9–68 detik, dan dokumentasi vendor sendiri menyatakan "Do not deploy at the floor." Benchmark arsitektur tetap valid; framing diperbaiki: 64 MB membuktikan lantai startup yang rendah, bukan rekomendasi RAM kerja.
 - **K-02 — Asumsi platform Contabo dihapus.** Draf discovery memakai VPS Contabo karena itu VPS yang sudah dipakai pemilik — bukan karena evaluasi. Pemilik menolak asumsi itu (22 Nov 2026, 23.38 WIB) dan memilih VPSHosting.id. Platform kini diputuskan di D-011; seluruh referensi Contabo sebagai platform target tidak berlaku.
 - **K-03 — Angka plafon Rp150.000/bln ditarik.** Angka itu dikarang tim riset sebagai "usulan" Q6 dan ditolak pemilik proyek. Per D-012, Q6 kembali OPEN; angka anggaran tidak boleh dikarang — pemilik menetapkan sendiri dibantu worksheet T11.
 - **K-04 — Versi Nanobot: v0.4.2** (dirilis 21 Nov 2026), bukan v0.4.1 seperti tertulis di laporan. Koreksi minor; rekomendasi INTEGRATE tidak berubah.

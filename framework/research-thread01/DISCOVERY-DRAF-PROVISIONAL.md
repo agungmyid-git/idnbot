@@ -14,7 +14,7 @@ Status: **SELURUH JAWABAN DI BAWAH INI BERSTATUS PROVISIONAL** — draf tim rise
 Pemilik proyek menyatakan **setuju** atas seluruh jawaban draf Q1–Q4 dan Q7–Q8. Status jawaban berubah dari PROVISIONAL menjadi ANSWERED. Q6 tetap PROVISIONAL (angka diputuskan, ditinjau ulang setelah 30 hari pemakaian).
 
 ## Konteks pengguna yang dipakai sebagai dasar draf
-- Developer IT (IT Developer di Servitium), berpengalaman teknis, membangun sendiri portal keluarga di STB bekas modem IndiHome memakai Nouride.com.
+- Developer IT (IT Developer di Servitium), berpengalaman teknis, membangun sendiri portal keluarga di STB bekas modem IndiHome memakai Referensi A.com.
 - Infrastruktur: VPS Contabo (spesifikasi belum diketahui) + server rumah STB (HG680P-class, 2 GB RAM).
 - Berbahasa Indonesia; seluruh komunikasi dan dokumentasi proyek dalam Bahasa Indonesia.
 - Sensitif biaya: investor SIP reksa dana Rp1 jt/bln, pantau harga saham, usaha web Rp100 ribu; target biaya IDNBot ≤Rp500/task.
@@ -45,7 +45,7 @@ Pemilik proyek menyatakan **setuju** atas seluruh jawaban draf Q1–Q4 dan Q7–
 1. **Asisten chat + eksekusi tugas harian** — tanya-jawab, ringkasan, draf tulisan, pencarian info, eksekusi perintah/tool terkontrol dengan approval. (Cerminan pemakaian Muse saat ini.)
 2. **Otomasi terjadwal + pemantauan** — tugas berkala (pantauan saham/berita, pengingat, riset harian) dengan laporan ke chat/WhatsApp. (Cerminan seluruh agen terjadwal pengguna saat ini.)
 3. **Memori + pengetahuan pribadi** — menyimpan fakta/preferensi/instruksi, menjawab dari memori dan dokumen pengguna, dengan ekspor/hapus penuh.
-**Alasan:** ketiganya adalah pola pemakaian agen pengguna yang sudah berjalan dan terbukti bernilai; ketiganya memiliki pembanding yang sudah terbukti di kandidat yang diaudit (Nouride, Nanobot, Hermes); ketiganya dapat diuji dengan task suite baseline.
+**Alasan:** ketiganya adalah pola pemakaian agen pengguna yang sudah berjalan dan terbukti bernilai; ketiganya memiliki pembanding yang sudah terbukti di kandidat yang diaudit (Referensi A, Nanobot, Referensi B); ketiganya dapat diuji dengan task suite baseline.
 **Yang perlu dikonfirmasi:** Apakah urutan prioritas ini benar? Apakah ada use case yang lebih penting (mis. coding assistant, manajemen server/VPS, otomasi rumah)? Use case Q4 menentukan benchmark task — perubahan di sini mengubah baseline.
 
 ## Q5 — Platform target v0.1?

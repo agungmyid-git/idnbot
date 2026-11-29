@@ -13,7 +13,7 @@ Catatan sitasi: sumber GitHub di trek C dan D ditulis dalam bentuk `GitHub: org/
 | A02 | Berkas LICENSE 12 repo via GitHub + `ee/LICENSE` Mastra | repo | 23 Nov 2026 | Klaim lisensi (MIT/Apache-2.0/CC-BY-4.0/Mastra EE v2.0); tidak adanya LICENSE root Mastra | Terverifikasi |
 | A03 | Geekflare — "Best Open Source AI Agent Frameworks in 2026" (data refresh 22 Nov 2026; pengujian 18–19 Okt 2026) | benchmark sekunder | 23 Nov 2026 | Benchmark 7 framework (waktu, puncak MB, biaya relatif CrewAI ~2×); kontributor; matriks fitur | Belum terverifikasi |
 | A04 | Tailkits — ulasan LangGraph, CrewAI, Mastra (pengujian 12 Nov 2026) | benchmark sekunder | 23 Nov 2026 | Instalasi LangGraph 38 paket/89 MB; lisensi server LangGraph Elastic-2.0; harga LangSmith & Mastra Cloud; batas `ee/` Mastra | Belum terverifikasi |
-| A05 | rscomputers-ks.com — "VPS for AI Agents: How Much RAM You Need, 8 Agents Tested" (lab Okt 2026) + "nanobot vs OpenClaw vs Hermes Agent" (29 Okt 2026) | benchmark sekunder | 23 Nov 2026 | Idle gateway Hermes 216–225 MiB, OpenClaw 913 MB–1.053 MB, nanobot 160–178 MB; disk masing-masing | Belum terverifikasi |
+| A05 | rscomputers-ks.com — "VPS for AI Agents: How Much RAM You Need, 8 Agents Tested" (lab Okt 2026) + "nanobot vs OpenClaw vs Referensi B" (29 Okt 2026) | benchmark sekunder | 23 Nov 2026 | Idle gateway Referensi B 216–225 MiB, OpenClaw 913 MB–1.053 MB, nanobot 160–178 MB; disk masing-masing | Belum terverifikasi |
 | A06 | tomrochette.com — catatan LangGraph, AutoGen, CrewAI, Mastra, LlamaIndex (rotasi Nov 2026) | sekunder | 23 Nov 2026 | Rilis terakhir + status AutoGen (arsip 16 Okt 2026); insiden supply-chain Mastra; pivot LlamaParse | Belum terverifikasi |
 | A07 | agentpedia.codes — "Best AI Agent Frameworks in 2026" (angka GitHub 12 Nov 2026) | sekunder | 23 Nov 2026 | Rilis/lisensi/bintang per 12 Nov 2026; perbandingan fitur | Belum terverifikasi |
 | A08 | cognyx.ai — "LangGraph vs CrewAI vs OpenAI Agents SDK (2026)" | sekunder | 23 Nov 2026 | Versi + lisensi MIT ketiganya; LangSmith berbayar | Belum terverifikasi |
@@ -27,11 +27,11 @@ Catatan sitasi: sumber GitHub di trek C dan D ditulis dalam bentuk `GitHub: org/
 | A16 | nexonhost.com — "OpenClaw Security"; atomicagent.io — "Is OpenClaw Safe?" (18 Okt 2026); anchorterminal.com — ulasan OpenClaw | sekunder | 23 Nov 2026 | Permission modes; sandbox off default; 722 advisory 2026; 591 advisory OSV; model kepercayaan | Belum terverifikasi |
 | A17 | kb.ekarisky.com — profil OpenClaw; Wikipedia (via zhihu) — OpenClaw | sekunder | 23 Nov 2026 | Sejarah nama; 2.0 = v2026.8.1 (30 Agu 2026); arsitektur gateway; ClawHub | Belum terverifikasi |
 | A18 | cloudhosting.lv, crewclaw.com, oneclickclaw.io, serverserv.com, openclawdoc.com — persyaratan sistem OpenClaw | sekunder | 23 Nov 2026 | Minimum resmi 1 GB RAM/500 MB; paket npm ~200 MB; instal terukur 4,2 GB | Belum terverifikasi |
-| A19 | everpod.ai — "Hermes Agent alternatives" (Nov 2026) | sekunder | 23 Nov 2026 | Hermes v0.23.3 (20 Nov 2026); OpenClaw 2026.11.6 (19 Nov 2026); default approval Hermes vs OpenClaw | Belum terverifikasi |
-| A20 | betterclaw.io — "Hermes vs Pi" (16 Nov 2026) | sekunder | 23 Nov 2026 | Hermes v0.23.1 (9 Nov); cron bawaan; memori MEMORY.md/USER.md berkapas; safety default | Belum terverifikasi |
-| A21 | ithub.directory — profil Hermes Agent; ramadigital.id — Hermes 0.22.6 (3 Nov 2026); blog.lightsoutlabs.ai — perbandingan OpenClaw alternatives (4 Nov 2026) | sekunder | 23 Nov 2026 | Hermes v0.23.0 Hearth; cron catch-up; skill lock; hook pre_llm_call; risiko learning loop; backend | Belum terverifikasi |
-| A22 | heyhermes.app — "Hermes Agent hardware requirements" (10 Nov 2026); standardcompute.com — VPS Hermes (13 Okt 2026); playnhost.com — Hermes 24/7 (7 Nov 2026) | sekunder | 23 Nov 2026 | Minimum resmi 1 GB RAM; gateway idle ~300 MB (dok); instalasi 2,5 GB; lonjakan installer/update | Belum terverifikasi |
-| A23 | Wikipedia — Hermes Agent; digitalapplied.com — Hermes v0.10 (18 Apr 2026); tencentcloud.com — profil Hermes | sekunder | 23 Nov 2026 | Peluncuran Feb 2026; MIT; 118 skill v0.10; memori 3 lapis; SQLite+FTS5 | Belum terverifikasi |
+| A19 | everpod.ai — "Referensi B alternatives" (Nov 2026) | sekunder | 23 Nov 2026 | Referensi B v0.23.3 (20 Nov 2026); OpenClaw 2026.11.6 (19 Nov 2026); default approval Referensi B vs OpenClaw | Belum terverifikasi |
+| A20 | betterclaw.io — "Referensi B vs Pi" (16 Nov 2026) | sekunder | 23 Nov 2026 | Referensi B v0.23.1 (9 Nov); cron bawaan; memori MEMORY.md/USER.md berkapas; safety default | Belum terverifikasi |
+| A21 | ithub.directory — profil Referensi B; ramadigital.id — Referensi B 0.22.6 (3 Nov 2026); blog.lightsoutlabs.ai — perbandingan OpenClaw alternatives (4 Nov 2026) | sekunder | 23 Nov 2026 | Referensi B v0.23.0 Hearth; cron catch-up; skill lock; hook pre_llm_call; risiko learning loop; backend | Belum terverifikasi |
+| A22 | [tautan Referensi B dihapus] — "Referensi B hardware requirements" (10 Nov 2026); standardcompute.com — VPS Referensi B (13 Okt 2026); playnhost.com — Referensi B 24/7 (7 Nov 2026) | sekunder | 23 Nov 2026 | Minimum resmi 1 GB RAM; gateway idle ~300 MB (dok); instalasi 2,5 GB; lonjakan installer/update | Belum terverifikasi |
+| A23 | Wikipedia — Referensi B; digitalapplied.com — Referensi B v0.10 (18 Apr 2026); tencentcloud.com — profil Referensi B | sekunder | 23 Nov 2026 | Peluncuran Feb 2026; MIT; 118 skill v0.10; memori 3 lapis; SQLite+FTS5 | Belum terverifikasi |
 | A24 | stork.ai, opensourcedrop.com, kanerika.com, intelligenttools.co — status AutoGen & penerusnya | sekunder | 23 Nov 2026 | Arsip 16 Okt 2026; v0.7.5 (30 Sep 2025); hardening tak dirilis; MAF 1.24.0; AG2 1.2.2; ukuran instalasi MAF 662 MB/AutoGen 45 MB | Belum terverifikasi |
 | A25 | anavem.com — profil CrewAI, Mastra, smolagents, Pydantic AI, Agno (verifikasi 3–4 Okt 2026) | sekunder | 23 Nov 2026 | Lisensi + rilis terakhir per awal Okt 2026 (pembanding) | Belum terverifikasi |
 | A26 | ruebstudio.de — panduan CrewAI & LlamaIndex (Nov 2026) | sekunder | 23 Nov 2026 | CrewAI 1.15.41; Python 3.10–3.13; LlamaIndex 0.14.26; Python 3.11+ | Belum terverifikasi |
@@ -56,20 +56,20 @@ Catatan sitasi: sumber GitHub di trek C dan D ditulis dalam bentuk `GitHub: org/
 
 | ID | Sumber | Jenis | Tgl akses | Klaim yang didukung | Label |
 |---|---|---|---|---|---|
-| B01 | github.com/nouverse/nouride (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
-| B02 | nouride.com/en/docs/start/what-is-nouride/ | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
-| B03 | nouride.com/en/docs/architecture/overview/ | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
-| B04 | nouride.com/en/docs/architecture/performance/ | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
-| B05 | nouride.com/en/docs/deployment/homelab/ | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
-| B06 | nouride.com/en/docs/deployment/binaries/ | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
-| B07 | nouride.com/en/docs/reference/faq/ | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
-| B08 | github.com/CopilotKit/OpenBot (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
-| B09 | explainx.ai/blog/copilotkit-openbot-open-source-grok-bot-august-2026 | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
-| B10 | zilvernet.com/news/openbot-open-source-ai-coworkers/ | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
+| B01 | [tautan Referensi A dihapus] (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
+| B02 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
+| B03 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
+| B04 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
+| B05 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
+| B06 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
+| B07 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
+| B08 | [tautan Referensi C dihapus] (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
+| B09 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
+| B10 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
 | B11 | github.com/HKUDS/nanobot (repo + README) | repo | 23 Nov 2026 | MIT; 50.270 bintang/8.761 fork/5.397 commit/23 rilis; dibuat 1 Feb 2026; v0.4.1; gateway Python; WebUI+TUI; 15+ kanal; MCP; Dream; Automations; instalasi | Terverifikasi |
 | B12 | github.com/obot-platform/nanobot (repo) | repo | 23 Nov 2026 | Proyek "Nanobot" kedua: MCP host, Apache-2.0, maintenance mode/arsip, digantikan MCP Go SDK + mmmcp | Terverifikasi |
 | B13 | andrew.ooo/posts/nanobot-hkuds-ultra-lightweight-personal-ai-agent/ | ulasan | 23 Nov 2026 | Inti ~4K baris; audit keamanan Feb 2026 + patch; 20 provider/14 kanal | Belum terverifikasi |
-| B14 | openbotlist.com/tools/nanobot/ | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.nanobot | Belum terverifikasi |
+| B14 | [tautan direktori dihapus] | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.nanobot | Belum terverifikasi |
 | B15 | whatsnew.fyi/product/nanobot/releases/v0.1.5 | catatan rilis | 23 Nov 2026 | v0.1.5 (6 Apr 2026): Dream dua tahap + Git versioning; sandbox bwrap; non-root; exec tak bocorkan env | Belum terverifikasi |
 | B16 | github.com/langgenius/dify (repo + README) | repo | 23 Nov 2026 | 161.679 bintang/25.536 fork/15.433 commit/173 rilis; dibuat 12 Apr 2023; min CPU 2 core/RAM 4 GiB; Dify Open Source License (Apache 2.0 + syarat); fitur Workflow/RAG/Agent/LLMOps | Terverifikasi |
 | B17 | tailkits.com/tools/dify/ | ulasan hands-on | 23 Nov 2026 | Pengujian 12 Nov 2026 (v1.19.0): 15 container, 11,4 GB image, idle ~3 GB; harga Cloud Professional $59/Team $159; larangan multi-tenant + logo | Belum terverifikasi |
@@ -97,7 +97,7 @@ Catatan sitasi: sumber GitHub di trek C dan D ditulis dalam bentuk `GitHub: org/
 | B39 | opensourcedrop.com/tools/activepieces/activepieces | direktori | 23 Nov 2026 | Community murni matikan agents/chat/SSO/audit; min 2 vCPU/4 GB; insiden keamanan musim panas 2026; harga Plus $20/Team $200 | Belum terverifikasi |
 | B40 | windmill.dev/platform/self-host | dok | 23 Nov 2026 | AGPLv3; min 2 CPU/4 GB/20 GB disk; server + worker + Postgres; tanpa phone-home/license server di OSS | Terverifikasi |
 | B41 | selfhostmap.com/apps/windmill/ | direktori | 23 Nov 2026 | v1.881.1 (21 Nov 2026); image CE mengandung proprietary (larang jual/wrap/modifikasi); LICENSE berubah 26 Okt 2026; telemetri harian | Belum terverifikasi |
-| B42 | opensourcedex.com/tool/openbot | direktori | 23 Nov 2026 | OpenBot sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
+| B42 | [tautan Referensi C dihapus] | direktori | 23 Nov 2026 | Referensi C sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
 
 ## Trek C — Model / provider & inferensi lokal
 

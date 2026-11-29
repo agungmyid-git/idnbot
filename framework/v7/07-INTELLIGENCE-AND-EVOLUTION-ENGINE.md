@@ -30,7 +30,7 @@ Adaptation: buat proposal, branch eksperimen, sandbox/staging, regression/securi
 - Rilis Nanobot (HKUDS/nanobot): kandidat fork utama — pantau footprint, keamanan, dan pemeliharaan.
 - Halaman harga provider model (OpenAI, Anthropic, Google, DeepSeek, Qwen, Mistral) + Artificial Analysis — tarif berubah dalam hitungan minggu.
 - Halaman harga VPSHosting.id (D-011) — biaya infrastruktur v0.1.
-- Lisensi Nouride (sudah berubah sekali) dan kandidat FSL/SSPL/AGPL lain.
+- Lisensi Referensi A (sudah berubah sekali) dan kandidat FSL/SSPL/AGPL lain.
 
 Paket handover Thread 01 tersedia di `research-thread01/` (source registry 200 sumber, laporan, matriks, evaluasi model, peta gap, rencana baseline). Handover formal ke thread ini tetap terjadi setelah G1 (Thread 01).
 

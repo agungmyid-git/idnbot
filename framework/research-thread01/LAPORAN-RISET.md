@@ -16,14 +16,14 @@ Sesuai Thread 01 v6, setiap klaim faktual memakai satu label:
 Catatan tanggal: trek riset bekerja pada malam 22 November 2026 hingga dini hari 23 November 2026 WIB. Beberapa catatan trek menulis "23 November 2026" untuk akses yang terjadi 22 November 2026 pukul ~23.00 WIB; tanggal dalam laporan ini distandardisasi menjadi 22–23 November 2026. Harga dan lisensi selalu dicantumkan tanggalnya karena cepat berubah.
 
 ## Ringkasan eksekutif
-1. **Target ultralight terbukti mungkin, tetapi tidak ada kandidat yang tinggal pakai.** Tiga runtime independen membuktikan gateway agen dapat idle di bawah 256 MB: Nouride 64 MB (terverifikasi, dok resmi), Nanobot 160–178 MB (belum terverifikasi, benchmark sekunder), Hermes Agent 216–225 MiB (belum terverifikasi, benchmark sekunder). Namun tidak satu pun kandidat yang sekaligus memenuhi keempat syarat IDNBot: Core ≤256 MB, provider-agnostic, tanpa lock-in lisensi/platform, dan permission ketat. **[Analisis]**
-2. **Keputusan arsitektur utama: Core tipis build-sendiri.** Rekomendasi gabungan keempat trek: bangun Core sendiri (agent loop + Token Efficiency Engine + scheduler + permission + memori SQLite) di atas satu library orkestrasi atau tanpa library sama sekali, mengikuti pola Nouride (satu proses, satu biner, SQLite in-process). **[Analisis]**
+1. **Target ultralight terbukti mungkin, tetapi tidak ada kandidat yang tinggal pakai.** Tiga runtime independen membuktikan gateway agen dapat idle di bawah 256 MB: Referensi A 64 MB (terverifikasi, dok resmi), Nanobot 160–178 MB (belum terverifikasi, benchmark sekunder), Referensi B 216–225 MiB (belum terverifikasi, benchmark sekunder). Namun tidak satu pun kandidat yang sekaligus memenuhi keempat syarat IDNBot: Core ≤256 MB, provider-agnostic, tanpa lock-in lisensi/platform, dan permission ketat. **[Analisis]**
+2. **Keputusan arsitektur utama: Core tipis build-sendiri.** Rekomendasi gabungan keempat trek: bangun Core sendiri (agent loop + Token Efficiency Engine + scheduler + permission + memori SQLite) di atas satu library orkestrasi atau tanpa library sama sekali, mengikuti pola Referensi A (satu proses, satu biner, SQLite in-process). **[Analisis]**
 3. **Satu-satunya kandidat reuse yang kuat: Nanobot (MIT).** 50.270 bintang, sangat aktif, fitur lengkap, tanpa telemetri. Keputusan fork vs bangun-baru ditunda sampai footprint-nya diukur langsung di baseline. **[Analisis]**
-4. **Nouride adalah benchmark arsitektur, bukan basis kode.** Lisensi FSL-1.1-ALv2 melarang pemakaian untuk produk pesaing — dan IDNBot adalah produk pesaing. Adopsi polanya, bukan kodenya. **[Analisis]**
+4. **Referensi A adalah benchmark arsitektur, bukan basis kode.** Lisensi FSL-1.1-ALv2 melarang pemakaian untuk produk pesaing — dan IDNBot adalah produk pesaing. Adopsi polanya, bukan kodenya. **[Analisis]**
 5. **Lantai harga model jatuh ke $0,10/1 juta token input** (GPT-6 Luna, Gemini 2.5 Flash-Lite, Claude Haiku 5.5 — terverifikasi dari halaman harga resmi, 22 Nov 2026). Target Rp500/task sangat longgar untuk task chat kecil (Rp7–8 pada tier murah) tetapi ketat untuk task agen besar (20K token input): hanya tier 0–2 yang lolos. Token Efficiency Engine harus mengendalikan volume token sama pentingnya dengan memilih model. **[Analisis]**
 6. **Ketegangan stack yang belum terselesaikan: Python vs Go.** Trek (a) merekomendasikan library orkestrasi Python/TypeScript (LangGraph, Pydantic AI, Vercel AI SDK); trek (d) merekomendasikan Go sebagai bahasa Core dan menolak Python sebagai Core. Ekosistem framework agen berbahasa Go belum diaudit — ini kesenjangan riset utama untuk Thread 03. **[Analisis]**
 7. **Inferensi lokal layak di VPS, tidak layak di STB.** VPS 8 GB RAM cukup untuk model 3–4B; STB HG680P (2 GB RAM, Cortex-A53) tidak layak untuk LLM agen. Spesifikasi VPS Contabo pengguna belum diketahui — wajib dikonfirmasi. **[Analisis]**
-8. **Jebakan lisensi selalu di pinggiran.** Semua core kandidat besar berlisensi MIT/Apache-2.0, tetapi risiko ada di komponen enterprise/server (LangGraph Server Elastic-2.0, `ee/` Mastra, OpenHands enterprise Polyform, Redis RSAL/SSPL/AGPL, Nouride FSL, Dify OSL, n8n SUL, Windmill AGPLv3). Audit batas lisensi tiap dependensi wajib sebelum G1. **[Analisis]**
+8. **Jebakan lisensi selalu di pinggiran.** Semua core kandidat besar berlisensi MIT/Apache-2.0, tetapi risiko ada di komponen enterprise/server (LangGraph Server Elastic-2.0, `ee/` Mastra, OpenHands enterprise Polyform, Redis RSAL/SSPL/AGPL, Referensi A FSL, Dify OSL, n8n SUL, Windmill AGPLv3). Audit batas lisensi tiap dependensi wajib sebelum G1. **[Analisis]**
 
 ## 1. Metode & kualitas bukti
 Riset dibagi ke 4 trek paralel, masing-masing dengan sumber primer (dokumentasi resmi, repo GitHub, release notes, halaman harga resmi) yang diakses 22–23 November 2026:
@@ -36,25 +36,25 @@ Riset dibagi ke 4 trek paralel, masing-masing dengan sumber primer (dokumentasi 
 Keterbatasan umum (berlaku untuk seluruh laporan):
 - Mayoritas klaim fitur/versi/footprint berlabel **belum terverifikasi** karena berasal dari sumber sekunder atau benchmark pihak ketiga dengan metodologi berbeda — angka-angka itu tidak dapat dibandingkan secara ketat antar-sumber dan tidak boleh dipakai sebagai klaim terhadap target IDNBot.
 - Harga model berubah dalam hitungan minggu (kenaikan Gemini sudah terjadwal 1 Des 2026 dan 1 Jan 2027); tarif dalam laporan ini berlaku per tanggal akses.
-- Tidak ada pengukuran langsung terhadap kandidat agen (LangGraph, Nanobot, Hermes, dsb.) dalam riset ini — pengukuran langsung adalah pekerjaan baseline berikutnya (lihat `RENCANA-BASELINE.md`).
+- Tidak ada pengukuran langsung terhadap kandidat agen (LangGraph, Nanobot, Referensi B, dsb.) dalam riset ini — pengukuran langsung adalah pekerjaan baseline berikutnya (lihat `RENCANA-BASELINE.md`).
 - Ringkasan lisensi dalam laporan ini bukan nasihat hukum; review eksternal atas interpretasi lisensi wajib sebelum G1 (Thread 00).
 
 ## 2. Lanskap: tidak ada yang tinggal pakai
 Peta kandidat terbagi ke tiga kelompok:
-- **Runtime asisten utuh** (Nouride, Nanobot, Hermes Agent, OpenClaw, OpenBot): paling dekat dengan produk jadi, tetapi masing-masing membawa satu cacat fatal untuk reuse langsung — lisensi (Nouride), footprint belum terukur (Nanobot), disk/beban lain (Hermes), footprint + keamanan (OpenClaw), arsitektur enterprise + lisensi terpisah (OpenBot).
+- **Runtime asisten utuh** (Referensi A, Nanobot, Referensi B, OpenClaw, Referensi C): paling dekat dengan produk jadi, tetapi masing-masing membawa satu cacat fatal untuk reuse langsung — lisensi (Referensi A), footprint belum terukur (Nanobot), disk/beban lain (Referensi B), footprint + keamanan (OpenClaw), arsitektur enterprise + lisensi terpisah (Referensi C).
 - **Library/framework orkestrasi** (LangGraph, Pydantic AI, Vercel AI SDK, Mastra, SmolAgents, Agno, CrewAI, LlamaIndex, Haystack): ringan dan permisif, tetapi scheduler, memori persisten, permission model, dan UI harus dibangun sendiri. Scheduler bawaan hanya ada di Mastra dan Agno (AgentOS); LangGraph/CrewAI menyimpannya di platform berbayar.
 - **Platform no-code/workflow** (Dify, n8n, Flowise, Langflow, Activepieces, Windmill, Botpress, Rasa): semuanya berat (minimum 1,5–4 GB RAM), berorientasi platform/workflow, dan tiga di antaranya sudah mati/berhenti (Flowise EOL, Rasa maintenance mode, Botpress cloud-first).
 
 Pola yang muncul di semua runtime ringan: **satu proses, SQLite in-process, agen sebagai konfigurasi deklaratif (Markdown), approval gate, memori berbasis Markdown/SQLite FTS5**. Pola inilah yang direkomendasikan sebagai target arsitektur Core IDNBot. **[Analisis]**
 
 ## 3. Audit lima kandidat wajib Thread 01
-### 3.1 Nouride — benchmark arsitektur (REJECT sebagai basis kode)
-- Daemon satu biner (Bun, SQLite), lantai RAM **64 MB terukur** (dok resmi, 17 Okt 2026), idle 1 agen ~65–75 MB, tanpa Postgres/Redis/GPU. **Terverifikasi** (nouride.com/docs + README repo, 23 Nov 2026).
+### 3.1 Referensi A — benchmark arsitektur (REJECT sebagai basis kode)
+- Daemon satu biner (Bun, SQLite), lantai RAM **64 MB terukur** (dok resmi, 17 Okt 2026), idle 1 agen ~65–75 MB, tanpa Postgres/Redis/GPU. **Terverifikasi** ([tautan Referensi A dihapus] + README repo, 23 Nov 2026).
 - Fitur lengkap: multi-agen, scheduler + misi jangka panjang, memory nightly pass, approval gate, access gate, dashboard bawaan, kanal Telegram/Discord/WhatsApp. **Terverifikasi.**
 - Lisensi **FSL-1.1-ALv2** (terverifikasi, README 23 Nov 2026): boleh dipakai untuk apa pun kecuali produk pesaing; tiap versi menjadi Apache 2.0 dua tahun setelah rilis. Lisensi ini sudah berubah sekali (dari PolyForm Noncommercial sekitar awal November 2026 — parsial, tanggal pasti tidak terverifikasi). Proyek baru 2 bulan, 116 bintang, vendor tunggal.
 - **Rekomendasi: REJECT sebagai basis kode; jadikan benchmark arsitektur.** Komponen MIT-nya (wa-bridge, skill/template) bebas dipakai. **[Analisis]**
 
-### 3.2 Hermes Agent (Nous Research) — integrate pola
+### 3.2 Referensi B (Nous Research) — integrate pola
 - Runtime asisten Python, MIT (terverifikasi, berkas LICENSE), 265.343 bintang (terverifikasi, GitHub API), rilis v0.23.3 (20 Nov 2026, belum terverifikasi).
 - Gateway idle **216–225 MiB**, disk 2,5 GB (belum terverifikasi, benchmark sekunder rscomputers-ks.com). Cron bawaan, memori SQLite FTS5 + Markdown, approval model kedua sebagai default.
 - Risiko: konteks model minimum 64k token; learning loop otonom berisiko injeksi persisten (bertentangan dengan D-003 tanpa gate review); anomali 54.243 isu terbuka yang belum dijelaskan.
@@ -65,8 +65,8 @@ Pola yang muncul di semua runtime ringan: **satu proses, SQLite in-process, agen
 - Gateway idle **913 MB–1.053 MB** (belum terverifikasi, benchmark sekunder) — 4× target. 722 advisory keamanan 2026 (belum terverifikasi, sekunder); sandbox/approval off default.
 - **Rekomendasi: REJECT reuse; INTEGRATE pola** (permission modes, format `SKILL.md`). **[Analisis]**
 
-### 3.4 OpenBot (CopilotKit) — reject, pantau AG-UI
-- Template MIT (terverifikasi), 13.190 bintang, tetapi memori/threads bergantung pada CopilotKit Intelligence berlisensi terpisah (gratis personal, berbayar produksi); arsitektur kelas enterprise (Kubernetes ~3,15 vCPU, Postgres, komputer Docker per bot).
+### 3.4 Referensi C (pengembang Referensi C) — reject, pantau AG-UI
+- Template MIT (terverifikasi), 13.190 bintang, tetapi memori/threads bergantung pada pengembang Referensi C Intelligence berlisensi terpisah (gratis personal, berbayar produksi); arsitektur kelas enterprise (Kubernetes ~3,15 vCPU, Postgres, komputer Docker per bot).
 - Governansi fail-closed terbaik di daftar ini (gateway audit-first, kebijakan CEL). **Terverifikasi** (README repo).
 - **Rekomendasi: REJECT sebagai basis; pantau protokol AG-UI** untuk interop masa depan; adopsi pola keamanan sebagai prinsip. **[Analisis]**
 
@@ -129,9 +129,9 @@ Rekomendasi stack v0.1 (profil Minimal/STB — **nol proses server tambahan**): 
 |---|---|
 | **Build** (buat sendiri) | Core runtime (agent loop, TEE, scheduler, permission model, memori SQLite/FTS5, API); dashboard P0 |
 | **Reuse** (pakai apa adanya) | Ollama (runtime lokal); SQLite; sqlite-vec; systemd timer/cron; log JSON + OTel SDK |
-| **Integrate** (adaptasi) | Nanobot (kandidat fork utama, bersyarat pengukuran); LangGraph atau Pydantic AI (bila Core Python); Vercel AI SDK atau Mastra (bila Core TS); LlamaIndex/Haystack (RAG saja); provider model via gateway (OpenAI, Anthropic, Google, DeepSeek terbatas, Qwen, Mistral); OpenRouter (failover); NATS JetStream, Qdrant, PostgreSQL+pgvector, Prometheus (eskalasi VPS); n8n eksternal (webhook/API); pola Hermes/OpenClaw/Nouride/OpenBot/CALM |
-| **Reject** | Nouride (basis kode — FSL); OpenClaw (reuse — footprint + keamanan); OpenBot (basis — enterprise + lisensi); AutoGen (diarsipkan); CrewAI (Core); OpenHands (reuse); Dify, Flowise (EOL), Botpress, Rasa, Langflow, Activepieces, Windmill (platform berat/mati); Redis (lisensi); Chroma, Zep, RabbitMQ, Sentry self-hosted, Nix (v0.1); LM Studio (server); Grok & Cohere (untuk saat ini); inferensi lokal di STB |
-| **Pantau (REA)** | Microsoft Agent Framework & AG2 (penerus AutoGen); Bun; Mastra (lisensi core + keamanan); Hermes/OpenClaw (rilis cepat); Kimi K3, Z.ai GLM, ERNIE, Nemotron, Cerebras/SambaNova; AG-UI; Graphiti; LanceDB (bila Core bukan Go) |
+| **Integrate** (adaptasi) | Nanobot (kandidat fork utama, bersyarat pengukuran); LangGraph atau Pydantic AI (bila Core Python); Vercel AI SDK atau Mastra (bila Core TS); LlamaIndex/Haystack (RAG saja); provider model via gateway (OpenAI, Anthropic, Google, DeepSeek terbatas, Qwen, Mistral); OpenRouter (failover); NATS JetStream, Qdrant, PostgreSQL+pgvector, Prometheus (eskalasi VPS); n8n eksternal (webhook/API); pola Referensi B/OpenClaw/Referensi A/Referensi C/CALM |
+| **Reject** | Referensi A (basis kode — FSL); OpenClaw (reuse — footprint + keamanan); Referensi C (basis — enterprise + lisensi); AutoGen (diarsipkan); CrewAI (Core); OpenHands (reuse); Dify, Flowise (EOL), Botpress, Rasa, Langflow, Activepieces, Windmill (platform berat/mati); Redis (lisensi); Chroma, Zep, RabbitMQ, Sentry self-hosted, Nix (v0.1); LM Studio (server); Grok & Cohere (untuk saat ini); inferensi lokal di STB |
+| **Pantau (REA)** | Microsoft Agent Framework & AG2 (penerus AutoGen); Bun; Mastra (lisensi core + keamanan); Referensi B/OpenClaw (rilis cepat); Kimi K3, Z.ai GLM, ERNIE, Nemotron, Cerebras/SambaNova; AG-UI; Graphiti; LanceDB (bila Core bukan Go) |
 
 ## 9. Masukan untuk Thread 02 (PRD) dan Thread 03 (arsitektur)
 **Untuk Thread 02:**
@@ -143,7 +143,7 @@ Rekomendasi stack v0.1 (profil Minimal/STB — **nol proses server tambahan**): 
 - ADR-001 (bahasa/runtime): Go utama; Rust alternatif; Python runtime skill opsional terisolasi. **Catatan terbuka:** bila Core Go, library orkestrasi Python/TS (LangGraph/Pydantic AI/Vercel AI SDK) tidak dapat dipakai in-process — ekosistem framework agen Go belum diaudit dan wajib diteliti sebelum ADR-001 dikunci.
 - ADR-002 (database & storage): SQLite (+ sqlite-vec) utama; PostgreSQL + pgvector eskalasi.
 - ADR-003 (model gateway): provider-agnostic via OpenAI-compatible API sebagai antarmuka umum (dipakai OpenAI, DeepSeek, Qwen, Mistral, Groq, Together, OpenRouter, xAI; Anthropic & Gemini punya format sendiri); failover, budget cap, prompt caching, redaksi PII sebagai komponen inti.
-- ADR-004 (sandbox): mengikuti pola Nanobot/Hermes (bwrap/sandbox opt-in) — verifikasi default sandbox Nanobot masih terbuka.
+- ADR-004 (sandbox): mengikuti pola Nanobot/Referensi B (bwrap/sandbox opt-in) — verifikasi default sandbox Nanobot masih terbuka.
 - ADR-005 (deployment): biner tunggal statis + systemd service default; Podman alternatif.
 - ADR-006 (observability): log JSON + endpoint metrics + OTel SDK tanpa backend di v0.1; Prometheus/Grafana eskalasi VPS.
 
@@ -153,10 +153,10 @@ Rekomendasi stack v0.1 (profil Minimal/STB — **nol proses server tambahan**): 
 | R-01 | Harga model berubah cepat (kenaikan Gemini terjadwal; DeepSeek/Groq berubah ±2×/bulan) | Estimasi biaya kedaluwarsa dalam hitungan minggu | Terbuka — pantau REA mingguan |
 | R-02 | Kualitas tier murah belum terukur (tidak ada skor independen) | Default murah bisa berkualitas buruk tanpa terdeteksi | Terbuka — ukur di baseline |
 | R-03 | Footprint kandidat belum terukur langsung (semua angka dari benchmark sekunder) | Keputusan fork/stack bisa salah | Terbuka — baseline sebelum G1 |
-| R-04 | Lisensi berubah (Nouride sudah berubah sekali dalam 2 bulan; NATS pernah relicensing) | Dependensi bisa menjadi tidak dapat dipakai | Terbuka — pantau REA; pin + audit batas lisensi |
+| R-04 | Lisensi berubah (Referensi A sudah berubah sekali dalam 2 bulan; NATS pernah relicensing) | Dependensi bisa menjadi tidak dapat dipakai | Terbuka — pantau REA; pin + audit batas lisensi |
 | R-05 | Ketegangan Python vs Go belum terselesaikan | ADR-001 tertunda | Terbuka — riset ekosistem agen Go |
 | R-06 | Spesifikasi VPS Contabo & perangkat target belum diketahui | Ukuran model lokal & target resource belum dapat dikunci | Terbuka — konfirmasi pengguna |
-| R-07 | Anomali data belum dijelaskan (54.243 isu Hermes; konflik konteks/versi di beberapa model) | Ketidakpastian kualitas data riset | Terbuka — klarifikasi di REA |
+| R-07 | Anomali data belum dijelaskan (54.243 isu Referensi B; konflik konteks/versi di beberapa model) | Ketidakpastian kualitas data riset | Terbuka — klarifikasi di REA |
 | R-08 | Asumsi kurs Rp18.300/USD (22 Nov 2026); rupiah melemah ±9% dalam 12 bulan | Anggaran rupiah bisa meleset | Terbuka — pakai buffer kurs Rp19.000–20.000/USD untuk perencanaan |
 
 ## 11. Rancangan pipeline REA & handover ke Thread 07
