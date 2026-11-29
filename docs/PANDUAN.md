@@ -305,6 +305,17 @@ Tools → GitHub agar pembaruan bisa diunduh.
 Masih bermasalah? Lihat `idnbot.log` di folder IDNBot, atau buka issue di
 GitHub.
 
+### Webhook — dipicu dari layanan lain
+
+Menu **Tools → Webhook**: isi nama, pilih agent, tulis instruksi (mis.
+"Ringkas pesan formulir kontak ini dalam 3 poin dan beri saran balasan"),
+klik **Buat webhook**, lalu salin URL-nya (hanya ditampilkan sekali). Layanan
+lain mengirim `POST` berisi JSON atau teks ke URL itu; hasilnya dikirim ke
+Telegram. Tambahkan `?wait=1` untuk menerima jawaban langsung. IDNBot hanya
+mendengarkan di `127.0.0.1`: skrip di komputer yang sama bisa langsung
+memanggilnya, sedangkan dari internet perlu reverse proxy (mis. Caddy di VPS)
+atau terowongan (mis. Cloudflare Tunnel).
+
 ### Profil orang & memori rapi otomatis
 
 Di menu **Memori**, jenis **Orang** menyimpan profil orang yang kamu kenal

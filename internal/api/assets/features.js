@@ -302,6 +302,27 @@ window.IDN_FEATURES = [
     },
   },
   {
+    id: 'webhooks', ico: '🔔', href: '/tools#webhook-card',
+    title: { id: 'Webhook', en: 'Webhooks' },
+    short: { id: 'Layanan lain bisa menyuruh agent bekerja lewat URL rahasia.', en: 'Other services can put an agent to work via a secret URL.' },
+    what: {
+      id: 'Webhook adalah URL rahasia. Setiap kali layanan lain — formulir, skrip, Home Assistant, Zapier, GitHub — mengirim data ke URL itu, agent yang kamu pilih mengerjakan instruksimu atas data tersebut, lalu mengirim hasilnya ke Telegram. Isi kiriman selalu diperlakukan sebagai data, bukan perintah.',
+      en: 'A webhook is a secret URL. Whenever another service — a form, script, Home Assistant, Zapier, GitHub — sends data to it, the agent you chose carries out your instructions on that data and sends the result to Telegram. The payload is always treated as data, never as commands.',
+    },
+    steps: {
+      id: ['Buka Tools → Webhook, isi nama, pilih agent, dan tulis instruksinya.', 'Klik Buat webhook lalu salin URL-nya (hanya ditampilkan sekali).', 'Tempel URL itu di layanan pengirim (metode POST, isi JSON atau teks).', 'Tambahkan ?wait=1 bila pengirim perlu jawaban langsung.'],
+      en: ['Open Tools → Webhooks, enter a name, choose an agent, and write the instructions.', 'Click Create webhook and copy the URL (shown only once).', 'Paste the URL into the sending service (POST, JSON or text body).', 'Add ?wait=1 if the sender needs the answer directly.'],
+    },
+    examples: {
+      id: ['Ringkas pesan formulir kontak dan beri saran balasan', 'Jelaskan isu GitHub baru dalam bahasa sederhana', 'Beri tahu saya bila sensor suhu melapor di atas batas'],
+      en: ['Summarize contact form messages and suggest a reply', 'Explain new GitHub issues in plain language', 'Alert me when a temperature sensor reports above the limit'],
+    },
+    tips: {
+      id: ['URL bocor? Klik Ganti URL — URL lama langsung mati.', 'Maks 30 panggilan per jam per webhook; isi maks 64 KB.', 'IDNBot hanya mendengarkan di komputer ini; untuk dipanggil dari internet perlu reverse proxy atau terowongan.'],
+      en: ['URL leaked? Click New URL — the old one dies immediately.', 'Max 30 calls per hour per webhook; body max 64 KB.', 'IDNBot only listens on this computer; calling from the internet needs a reverse proxy or tunnel.'],
+    },
+  },
+  {
     id: 'language', ico: '🌐', href: '',
     title: { id: 'Dua bahasa', en: 'Two languages' },
     short: { id: 'Dashboard dalam Bahasa Indonesia atau Inggris.', en: 'Dashboard in Indonesian or English.' },

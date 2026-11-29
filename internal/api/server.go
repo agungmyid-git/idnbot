@@ -105,6 +105,8 @@ type Server struct {
 	files       *files.Store
 	missions    *mission.Runner
 	tidier      *tidy.Tidier
+	hookNotify  func(ctx context.Context, text string) error
+	hookLimit   hookLimiter
 	tidyBusy    atomic.Bool
 	mcp         []MCPStatus
 	evals       *eval.Runner
@@ -159,6 +161,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.registerSkillRoutes()
 	s.registerAgentRoutes()
 	s.registerMissionRoutes()
+	s.registerWebhookRoutes()
 	s.mux.HandleFunc("GET /api/v1/mcp/status", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
 		list := s.mcp
 		if list == nil {

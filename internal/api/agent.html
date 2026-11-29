@@ -250,6 +250,7 @@ function modelRows(box, models) {
 }
 function taskLink(sid) {
   if (!sid || sid === 'scheduler' || sid.startsWith('ask:')) return '';
+  if (sid.startsWith('hook:')) return '/tools#webhook-card';
   if (sid.startsWith('mission:')) return '/missions#' + encodeURIComponent(sid.slice(8));
   return '/chat?session=' + encodeURIComponent(sid);
 }

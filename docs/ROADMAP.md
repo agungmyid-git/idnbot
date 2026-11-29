@@ -69,7 +69,7 @@ Python/Node).
 | 9 | Profil orang + rapikan memori tiap malam | Nouride, Hermes | ✅ v0.35.0 |
 | 10 | Dashboard bisa dipasang di HP (PWA) | OpenBot | ✅ v0.31.0 |
 | 11 | Deteksi Ollama + model gratis saat setup | OpenBot | ✅ v0.36.0 |
-| 12 | Webhook pemicu agent | Nouride | rencana |
+| 12 | Webhook pemicu agent | Nouride | ✅ v0.38.0 |
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | Nouride | ✅ v0.37.0 |
 
 Sengaja tidak diambil: pustaka WhatsApp/Discord (berat), agent Claude

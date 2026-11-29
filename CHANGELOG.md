@@ -8,6 +8,19 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.38.0
+- **Webhook pemicu agent** (Tools → Webhook): buat URL rahasia, pilih agent,
+  tulis instruksinya. Setiap kali layanan lain (formulir, skrip, Home
+  Assistant, Zapier, GitHub, …) mengirim data ke URL itu, agent mengerjakan
+  instruksimu atas data tersebut dan hasilnya dikirim ke Telegram.
+  `?wait=1` mengembalikan jawaban langsung.
+- Aman: isi kiriman selalu diperlakukan sebagai DATA (bukan perintah) dan
+  rahasia di dalamnya disamarkan sebelum ke model; token URL hanya
+  ditampilkan sekali dan disimpan sebagai hash; token salah dan ID salah
+  sama-sama 404; maks 30 panggilan/jam per webhook, isi maks 64 KB; tombol
+  **Ganti URL** mematikan URL lama seketika; setiap panggilan diaudit.
+- Skema database 14 (tabel `webhooks`), migrasi otomatis.
+
 ## 0.37.0
 - **Rahasia terenkripsi**: token bot, API key, token dashboard, token GitHub,
   dan token server MCP di `idnbot.config.json` kini disimpan terenkripsi

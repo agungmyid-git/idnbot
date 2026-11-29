@@ -671,6 +671,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 	}()
 
+	var hookNotify func(ctx context.Context, text string) error
 	if len(notifyTargets) > 0 {
 		notify := func(ctx context.Context, text string) error {
 			var errs []error
@@ -687,6 +688,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		sch.Notify = notify
 		missions.Notify = notify
 		tidier.Notify = notify
+		hookNotify = notify
 		evalRunner.Notify = notify
 		drafter.Notify = notify
 		gw.OnBudgetAlert = func(total, cap int) {
@@ -784,6 +786,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetMissions(missions)
 	apiServer.SetTidier(tidier)
+	apiServer.SetHookNotify(hookNotify)
 	if os.Getenv("IDNBOT_MEMORY_TIDY") != "0" { // tiap malam 02.30 (zona jadwal)
 		tidier.Start(ctx, scheduler.Location, 2, 30)
 	}
