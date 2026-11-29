@@ -126,6 +126,7 @@ Useful commands:
 |---|---|
 | `ingat: I prefer short answers` | Saved to Memory |
 | `@writer make a caption …` | Calls a specific agent |
+| `remind me every Monday at 7 about the meeting` | Creates a recurring schedule |
 | `/skill-name …` | Uses a specific skill |
 | `/id` (Telegram) | Shows your user ID |
 | `setuju` / `tolak` (Telegram) | Approve / reject a request |

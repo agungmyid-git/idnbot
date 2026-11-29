@@ -8,6 +8,20 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.30.0
+- **Jadwal dengan bahasa biasa**: tulis "setiap Senin jam 7", "tiap hari kerja
+  pukul 06.30", "setiap 15 menit", "tanggal 1 setiap bulan jam 9" (atau bahasa
+  Inggris) — tanpa cron, tanpa biaya model, dengan pratinjau langsung
+  ("Setiap Senin pukul 07.00 · berikutnya Sen, 30 Nov, 07.00") dan contoh
+  sekali klik. Cron tetap diterima.
+- Daftar jadwal mudah dibaca, dengan sakelar aktif/nonaktif dan tombol hapus.
+- Agent bisa membuat, melihat, dan menghapus jadwal sendiri: cukup bilang
+  "ingatkan saya tiap Senin jam 7 untuk rapat" di chat/Telegram
+  (tool `schedule_create`, `schedule_list`, `schedule_delete` — hapus meminta
+  persetujuan). Maksimal 50 jadwal.
+- **Zona waktu jadwal**: bila jam sistem UTC (umum di STB/VPS) jadwal memakai
+  WIB (Asia/Jakarta); bisa diatur dengan `IDNBOT_TZ`.
+
 ## 0.29.0
 - **Cari di semua percakapan**: kotak *Cari di semua percakapan…* di halaman
   Chat (dashboard & Telegram, kata yang cocok disorot, klik untuk membuka

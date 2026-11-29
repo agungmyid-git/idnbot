@@ -414,6 +414,23 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	if err := tools.RegisterChatTools(toolReg, st); err != nil {
 		return err
 	}
+	if err := tools.RegisterScheduleTools(toolReg, st, tools.ScheduleFuncs{
+		Resolve: func(when, cron string) (string, time.Time, error) {
+			if strings.TrimSpace(when) != "" {
+				c, err := scheduler.ParseNatural(when)
+				if err != nil {
+					return "", time.Time{}, err
+				}
+				cron = c
+			}
+			next, err := scheduler.NextRun(cron, scheduler.Now())
+			return cron, next, err
+		},
+		Describe: func(c string) string { return scheduler.Describe(c, "id") },
+		Max:      50,
+	}); err != nil {
+		return err
+	}
 	if err := tools.RegisterFileTools(toolReg, fileStore); err != nil {
 		return err
 	}

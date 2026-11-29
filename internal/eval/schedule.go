@@ -11,12 +11,12 @@ import (
 // "0 2 * * 0" = Minggu 02:00) sampai ctx dibatalkan. Ekspresi tidak valid
 // mengembalikan error segera.
 func (r *Runner) StartSchedule(ctx context.Context, cronExpr string) error {
-	if _, err := scheduler.NextRun(cronExpr, time.Now()); err != nil {
+	if _, err := scheduler.NextRun(cronExpr, scheduler.Now()); err != nil {
 		return err
 	}
 	go func() {
 		for {
-			next, err := scheduler.NextRun(cronExpr, time.Now())
+			next, err := scheduler.NextRun(cronExpr, scheduler.Now())
 			if err != nil {
 				return
 			}

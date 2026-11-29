@@ -106,3 +106,35 @@ func (s *Store) FinishTaskRun(id, status string) error {
 	)
 	return err
 }
+
+// DeleteScheduledTask menghapus tugas terjadwal. False bila tidak ada.
+func (s *Store) DeleteScheduledTask(id string) (bool, error) {
+	res, err := s.DB.Exec(`DELETE FROM scheduled_tasks WHERE id = ?`, id)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n == 1, nil
+}
+
+// SetScheduledTaskEnabled menyalakan/mematikan tugas terjadwal; saat
+// dinyalakan, waktu jalan berikutnya diperbarui.
+func (s *Store) SetScheduledTaskEnabled(id string, on bool, next time.Time) (bool, error) {
+	v := 0
+	if on {
+		v = 1
+	}
+	res, err := s.DB.Exec(`UPDATE scheduled_tasks SET enabled = ?, next_run_at = ? WHERE id = ?`, v, next.UTC().Format("2006-01-02 15:04:05"), id)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n == 1, nil
+}
+
+// CountScheduledTasks menghitung jumlah tugas terjadwal.
+func (s *Store) CountScheduledTasks() int {
+	var n int
+	s.DB.QueryRow(`SELECT COUNT(*) FROM scheduled_tasks`).Scan(&n)
+	return n
+}

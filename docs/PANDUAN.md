@@ -134,6 +134,7 @@ Perintah berguna:
 |---|---|
 | `ingat: saya lebih suka jawaban singkat` | Disimpan ke Memori |
 | `@penulis buatkan caption …` | Memanggil agent tertentu |
+| `ingatkan saya tiap Senin jam 7 untuk rapat` | Membuat jadwal berulang |
 | `/nama-skill …` | Memakai skill tertentu |
 | `/id` (Telegram) | Melihat user ID-mu |
 | `setuju` / `tolak` (Telegram) | Menjawab permintaan persetujuan |
