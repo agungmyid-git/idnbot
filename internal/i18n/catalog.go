@@ -142,6 +142,11 @@ var catalog = map[string]string{
 	"%s melebihi batas ukuran":    "%s exceeds the size limit",
 	"%s terlalu besar (%d byte)":  "%s is too large (%d bytes)",
 
+	"folder program %s hanya-baca — layanan systemd IDNBot mengunci folder ini (ProtectSystem/ReadOnlyPaths); tambahkan ReadWritePaths=%s lewat \"sudo systemctl edit idnbot\", lalu restart layanan": "the program folder %s is read-only — the IDNBot systemd service locks it (ProtectSystem/ReadOnlyPaths); add ReadWritePaths=%s via \"sudo systemctl edit idnbot\", then restart the service",
+	"folder program %s hanya-baca — IDNBot berjalan di dalam container; perbarui dengan menarik image baru":                                                                                           "the program folder %s is read-only — IDNBot runs in a container; update by pulling a new image",
+	"folder program %s ada di partisi hanya-baca — pasang ulang dengan izin tulis (mis. \"sudo mount -o remount,rw\" dan ubah ro→rw di /etc/fstab)":                                                   "the program folder %s is on a read-only partition — remount it writable (e.g. \"sudo mount -o remount,rw\" and change ro→rw in /etc/fstab)",
+	"IDNBot tidak punya izin menulis ke folder program %s — jadikan folder itu milik pengguna yang menjalankan IDNBot (mis. \"sudo chown -R <pengguna> %s\")":                                         "IDNBot has no permission to write to the program folder %s — make the folder owned by the user running IDNBot (e.g. \"sudo chown -R <user> %s\")",
+
 	// Berkas & PDF
 	"ID berkas %q tidak valid (bentuk file:f_…)":                                             "invalid file ID %q (expected file:f_…)",
 	"PDF ini tidak berisi teks yang bisa dibaca (mungkin hasil pindaian/gambar — butuh OCR)": "this PDF has no readable text (probably a scan/image — needs OCR)",

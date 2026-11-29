@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -283,7 +284,7 @@ func (u *Updater) plan(r *Release) ([]target, error) {
 	// Folder harus bisa ditulisi.
 	probe := filepath.Join(dir, ".idnbot-update-probe")
 	if err := os.WriteFile(probe, nil, 0o600); err != nil {
-		return nil, fmt.Errorf("folder program %s tidak bisa ditulisi: %w", dir, err)
+		return nil, writeHint(dir, err)
 	}
 	os.Remove(probe)
 	return ts, nil
@@ -488,4 +489,31 @@ func parse(v string) []int {
 		out[i] = n
 	}
 	return out
+}
+
+// writeHint menjelaskan kenapa folder program tidak bisa ditulisi dan cara
+// memperbaikinya (systemd yang dikunci, partisi hanya-baca, Docker, izin).
+func writeHint(dir string, err error) error {
+	switch {
+	case errors.Is(err, syscall.EROFS):
+		switch {
+		case os.Getenv("INVOCATION_ID") != "":
+			return fmt.Errorf("folder program %s hanya-baca — layanan systemd IDNBot mengunci folder ini (ProtectSystem/ReadOnlyPaths); tambahkan ReadWritePaths=%s lewat \"sudo systemctl edit idnbot\", lalu restart layanan", dir, dir)
+		case inContainer():
+			return fmt.Errorf("folder program %s hanya-baca — IDNBot berjalan di dalam container; perbarui dengan menarik image baru", dir)
+		default:
+			return fmt.Errorf("folder program %s ada di partisi hanya-baca — pasang ulang dengan izin tulis (mis. \"sudo mount -o remount,rw\" dan ubah ro→rw di /etc/fstab)", dir)
+		}
+	case errors.Is(err, os.ErrPermission):
+		return fmt.Errorf("IDNBot tidak punya izin menulis ke folder program %s — jadikan folder itu milik pengguna yang menjalankan IDNBot (mis. \"sudo chown -R <pengguna> %s\")", dir, dir)
+	}
+	return fmt.Errorf("folder program %s tidak bisa ditulisi: %w", dir, err)
+}
+
+func inContainer() bool {
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		return true
+	}
+	b, _ := os.ReadFile("/proc/1/cgroup")
+	return strings.Contains(string(b), "docker") || strings.Contains(string(b), "containerd") || strings.Contains(string(b), "kubepods")
 }
