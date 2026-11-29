@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.30.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.38.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -39,7 +39,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 
 ### Perkiraan total
 
-- **P0 (wajib v1.0): ±6–7 sesi** — tersisa no. 2 (STB) dan no. 4 (akses dari luar), dikerjakan bersama saat STB siap. Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
+- **P0 (wajib v1.0): ±6–7 sesi** — tersisa no. 4 (akses dari luar). Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
   tercapai dalam **±3 minggu**.
 - P1 bisa dikerjakan sambil jalan, termasuk di v1.x.
 
