@@ -45,7 +45,7 @@ func TestOpenAIImagesAndFallback(t *testing.T) {
 	if !strings.Contains(string(first.Messages[1].Content), `"type":"image_url"`) || !strings.Contains(string(first.Messages[1].Content), "data:image/jpeg;base64,/9j/") {
 		t.Fatalf("format gambar OpenAI: %s", first.Messages[1].Content)
 	}
-	if !strings.Contains(bodies[1], "tidak bisa membaca gambar") || strings.Contains(bodies[1], "image_url") {
+	if !strings.Contains(bodies[1], "tidak bisa dibaca model ini") || strings.Contains(bodies[1], "image_url") {
 		t.Fatalf("percobaan kedua: %s", bodies[1])
 	}
 }
@@ -72,5 +72,30 @@ func TestAnthropicAndOllamaImages(t *testing.T) {
 	}
 	if !strings.Contains(got, `"images":["iVBORw=="]`) {
 		t.Fatalf("ollama: %s", got)
+	}
+}
+
+func TestPDFAttachmentFormats(t *testing.T) {
+	doc := Image{MIME: "application/pdf", Data: []byte("%PDF-1.4")}
+	out, err := toAnthropicMessages([]Message{{Role: RoleUser, Content: "ringkas", Images: []Image{doc}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(out)
+	if !strings.Contains(string(b), `"type":"document"`) || !strings.Contains(string(b), `"media_type":"application/pdf"`) {
+		t.Fatalf("anthropic pdf: %s", b)
+	}
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bb, _ := io.ReadAll(r.Body)
+		got = string(bb)
+		w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+	}))
+	defer srv.Close()
+	if _, err := NewOpenAICompatibleClient("or", srv.URL, "k").Complete(context.Background(), Request{Model: "m", Messages: []Message{{Role: RoleUser, Content: "x", Images: []Image{doc}}}}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, `"type":"file"`) || !strings.Contains(got, `data:application/pdf;base64,`) {
+		t.Fatalf("openai pdf: %s", got)
 	}
 }

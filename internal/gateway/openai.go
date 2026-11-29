@@ -103,7 +103,11 @@ func (c *OpenAICompatibleClient) Complete(ctx context.Context, req Request) (Com
 		om := openAIMessage{Role: m.Role, Content: m.Content, ToolCallID: m.ToolCallID}
 		if len(m.Images) > 0 && m.Role == RoleUser {
 			parts := []map[string]any{{"type": "text", "text": m.Content}}
-			for _, img := range m.Images {
+			for i, img := range m.Images {
+				if img.IsPDF() { // OpenAI & OpenRouter: bagian "file"
+					parts = append(parts, map[string]any{"type": "file", "file": map[string]any{"filename": fmt.Sprintf("dokumen-%d.pdf", i+1), "file_data": img.DataURL()}})
+					continue
+				}
 				parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]any{"url": img.DataURL()}})
 			}
 			om.Content = parts

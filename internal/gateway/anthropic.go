@@ -211,6 +211,10 @@ func toAnthropicMessages(conv []Message) ([]anthropic.BetaMessageParam, error) {
 			}
 			var blocks []anthropic.BetaContentBlockParamUnion
 			for _, img := range m.Images {
+				if img.IsPDF() {
+					blocks = append(blocks, anthropic.NewBetaDocumentBlock(anthropic.BetaBase64PDFSourceParam{Data: base64.StdEncoding.EncodeToString(img.Data)}))
+					continue
+				}
 				blocks = append(blocks, anthropic.NewBetaImageBlock(anthropic.BetaBase64ImageSourceParam{
 					Data: base64.StdEncoding.EncodeToString(img.Data), MediaType: anthropic.BetaBase64ImageSourceMediaType(img.MIME)}))
 			}
