@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.25.1
+- Contoh di dashboard dan panduan kini umum (tidak menyerupai data pengguna
+  tertentu): contoh path vault di Tools, contoh memori, contoh perintah di
+  penjelasan fitur, dan templat agent (*Keuangan* → *Analis*, *Guru* →
+  *Perencana*).
+
 ## 0.25.0
 - **Masuk lewat Telegram**: halaman masuk kini punya tombol **Kirim kode ke
   Telegram** — bot mengirim kode 6 angka ke pemilik, ketik kodenya dan langsung

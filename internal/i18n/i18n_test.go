@@ -58,7 +58,7 @@ var composed = map[string]string{
 	"Folder vault tidak ditemukan: ": "Folder vault tidak ditemukan: D:\\Vault — salin path folder vault dari File Explorer.",
 	"Token ditolak Telegram: ":       "Token ditolak Telegram: token sudah tidak berlaku (mungkin sudah di-/revoke) — pakai token terbaru dari @BotFather. (Unauthorized)",
 	"Komputer ini tidak bisa menghubungi server Telegram (api.telegram.org) — token belum diperiksa. ": "Komputer ini tidak bisa menghubungi server Telegram (api.telegram.org) — token belum diperiksa. " +
-		"Kemungkinan jaringan kantor/sekolah memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. " +
+		"Kemungkinan jaringan kantor/publik memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. " +
 		"Coba jaringan lain (mis. hotspot HP). (dial tcp: timeout)",
 }
 

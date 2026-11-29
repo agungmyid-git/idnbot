@@ -14,8 +14,8 @@ window.IDN_FEATURES = [
       en: ['Click "+ New chat", then choose the agent to talk to.', 'Type a message and press Enter (Shift+Enter for a new line).', 'Type @agent-name in a message to call another agent into the same conversation.', 'Choose "New group" to let several agents discuss together.', 'Use the 📎 button to attach a PDF/TXT/MD/CSV file.'],
     },
     examples: {
-      id: ['ingat: rapat guru setiap Senin jam 7', '@penulis buatkan caption Instagram untuk lomba 17-an', 'Ringkas berkas yang saya lampirkan dalam 5 poin'],
-      en: ['remember: teachers meeting every Monday at 7', '@writer make an Instagram caption for the Independence Day contest', 'Summarize the attached file in 5 points'],
+      id: ['ingat: saya lebih suka jawaban singkat dalam bentuk poin', '@penulis buatkan caption Instagram untuk promo akhir pekan', 'Ringkas berkas yang saya lampirkan dalam 5 poin'],
+      en: ['remember: I prefer short answers in bullet points', '@writer make an Instagram caption for a weekend promo', 'Summarize the attached file in 5 points'],
     },
     tips: {
       id: ['Percakapan dari Telegram juga tampil di sini, tetapi hanya bisa dibaca.', 'Awali pesan dengan "ingat:" untuk langsung menyimpan memori.'],
@@ -27,16 +27,16 @@ window.IDN_FEATURES = [
     title: { id: 'Tim agent', en: 'Agent team' },
     short: { id: 'Agent dengan peran, model, skill, tool, memori, dan anggaran sendiri.', en: 'Agents with their own role, model, skills, tools, memory, and budget.' },
     what: {
-      id: 'Agent adalah "anggota tim" IDNBot dengan keahlian masing-masing — misalnya Penulis, Peneliti, atau Keuangan. Setiap agent punya instruksi, model AI, skill, tool, cara memakai memori, dan plafon biaya bulanan sendiri, sehingga kamu bisa membagi pekerjaan seperti dalam tim sungguhan.',
-      en: 'Agents are IDNBot "team members" with their own expertise — for example Writer, Researcher, or Finance. Each agent has its own instructions, AI model, skills, tools, memory mode, and monthly budget, so you can split work like a real team.',
+      id: 'Agent adalah "anggota tim" IDNBot dengan keahlian masing-masing — misalnya Penulis, Peneliti, atau Analis. Setiap agent punya instruksi, model AI, skill, tool, cara memakai memori, dan plafon biaya bulanan sendiri, sehingga kamu bisa membagi pekerjaan seperti dalam tim sungguhan.',
+      en: 'Agents are IDNBot "team members" with their own expertise — for example Writer, Researcher, or Analyst. Each agent has its own instructions, AI model, skills, tools, memory mode, and monthly budget, so you can split work like a real team.',
     },
     steps: {
       id: ['Buka menu Agent → "Agent baru", atau mulai dari templat.', 'Isi nama, ikon, peran singkat, dan instruksi khusus (gaya bahasa, hal yang boleh/tidak).', 'Pilih model (Otomatis disarankan), skill, dan tool yang boleh dipakai.', 'Atur memori: Bersama, Pribadi, atau Mati — lalu plafon bulanan bila perlu.', 'Simpan, lalu panggil di Chat dengan @nama.'],
       en: ['Open Agents → "New agent", or start from a template.', 'Fill in name, icon, short role, and custom instructions (tone, dos and don\'ts).', 'Choose the model (Automatic recommended), skills, and allowed tools.', 'Set memory: Shared, Private, or Off — and a monthly cap if needed.', 'Save, then call it in Chat with @name.'],
     },
     tips: {
-      id: ['Memori "Pribadi" cocok untuk agent yang mengurus hal rahasia (mis. keuangan).', 'Biaya per agent tercatat terpisah, terlihat di kartu agent.', 'Matikan agent yang jarang dipakai agar daftar tetap rapi.'],
-      en: ['"Private" memory suits agents handling sensitive things (e.g. finance).', 'Each agent\'s cost is tracked separately and shown on its card.', 'Disable rarely used agents to keep the list tidy.'],
+      id: ['Memori "Pribadi" cocok untuk agent yang mengurus hal rahasia (mis. data pribadi).', 'Biaya per agent tercatat terpisah, terlihat di kartu agent.', 'Matikan agent yang jarang dipakai agar daftar tetap rapi.'],
+      en: ['"Private" memory suits agents handling sensitive things (e.g. personal data).', 'Each agent\'s cost is tracked separately and shown on its card.', 'Disable rarely used agents to keep the list tidy.'],
     },
   },
   {
@@ -52,8 +52,8 @@ window.IDN_FEATURES = [
       en: ['Create a bot with @BotFather using /newbot and copy its token.', 'Paste the token in Settings, then click Check.', 'Send "halo" to the bot, then pick your name as the owner.', 'Start chatting; send PDF files directly to the bot when needed.'],
     },
     examples: {
-      id: ['setuju / tolak — membalas permintaan persetujuan', '/id — melihat user ID', '@peneliti cari info beasiswa terbaru'],
-      en: ['setuju / tolak — approve or reject a request', '/id — show your user ID', '@researcher find the latest scholarship info'],
+      id: ['setuju / tolak — membalas permintaan persetujuan', '/id — melihat user ID', '@peneliti bandingkan 3 laptop terbaru di bawah 10 juta'],
+      en: ['setuju / tolak — approve or reject a request', '/id — show your user ID', '@researcher compare 3 new laptops under 10 million rupiah'],
     },
     tips: {
       id: ['Token bot itu rahasia — jangan dibagikan. Bila bocor, buat ulang lewat /revoke di BotFather.', 'Bot juga dipakai untuk masuk ke dashboard: klik "Kirim kode ke Telegram" lalu ketik 6 angka yang dikirim bot.'],
@@ -90,8 +90,8 @@ window.IDN_FEATURES = [
       en: ['Open Tools → Obsidian vault.', 'Enter the vault folder path (the folder containing .obsidian).', 'Click Save & reload; the index is built automatically and refreshed every 2 minutes.', 'Use the test box to see which notes would be used.'],
     },
     examples: {
-      id: ['Apa saja yang sudah saya catat tentang kurikulum merdeka?', 'Buat catatan ringkasan rapat hari ini dan tautkan ke [[Rapat Guru]]'],
-      en: ['What have I noted about the new curriculum?', 'Create a summary note of today\'s meeting and link it to [[Teachers Meeting]]'],
+      id: ['Apa saja yang sudah saya catat tentang rencana liburan?', 'Buat catatan ringkasan hari ini dan tautkan ke [[Jurnal Mingguan]]'],
+      en: ['What have I noted about the holiday plan?', 'Create a summary note of today and link it to [[Weekly Journal]]'],
     },
     tips: {
       id: ['IDNBot hanya menulis di subfolder khususnya (bawaan: IDNBot).', 'Menambah teks ke catatanmu sendiri selalu meminta persetujuan.'],
@@ -103,16 +103,16 @@ window.IDN_FEATURES = [
     title: { id: 'Berkas & PDF', en: 'Files & PDF' },
     short: { id: 'Baca PDF, TXT, MD, dan CSV dari Telegram, Chat, atau tautan.', en: 'Read PDF, TXT, MD, and CSV from Telegram, Chat, or a link.' },
     what: {
-      id: 'IDNBot bisa membaca berkas yang kamu kirim — surat edaran, laporan, jadwal, atau data CSV — lalu meringkas, menjawab pertanyaan, atau mengolah isinya. PDF dari internet juga bisa diunduh dan dibaca setelah kamu setujui.',
-      en: 'IDNBot can read files you send — circulars, reports, schedules, or CSV data — then summarize them, answer questions, or work with the content. PDFs from the internet can also be downloaded and read after your approval.',
+      id: 'IDNBot bisa membaca berkas yang kamu kirim — dokumen, laporan, jadwal, atau data CSV — lalu meringkas, menjawab pertanyaan, atau mengolah isinya. PDF dari internet juga bisa diunduh dan dibaca setelah kamu setujui.',
+      en: 'IDNBot can read files you send — documents, reports, schedules, or CSV data — then summarize them, answer questions, or work with the content. PDFs from the internet can also be downloaded and read after your approval.',
     },
     steps: {
       id: ['Di Telegram: kirim berkas langsung ke bot, boleh dengan keterangan.', 'Di Chat: klik 📎, pilih berkas (maks 20 MB), lalu tulis perintahnya.', 'Untuk PDF online: kirim tautannya dan minta IDNBot membacanya.'],
       en: ['On Telegram: send the file directly to the bot, optionally with a caption.', 'In Chat: click 📎, pick a file (max 20 MB), then write your request.', 'For online PDFs: send the link and ask IDNBot to read it.'],
     },
     examples: {
-      id: ['Ringkas surat edaran ini dan buat daftar tugas untuk wali kelas', 'Dari CSV ini, siapa yang belum membayar SPP?'],
-      en: ['Summarize this circular and make a task list for homeroom teachers', 'From this CSV, who hasn\'t paid tuition yet?'],
+      id: ['Ringkas dokumen ini dan buat daftar tugas dari isinya', 'Dari CSV ini, kategori pengeluaran mana yang paling besar?'],
+      en: ['Summarize this document and make a task list from it', 'From this CSV, which spending category is the largest?'],
     },
     tips: {
       id: ['PDF hasil pindaian (gambar) tidak punya teks, sehingga belum bisa dibaca.', 'Berkas disimpan di folder files di komputermu sendiri.'],
