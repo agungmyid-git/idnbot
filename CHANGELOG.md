@@ -269,7 +269,7 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
   datanya, dan folder program yang terkunci dibuka agar pembaruan otomatis
   berjalan. Juga `idnbot uninstall`, `idnbot service` (status), `idnbot version`.
 - Rilis kini menyertakan **Linux 32-bit (`linux-arm`, armv7)** untuk STB lama.
-- ROADMAP: daftar fitur yang diadopsi dari Nouride, Hermes Agent, dan OpenBot.
+- ROADMAP: daftar fitur tambahan menuju v1.0.
 
 ## 0.27.1
 - Pembaruan otomatis: bila folder program tidak bisa ditulisi, pesannya kini

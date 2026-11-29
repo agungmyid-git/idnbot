@@ -50,29 +50,25 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 - [x] Log pengembangan per rilis: catatan otomatis di `IDNBot/Rilis/` pada vault (v0.20.0)
 - [x] Uji tulis ke vault: tombol **Uji tulis** → `IDNBot/tes-koneksi.md` (v0.20.0)
 
-### Inspirasi dari proyek lain (disaring: ringan · pintar · mudah)
+### Fitur tambahan menuju v1.0 (disaring: ringan · pintar · mudah)
 
-Diambil **idenya**, ditulis ulang sendiri di Go — tidak menyalin kode
-(Nouride: FSL-1.1, OpenBot: PolyForm Noncommercial, Hermes Agent: MIT tetapi
-Python/Node).
+| # | Fitur | Status |
+|---|---|---|
+| 1 | Pemasang satu perintah + layanan systemd | ✅ v0.28.0 |
+| 2 | Pencarian semua obrolan lama (FTS5) | ✅ v0.29.0 |
+| 3 | Ringkasan otomatis percakapan panjang (hemat token) | ✅ v0.29.0 |
+| 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | ✅ v0.30.0 |
+| 5 | Buat agent dengan satu kalimat | ✅ v0.31.0 |
+| 6 | Agent saling minta bantuan (`ask_agent`) | ✅ v0.32.0 |
+| 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | ✅ v0.33.0 |
+| 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | ✅ v0.34.0 |
+| 9 | Profil orang + rapikan memori tiap malam | ✅ v0.35.0 |
+| 10 | Dashboard bisa dipasang di HP (PWA) | ✅ v0.31.0 |
+| 11 | Deteksi Ollama + model gratis saat setup | ✅ v0.36.0 |
+| 12 | Webhook pemicu agent | ✅ v0.38.0 |
+| 13 | Rahasia terenkripsi + disamarkan sebelum ke model | ✅ v0.37.0 |
 
-| # | Fitur | Inspirasi | Status |
-|---|---|---|---|
-| 1 | Pemasang satu perintah + layanan systemd | Nouride | ✅ v0.28.0 |
-| 2 | Pencarian semua obrolan lama (FTS5) | Hermes | ✅ v0.29.0 |
-| 3 | Ringkasan otomatis percakapan panjang (hemat token) | Nouride, Hermes, OpenBot | ✅ v0.29.0 |
-| 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | Hermes | ✅ v0.30.0 |
-| 5 | Buat agent dengan satu kalimat | OpenBot | ✅ v0.31.0 |
-| 6 | Agent saling minta bantuan (`ask_agent`) | Nouride | ✅ v0.32.0 |
-| 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | Nouride | ✅ v0.33.0 |
-| 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | Nouride | ✅ v0.34.0 |
-| 9 | Profil orang + rapikan memori tiap malam | Nouride, Hermes | ✅ v0.35.0 |
-| 10 | Dashboard bisa dipasang di HP (PWA) | OpenBot | ✅ v0.31.0 |
-| 11 | Deteksi Ollama + model gratis saat setup | OpenBot | ✅ v0.36.0 |
-| 12 | Webhook pemicu agent | Nouride | ✅ v0.38.0 |
-| 13 | Rahasia terenkripsi + disamarkan sebelum ke model | Nouride | ✅ v0.37.0 |
-
-Sengaja tidak diambil: pustaka WhatsApp/Discord (berat), agent Claude
-Code/Codex (≥512 MB RAM), agent memasang paket sistem & Computer Use
-(berisiko), aplikasi Electron & tampilan kantor piksel (hiasan/berat),
+Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent
+pemrograman berat (≥512 MB RAM), agent yang memasang paket sistem atau
+mengendalikan komputer (berisiko), aplikasi desktop terpisah (berat), dan
 banyak backend sandbox (terlalu kompleks untuk asisten pribadi).
