@@ -50,6 +50,7 @@ Konfigurasi lewat environment:
 | `IDNBOT_RATES` | — (kosong) | Tarif model JSON, mis. `{"gpt-5.6-luna":{"input_per_1m":1080,"output_per_1m":5400}}` |
 | `IDNBOT_TELEGRAM_TOKEN` | — (kosong) | Token bot dari @BotFather (RAHASIA); kosong = kanal Telegram nonaktif. Kanal utama |
 | `IDNBOT_TELEGRAM_ALLOW` | — (kosong) | User ID Telegram (angka, dipisah koma) yang boleh mengobrol; ID pertama = pemilik (tujuan laporan/alert). Kirim `/id` ke bot untuk melihat ID |
+| `IDNBOT_WA_TOKEN` / `IDNBOT_WA_PHONE_ID` / `IDNBOT_WA_APP_SECRET` / `IDNBOT_WA_VERIFY_TOKEN` / `IDNBOT_WA_ALLOW` | — | WhatsApp Cloud API (rahasia: token, app secret, verify token); webhook di `/wa/webhook` |
 | `IDNBOT_GUEST_CAP` | `10000` | Batas biaya bulanan (Rp) per pengguna lain (tamu) di allowlist Telegram |
 | `IDNBOT_TRANSCRIBE` | `1` | `0` = matikan transkripsi pesan suara Telegram (Groq/OpenAI dipilih otomatis dari penyedia terdaftar) |
 | `IDNBOT_WEB_SEARCH` | `1` | `0` = matikan tool web_search |

@@ -342,6 +342,27 @@ get the answer directly. IDNBot only listens on `127.0.0.1`: scripts on the
 same computer can call it directly; from the internet you need a reverse proxy
 (e.g. Caddy on a VPS) or a tunnel (e.g. Cloudflare Tunnel).
 
+### WhatsApp (official Cloud API)
+
+Needs a public HTTPS address (e.g. a domain via Cloudflare Tunnel) and a Meta
+developer account.
+
+1. developers.facebook.com → create an app (Business) → add the **WhatsApp**
+   product → API Setup: note the **Phone number ID**; create a **permanent
+   access token** via a System User (Business Settings).
+2. App settings → Basic: note the **App secret**.
+3. IDNBot → Tools → **💬 WhatsApp (official)**: enter the Phone number ID,
+   access token, app secret, and **allowed numbers** (format 628…, first
+   number = owner; others use guest mode). Save.
+4. Meta → WhatsApp → Configuration → Webhook: paste
+   `https://yourdomain/wa/webhook` and the **verify token** shown on that
+   card, then subscribe to **messages**.
+
+Text messages for now; photos, voice, and files stay on Telegram. Every
+incoming message's signature (app secret) is checked — forged messages are
+rejected. With Cloudflare Access, exclude `/wa/webhook` (and `/hook/`).
+Conversation pricing follows Meta's WhatsApp Business terms.
+
 ### Other users (family/team)
 
 Add other people's Telegram user IDs in Settings (comma-separated; the

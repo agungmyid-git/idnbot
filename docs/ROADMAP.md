@@ -35,7 +35,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 12 | ✅ PDF hasil pindaian — dibaca langsung model yang mendukung PDF (v0.46.0) | 1 sesi |
 | 13 | ✅ Integrasi kalender & email lewat MCP — panduan (v0.45.0) | 1 sesi |
 | 14 | ✅ Multi-pengguna dengan memori terpisah per orang — mode tamu (v0.47.0) | 2 sesi |
-| 15 | Kanal tambahan (WhatsApp resmi / Discord) | 2 sesi |
+| 15 | ✅ Kanal tambahan: WhatsApp resmi lewat Cloud API (v0.48.0); Discord ditunda (butuh websocket) | 2 sesi |
 
 ### Perkiraan total
 

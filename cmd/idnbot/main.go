@@ -215,7 +215,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	log := observability.NewLogger(cfg.LogLevel)
 	// Rahasia IDNBot sendiri selalu disamarkan sebelum teks dikirim ke model.
-	secrets := []string{cfg.TelegramToken, cfg.AnthropicAPIKey, cfg.VikeyAPIKey, cfg.DirectAPIKey, cfg.AuthToken, cfg.GitHubToken, cfg.SearchKey}
+	secrets := []string{cfg.TelegramToken, cfg.AnthropicAPIKey, cfg.VikeyAPIKey, cfg.DirectAPIKey, cfg.AuthToken, cfg.GitHubToken, cfg.SearchKey, cfg.WAToken, cfg.WAAppSecret, cfg.WAVerifyToken}
 	for _, p := range cfg.Providers {
 		secrets = append(secrets, p.APIKey)
 	}
@@ -803,6 +803,21 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetMissions(missions)
 	apiServer.SetTidier(tidier)
+	// WhatsApp resmi (Cloud API): webhook di /wa/webhook, butuh alamat HTTPS publik.
+	if cfg.WAToken != "" {
+		wa, err := channel.NewWhatsApp(channel.WhatsAppConfig{Token: cfg.WAToken, PhoneID: cfg.WAPhoneID, VerifyToken: cfg.WAVerifyToken,
+			AppSecret: cfg.WAAppSecret, Allow: strings.Split(cfg.WAAllow, ",")}, log)
+		if err != nil {
+			log.Warn("WhatsApp tidak aktif", "error", err)
+		} else {
+			waRouter := channel.NewRouter(st, loop, mem, nil, log)
+			waRouter.Commands = drafter.HandleCommand
+			waRouter.Tools = toolReg
+			wa.Handler = func(ctx context.Context, msg channel.Message) { waRouter.Handle(ctx, wa, msg) }
+			apiServer.SetWhatsApp(wa)
+			log.Info("kanal WhatsApp aktif", "nomor", len(strings.Split(cfg.WAAllow, ",")))
+		}
+	}
 	apiServer.SetHookNotify(hookNotify)
 	if cfg.WeeklyReport && hookNotify != nil { // Senin 07.13 (zona jadwal), tanpa model
 		report.Start(ctx, st, scheduler.Location, 7, 13, hookNotify, log)

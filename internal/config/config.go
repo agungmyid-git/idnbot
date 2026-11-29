@@ -148,6 +148,9 @@ type Config struct {
 	// MonitorAlerts mengirim peringatan kondisi komputer (disk, RAM, CPU,
 	// suhu) ke Telegram. Bawaan aktif.
 	MonitorAlerts bool
+	// WhatsApp resmi (Cloud API Meta). Aktif bila token, phone ID, app
+	// secret, verify token, dan daftar nomor terisi.
+	WAToken, WAPhoneID, WAVerifyToken, WAAppSecret, WAAllow string
 	// GuestCapIDR adalah batas biaya bulanan per pengguna lain (tamu) di
 	// allowlist Telegram. 0 = bawaan (Rp10.000).
 	GuestCapIDR int
@@ -322,6 +325,12 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_MONITOR_ALERTS"); v != "" {
 		cfg.MonitorAlerts = v != "0"
+	}
+	for env, dst := range map[string]*string{"IDNBOT_WA_TOKEN": &cfg.WAToken, "IDNBOT_WA_PHONE_ID": &cfg.WAPhoneID,
+		"IDNBOT_WA_VERIFY_TOKEN": &cfg.WAVerifyToken, "IDNBOT_WA_APP_SECRET": &cfg.WAAppSecret, "IDNBOT_WA_ALLOW": &cfg.WAAllow} {
+		if v := os.Getenv(env); v != "" {
+			*dst = v
+		}
 	}
 	if v := os.Getenv("IDNBOT_GUEST_CAP"); v != "" {
 		n, err := strconv.Atoi(v)

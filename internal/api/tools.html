@@ -124,6 +124,30 @@
         <p class="hint" style="margin-top:10px">IDNBot hanya menerima koneksi dari komputer ini (<code>127.0.0.1</code>). Skrip di komputer yang sama bisa langsung memanggil URL-nya; agar bisa dipanggil dari internet, pasang reverse proxy (mis. Caddy di VPS) atau terowongan (mis. Cloudflare Tunnel) ke port dashboard.</p>
       </section>
 
+      <section class="card" id="wa-card">
+        <h2>💬 WhatsApp (resmi)</h2>
+        <p class="lead">Mengobrol dengan IDNBot lewat WhatsApp memakai <b>WhatsApp Cloud API</b> resmi dari Meta — ringan, tanpa aplikasi tambahan. Butuh alamat HTTPS publik (mis. domain lewat Cloudflare Tunnel) dan akun developer Meta. Saat ini pesan teks; foto, suara, dan berkas tetap lewat Telegram.</p>
+        <div class="set">
+          <div><b>Akun WhatsApp Business</b><div class="d">Dari developers.facebook.com → aplikasi kamu → WhatsApp → API Setup: <b>Phone number ID</b> dan <b>access token</b> (pakai token permanen dari System User). App secret ada di App settings → Basic.</div></div>
+          <div class="ctl">
+            <input type="text" id="wa_phone_id" placeholder="Phone number ID">
+            <input type="password" id="wa_token" autocomplete="off" placeholder="Access token">
+            <input type="password" id="wa_app_secret" autocomplete="off" placeholder="App secret">
+          </div>
+        </div>
+        <div class="set">
+          <div><b>Nomor yang diizinkan</b><div class="d">Format internasional, dipisah koma (mis. 6281234567890). Nomor <b>pertama</b> = pemilik; nomor lain memakai mode tamu.</div></div>
+          <div class="ctl"><input type="text" id="wa_allow" placeholder="6281234567890, 6289876543210"></div>
+        </div>
+        <div class="set" style="border-bottom:0">
+          <div><b>Daftarkan webhook di Meta</b><div class="d">WhatsApp → Configuration → Webhook: tempel alamat & verify token di bawah, lalu centang langganan <code>messages</code>.</div></div>
+          <div class="ctl" style="align-items:stretch">
+            <code id="wa-url" style="overflow-wrap:anywhere"></code>
+            <code id="wa-verify" style="overflow-wrap:anywhere"></code>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <h2>Pengaturan lanjutan</h2>
         <p class="lead">Perubahan disimpan ke konfigurasi lalu IDNBot dimuat ulang otomatis (beberapa detik).</p>
@@ -243,7 +267,7 @@ const SOON = [
 const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
 
 let saved = null, locked = [], ghClear = false, ghInfo = {};
-const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'web_search', 'search_provider', 'search_key', 'search_url', 'guest_cap_idr', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
+const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'web_search', 'search_provider', 'search_key', 'search_url', 'guest_cap_idr', 'wa_phone_id', 'wa_token', 'wa_app_secret', 'wa_allow', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
 const PRESETS = {
   eval: [['', 'Mati'], ['0 2 * * 0', 'Setiap Minggu 02.00'], ['0 2 * * *', 'Setiap hari 02.00'], ['custom', 'Jadwal lain (cron)…']],
   draft: [['', 'Mati'], ['0 3 * * 1', 'Setiap Senin 03.00'], ['0 3 1 * *', 'Setiap tanggal 1, 03.00'], ['custom', 'Jadwal lain (cron)…']],
@@ -265,7 +289,8 @@ function current() {
     vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot',
     github: $('github').checked, github_token: ghClear ? '-' : $('github_token').value.trim(),
     web_search: !!(document.querySelector('[data-opt=web_search]') || {}).checked, search_provider: $('search_provider').value,
-    search_key: $('search_key').value.trim(), search_url: $('search_url').value.trim(), guest_cap_idr: Number($('guest_cap_idr').value) || 0 };
+    search_key: $('search_key').value.trim(), search_url: $('search_url').value.trim(), guest_cap_idr: Number($('guest_cap_idr').value) || 0,
+    wa_phone_id: $('wa_phone_id').value.trim(), wa_token: $('wa_token').value.trim(), wa_app_secret: $('wa_app_secret').value.trim(), wa_allow: $('wa_allow').value.trim() };
 }
 function dirty() {
   if (!saved) return;
@@ -280,6 +305,7 @@ function fill(s) {
   $('vault_dir').value = s.vault_dir || ''; $('vault_write_folder').value = s.vault_write_folder || 'IDNBot';
   $('github').checked = !!s.github; $('github_token').value = ''; ghClear = false;
   const ws = document.querySelector('[data-opt=web_search]'); if (ws) ws.checked = s.web_search;
+  $('wa_phone_id').value = s.wa_phone_id || ''; $('wa_allow').value = s.wa_allow || ''; $('wa_token').value = ''; $('wa_app_secret').value = '';
   $('guest_cap_idr').value = s.guest_cap_idr || 10000; if (locked.includes('guest_cap_idr')) { $('guest_cap_idr').disabled = true; $('lock-guest_cap_idr').classList.remove('hidden'); }
   $('search_provider').value = s.search_provider || 'duckduckgo'; $('search_key').value = ''; $('search_url').value = s.search_url || ''; syncSearch();
   syncEval(); syncDraft();
@@ -322,13 +348,17 @@ function renderTools(registered, settings) {
 async function load() {
   try {
     const [tl, adv] = await Promise.all([api('/api/v1/tools'), api('/api/v1/settings/advanced')]);
-    locked = adv.env_locked || []; saved = Object.assign({}, adv.settings, { github_token: '', search_key: '' });
+    locked = adv.env_locked || []; saved = Object.assign({}, adv.settings, { github_token: '', search_key: '', wa_token: '', wa_app_secret: '' });
     ghInfo = { has: adv.github_has_token, masked: adv.github_token };
     $('github_token').placeholder = ghInfo.has ? 'Tersimpan: ' + ghInfo.masked + ' — kosongkan untuk tetap' : 'github_pat_…';
     $('gh-clear').classList.toggle('hidden', !ghInfo.has);
     if (locked.includes('github')) { $('github').disabled = true; $('lock-github').classList.remove('hidden'); }
     if (locked.includes('github_token')) $('github_token').disabled = true;
     $('ollama-url').textContent = adv.ollama_url || 'http://localhost:11434';
+    $('wa_token').placeholder = adv.wa_has_token ? 'Tersimpan: ' + adv.wa_token + ' — kosongkan untuk tetap' : 'Access token';
+    $('wa_app_secret').placeholder = adv.wa_has_secret ? 'Tersimpan — kosongkan untuk tetap' : 'App secret';
+    $('wa-url').textContent = location.origin + '/wa/webhook';
+    $('wa-verify').textContent = adv.wa_verify_token ? 'Verify token: ' + adv.wa_verify_token : T('Verify token dibuat otomatis setelah access token disimpan.');
     $('search_key').placeholder = adv.search_has_key ? 'Tersimpan: ' + adv.search_key + ' — kosongkan untuk tetap' : 'API key';
     if (locked.includes('search_provider')) { $('search_provider').disabled = true; $('lock-search_provider').classList.remove('hidden'); }
     renderTools(tl.tools || [], saved); fill(saved);
@@ -344,7 +374,7 @@ async function load() {
     $('savebar').classList.remove('show');
   } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
 }
-['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder', 'search_key', 'search_url', 'guest_cap_idr'].forEach(id => $(id).addEventListener('input', dirty));
+['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder', 'search_key', 'search_url', 'guest_cap_idr', 'wa_phone_id', 'wa_token', 'wa_app_secret', 'wa_allow'].forEach(id => $(id).addEventListener('input', dirty));
 function syncSearch() { const p = $('search_provider').value; $('search_key').classList.toggle('hidden', !(p === 'brave' || p === 'tavily')); $('search_url').classList.toggle('hidden', p !== 'searxng'); }
 $('search_provider').addEventListener('change', () => { syncSearch(); dirty(); });
 ['embed', 'skill_draft_tier', 'github'].forEach(id => $(id).addEventListener('change', dirty));
