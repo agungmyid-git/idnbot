@@ -35,6 +35,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/tidy"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
 
@@ -103,6 +104,8 @@ type Server struct {
 	relaunch    func()
 	files       *files.Store
 	missions    *mission.Runner
+	tidier      *tidy.Tidier
+	tidyBusy    atomic.Bool
 	mcp         []MCPStatus
 	evals       *eval.Runner
 	tg          TelegramStatusProvider

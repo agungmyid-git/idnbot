@@ -8,6 +8,19 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.35.0
+- **Profil orang**: jenis memori baru *Orang* (`Nama: keterangan`). Setiap kali
+  nama itu disebut — "jadwalkan rapat dengan Rina" — profilnya otomatis ikut
+  dipakai, jadi IDNBot tahu siapa yang dimaksud. Agent juga bisa menyimpan dan
+  melengkapi profil lewat tool `memory_save` (kind `person`).
+- **Rapikan memori tiap malam** (02.30, zona jadwal): IDNBot membaca pesanmu
+  hari itu untuk memperbarui profil orang, lalu menggabungkan memori yang
+  dobel (mis. dua preferensi yang sama). Hemat: dua panggilan model murah per
+  malam, dilewati bila tidak ada bahan. Ringkasan dikirim ke Telegram bila ada
+  perubahan; setiap penggabungan tercatat di audit. Tombol **Rapikan sekarang**
+  di menu Memori. Matikan dengan `IDNBOT_MEMORY_TIDY=0`.
+- Menu Memori: kartu & filter *Orang*.
+
 ## 0.34.0
 - **Setujui selalu**: saat IDNBot meminta izin memakai tool (mis. membaca web,
   mengunduh PDF), kini ada tombol **Setujui selalu** di Beranda, atau balas

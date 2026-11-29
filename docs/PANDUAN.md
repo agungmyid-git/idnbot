@@ -293,6 +293,15 @@ Tools → GitHub agar pembaruan bisa diunduh.
 Masih bermasalah? Lihat `idnbot.log` di folder IDNBot, atau buka issue di
 GitHub.
 
+### Profil orang & memori rapi otomatis
+
+Di menu **Memori**, jenis **Orang** menyimpan profil orang yang kamu kenal
+(`Rina: rekan kerja, mengurus laporan bulanan`). Setiap kali namanya disebut,
+profil itu ikut dipakai. Setiap malam (02.30) IDNBot memperbarui profil dari
+chat hari itu dan menggabungkan memori yang dobel; ringkasannya dikirim ke
+Telegram. Klik **Rapikan sekarang** untuk menjalankannya kapan saja, atau
+matikan dengan `IDNBOT_MEMORY_TIDY=0`.
+
 ### Misi — pekerjaan besar di latar
 
 Menu **Misi** → tulis tujuan (mis. "riset 5 ide usaha modal kecil, bandingkan,

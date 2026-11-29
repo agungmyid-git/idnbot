@@ -1,14 +1,17 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/tidy"
 )
 
 //go:embed missions.html
@@ -154,4 +157,23 @@ func (s *Server) missionResult(w http.ResponseWriter, err error) {
 		s.log.Error("misi", "error", err)
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal memproses misi", "")
 	}
+}
+
+// SetTidier memasang perapian memori (tombol "Rapikan sekarang").
+func (s *Server) SetTidier(t *tidy.Tidier) {
+	s.tidier = t
+	s.mux.HandleFunc("GET /api/v1/memory/tidy", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"last": t.Last()})
+	})))
+	s.mux.HandleFunc("POST /api/v1/memory/tidy", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
+		if !s.tidyBusy.CompareAndSwap(false, true) {
+			writeError(w, http.StatusConflict, "CONFLICT", "perapian memori sedang berjalan", "")
+			return
+		}
+		defer s.tidyBusy.Store(false)
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)
+		defer cancel()
+		rep := t.Run(ctx, 7*24*time.Hour)
+		writeJSON(w, http.StatusOK, rep)
+	})))
 }

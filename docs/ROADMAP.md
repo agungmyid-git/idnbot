@@ -66,7 +66,7 @@ Python/Node).
 | 6 | Agent saling minta bantuan (`ask_agent`) | Nouride | ✅ v0.32.0 |
 | 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | Nouride | ✅ v0.33.0 |
 | 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | Nouride | ✅ v0.34.0 |
-| 9 | Profil orang + rapikan memori tiap malam | Nouride, Hermes | rencana |
+| 9 | Profil orang + rapikan memori tiap malam | Nouride, Hermes | ✅ v0.35.0 |
 | 10 | Dashboard bisa dipasang di HP (PWA) | OpenBot | ✅ v0.31.0 |
 | 11 | Deteksi Ollama + model gratis saat setup | OpenBot | rencana |
 | 12 | Webhook pemicu agent | Nouride | rencana |

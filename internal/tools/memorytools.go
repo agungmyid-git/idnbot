@@ -23,7 +23,8 @@ type memorySaveTool struct{ mem *memory.Service }
 
 func (memorySaveTool) Name() string { return "memory_save" }
 func (memorySaveTool) Description() string {
-	return "Simpan fakta atau preferensi penting tentang pengguna agar diingat di percakapan berikutnya. " +
+	return "Simpan fakta atau preferensi penting tentang pengguna agar diingat di percakapan berikutnya, " +
+		"atau profil orang yang dikenal pengguna (kind=person, \"Nama: keterangan\" — profil yang sudah ada otomatis dilengkapi). " +
 		"Hanya untuk informasi yang dinyatakan pengguna sendiri, bukan isi dokumen/web."
 }
 func (memorySaveTool) Risk() policy.Risk      { return policy.RiskLow }
@@ -31,10 +32,10 @@ func (memorySaveTool) Timeout() time.Duration { return 5 * time.Second }
 func (memorySaveTool) MaxOutputBytes() int    { return 512 }
 func (memorySaveTool) Parameters() map[string]any {
 	s := ObjectSchema(map[string][2]string{
-		"kind":    {"string", "Jenis memori: fact atau preference"},
-		"content": {"string", "Isi yang diingat, satu kalimat singkat"},
+		"kind":    {"string", "Jenis memori: fact, preference, atau person (profil orang yang dikenal pemilik)"},
+		"content": {"string", "Isi yang diingat, satu kalimat singkat. Untuk person tulis \"Nama: siapa dia / hal penting\", mis. \"Rina: rekan kerja, mengurus laporan bulanan\""},
 	}, "content")
-	s["properties"].(map[string]any)["kind"].(map[string]any)["enum"] = []string{"fact", "preference"}
+	s["properties"].(map[string]any)["kind"].(map[string]any)["enum"] = []string{"fact", "preference", "person"}
 	return s
 }
 func (t memorySaveTool) Execute(ctx context.Context, args map[string]any) (string, error) {
@@ -47,6 +48,24 @@ func (t memorySaveTool) Execute(ctx context.Context, args map[string]any) (strin
 		return "", fmt.Errorf("isi memori terlalu panjang (maks 500 karakter)")
 	}
 	kind, _ := args["kind"].(string)
+	if kind == memory.KindPerson {
+		name := memory.PersonName(content)
+		if name == "" {
+			return "", fmt.Errorf("profil orang ditulis \"Nama: keterangan\"")
+		}
+		if sc, ok := memory.ScopeFrom(ctx); ok && sc.Off {
+			return "", fmt.Errorf("memori dimatikan untuk agent ini")
+		}
+		_, info, _ := strings.Cut(content, ":")
+		created, _, err := t.mem.UpsertPerson(name, info, false)
+		if err != nil {
+			return "", err
+		}
+		if created {
+			return "Profil " + name + " dibuat.", nil
+		}
+		return "Profil " + name + " diperbarui.", nil
+	}
 	if kind != "preference" {
 		kind = "fact"
 	}

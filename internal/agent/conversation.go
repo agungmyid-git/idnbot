@@ -74,6 +74,19 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 		} else if read, _, off := prof.MemoryScope(); !off {
 			mems, err = l.mem.SearchIn(task.Prompt, 5, read)
 		}
+		// Profil orang yang disebut di pesan selalu ikut (mis. "jadwalkan
+		// rapat dengan Rina" → siapa Rina).
+		if err == nil && (prof == nil || prof.MemoryMode != store.MemoryOff) {
+			seen := map[string]bool{}
+			for _, m := range mems {
+				seen[m.ID] = true
+			}
+			for _, p := range l.mem.PeopleIn(task.Prompt, 3) {
+				if !seen[p.ID] {
+					mems = append(mems, p)
+				}
+			}
+		}
 		if err == nil && len(mems) > 0 {
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: memory.FormatContext(mems)})
 		}
