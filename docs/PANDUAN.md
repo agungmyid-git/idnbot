@@ -321,6 +321,24 @@ internet. Setiap login dari luar dikabarkan ke Telegram; 10 kali salah dalam
 10 menit mengunci alamat itu 15 menit. Curiga? **Sistem → Keluarkan semua
 perangkat**. Mematikan: `sudo tailscale serve --https=443 off`.
 
+### Lewat domain sendiri (Cloudflare Tunnel)
+
+Bila dashboard dibuka lewat domain publik (mis. `https://idnbot.domainmu.id`)
+dengan Cloudflare Tunnel (`cloudflared` di perangkat IDNBot, diarahkan ke
+`http://localhost:<port>`), dashboard terjangkau dari seluruh internet — maka:
+
+- Pastikan login dashboard aktif (selalu aktif setelah setup lewat browser).
+  Tanpa itu IDNBot menolak semua akses dari luar.
+- Masuk dengan kode Telegram; 10 kali salah mengunci alamat itu 15 menit dan
+  kamu dikabari. Setiap login dari luar juga dikabarkan.
+- Halaman setup awal tidak pernah bisa dibuka lewat domain — hanya dari
+  perangkat itu sendiri.
+- Webhook bisa dipanggil layanan internet lewat
+  `https://idnbot.domainmu.id/hook/…`.
+- Lapisan tambahan (opsional, disarankan): *Cloudflare Access* (login email/
+  Google di depan dashboard) — kecualikan jalur `/hook/` agar webhook tetap
+  bisa dipanggil.
+
 ### Webhook — dipicu dari layanan lain
 
 Menu **Tools → Webhook**: isi nama, pilih agent, tulis instruksi (mis.

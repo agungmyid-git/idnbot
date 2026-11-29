@@ -319,7 +319,7 @@ window.IDN_EN = {
     'Buat URL baru; URL lama langsung tidak berlaku': 'Create a new URL; the old one stops working immediately',
     'IDNBot hanya menerima koneksi dari komputer ini (': 'IDNBot only accepts connections from this computer (',
     '). Skrip di komputer yang sama bisa langsung memanggil URL-nya; agar bisa dipanggil dari internet, pasang reverse proxy (mis. Caddy di VPS) atau terowongan (mis. Cloudflare Tunnel) ke port dashboard.': '). Scripts on the same computer can call the URL directly; to call it from the internet, set up a reverse proxy (e.g. Caddy on a VPS) or a tunnel (e.g. Cloudflare Tunnel) to the dashboard port.',
-    '🌐 Akses dari luar': '🌐 Remote access', 'Buka dashboard dari HP atau laptop lain dengan aman lewat': 'Open the dashboard from your phone or another laptop securely via',
+    '🌐 Akses dari luar': '🌐 Remote access', 'atau domain sendiri (Cloudflare Tunnel) — tanpa membuka port di router.': 'or your own domain (Cloudflare Tunnel) — without opening router ports.', 'Buka dashboard dari HP atau laptop lain dengan aman lewat': 'Open the dashboard from your phone or another laptop securely via',
     '— tanpa membuka port ke internet.': '— without opening ports to the internet.',
     'Login gagal 10× dalam 10 menit → alamat itu dikunci 15 menit. Setiap login dari luar dikabarkan ke Telegram.': '10 failed sign-ins in 10 minutes → that address is locked for 15 minutes. Every remote sign-in is reported to Telegram.',
     'Keluarkan semua perangkat': 'Sign out all devices', 'Tailscale di komputer ini': 'Tailscale on this computer', 'berjalan': 'running', 'terpasang, belum tersambung': 'installed, not connected', 'tidak terdeteksi': 'not detected',

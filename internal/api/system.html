@@ -146,7 +146,7 @@
 
       <section class="card" id="remote-card" style="margin-top:16px">
         <h2 style="margin:0 0 4px">🌐 Akses dari luar</h2>
-        <div class="muted" style="font-size:13px;margin-bottom:10px">Buka dashboard dari HP atau laptop lain dengan aman lewat <b>Tailscale</b> — tanpa membuka port ke internet.</div>
+        <div class="muted" style="font-size:13px;margin-bottom:10px">Buka dashboard dari HP atau laptop lain dengan aman lewat <b>Tailscale</b> atau domain sendiri (Cloudflare Tunnel) — tanpa membuka port di router.</div>
         <div id="remote-body"><div class="empty">memeriksa…</div></div>
         <div class="row" style="margin-top:12px;justify-content:space-between;flex-wrap:wrap;gap:8px">
           <span class="muted" style="font-size:13px">Login gagal 10× dalam 10 menit → alamat itu dikunci 15 menit. Setiap login dari luar dikabarkan ke Telegram.</span>
@@ -381,8 +381,8 @@ async function loadRemote() {
   const box = $('remote-body'); box.innerHTML = '';
   const ts = r.tailscale || {}, port = r.port || 47200, rows = el('div', { class: 'rows' });
   const row = (k, v) => rows.append(el('div', { class: 'r' }, el('span', { text: tt(k) }), el('span', {}, v)));
-  row('Tailscale di komputer ini', ts.running ? '✅ ' + tt('berjalan') : ts.installed ? '⚠️ ' + tt('terpasang, belum tersambung') : tt('tidak terdeteksi'));
-  const url = ts.url || (r.last && r.last.host && r.last.host.endsWith('.ts.net') ? 'https://' + r.last.host : '');
+  if (ts.installed || !r.last) row('Tailscale di komputer ini', ts.running ? '✅ ' + tt('berjalan') : ts.installed ? '⚠️ ' + tt('terpasang, belum tersambung') : tt('tidak terdeteksi'));
+  const url = (r.last && r.last.host ? 'https://' + r.last.host : '') || ts.url || '';
   if (url) row('Alamat dashboard', el('a', { href: url, target: '_blank', rel: 'noopener', text: url }));
   row('Login dashboard', r.auth_enabled ? '✅ ' + tt('aktif (kode Telegram / token)') : '⚠️ ' + tt('tidak aktif — akses dari luar ditolak'));
   row('Halaman ini dibuka', r.this_remote ? '🌐 ' + tt('dari luar') : '🏠 ' + tt('dari komputer ini'));

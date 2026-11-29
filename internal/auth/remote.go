@@ -13,7 +13,7 @@ import (
 // Caddy — yang menambahkan header penerus. Header itu hanya dipercaya bila
 // koneksinya memang dari loopback (proxy lokal).
 
-var proxyHeaders = []string{"Tailscale-User-Login", "Cf-Connecting-Ip", "X-Forwarded-For", "X-Real-Ip", "Forwarded"}
+var proxyHeaders = []string{"Tailscale-User-Login", "Cf-Connecting-Ip", "Cf-Ray", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-Ip", "Forwarded"}
 
 func fromLoopback(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
