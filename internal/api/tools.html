@@ -106,6 +106,24 @@
         <div class="row hidden" id="mcp-save-row" style="margin-top:8px"><button id="mcp-save">Simpan server MCP &amp; muat ulang</button><span class="muted">Perubahan daftar server belum disimpan.</span></div>
       </section>
 
+      <section class="card" id="webhook-card">
+        <h2>🔔 Webhook</h2>
+        <p class="lead">URL rahasia agar layanan lain (formulir, skrip, Home Assistant, Zapier, GitHub, …) bisa menyuruh agent bekerja. Isi kiriman diteruskan ke agent sebagai <b>data</b> — perintahnya tetap instruksi yang kamu tulis di sini — lalu hasilnya dikirim ke Telegram.</p>
+        <div id="wh-list"></div>
+        <div class="set" style="border-bottom:0">
+          <div><b>Webhook baru</b><div class="d">Contoh instruksi: <i>"Ringkas pesan masuk dari formulir kontak ini dalam 3 poin dan beri saran balasan."</i> Maks 30 panggilan per jam per webhook.</div></div>
+          <div class="ctl">
+            <input type="text" id="wh-name" placeholder="Nama, mis. Formulir kontak" maxlength="60">
+            <select id="wh-agent"></select>
+            <textarea id="wh-prompt" rows="3" maxlength="2000" placeholder="Instruksi untuk agent setiap kali webhook dipanggil…"></textarea>
+            <label class="row" style="font-weight:500;font-size:13px"><input type="checkbox" id="wh-notify" checked style="width:auto"> Kirim hasilnya ke Telegram</label>
+            <div class="row"><button class="small" id="wh-add">Buat webhook</button></div>
+          </div>
+        </div>
+        <div id="wh-msg"></div>
+        <p class="hint" style="margin-top:10px">IDNBot hanya menerima koneksi dari komputer ini (<code>127.0.0.1</code>). Skrip di komputer yang sama bisa langsung memanggil URL-nya; agar bisa dipanggil dari internet, pasang reverse proxy (mis. Caddy di VPS) atau terowongan (mis. Cloudflare Tunnel) ke port dashboard.</p>
+      </section>
+
       <section class="card">
         <h2>Pengaturan lanjutan</h2>
         <p class="lead">Perubahan disimpan ke konfigurasi lalu IDNBot dimuat ulang otomatis (beberapa detik).</p>
@@ -300,7 +318,7 @@ async function load() {
     if (locked.includes('embed_model')) $('embed_model').disabled = true;
     if (locked.includes('vault_dir')) { $('vault_dir').disabled = true; $('lock-vault_dir').classList.remove('hidden'); }
     if (locked.includes('vault_write_folder')) $('vault_write_folder').disabled = true;
-    loadVault(); loadMCP();
+    loadVault(); loadMCP(); loadWebhooks();
     if (locked.includes('skill_draft_tier')) $('skill_draft_tier').disabled = true;
     $('savebar').classList.remove('show');
   } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
@@ -428,6 +446,56 @@ $('save').onclick = async () => {
   } catch (e) { $('save-note').textContent = '✕ ' + e.message; $('save-note').style.color = 'var(--bad)'; $('save').disabled = false; }
 };
 load();
+
+// ---------- Webhook ----------
+const T = t => (IDN.tr ? IDN.tr(t) : t);
+let whAgents = [];
+const whMsg = (cls, text, node) => { const box = $('wh-msg'); box.innerHTML = ''; if (!text && !node) return; const m = el('div', { class: 'msg ' + cls }); if (text) m.append(text); if (node) m.append(node); box.append(m); };
+function whURL(path) { return location.origin + path; }
+function showSecretURL(path, title) {
+  const url = whURL(path);
+  const inp = el('input', { type: 'text', readonly: '', value: url, style: 'width:100%;font-family:monospace;font-size:12.5px;margin:6px 0' });
+  const copy = el('button', { class: 'small', text: 'Salin URL', onclick: () => { inp.select(); try { navigator.clipboard.writeText(url); copy.textContent = '✓ Tersalin'; } catch { document.execCommand('copy'); } } });
+  const curl = el('pre', { style: 'white-space:pre-wrap;font-size:12px;margin:8px 0 0', text: "curl -X POST '" + url + "' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"pesan\": \"halo dari skrip\"}'" });
+  whMsg('ok', null, el('div', {}, el('b', { text: title }), el('div', { text: 'Salin sekarang — demi keamanan URL ini tidak akan ditampilkan lagi. Tambahkan ?wait=1 untuk menunggu jawaban langsung.' }), inp, copy, el('div', { class: 'hint', style: 'margin-top:8px', text: 'Contoh uji dari terminal:' }), curl));
+}
+async function loadWebhooks() {
+  try {
+    const [r, ag] = await Promise.all([api('/api/v1/webhooks'), api('/api/v1/agents')]);
+    whAgents = (ag.agents || []).filter(a => a.enabled);
+    const sel = $('wh-agent'); if (!sel.options.length) whAgents.forEach(a => sel.append(el('option', { value: a.id, text: (a.emoji ? a.emoji + ' ' : '') + a.name })));
+    renderWebhooks(r.webhooks || []);
+  } catch (e) { if (e.message !== 'unauthorized') whMsg('bad', e.message); }
+}
+function renderWebhooks(list) {
+  const box = $('wh-list'); box.innerHTML = '';
+  if (!list.length) { box.append(el('div', { class: 'empty', text: 'Belum ada webhook.' })); return; }
+  list.forEach(h => {
+    const ag = whAgents.find(a => a.id === h.agent_id);
+    const sw = el('input', { type: 'checkbox' }); sw.checked = h.enabled;
+    sw.onchange = async () => { try { await api('/api/v1/webhooks/' + h.id, { method: 'PUT', body: JSON.stringify({ enabled: sw.checked }) }); } catch (e) { alert(e.message); sw.checked = !sw.checked; } };
+    const last = h.last_called_at ? new Date(h.last_called_at).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+    box.append(el('div', { class: 'set' },
+      el('div', {}, el('b', { 'data-raw': '', text: h.name }), el('div', { class: 'd', 'data-raw': '', text: h.prompt }),
+        el('div', { class: 'd' }, (ag ? (ag.emoji ? ag.emoji + ' ' : '') + ag.name : h.agent_id) + ' · ' + h.calls + '× · ' + T('terakhir') + ' ' + last + (h.notify ? ' · Telegram' : ''))),
+      el('div', { class: 'ctl', style: 'align-items:flex-end' },
+        el('label', { class: 'switch', title: 'Aktif/mati' }, sw, el('span')),
+        el('div', { class: 'row' },
+          el('button', { class: 'ghost small', text: 'Ganti URL', title: 'Buat URL baru; URL lama langsung tidak berlaku', onclick: async () => {
+            if (!confirm(T('URL lama akan langsung tidak berlaku. Lanjutkan?'))) return;
+            try { const r = await api('/api/v1/webhooks/' + h.id + '/rotate', { method: 'POST' }); showSecretURL(r.path, T('URL baru untuk') + ' ' + h.name); } catch (e) { alert(e.message); } } }),
+          el('button', { class: 'ghost small danger', text: 'Hapus', onclick: async () => {
+            if (!confirm(T('Hapus webhook ini?'))) return;
+            try { await api('/api/v1/webhooks/' + h.id, { method: 'DELETE' }); loadWebhooks(); } catch (e) { alert(e.message); } } })))));
+  });
+}
+$('wh-add').onclick = async () => {
+  try {
+    const r = await api('/api/v1/webhooks', { method: 'POST', body: JSON.stringify({ name: $('wh-name').value, agent_id: $('wh-agent').value, prompt: $('wh-prompt').value, notify: $('wh-notify').checked }) });
+    $('wh-name').value = ''; $('wh-prompt').value = '';
+    await loadWebhooks(); showSecretURL(r.path, T('Webhook dibuat') + ': ' + r.webhook.name);
+  } catch (e) { whMsg('bad', e.message); }
+};
 </script>
 </body>
 </html>

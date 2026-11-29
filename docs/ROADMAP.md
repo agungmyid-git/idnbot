@@ -65,7 +65,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 9 | Profil orang + rapikan memori tiap malam | ✅ v0.35.0 |
 | 10 | Dashboard bisa dipasang di HP (PWA) | ✅ v0.31.0 |
 | 11 | Deteksi Ollama + model gratis saat setup | ✅ v0.36.0 |
-| 12 | Webhook pemicu agent | rencana |
+| 12 | Webhook pemicu agent | ✅ v0.38.0 |
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | ✅ v0.37.0 |
 
 Sengaja tidak diambil: pustaka WhatsApp/Discord (berat), agent Claude

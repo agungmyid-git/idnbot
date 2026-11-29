@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 13
+const LatestSchema = 14
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -227,6 +227,26 @@ func migrate(db *sql.DB) error {
 			return fmt.Errorf("migrasi v13: %w", err)
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (13)`); err != nil {
+			return err
+		}
+	}
+	if version < 14 {
+		// Webhook: URL rahasia yang memicu agent dari layanan lain.
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS webhooks (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			agent_id TEXT NOT NULL DEFAULT 'idnbot',
+			prompt TEXT NOT NULL,
+			token_hash TEXT NOT NULL,
+			notify INTEGER NOT NULL DEFAULT 1,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			calls INTEGER NOT NULL DEFAULT 0,
+			last_called_at DATETIME,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return fmt.Errorf("migrasi v14: %w", err)
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (14)`); err != nil {
 			return err
 		}
 	}

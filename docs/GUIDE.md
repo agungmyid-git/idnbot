@@ -291,6 +291,16 @@ Tools → GitHub so updates can be downloaded.
 Still stuck? Check `idnbot.log` in the IDNBot folder, or open an issue on
 GitHub.
 
+### Webhooks — triggered by other services
+
+**Tools → Webhooks**: enter a name, pick an agent, write instructions (e.g.
+"Summarize this contact form message in 3 points and suggest a reply"), click
+**Create webhook**, then copy the URL (shown only once). Other services send a
+`POST` with JSON or text to it; the result goes to Telegram. Add `?wait=1` to
+get the answer directly. IDNBot only listens on `127.0.0.1`: scripts on the
+same computer can call it directly; from the internet you need a reverse proxy
+(e.g. Caddy on a VPS) or a tunnel (e.g. Cloudflare Tunnel).
+
 ### People profiles & automatic memory tidy-up
 
 In **Memory**, the **People** type stores profiles of people you know
