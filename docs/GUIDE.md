@@ -38,9 +38,24 @@ Your browser opens the setup page automatically.
 
 Building from source? Follow [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
 
-**Linux / Armbian set-top box:** download `idnbot-vX.Y.Z-linux-arm64`
-(set-top box/Raspberry Pi) or `-linux-amd64` (PC/VPS), make it executable
-(`chmod +x`), and run it.
+**Linux / Armbian set-top box / Raspberry Pi / VPS** — pick the file for your
+processor (check with `uname -m`): `aarch64` → `linux-arm64`, `armv7l` →
+`linux-arm` (32-bit), `x86_64` → `linux-amd64`. Copy it to the device, then:
+
+```bash
+chmod +x idnbot
+sudo ./idnbot install
+```
+
+IDNBot installs itself as a service: program in `/opt/idnbot/bin`, data in
+`/opt/idnbot/data`, starts at boot, restarts if it stops, and can update itself
+from the dashboard. An existing install's folders and data are reused.
+Options: `--dir`, `--data`, `--user`, `--port`, `--dry-run`.
+
+Open the dashboard from your laptop through an SSH tunnel:
+`ssh -L 47200:localhost:47200 user@device`, then `http://localhost:47200`.
+Also: `sudo ./idnbot service` (status), `journalctl -u idnbot -f` (logs),
+`sudo /opt/idnbot/bin/idnbot uninstall` (remove the service; data is kept).
 
 All IDNBot data lives in the folder the program runs from:
 

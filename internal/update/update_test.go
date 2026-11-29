@@ -167,7 +167,7 @@ func TestAlreadyLatest(t *testing.T) {
 func TestWriteHint(t *testing.T) {
 	ro := &os.PathError{Op: "open", Path: "/x/.probe", Err: syscall.EROFS}
 	t.Setenv("INVOCATION_ID", "abc")
-	if e := writeHint("/data/idnbot/bin", ro).Error(); !strings.Contains(e, "ReadWritePaths=/data/idnbot/bin") {
+	if e := writeHint("/data/idnbot/bin", ro).Error(); !strings.Contains(e, "sudo /data/idnbot/bin/idnbot install") {
 		t.Fatalf("systemd: %s", e)
 	}
 	t.Setenv("INVOCATION_ID", "")

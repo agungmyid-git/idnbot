@@ -8,6 +8,17 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.28.0
+- **Pemasang Linux/STB satu perintah**: `sudo ./idnbot install` memasang IDNBot
+  sebagai layanan systemd — pengguna sistem khusus, program di folder yang bisa
+  diperbarui sendiri (`/opt/idnbot/bin`), data di `/opt/idnbot/data`, menyala
+  saat boot, restart otomatis, dan dikunci `ProtectSystem=strict` kecuali
+  folder IDNBot. Pemasangan lama (mis. `/data/idnbot`) dipakai ulang beserta
+  datanya, dan folder program yang terkunci dibuka agar pembaruan otomatis
+  berjalan. Juga `idnbot uninstall`, `idnbot service` (status), `idnbot version`.
+- Rilis kini menyertakan **Linux 32-bit (`linux-arm`, armv7)** untuk STB lama.
+- ROADMAP: daftar fitur yang diadopsi dari Nouride, Hermes Agent, dan OpenBot.
+
 ## 0.27.1
 - Pembaruan otomatis: bila folder program tidak bisa ditulisi, pesannya kini
   menjelaskan penyebab dan perbaikannya — layanan systemd yang mengunci folder
