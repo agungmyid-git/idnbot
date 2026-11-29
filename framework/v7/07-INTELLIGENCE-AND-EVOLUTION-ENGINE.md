@@ -27,7 +27,7 @@ Adaptation: buat proposal, branch eksperimen, sandbox/staging, regression/securi
 
 ### Daftar pantau awal (dari riset Thread 01, 22 Nov 2026)
 - Repo framework agen Go: Eino, GoAI SDK, Google ADK Go, Referensi F (status pemeliharaan), Genkit Go — untuk ADR-001 dan fallback.
-- Rilis Referensi D (Referensi D/refd): kandidat fork utama — pantau footprint, keamanan, dan pemeliharaan.
+- Rilis Referensi D (Referensi D): kandidat fork utama — pantau footprint, keamanan, dan pemeliharaan.
 - Halaman harga provider model (OpenAI, Anthropic, Google, DeepSeek, Qwen, Mistral) + Artificial Analysis — tarif berubah dalam hitungan minggu.
 - Halaman harga VPSHosting.id (D-011) — biaya infrastruktur v0.1.
 - Lisensi Referensi A (sudah berubah sekali) dan kandidat FSL/SSPL/AGPL lain.

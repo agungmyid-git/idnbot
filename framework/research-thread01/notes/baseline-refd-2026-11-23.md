@@ -1,9 +1,9 @@
 # Catatan baseline Referensi D — 23 November 2026 (00.08–00.15 WIB)
 
 Pengukuran langsung oleh Muse (bukan delegasi). refd-ai 0.4.2 dipasang dari PyPI
-ke venv `~/workspace/tools/venv-refd/` (Python 3.12.3). Gateway dijalankan
+ke venv `~refd` (Python 3.12.3). Gateway dijalankan
 dengan konfigurasi default hasil `onboard --refresh`, tanpa provider/channel
-yang dikonfigurasi, tanpa API key. Home test: `baseline-refd/home/`.
+yang dikonfigurasi, tanpa API key. Home test: `refd`.
 
 ## Hasil: gateway Referensi D (3 run startup + 2 pengukuran idle)
 
@@ -48,5 +48,5 @@ yang dikonfigurasi, tanpa API key. Home test: `baseline-refd/home/`.
   besarnya (detik, ratusan MB) dapat dipegang.
 
 ## Artefak
-- venv: `~/workspace/tools/venv-refd/` (refd-ai 0.4.2 terpasang)
-- home test: `baseline-refd/home/` (config.json, workspace default)
+- venv: `~refd` (refd-ai 0.4.2 terpasang)
+- home test: `refd` (config.json, workspace default)

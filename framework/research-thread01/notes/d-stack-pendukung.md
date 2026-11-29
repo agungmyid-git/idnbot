@@ -497,7 +497,7 @@ Kriteria: ukuran binary, RAM idle tipikal, startup, ekosistem AI/agent, kemudaha
 
 **Footprint (pihak ketiga).** Interpreter + runtime: installer Windows 64-bit 31,7 MB; embeddable zip 12,1 MB. **Belum terverifikasi** (techdows.com). RAM idle proses Python tipikal puluhan MB (benchmark Ruststudio: peak Mandelbrot 10,7 MB untuk program kecil — tetapi aplikasi nyata dengan framework + dependensi jauh lebih besar). **Belum terverifikasi** (ruststudio.org). Beban ONNX (Medium): Python butuh 5 proses + **852 MB** untuk menangani 1.000 request bersamaan tanpa gagal (vs Go 99 MB, Rust 84 MB). **Belum terverifikasi** (medium.com — kondisi spesifik ONNX; bukan ukuran idle). **[Analisis]** — Python sulit memenuhi target RAM idle ≤256 MB untuk Core + dependensi AI (framework web + klien LLM + vector store embedded) tanpa disiplin dependensi ketat; dan distribusi (venv/paket native) lebih rumit daripada binary tunggal.
 
-**Ekosistem AI/agent.** Terkaya: Referensi F, Referensi L, mem0 (Python-first), Chroma (embedded Python), LanceDB, hampir semua SDK provider, Referensi J, ONNX. **Belum terverifikasi** (berdasar proyek yang dievaluasi di laporan ini + pengetahuan umum ekosistem). **[Analisis]** — ini satu-satunya alasan kuat memakai Python di IDNBot: sebagai runtime skill/tool opsional, bukan Core.
+**Ekosistem AI/agent.** Terkaya: Referensi F, Referensi L, mem0 (Python-first), Chroma (embedded Python), LanceDB, hampir semua SDK provider, pengembang Referensi J, ONNX. **Belum terverifikasi** (berdasar proyek yang dievaluasi di laporan ini + pengetahuan umum ekosistem). **[Analisis]** — ini satu-satunya alasan kuat memakai Python di IDNBot: sebagai runtime skill/tool opsional, bukan Core.
 
 **Kemudahan deployment.** Butuh interpreter + venv + dependensi native (wheel) di target; packaging ke binary tunggal (PyInstaller/dll.) menambah ukuran & kerapuhan. **Belum terverifikasi** (praktik umum).
 
@@ -513,7 +513,7 @@ Kriteria: ukuran binary, RAM idle tipikal, startup, ekosistem AI/agent, kemudaha
 
 **Footprint (pihak ketiga).** Peak memory hello.js **44,5 MB** vs Bun 14,6 MB (benchmark vendor Bun). **Belum terverifikasi** (devteardown.com, mengutip benchmark Bun). Aplikasi server nyata (Express/Fastify + dependensi) umumnya puluhan–ratusan MB. **Belum terverifikasi** (tidak ada angka primer yang dikutip). **[Analisis]** — Node.js tidak memenuhi semangat target ultralight untuk Core, tetapi dapat diterima untuk komponen pendamping (mis. dashboard) bila tim memilih TS.
 
-**Ekosistem AI/agent.** Sangat kaya untuk agen/LLM (Referensi H, reff.js, Referensi I, OpenAI Agents SDK JS, mem0 TS SDK); BullMQ native TS. **Belum terverifikasi** (berdasar integrasi mem0 + BullMQ di laporan ini).
+**Ekosistem AI/agent.** Sangat kaya untuk agen/LLM (Referensi H, Referensi F.js, Referensi I, OpenAI Agents SDK JS, mem0 TS SDK); BullMQ native TS. **Belum terverifikasi** (berdasar integrasi mem0 + BullMQ di laporan ini).
 
 **Kemudahan deployment.** Butuh runtime Node di target + `node_modules` (ukuran besar; dapat dibundel/dikompilasi ke single executable via `node --experimental-sea` atau pkg — tidak dievaluasi detail). **Belum terverifikasi**.
 
