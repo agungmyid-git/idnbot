@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.24.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.28.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -12,7 +12,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | # | Fitur | Kenapa | Estimasi |
 |---|---|---|---|
 | 1 | ✅ **Pembaruan otomatis** (v0.21.0): rilis binary di GitHub Releases + tombol "Perbarui" di dashboard | Kini setiap pembaruan perlu `git pull` dan `go build` secara manual | 2 sesi |
-| 2 | **Pemasang untuk STB Armbian / Linux**: skrip satu baris + layanan systemd (menyala otomatis, restart bila crash) | Target utama: STB 2 GB sebagai server 24 jam | 1 sesi |
+| 2 | ✅ **Pemasang untuk STB Armbian / Linux** (v0.28.0: `sudo ./idnbot install`): skrip satu baris + layanan systemd (menyala otomatis, restart bila crash) | Target utama: STB 2 GB sebagai server 24 jam | 1 sesi |
 | 3 | ✅ **Backup & pulihkan dari dashboard** (v0.22.0): unduh/unggah cadangan, backup terjadwal ke folder lain (mis. Google Drive) | Saat ini backup bisa dibuat, tetapi belum bisa dipulihkan dari UI | 1 sesi |
 | 4 | **Akses dashboard dari luar dengan aman**: panduan Tailscale/Cloudflare Tunnel + halaman masuk yang lebih kuat | STB tidak punya layar; dashboard perlu dibuka dari laptop/HP | 1 sesi |
 | 5 | ✅ **Pembekuan format** (v0.24.0): migrasi konfigurasi berversi, pesan error server dua bahasa, dokumentasi pengguna lengkap | Syarat "stabil" — pembaruan tidak merusak data lama | 1–2 sesi |
@@ -49,3 +49,26 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 - [x] Manajemen memori: menu **Memori** (lihat, tambah, ubah, hapus, uji ingatan)
 - [x] Log pengembangan per rilis: catatan otomatis di `IDNBot/Rilis/` pada vault (v0.20.0)
 - [x] Uji tulis ke vault: tombol **Uji tulis** → `IDNBot/tes-koneksi.md` (v0.20.0)
+
+### Fitur tambahan menuju v1.0 (disaring: ringan · pintar · mudah)
+
+| # | Fitur | Status |
+|---|---|---|
+| 1 | Pemasang satu perintah + layanan systemd | ✅ v0.28.0 |
+| 2 | Pencarian semua obrolan lama (FTS5) | rencana |
+| 3 | Ringkasan otomatis percakapan panjang (hemat token) | rencana |
+| 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | rencana |
+| 5 | Buat agent dengan satu kalimat | rencana |
+| 6 | Agent saling minta bantuan (`tanya_agent`) | rencana |
+| 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | rencana |
+| 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | rencana |
+| 9 | Profil orang + rapikan memori tiap malam | rencana |
+| 10 | Dashboard bisa dipasang di HP (PWA) | rencana |
+| 11 | Deteksi Ollama + model gratis saat setup | rencana |
+| 12 | Webhook pemicu agent | rencana |
+| 13 | Rahasia terenkripsi + disamarkan sebelum ke model | rencana |
+
+Sengaja tidak diambil: pustaka WhatsApp/Discord (berat), agent Claude
+Code/Codex (≥512 MB RAM), agent memasang paket sistem & Computer Use
+(berisiko), aplikasi Electron & tampilan kantor piksel (hiasan/berat),
+banyak backend sandbox (terlalu kompleks untuk asisten pribadi).

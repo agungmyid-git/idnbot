@@ -498,7 +498,7 @@ func writeHint(dir string, err error) error {
 	case errors.Is(err, syscall.EROFS):
 		switch {
 		case os.Getenv("INVOCATION_ID") != "":
-			return fmt.Errorf("folder program %s hanya-baca — layanan systemd IDNBot mengunci folder ini (ProtectSystem/ReadOnlyPaths); tambahkan ReadWritePaths=%s lewat \"sudo systemctl edit idnbot\", lalu restart layanan", dir, dir)
+			return fmt.Errorf("folder program %s hanya-baca — layanan systemd IDNBot mengunci folder ini; jalankan \"sudo %s install\" sekali untuk membukanya (data tetap)", dir, filepath.Join(dir, "idnbot"))
 		case inContainer():
 			return fmt.Errorf("folder program %s hanya-baca — IDNBot berjalan di dalam container; perbarui dengan menarik image baru", dir)
 		default:

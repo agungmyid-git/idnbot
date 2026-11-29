@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"github.com/agungmyid-git/idnbot"
 	"github.com/agungmyid-git/idnbot/internal/backup"
@@ -44,6 +45,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/netx"
 	"github.com/agungmyid-git/idnbot/internal/observability"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
+	"github.com/agungmyid-git/idnbot/internal/service"
 	"github.com/agungmyid-git/idnbot/internal/setup"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
@@ -52,6 +54,37 @@ import (
 )
 
 func main() {
+	// `idnbot install | uninstall | service`: layanan systemd (Linux/STB).
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "install":
+			fs := flag.NewFlagSet("install", flag.ExitOnError)
+			o := service.Options{}
+			fs.StringVar(&o.Dir, "dir", "", "folder pemasangan (bawaan /opt/idnbot, atau folder pemasangan lama)")
+			fs.StringVar(&o.Data, "data", "", "folder data (bawaan <dir>/data, atau data pemasangan lama)")
+			fs.StringVar(&o.User, "user", "", "pengguna sistem yang menjalankan IDNBot (bawaan idnbot)")
+			fs.IntVar(&o.Port, "port", 0, "port dashboard (bawaan 47200)")
+			fs.BoolVar(&o.DryRun, "dry-run", false, "tampilkan langkah tanpa mengubah sistem")
+			fs.Parse(os.Args[2:])
+			if err := service.Install(o); err != nil {
+				fmt.Fprintln(os.Stderr, "idnbot install:", err)
+				os.Exit(1)
+			}
+			return
+		case "uninstall":
+			if err := service.Uninstall(os.Stdout, len(os.Args) > 2 && os.Args[2] == "--dry-run"); err != nil {
+				fmt.Fprintln(os.Stderr, "idnbot uninstall:", err)
+				os.Exit(1)
+			}
+			return
+		case "service":
+			service.Status(os.Stdout)
+			return
+		case "version", "--version", "-v":
+			fmt.Println("IDNBot", version.String(), version.Commit())
+			return
+		}
+	}
 	// `idnbot diag`: diagnosis koneksi ke Telegram dan API model.
 	if len(os.Args) > 1 && os.Args[1] == "diag" {
 		if os.Getenv("IDNBOT_IPV4") == "1" {

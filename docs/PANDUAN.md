@@ -38,8 +38,32 @@ Simpan keduanya di satu folder (mis. `C:\Users\Nama\idnbot`), lalu jalankan
 
 Ingin membangun dari kode sumber? Ikuti [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
 
-**Linux / STB Armbian:** unduh `idnbot-vX.Y.Z-linux-arm64` (STB/Raspberry Pi)
-atau `-linux-amd64` (PC/VPS), beri izin jalan (`chmod +x`), lalu jalankan.
+**Linux / STB Armbian / Raspberry Pi / VPS** — pilih berkas sesuai prosesor
+(cek dengan `uname -m`):
+
+| `uname -m` | Berkas |
+|---|---|
+| `aarch64` | `idnbot-vX.Y.Z-linux-arm64` (STB/Raspberry Pi 64-bit) |
+| `armv7l` | `idnbot-vX.Y.Z-linux-arm` (STB/Raspberry Pi 32-bit) |
+| `x86_64` | `idnbot-vX.Y.Z-linux-amd64` (PC/VPS) |
+
+Salin ke perangkat (mis. `scp idnbot-…-linux-arm64 pengguna@stb:~/idnbot`), lalu:
+
+```bash
+chmod +x idnbot
+sudo ./idnbot install
+```
+
+IDNBot memasang dirinya sebagai layanan: program di `/opt/idnbot/bin`, data di
+`/opt/idnbot/data`, menyala otomatis saat perangkat dinyalakan, restart sendiri
+bila mati, dan bisa memperbarui dirinya lewat dashboard. Bila sudah pernah
+dipasang, folder & data lama dipakai ulang. Pilihan: `--dir`, `--data`,
+`--user`, `--port`, `--dry-run` (lihat langkah tanpa mengubah apa pun).
+
+Buka dashboard dari laptop lewat terowongan SSH:
+`ssh -L 47200:localhost:47200 pengguna@stb`, lalu `http://localhost:47200`.
+Perintah lain: `sudo ./idnbot service` (status), `journalctl -u idnbot -f`
+(log), `sudo /opt/idnbot/bin/idnbot uninstall` (hapus layanan, data tetap).
 
 Semua data IDNBot tersimpan di folder tempat program dijalankan:
 

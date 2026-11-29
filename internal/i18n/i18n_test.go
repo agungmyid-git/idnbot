@@ -119,7 +119,7 @@ func TestCoverage(t *testing.T) {
 
 func TestUpdateHintsTranslated(t *testing.T) {
 	for _, s := range []string{
-		`folder program /data/idnbot/bin hanya-baca — layanan systemd IDNBot mengunci folder ini (ProtectSystem/ReadOnlyPaths); tambahkan ReadWritePaths=/data/idnbot/bin lewat "sudo systemctl edit idnbot", lalu restart layanan`,
+		`folder program /data/idnbot/bin hanya-baca — layanan systemd IDNBot mengunci folder ini; jalankan "sudo /data/idnbot/bin/idnbot install" sekali untuk membukanya (data tetap)`,
 		`folder program /x ada di partisi hanya-baca — pasang ulang dengan izin tulis (mis. "sudo mount -o remount,rw" dan ubah ro→rw di /etc/fstab)`,
 	} {
 		if EN(s) == s {
