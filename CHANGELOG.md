@@ -8,6 +8,10 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.39.2
+- Tombol bahasa memakai ikon 🌐 (bendera emoji tampil sebagai huruf "GB" di
+  Windows).
+
 ## 0.39.1
 - Akses lewat domain sendiri (Cloudflare Tunnel, Caddy/nginx): halaman setup
   awal kini menolak semua permintaan lewat proxy apa pun (termasuk header

@@ -366,8 +366,8 @@ window.IDN_FEATURES = [
       en: 'The whole dashboard is available in Indonesian and English. IDNBot itself replies in the language you write your message in.',
     },
     steps: {
-      id: ['Klik tombol 🇬🇧 EN / 🇮🇩 ID di kiri bawah, di sebelah tombol tema.', 'Pilihan bahasa diingat di browser ini.'],
-      en: ['Click the 🇬🇧 EN / 🇮🇩 ID button at the bottom left, next to the theme button.', 'Your choice is remembered in this browser.'],
+      id: ['Klik tombol 🌐 EN / 🌐 ID di kiri bawah, di sebelah tombol tema.', 'Pilihan bahasa diingat di browser ini.'],
+      en: ['Click the 🌐 EN / 🌐 ID button at the bottom left, next to the theme button.', 'Your choice is remembered in this browser.'],
     },
     tips: {
       id: ['Isi chat, memori, dan catatan tidak diterjemahkan.'],
