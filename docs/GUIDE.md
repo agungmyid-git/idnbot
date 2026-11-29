@@ -79,7 +79,7 @@ The setup page (`http://localhost:47200/setup`) has 5 steps:
 2. **Owner** — send any message (e.g. `halo`) to your bot, then click
    **This is me** next to your name. Only the owner can chat and approve
    actions.
-3. **AI model** — pick a provider (OpenRouter, Vikey, Claude, OpenAI, Gemini,
+3. **AI model** — pick a provider (OpenRouter, Vikey, Kenari, Claude, OpenAI, Gemini,
    DeepSeek, Groq, Ollama, …) or enter your own: name, endpoint, API key,
    model ID. Click **Test connection**. Token prices are optional.
    **Want it free?** If Ollama runs on this computer, click **Use Ollama
