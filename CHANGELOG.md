@@ -8,6 +8,19 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.34.0
+- **Setujui selalu**: saat IDNBot meminta izin memakai tool (mis. membaca web,
+  mengunduh PDF), kini ada tombol **Setujui selalu** di Beranda, atau balas
+  **selalu** di Telegram — tool itu berikutnya berjalan tanpa bertanya.
+- **Aturan per tool** di menu Tools: *Otomatis/Tanya dulu (bawaan)*,
+  *Setujui selalu* (tool berisiko menengah), *Tanya dulu* (tool aman yang ingin
+  diawasi), atau *Matikan* (tidak ditawarkan ke agent sama sekali). Tool
+  berisiko tinggi selalu bertanya. Setiap perubahan dan setiap persetujuan
+  otomatis tercatat di audit.
+- Agent yang ditanya (`ask_agent`) tidak memakai tool yang diatur "Tanya dulu"
+  atau dimatikan.
+- Skema database 13 (tabel `tool_rules`), migrasi otomatis.
+
 ## 0.33.0
 - **Misi** (menu baru 🎯): beri satu tujuan besar — mis. "riset 5 ide usaha,
   bandingkan, lalu rekomendasikan satu". IDNBot menyusun 1–7 langkah,

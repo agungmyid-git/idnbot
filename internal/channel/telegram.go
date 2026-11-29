@@ -363,7 +363,7 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 	case "/start", "/id":
 		msg := "ID Telegram kamu: " + from
 		if t.allow[from] {
-			msg += "\nKamu terdaftar. Kirim pesan apa saja untuk mulai. Balas 'setuju' atau 'tolak' untuk approval."
+			msg += "\nKamu terdaftar. Kirim pesan apa saja untuk mulai. Balas 'setuju', 'selalu', atau 'tolak' untuk approval."
 		} else {
 			msg += "\nKamu belum terdaftar. Pemilik bot perlu menambahkan ID ini ke IDNBOT_TELEGRAM_ALLOW."
 		}

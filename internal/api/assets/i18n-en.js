@@ -127,7 +127,11 @@ window.IDN_EN = {
     // Tools
     'Kemampuan yang dapat dipakai agen saat bekerja, dan pengaturan lanjutan IDNBot.': 'Capabilities the agent can use while working, plus IDNBot advanced settings.',
     'Tool berisiko (mis. mengakses internet) selalu meminta persetujuanmu sebelum dijalankan.': 'Risky tools (e.g. internet access) always ask for your approval before running.',
-    'Otomatis': 'Automatic', 'Butuh persetujuan': 'Needs approval', 'Segera': 'Soon', 'Aktif ': 'Active',
+    'Otomatis': 'Automatic', 'Butuh persetujuan': 'Needs approval', 'Dimatikan': 'Turned off',
+    'Otomatis (bawaan)': 'Automatic (default)', 'Tanya dulu (bawaan)': 'Ask first (default)', 'Tanya dulu': 'Ask first', 'Setujui selalu': 'Always approve', 'Matikan': 'Turn off',
+    'Persetujuan tool ini': 'Approval for this tool', 'Tool ini akan berjalan tanpa meminta persetujuan. Lanjutkan?': 'This tool will run without asking for approval. Continue?',
+    'Tool ini akan berjalan tanpa meminta persetujuan lagi. Bisa diubah kembali di menu Tools. Lanjutkan?': 'This tool will run without asking again. You can change this in Tools. Continue?',
+    'Setujui sekarang dan jalankan tool ini tanpa bertanya lagi (ubah di menu Tools)': 'Approve now and run this tool without asking again (change in Tools)', 'Segera': 'Soon', 'Aktif ': 'Active',
     'Jam & tanggal': 'Time & date', 'Mengetahui tanggal, hari, dan jam sekarang (WIB).': 'Knows the current date, day, and time (WIB).',
     'Simpan memori': 'Save memory', 'Mencatat fakta/preferensi penting ke menu Memori.': 'Saves important facts/preferences to Memory.',
     'Cari memori': 'Search memory', 'Mencari hal yang pernah diingat.': 'Searches what was remembered.', 'Echo (uji)': 'Echo (test)',

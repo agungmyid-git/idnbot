@@ -12,6 +12,8 @@
 <style>
   .card { margin-bottom: 16px; }
   .tool { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .tool select.rule { width: auto; min-width: 150px; font-size: 13px; padding: 6px 8px; }
+  @media (max-width: 640px) { .tool { grid-template-columns: 32px 1fr; } .tool > :last-child { grid-column: 2; justify-self: start; } }
   .tool:last-child { border-bottom: 0; }
   .tool .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 19px; }
   .tool .name { font-weight: 650; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -52,7 +54,7 @@
 
       <section class="card">
         <h2>Tools</h2>
-        <p class="lead">Tool berisiko (mis. mengakses internet) selalu meminta persetujuanmu sebelum dijalankan.</p>
+        <p class="lead">Tool berisiko (mis. mengakses internet) meminta persetujuanmu sebelum dijalankan. Atur tiap tool di kanan: <b>Setujui selalu</b> untuk tool yang kamu percaya, <b>Tanya dulu</b> untuk tool aman yang ingin kamu awasi, atau <b>Matikan</b>.</p>
         <div id="tools"><div class="empty">memuat…</div></div>
       </section>
 
@@ -257,10 +259,23 @@ function renderTools(registered, settings) {
       const cb = el('input', { type: 'checkbox', 'data-opt': c.optional }); cb.checked = !!settings[c.optional];
       cb.disabled = locked.includes(c.optional); cb.onchange = dirty;
       ctl = el('label', { class: 'switch', title: 'Aktif/mati' }, cb, el('span'));
+    } else if (t && !t.locked) {
+      const sel = el('select', { class: 'rule', title: 'Persetujuan tool ini', 'aria-label': 'Persetujuan tool ini' });
+      const def = t.risk === 0 ? 'Otomatis (bawaan)' : 'Tanya dulu (bawaan)';
+      [['', def], ...(t.risk === 0 ? [['ask', 'Tanya dulu']] : t.risk === 1 ? [['auto', 'Setujui selalu']] : []), ['off', 'Matikan']]
+        .forEach(([v, x]) => sel.append(el('option', { value: v, text: x })));
+      sel.value = t.rule === 'ask' && t.risk !== 0 ? '' : t.rule === 'auto' && t.risk !== 1 ? '' : (t.rule || '');
+      sel.onchange = async () => {
+        if (sel.value === 'auto' && !confirm('Tool ini akan berjalan tanpa meminta persetujuan. Lanjutkan?')) { sel.value = t.rule || ''; return; }
+        try { await api('/api/v1/tools/' + encodeURIComponent(n) + '/rule', { method: 'POST', body: JSON.stringify({ mode: sel.value }) }); t.rule = sel.value; renderTools(registered, settings); }
+        catch (e) { alert(e.message); sel.value = t.rule || ''; }
+      };
+      ctl = sel;
     } else ctl = el('span', { class: 'badge ok', text: 'Aktif' });
-    const risk = t ? RISK[t.risk] || '' : (n === 'web_fetch' ? RISK[1] : '');
+    const eff = !t ? '' : t.rule === 'off' ? 'off' : t.rule === 'auto' && t.risk === 1 ? 0 : t.rule === 'ask' && t.risk === 0 ? 1 : t.risk;
+    const risk = eff === 'off' ? 'Dimatikan' : t ? RISK[eff] || '' : (n === 'web_fetch' ? RISK[1] : '');
     box.append(el('div', { class: 'tool' }, el('div', { class: 'ico', text: c.ico }),
-      el('div', {}, el('div', { class: 'name' }, c.label, el('code', { text: n }), risk ? el('span', { class: 'badge ' + (risk === 'Otomatis' ? '' : 'warn'), text: risk }) : null,
+      el('div', {}, el('div', { class: 'name' }, c.label, el('code', { text: n }), risk ? el('span', { class: 'badge ' + (risk === 'Otomatis' ? '' : risk === 'Dimatikan' ? 'bad' : 'warn'), text: risk }) : null,
         c.optional && locked.includes(c.optional) ? el('span', { class: 'lock', text: 'diatur lewat environment' }) : null), el('div', { class: 'd', text: c.d })),
       ctl));
   });

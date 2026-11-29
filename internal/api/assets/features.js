@@ -242,8 +242,8 @@ window.IDN_FEATURES = [
       en: ['Requests appear in the Approval queue (Home) and are sent to Telegram.', 'Check the details: which tool, with what data.', 'Click Approve/Reject, or reply "setuju"/"tolak" on Telegram.'],
     },
     tips: {
-      id: ['Permintaan yang tidak dijawab dalam 24 jam akan kedaluwarsa.'],
-      en: ['Requests not answered within 24 hours expire.'],
+      id: ['Bosan menyetujui tool yang sama berulang kali? Klik "Setujui selalu" (atau balas "selalu" di Telegram) — atau atur tiap tool di menu Tools: Setujui selalu, Tanya dulu, atau Matikan.', 'Permintaan yang tidak dijawab dalam 24 jam akan kedaluwarsa.'],
+      en: ['Tired of approving the same tool again and again? Click "Always approve" (or reply "selalu" in Telegram) — or set each tool in Tools: Always approve, Ask first, or Turn off.', 'Requests not answered within 24 hours expire.'],
     },
   },
   {

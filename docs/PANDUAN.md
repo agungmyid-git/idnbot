@@ -137,7 +137,7 @@ Perintah berguna:
 | `ingatkan saya tiap Senin jam 7 untuk rapat` | Membuat jadwal berulang |
 | `/nama-skill …` | Memakai skill tertentu |
 | `/id` (Telegram) | Melihat user ID-mu |
-| `setuju` / `tolak` (Telegram) | Menjawab permintaan persetujuan |
+| `setuju` / `selalu` / `tolak` (Telegram) | Menjawab permintaan persetujuan (`selalu` = tool itu berikutnya jalan tanpa bertanya; ubah di menu Tools) |
 
 Cari obrolan lama lewat kotak **Cari di semua percakapan…** di halaman Chat,
 atau tanyakan langsung ("apa yang kita bahas minggu lalu soal X?"). Percakapan
