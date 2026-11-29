@@ -202,6 +202,27 @@ window.IDN_FEATURES = [
     how: { id: ["Setiap tool punya tingkat risiko: rendah jalan otomatis, menengah & tinggi minta persetujuan.", "Aturan per tool: Setujui selalu (hanya risiko menengah), Tanya dulu (tool aman yang ingin diawasi), atau Matikan (tidak ditawarkan ke model). Tool risiko tinggi selalu bertanya.", "Setiap pemakaian tool dan setiap persetujuan otomatis tercatat di audit."], en: ["Each tool has a risk level: low runs automatically, medium & high ask for approval.", "Per-tool rules: Always approve (medium risk only), Ask first (safe tools you want to supervise), or Turn off (not offered to the model). High-risk tools always ask.", "Every tool use and every automatic approval is audited."] },
   },
   {
+    id: 'websearch', ico: '🔍', href: '/tools', cat: 'tools',
+    title: { id: 'Pencarian web', en: 'Web search' },
+    short: { id: 'Cari informasi terbaru di internet — tanpa API key.', en: 'Find current information on the internet — no API key needed.' },
+    what: {
+      id: 'Agent bisa mencari di internet saat jawabannya butuh informasi terbaru: berita, harga, jadwal, dokumentasi. Hasilnya 5 teratas (judul, alamat, cuplikan); untuk membaca isi halaman, agent melanjutkan dengan "Baca halaman web".',
+      en: 'Agents can search the internet when an answer needs current information: news, prices, schedules, documentation. They get the top 5 results (title, address, snippet); to read a page, the agent continues with "Read web page".',
+    },
+    steps: {
+      id: ['Langsung tanya di chat, mis. "cari kabar terbaru tentang …".', 'Setujui pencarian pertama — atau atur "Setujui selalu" untuk tool Cari di web di menu Tools.', 'Ganti mesin pencari di Tools → Pengaturan lanjutan → Pencarian web.'],
+      en: ['Just ask in chat, e.g. "search for the latest news on …".', 'Approve the first search — or set "Always approve" for the Web search tool in Tools.', 'Change the search engine in Tools → Advanced settings → Web search.'],
+    },
+    examples: {
+      id: ['cari jadwal libur nasional tahun depan', 'cari ulasan terbaru laptop di bawah 8 juta lalu bandingkan'],
+      en: ['search next year\'s public holidays', 'search recent reviews of laptops under 8 million and compare them'],
+    },
+    how: {
+      id: ['DuckDuckGo dipakai tanpa API key; Brave dan Tavily memakai key (disimpan terenkripsi); SearXNG untuk server pencari milikmu sendiri.', 'Kata kunci keluar ke mesin pencari, jadi tool ini berisiko menengah (minta izin). Rahasia di dalam pesan tetap disamarkan sebelum sampai ke model.'],
+      en: ['DuckDuckGo needs no API key; Brave and Tavily use a key (stored encrypted); SearXNG is for your own search server.', 'Keywords leave to the search engine, so this tool is medium risk (asks permission). Secrets in messages are still masked before reaching the model.'],
+    },
+  },
+  {
     id: 'github', cat: 'tools', ico: '🐙', href: '/tools',
     title: { id: 'GitHub', en: 'GitHub' },
     short: { id: 'Baca issue, PR, dan berkas; buat issue & komentar dengan persetujuan.', en: 'Read issues, PRs, and files; create issues & comments with approval.' },

@@ -50,6 +50,10 @@ Konfigurasi lewat environment:
 | `IDNBOT_RATES` | — (kosong) | Tarif model JSON, mis. `{"gpt-5.6-luna":{"input_per_1m":1080,"output_per_1m":5400}}` |
 | `IDNBOT_TELEGRAM_TOKEN` | — (kosong) | Token bot dari @BotFather (RAHASIA); kosong = kanal Telegram nonaktif. Kanal utama |
 | `IDNBOT_TELEGRAM_ALLOW` | — (kosong) | User ID Telegram (angka, dipisah koma) yang boleh mengobrol; ID pertama = pemilik (tujuan laporan/alert). Kirim `/id` ke bot untuk melihat ID |
+| `IDNBOT_WEB_SEARCH` | `1` | `0` = matikan tool web_search |
+| `IDNBOT_SEARCH_PROVIDER` | `duckduckgo` | `duckduckgo` (tanpa key) / `brave` / `tavily` / `searxng` |
+| `IDNBOT_SEARCH_KEY` | — | API key Brave/Tavily (rahasia) |
+| `IDNBOT_SEARCH_URL` | — | Alamat SearXNG milik sendiri |
 | `IDNBOT_WEEKLY_REPORT` | `1` | `0` = matikan laporan mingguan ke Telegram (Senin 07.13 zona jadwal, tanpa model) |
 | `IDNBOT_MEMORY_TIDY` | `1` | `0` = matikan perapian memori tiap malam (profil orang + gabung memori dobel, 02.30 zona jadwal) |
 | `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |

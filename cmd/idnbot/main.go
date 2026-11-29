@@ -215,7 +215,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	log := observability.NewLogger(cfg.LogLevel)
 	// Rahasia IDNBot sendiri selalu disamarkan sebelum teks dikirim ke model.
-	secrets := []string{cfg.TelegramToken, cfg.AnthropicAPIKey, cfg.VikeyAPIKey, cfg.DirectAPIKey, cfg.AuthToken, cfg.GitHubToken}
+	secrets := []string{cfg.TelegramToken, cfg.AnthropicAPIKey, cfg.VikeyAPIKey, cfg.DirectAPIKey, cfg.AuthToken, cfg.GitHubToken, cfg.SearchKey}
 	for _, p := range cfg.Providers {
 		secrets = append(secrets, p.APIKey)
 	}
@@ -489,6 +489,11 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 					}
 				}
 			}()
+		}
+	}
+	if cfg.WebSearch {
+		if err := toolReg.Register(tools.NewWebSearchTool(tools.SearchConfig{Provider: cfg.SearchProvider, Key: cfg.SearchKey, URL: cfg.SearchURL})); err != nil {
+			return err
 		}
 	}
 	if cfg.WebFetchEnabled {

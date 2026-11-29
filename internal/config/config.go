@@ -91,6 +91,12 @@ type Config struct {
 	// WebFetchEnabled mendaftarkan tool web_fetch (IDNBOT_WEB_FETCH=1).
 	// Setiap fetch tetap wajib approval pemilik (risiko menengah).
 	WebFetchEnabled bool
+	// WebSearch mendaftarkan tool web_search (bawaan aktif). SearchProvider:
+	// duckduckgo (tanpa key) | brave | tavily | searxng.
+	WebSearch      bool
+	SearchProvider string
+	SearchKey      string
+	SearchURL      string
 	// SkillsDir adalah direktori skill Markdown tambahan (*.md atau
 	// */SKILL.md). Default "skills"; tidak ada = hanya skill bawaan.
 	SkillsDir string
@@ -172,6 +178,8 @@ func Default() Config {
 		UpdateCheck:       true,
 		BackupDaily:       true,
 		MonitorAlerts:     true,
+		WebSearch:         true,
+		SearchProvider:    "duckduckgo",
 		WeeklyReport:      true,
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
@@ -290,6 +298,18 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
 		cfg.WebFetchEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_WEB_SEARCH"); v != "" {
+		cfg.WebSearch = v != "0"
+	}
+	if v := os.Getenv("IDNBOT_SEARCH_PROVIDER"); v != "" {
+		cfg.SearchProvider = v
+	}
+	if v := os.Getenv("IDNBOT_SEARCH_KEY"); v != "" {
+		cfg.SearchKey = v
+	}
+	if v := os.Getenv("IDNBOT_SEARCH_URL"); v != "" {
+		cfg.SearchURL = v
 	}
 	if v := os.Getenv("IDNBOT_GITHUB_TOKEN"); v != "" {
 		cfg.GitHubToken, cfg.GitHubEnabled = v, true

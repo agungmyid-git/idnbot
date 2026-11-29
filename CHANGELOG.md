@@ -8,6 +8,15 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.41.0
+- **Pencarian web** (tool `web_search`, aktif bawaan): agent bisa mencari
+  informasi terbaru — 5 hasil teratas (judul, alamat, cuplikan), lalu membaca
+  halamannya dengan `web_fetch` bila perlu. **DuckDuckGo tanpa API key**;
+  opsional Brave Search / Tavily (API key, disimpan terenkripsi) atau SearXNG
+  milik sendiri. Atur di Tools → Pengaturan lanjutan → Pencarian web.
+- Kata kunci keluar ke mesin pencari, jadi pencarian meminta persetujuan —
+  pilih "Setujui selalu" bila kamu percaya. `IDNBOT_WEB_SEARCH=0` mematikan.
+
 ## 0.40.0
 - **Laporan mingguan ke Telegram** setiap Senin pagi (07.13, zona jadwal):
   biaya minggu ini dibanding minggu lalu + 3 model termahal, tugas selesai/

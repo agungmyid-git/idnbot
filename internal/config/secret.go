@@ -98,7 +98,7 @@ func open(key []byte, enc string) (string, error) {
 
 // secretFields mengembalikan pointer ke semua kolom rahasia.
 func (f *File) secretFields() []*string {
-	out := []*string{&f.TelegramToken, &f.AnthropicAPIKey, &f.VikeyAPIKey, &f.AuthToken, &f.GitHubToken}
+	out := []*string{&f.TelegramToken, &f.AnthropicAPIKey, &f.VikeyAPIKey, &f.AuthToken, &f.GitHubToken, &f.SearchKey}
 	for i := range f.Providers {
 		out = append(out, &f.Providers[i].APIKey)
 	}
