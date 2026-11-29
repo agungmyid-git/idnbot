@@ -12,10 +12,10 @@ import (
 func TestAskAgent(t *testing.T) {
 	loop, st, p := scriptedLoop(t,
 		call("c1", AskAgentTool, `{"agent":"@Peneliti","question":"Apa ibu kota Kanada?"}`), // induk bertanya
-		call("c2", AskAgentTool, `{"agent":"idnbot","question":"balik tanya"}`),            // agent ditanya mencoba bertanya balik
-		call("c3", "risky", `{}`),                                                         // lalu mencoba tool berisiko
-		gateway.Completion{Reply: "Ottawa"},                                               // jawaban agent ditanya
-		gateway.Completion{Reply: "Ibu kotanya Ottawa."},                                  // jawaban akhir induk
+		call("c2", AskAgentTool, `{"agent":"idnbot","question":"balik tanya"}`),             // agent ditanya mencoba bertanya balik
+		call("c3", "risky", `{}`),                        // lalu mencoba tool berisiko
+		gateway.Completion{Reply: "Ottawa"},              // jawaban agent ditanya
+		gateway.Completion{Reply: "Ibu kotanya Ottawa."}, // jawaban akhir induk
 	)
 	loop.noSummary = true
 	if err := RegisterAskAgent(loop.toolReg, loop); err != nil {
