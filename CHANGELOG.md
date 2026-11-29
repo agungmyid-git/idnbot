@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.40.0
+- **Laporan mingguan ke Telegram** setiap Senin pagi (07.13, zona jadwal):
+  biaya minggu ini dibanding minggu lalu + 3 model termahal, tugas selesai/
+  gagal, misi, jadwal yang berjalan, panggilan webhook, memori & profil orang
+  baru, serta persetujuan yang masih menunggu. Disusun langsung dari data —
+  tanpa memanggil model (Rp0). Atur di halaman Sistem (aktif/mati,
+  Pratinjau, Kirim sekarang) atau `IDNBOT_WEEKLY_REPORT=0`.
+
 ## 0.39.2
 - Tombol bahasa memakai ikon 🌐 (bendera emoji tampil sebagai huruf "GB" di
   Windows).

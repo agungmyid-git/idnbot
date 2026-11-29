@@ -141,6 +141,13 @@
             <li>Suhu prosesor lebih dari 80°C selama 5 menit</li>
           </ul>
           <div id="alerts-msg"></div>
+          <div class="alert-head" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+            <div><h2 style="margin:0;font-size:15px">📊 Laporan mingguan</h2><div class="muted" style="font-size:13px;margin-top:2px">Setiap Senin pagi: biaya, tugas, misi, jadwal, webhook, memori baru. Tanpa biaya model.</div></div>
+            <label class="switch" title="Laporan mingguan"><input type="checkbox" id="weekly-on"><span></span></label>
+          </div>
+          <div class="row" style="gap:8px;margin-top:8px"><button class="ghost small" id="weekly-preview">Pratinjau</button><button class="ghost small" id="weekly-send">Kirim sekarang</button></div>
+          <pre class="hidden" id="weekly-text" style="white-space:pre-wrap;font-size:13px;margin:10px 0 0;background:var(--surface-2);padding:10px;border-radius:8px"></pre>
+          <div id="weekly-msg"></div>
         </section>
       </div>
 
@@ -355,6 +362,7 @@ async function loadAlerts() {
   try {
     const r = await api('/api/v1/settings/monitor');
     $('alerts-on').checked = r.alerts; $('alerts-on').disabled = r.locked;
+    $('weekly-on').checked = r.weekly; $('weekly-on').disabled = r.weekly_locked;
     $('alerts-msg').innerHTML = '';
     if (!r.telegram) $('alerts-msg').append(el('div', { class: 'msg info', style: 'margin-top:10px', text: tt('Telegram belum diatur — peringatan hanya tampil di halaman ini.') }));
   } catch {}
@@ -406,6 +414,21 @@ $('logout-all').onclick = async () => {
   } catch (e) { $('remote-msg').innerHTML = ''; $('remote-msg').append(el('div', { class: 'msg bad', text: e.message })); }
 };
 loadRemote();
+
+// ---------- Laporan mingguan ----------
+const wMsg = (cls, t) => { $('weekly-msg').innerHTML = ''; if (t) $('weekly-msg').append(el('div', { class: 'msg ' + cls, style: 'margin-top:10px', text: t })); };
+$('weekly-on').onchange = async () => {
+  const on = $('weekly-on').checked; $('weekly-on').disabled = true;
+  try { await api('/api/v1/settings/monitor', { method: 'POST', body: JSON.stringify({ weekly: on }) }); wMsg('ok', tt('Tersimpan — IDNBot dimuat ulang…')); }
+  catch (e) { $('weekly-on').checked = !on; wMsg('bad', e.message); }
+  $('weekly-on').disabled = false;
+};
+$('weekly-preview').onclick = async () => {
+  try { const r = await api('/api/v1/report/weekly'); $('weekly-text').textContent = r.text; $('weekly-text').classList.remove('hidden'); } catch (e) { wMsg('bad', e.message); }
+};
+$('weekly-send').onclick = async () => {
+  try { await api('/api/v1/report/weekly/send', { method: 'POST', body: '{}' }); wMsg('ok', tt('✓ Terkirim ke Telegram.')); } catch (e) { wMsg('bad', e.message); }
+};
 </script>
 </body>
 </html>

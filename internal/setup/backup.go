@@ -27,21 +27,27 @@ func (s *Service) registerBackupRoutes(mux *http.ServeMux) {
 }
 
 func (s *Service) handleMonitorGet(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"alerts": s.cfg.MonitorAlerts,
-		"locked": slices.Contains(config.EnvLocked(), "monitor_alerts"), "telegram": s.cfg.TelegramToken != ""})
+	writeJSON(w, http.StatusOK, map[string]any{"alerts": s.cfg.MonitorAlerts, "weekly": s.cfg.WeeklyReport,
+		"locked": slices.Contains(config.EnvLocked(), "monitor_alerts"), "weekly_locked": slices.Contains(config.EnvLocked(), "weekly_report"),
+		"telegram": s.cfg.TelegramToken != ""})
 }
 
 // handleMonitorSave menyalakan/mematikan peringatan Telegram dari halaman Sistem.
 func (s *Service) handleMonitorSave(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Alerts bool `json:"alerts"`
+		Alerts *bool `json:"alerts"`
+		Weekly *bool `json:"weekly"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "Permintaan tidak valid.")
 		return
 	}
-	if slices.Contains(config.EnvLocked(), "monitor_alerts") {
+	if in.Alerts != nil && slices.Contains(config.EnvLocked(), "monitor_alerts") {
 		writeErr(w, http.StatusConflict, "Diatur lewat environment (IDNBOT_MONITOR_ALERTS).")
+		return
+	}
+	if in.Weekly != nil && slices.Contains(config.EnvLocked(), "weekly_report") {
+		writeErr(w, http.StatusConflict, "Diatur lewat environment (IDNBOT_WEEKLY_REPORT).")
 		return
 	}
 	f, _, err := config.ReadFile(s.cfg.ConfigPath)
@@ -49,7 +55,12 @@ func (s *Service) handleMonitorSave(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	f.MonitorAlerts = &in.Alerts
+	if in.Alerts != nil {
+		f.MonitorAlerts = in.Alerts
+	}
+	if in.Weekly != nil {
+		f.WeeklyReport = in.Weekly
+	}
 	if err := config.WriteFile(s.cfg.ConfigPath, f); err != nil {
 		writeErr(w, http.StatusInternalServerError, "Gagal menyimpan: "+err.Error())
 		return

@@ -142,6 +142,9 @@ type Config struct {
 	// MonitorAlerts mengirim peringatan kondisi komputer (disk, RAM, CPU,
 	// suhu) ke Telegram. Bawaan aktif.
 	MonitorAlerts bool
+	// WeeklyReport mengirim laporan mingguan (Senin pagi) ke Telegram.
+	// Bawaan aktif; tanpa panggilan model.
+	WeeklyReport bool
 }
 
 // DefaultPort adalah port bawaan dashboard/API IDNBot.
@@ -169,6 +172,7 @@ func Default() Config {
 		UpdateCheck:       true,
 		BackupDaily:       true,
 		MonitorAlerts:     true,
+		WeeklyReport:      true,
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
@@ -295,6 +299,9 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_MONITOR_ALERTS"); v != "" {
 		cfg.MonitorAlerts = v != "0"
+	}
+	if v := os.Getenv("IDNBOT_WEEKLY_REPORT"); v != "" {
+		cfg.WeeklyReport = v != "0"
 	}
 	if v := os.Getenv("IDNBOT_BACKUP_DAILY"); v != "" {
 		cfg.BackupDaily = v != "0"

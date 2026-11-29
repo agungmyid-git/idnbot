@@ -57,6 +57,8 @@ var catalog = map[string]string{
 	"batas 30 panggilan per jam untuk webhook ini tercapai":               "this webhook's limit of 30 calls per hour was reached",
 	"isi permintaan terlalu besar (maks 64 KB)":                           "request body too large (max 64 KB)",
 	"gagal membuat tugas":                                                 "failed to create the task",
+	"Telegram belum terhubung":                                            "Telegram is not connected",
+	"gagal mengirim ke Telegram":                                          "failed to send to Telegram",
 	"perapian memori sedang berjalan":                                     "memory tidy-up is already running",
 	"fitur misi tidak aktif":                                              "missions are not active",
 	"gagal membaca misi":                                                  "failed to read missions",
@@ -125,6 +127,7 @@ var catalog = map[string]string{
 	// Sistem
 	"pemantauan sistem tidak aktif":                     "system monitoring is not active",
 	"Diatur lewat environment (IDNBOT_MONITOR_ALERTS).": "Set via environment (IDNBOT_MONITOR_ALERTS).",
+	"Diatur lewat environment (IDNBOT_WEEKLY_REPORT).":  "Set via environment (IDNBOT_WEEKLY_REPORT).",
 
 	"dapat dibaca & ditulis": "readable & writable",
 	"belum diatur":           "not configured",

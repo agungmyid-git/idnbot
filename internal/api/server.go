@@ -163,6 +163,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.registerAgentRoutes()
 	s.registerMissionRoutes()
 	s.registerWebhookRoutes()
+	s.registerReportRoutes()
 	s.mux.HandleFunc("GET /api/v1/remote", s.limit(s.auth(s.handleRemoteStatus)))
 	s.mux.HandleFunc("GET /api/v1/mcp/status", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
 		list := s.mcp
