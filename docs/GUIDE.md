@@ -279,6 +279,15 @@ Tools → GitHub so updates can be downloaded.
 Still stuck? Check `idnbot.log` in the IDNBot folder, or open an issue on
 GitHub.
 
+### Missions — big jobs in the background
+
+**Missions** → write the goal (e.g. "research 5 small business ideas, compare
+them, then recommend one") → choose the agent and cost limit → **Start
+mission**. IDNBot plans the steps, works through them one by one, then sends
+the final report to Telegram. From chat just write *"work on this in the
+background: …"*. A stopped mission (cost limit reached or IDNBot shut down)
+can be continued with **Resume**.
+
 ### Install the dashboard on your phone
 
 - **Android (Chrome):** open the dashboard → ⋮ menu → *Install app* /

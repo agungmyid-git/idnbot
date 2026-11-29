@@ -60,6 +60,7 @@
     { href: '/', ico: '🏠', label: 'Beranda' },
     { href: '/chat', ico: '💬', label: 'Chat' },
     { href: '/agents', ico: '🤖', label: 'Agent' },
+    { href: '/missions', ico: '🎯', label: 'Misi' },
     { href: '/memory', ico: '🗂️', label: 'Memori' },
     { href: '/skills', ico: '🧩', label: 'Skill' },
     { href: '/tools', ico: '🔧', label: 'Tools' },

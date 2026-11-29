@@ -60,7 +60,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | ✅ v0.30.0 |
 | 5 | Buat agent dengan satu kalimat | ✅ v0.31.0 |
 | 6 | Agent saling minta bantuan (`ask_agent`) | ✅ v0.32.0 |
-| 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | rencana |
+| 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | ✅ v0.33.0 |
 | 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | rencana |
 | 9 | Profil orang + rapikan memori tiap malam | rencana |
 | 10 | Dashboard bisa dipasang di HP (PWA) | ✅ v0.31.0 |

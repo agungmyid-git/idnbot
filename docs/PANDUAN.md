@@ -293,6 +293,15 @@ Tools → GitHub agar pembaruan bisa diunduh.
 Masih bermasalah? Lihat `idnbot.log` di folder IDNBot, atau buka issue di
 GitHub.
 
+### Misi — pekerjaan besar di latar
+
+Menu **Misi** → tulis tujuan (mis. "riset 5 ide usaha modal kecil, bandingkan,
+lalu rekomendasikan satu") → pilih agent dan batas biaya → **Mulai misi**.
+IDNBot menyusun langkah, mengerjakannya satu per satu, lalu mengirim laporan
+akhir ke Telegram. Dari chat cukup tulis *"kerjakan di latar: …"*. Misi yang
+berhenti (batas biaya tercapai atau IDNBot dimatikan) bisa dilanjutkan dengan
+tombol **Lanjutkan**.
+
 ### Pasang dashboard di HP
 
 - **Android (Chrome):** buka dashboard → menu ⋮ → *Instal aplikasi* /

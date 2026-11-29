@@ -295,6 +295,10 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 	if ro.delegate {
 		toolDefs = l.delegateTools(toolDefs)
 	}
+	inMission := strings.HasPrefix(task.SessionID, "mission:")
+	if inMission {
+		toolDefs = withoutTool(toolDefs, MissionStartTool)
+	}
 	pin := pinFor(ro.agent)
 	skillName := ""
 	if skill != nil {
@@ -412,6 +416,8 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				err = fmt.Errorf("tool %q tidak diizinkan oleh skill %s", tc.Name, skill.Name)
 			case !agentAllowsTool(ro.agent, tc.Name):
 				err = fmt.Errorf("tool %q tidak diizinkan untuk agent %s", tc.Name, ro.agent.Name)
+			case (inMission || ro.delegate) && tc.Name == MissionStartTool:
+				err = fmt.Errorf("tidak bisa memulai misi baru dari dalam misi atau saat menjawab agent lain")
 			case ro.delegate && !l.delegateAllows(tc.Name):
 				err = fmt.Errorf("tool %q tidak tersedia saat menjawab agent lain — jawab dengan informasi yang ada", tc.Name)
 			default:
@@ -526,10 +532,24 @@ func (l *Loop) toolDefs(skill *skills.Skill, a *store.Agent) []gateway.ToolDef {
 	return out
 }
 
+// MissionStartTool adalah nama tool memulai misi (paket mission); tidak
+// ditawarkan di dalam misi atau saat menjawab agent lain.
+const MissionStartTool = "mission_start"
+
+func withoutTool(defs []gateway.ToolDef, name string) []gateway.ToolDef {
+	out := defs[:0:0]
+	for _, d := range defs {
+		if d.Name != name {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
 // delegateAllows: saat menjawab agent lain hanya tool berisiko rendah, dan
 // tidak boleh bertanya balik (mencegah putaran tanpa akhir).
 func (l *Loop) delegateAllows(name string) bool {
-	if name == AskAgentTool {
+	if name == AskAgentTool || name == MissionStartTool {
 		return false
 	}
 	t, err := l.toolReg.Get(name)

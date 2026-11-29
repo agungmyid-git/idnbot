@@ -106,3 +106,21 @@ func parseDraft(reply string) (AgentDraft, bool) {
 	}
 	return d, true
 }
+
+// Ask memanggil model sekali tanpa tool (mis. menyusun rencana atau laporan
+// misi). Biaya dicatat atas costKey; plafon bulanan tetap diperiksa.
+func (l *Loop) Ask(ctx context.Context, costKey string, tier int, system, prompt string) (string, error) {
+	if _, err := tee.CheckMonthlyBudget(l.store, l.monthlyCap); err != nil {
+		return "", err
+	}
+	var msgs []gateway.Message
+	if system != "" {
+		msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: system})
+	}
+	msgs = append(msgs, gateway.Message{Role: gateway.RoleUser, Content: prompt})
+	comp, err := l.gateway.Complete(ctx, costKey, tier, gateway.Request{Messages: msgs})
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(comp.Reply), nil
+}

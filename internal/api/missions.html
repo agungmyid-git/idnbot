@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Misi</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .m-form textarea { width: 100%; min-height: 84px; }
+  .m-row { display: grid; grid-template-columns: 1fr 180px auto; gap: 10px; align-items: end; margin-top: 10px; }
+  .m-row label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips button { white-space: normal; text-align: left; max-width: 100%; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-weight: 500; }
+  .chips button:hover { border-color: var(--accent); }
+  .layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .layout > * { min-width: 0; }
+  .list { display: grid; gap: 8px; }
+  .mi { width: 100%; min-width: 0; white-space: normal; text-align: left; display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; font-weight: 400; }
+  .mi:hover { border-color: var(--accent); background: var(--surface); }
+  .mi.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .mi .t { font-weight: 650; overflow-wrap: anywhere; }
+  .mi .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 8px; font-size: 12.5px; color: var(--muted); align-items: center; }
+  .pill { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .pill.run { background: var(--accent-soft); color: var(--accent); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.off { background: var(--surface-2); color: var(--muted); }
+  .prog { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+  .d-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .d-head h2 { margin: 0 0 4px; font-size: 18px; overflow-wrap: anywhere; }
+  .d-goal { color: var(--muted); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 10px 0; }
+  .d-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .steps { display: grid; gap: 6px; margin: 8px 0 14px; }
+  .step { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+  .step summary { display: grid; grid-template-columns: 26px 1fr; gap: 6px; padding: 9px 12px; cursor: pointer; list-style: none; align-items: start; }
+  .step summary::-webkit-details-marker { display: none; }
+  .step .res { padding: 0 12px 12px 44px; font-size: 14px; overflow-wrap: anywhere; }
+  .step.running { border-color: var(--accent); }
+  .report { border-top: 1px solid var(--border); padding-top: 12px; overflow-wrap: anywhere; }
+  .md p { margin: 0 0 8px; } .md ul, .md ol { margin: 0 0 8px; padding-left: 20px; } .md pre { white-space: pre-wrap; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .err { color: var(--bad); font-size: 13.5px; margin-top: 6px; }
+  .spin { display: inline-block; animation: sp 1s linear infinite; } @keyframes sp { to { transform: rotate(360deg); } }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .m-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <div class="page-head">
+        <div><h1>Misi</h1><p>Beri satu tujuan besar — IDNBot menyusun langkah, mengerjakannya sampai selesai di latar, lalu melapor.</p></div>
+      </div>
+
+      <section class="card m-form">
+        <label for="goal"><b>🎯 Tujuan misi</b></label>
+        <textarea id="goal" maxlength="2000" placeholder="mis. Riset 5 ide usaha kecil modal di bawah 5 juta, bandingkan untung-ruginya, lalu rekomendasikan 1 yang paling cocok untuk pemula"></textarea>
+        <div class="chips" id="chips"></div>
+        <div class="m-row">
+          <div><label for="agent">Dikerjakan oleh</label><select id="agent"></select></div>
+          <div><label for="cap">Batas biaya misi (Rp)</label><input type="number" id="cap" min="0" max="100000" step="500"></div>
+          <button id="start">Mulai misi</button>
+        </div>
+        <div class="err hidden" id="start-err"></div>
+        <p class="hint" style="margin:8px 0 0">Misi berhenti sendiri bila batas biaya tercapai. Langkah yang butuh izin tetap menunggu persetujuanmu. Hasil akhir dikirim ke Telegram. Bisa juga lewat chat: <i>"kerjakan di latar: …"</i>.</p>
+      </section>
+
+      <div class="layout">
+        <div class="list" id="list"><div class="empty">memuat…</div></div>
+        <section class="card hidden" id="detail" style="margin:0"></section>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="login" class="login-overlay hidden">
+  <div class="card">
+    <img class="logo" src="/assets/logo.png" alt="" style="width:56px;height:56px;margin:0 auto 12px">
+    <h2>Masuk ke IDNBot</h2>
+    <p class="lead">Masukkan token dashboard (ditampilkan saat setup).</p>
+    <input type="password" id="login-token" placeholder="Token dashboard">
+    <button id="login-btn">Masuk</button>
+    <div class="msg bad hidden" id="login-error">Token tidak valid.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const tt = t => (IDN.tr ? IDN.tr(t) : t);
+const L = IDN.lang === 'en' ? 'en-GB' : 'id-ID';
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e[k] = v; else if (v != null && v !== false) e.setAttribute(k, v); });
+  kids.flat().forEach(k => k != null && e.append(k));
+  return e;
+}
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
+  const r = await fetch(path, opts);
+  if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) throw new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status));
+  return body;
+}
+$('login-btn').onclick = async () => {
+  const token = $('login-token').value.trim();
+  const r = await fetch('/api/v1/missions', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
+  IDN.setToken(token); $('login').classList.add('hidden'); init();
+};
+$('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
+
+const rp = n => 'Rp' + new Intl.NumberFormat(L).format(n || 0);
+const when = s => { const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z')); return isNaN(d) ? '' : d.toLocaleString(L, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const STATE = {
+  planning: ['run', '🧭 Menyusun rencana'], running: ['run', '⚙️ Dikerjakan'], waiting: ['warn', '⏸️ Menunggu persetujuan'],
+  paused: ['off', '⏯️ Terjeda'], done: ['ok', '✅ Selesai'], failed: ['bad', '⚠️ Berhenti'], cancelled: ['off', '⛔ Dibatalkan'],
+};
+const active = s => s === 'planning' || s === 'running' || s === 'waiting';
+const EXAMPLES = [
+  'Riset 5 ide usaha kecil modal di bawah 5 juta, bandingkan, dan rekomendasikan satu',
+  'Susun rencana belajar bahasa Inggris 4 minggu, 30 menit per hari, lengkap dengan materi',
+  'Buat draf artikel 800 kata tentang tips hemat listrik di rumah, lalu periksa dan rapikan',
+];
+EXAMPLES.forEach(x => $('chips').append(el('button', { type: 'button', text: tt(x), onclick: () => { $('goal').value = tt(x); $('goal').focus(); } })));
+
+let missions = [], selected = location.hash.slice(1) || '', timer = null, cfg = { default_cap_idr: 5000 };
+
+async function loadAgents() {
+  try {
+    const r = await api('/api/v1/agents');
+    const sel = $('agent'); sel.innerHTML = '';
+    (r.agents || []).filter(a => a.enabled).forEach(a => sel.append(el('option', { value: a.id, text: (a.emoji ? a.emoji + ' ' : '') + a.name })));
+  } catch {}
+}
+async function loadList() {
+  const r = await api('/api/v1/missions');
+  missions = r.missions || []; cfg = r;
+  if (!$('cap').value) $('cap').value = r.default_cap_idr;
+  const list = $('list'); list.innerHTML = '';
+  if (!missions.length) list.append(el('div', { class: 'card empty', text: tt('Belum ada misi. Tulis tujuan di atas untuk memulai.') }));
+  missions.forEach(m => {
+    const [cls, label] = STATE[m.state] || ['off', m.state];
+    const total = m.plan.length, pct = total ? Math.round(m.done / total * 100) : (m.state === 'done' ? 100 : 4);
+    list.append(el('button', { class: 'mi' + (m.id === selected ? ' sel' : ''), onclick: () => select(m.id) },
+      el('div', { class: 't', 'data-raw': '', text: m.title }),
+      el('div', { class: 'prog' }, el('i', { style: 'width:' + pct + '%' })),
+      el('div', { class: 'meta' }, el('span', { class: 'pill ' + cls, text: tt(label) }),
+        el('span', { text: (total ? m.done + '/' + total + ' · ' : '') + rp(m.cost_idr) + ' · ' + when(m.created_at) }))));
+  });
+  if (!selected && missions.length) selected = missions[0].id;
+  if (selected) await loadDetail();
+  schedule();
+}
+function schedule() {
+  clearTimeout(timer);
+  if (missions.some(m => active(m.state))) timer = setTimeout(() => loadList().catch(() => {}), 3000);
+}
+function select(id) { selected = id; history.replaceState(null, '', '#' + id); loadList().catch(() => {}); }
+
+async function loadDetail() {
+  let m; try { m = await api('/api/v1/missions/' + encodeURIComponent(selected)); } catch { $('detail').classList.add('hidden'); return; }
+  const d = $('detail'); d.classList.remove('hidden');
+  const openSteps = new Set([...d.querySelectorAll('details[open]')].map(x => x.dataset.i));
+  d.innerHTML = '';
+  const [cls, label] = STATE[m.state] || ['off', m.state];
+  const acts = el('div', { class: 'actions' });
+  if (active(m.state)) acts.append(el('button', { class: 'ghost small danger', text: tt('Batalkan'), onclick: () => act('cancel') }));
+  if (m.state === 'paused' || m.state === 'failed') acts.append(el('button', { class: 'small', text: tt('Lanjutkan'), onclick: resume }));
+  if (!active(m.state)) acts.append(el('button', { class: 'ghost small', text: tt('Hapus'), onclick: del }));
+  d.append(el('div', { class: 'd-head' }, el('div', {}, el('h2', { 'data-raw': '', text: m.title }), el('span', { class: 'pill ' + cls, text: tt(label) })), acts));
+  d.append(el('div', { class: 'd-stats' },
+    el('span', {}, tt('Langkah') + ' ', el('b', { text: m.plan.length ? m.done + '/' + m.plan.length : '—' })),
+    el('span', {}, tt('Biaya') + ' ', el('b', { text: rp(m.cost_idr) }), ' / ' + rp(m.cap_idr)),
+    el('span', {}, tt('Mulai') + ' ', el('b', { text: when(m.created_at) }))));
+  if (m.goal !== m.title) d.append(el('div', { class: 'd-goal', 'data-raw': '', text: m.goal }));
+  if (m.error) d.append(el('div', { class: 'err', text: '⚠ ' + tt(m.error) }));
+  if (m.state === 'planning') d.append(el('p', { class: 'hint' }, el('span', { class: 'spin', text: '⏳' }), ' ' + tt('Menyusun rencana langkah…')));
+  if (m.plan.length) {
+    const steps = el('div', { class: 'steps' });
+    m.plan.forEach((s, i) => {
+      const ico = { done: '✅', failed: '⚠️', running: '⚙️' }[s.state] || '○';
+      const sum = el('summary', {}, el('span', { class: s.state === 'running' ? 'spin' : '', text: ico }), el('span', { 'data-raw': '', text: (i + 1) + '. ' + s.title }));
+      const det = el('details', { class: 'step ' + s.state, 'data-i': String(i) }, sum);
+      if (s.result) det.append(el('div', { class: 'res md', html: IDN.markdown(s.result) }));
+      else if (s.state === 'running') det.append(el('div', { class: 'res hint', text: tt(m.state === 'waiting' ? 'Menunggu persetujuanmu di Beranda atau Telegram.' : 'Sedang dikerjakan…') }));
+      if (openSteps.has(String(i))) det.open = true;
+      steps.append(det);
+    });
+    d.append(el('h3', { text: tt('Rencana & hasil langkah') }), steps);
+  }
+  if (m.result) d.append(el('div', { class: 'report' }, el('h3', { text: tt('📋 Laporan akhir') }), el('div', { class: 'md', html: IDN.markdown(m.result) })));
+}
+async function act(what) {
+  try { await api('/api/v1/missions/' + encodeURIComponent(selected) + '/' + what, { method: 'POST', body: '{}' }); } catch (e) { alert(e.message); }
+  loadList().catch(() => {});
+}
+async function resume() {
+  const m = missions.find(x => x.id === selected) || {};
+  let cap = 0;
+  if ((m.cost_idr || 0) >= (m.cap_idr || 0) * 0.9) {
+    const v = prompt(tt('Biaya misi sudah mendekati batas. Batas baru (Rp):'), String((m.cap_idr || 5000) * 2));
+    if (v == null) return; cap = parseInt(v, 10) || 0;
+  }
+  try { await api('/api/v1/missions/' + encodeURIComponent(selected) + '/resume', { method: 'POST', body: JSON.stringify({ cap_idr: cap }) }); } catch (e) { alert(e.message); }
+  loadList().catch(() => {});
+}
+async function del() {
+  if (!confirm(tt('Hapus misi ini dari daftar?'))) return;
+  try { await api('/api/v1/missions/' + encodeURIComponent(selected), { method: 'DELETE' }); } catch (e) { alert(e.message); }
+  selected = ''; history.replaceState(null, '', location.pathname); loadList().catch(() => {});
+}
+$('start').onclick = async () => {
+  const err = $('start-err'); err.classList.add('hidden');
+  const btn = $('start'); btn.disabled = true;
+  try {
+    const m = await api('/api/v1/missions', { method: 'POST', body: JSON.stringify({ goal: $('goal').value, agent_id: $('agent').value, cap_idr: parseInt($('cap').value, 10) || 0 }) });
+    $('goal').value = ''; selected = m.id; history.replaceState(null, '', '#' + m.id);
+    await loadList();
+  } catch (e) { err.textContent = '⚠ ' + e.message; err.classList.remove('hidden'); }
+  finally { btn.disabled = false; }
+};
+async function init() { await loadAgents(); await loadList().catch(e => { if (e.message !== 'unauthorized') $('list').textContent = e.message; }); }
+init();
+</script>
+</body>
+</html>
