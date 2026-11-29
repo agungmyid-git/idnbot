@@ -392,8 +392,13 @@ $('back-btn').onclick = () => $('shell').classList.remove('open');
 async function start() {
   await loadAgents();
   await loadThreads();
-  const want = new URLSearchParams(location.search).get('agent');
+  const qs = new URLSearchParams(location.search), want = qs.get('agent'), wantSession = qs.get('session');
   if (want && agents[want]) { startDirect(want); history.replaceState(null, '', '/chat'); return; }
+  if (wantSession) {
+    history.replaceState(null, '', '/chat');
+    const t = threads.find(x => x.id === wantSession);
+    if (t) { await openThread(t); if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open'); return; }
+  }
   const known = threads.find(t => t.id === cur.id);
   if (known) await openThread(known);
   else if (threads.length && !store.get('idnbot-session')) await openThread(threads[0]);

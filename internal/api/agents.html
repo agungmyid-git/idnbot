@@ -16,6 +16,15 @@
   .agent:hover { border-color: var(--accent); background: var(--surface); }
   .agent.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .agent.off { opacity: .6; }
+  .agent .st { font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
+  .agent .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .agent .st.working { background: var(--accent-soft); color: var(--accent); }
+  .agent .st.working::before { animation: pulse 1.2s infinite; }
+  .agent .st.waiting { background: var(--warn-soft); color: var(--warn); }
+  .agent .st.off { background: var(--surface-2); color: var(--muted); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .agent .detail-link { font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; align-self: flex-start; }
+  .agent .detail-link:hover { text-decoration: underline; }
   .agent .top { display: flex; gap: 10px; align-items: center; }
   .av { width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 21px; flex: none; overflow: hidden; }
   .av img { width: 34px; height: 34px; }
@@ -134,6 +143,7 @@
         <div class="actions">
           <button id="save-btn">Simpan</button>
           <a class="btn ghost hidden" id="chat-btn" href="#">💬 Chat dengan agent ini</a>
+          <a class="btn ghost hidden" id="detail-btn" href="#">📊 Detail & aktivitas</a>
           <span class="sp"></span>
           <button class="ghost danger hidden" id="del-btn">Hapus agent</button>
           <button class="ghost" id="close-btn">Tutup</button>
@@ -210,12 +220,15 @@ async function load(selectId) {
 }
 function renderList() {
   const box = $('agents'); box.innerHTML = '';
-  agents.forEach(a => box.append(el('button', { class: 'agent' + (a.enabled ? '' : ' off') + (cur && cur.id === a.id ? ' sel' : ''), onclick: () => open(a) },
-    el('div', { class: 'top' }, avatar(a), el('div', {}, el('div', { class: 'nm', text: a.name }), el('div', { class: 'muted', style: 'font-size:12px', text: '@' + a.id }))),
+  const ST = { working: 'Sedang bekerja', waiting: 'Menunggu persetujuan', idle: 'Siap', off: 'Nonaktif' };
+  agents.forEach(a => box.append(el('div', { class: 'agent' + (a.enabled ? '' : ' off') + (cur && cur.id === a.id ? ' sel' : ''), role: 'button', tabindex: '0', onclick: () => open(a), onkeydown: e => { if (e.key === 'Enter') open(a); } },
+    el('div', { class: 'top' }, avatar(a), el('div', { style: 'min-width:0;flex:1' }, el('div', { class: 'nm', text: a.name }), el('div', { class: 'muted', style: 'font-size:12px', text: '@' + a.id })),
+      el('span', { class: 'st ' + ((a.activity && a.activity.status) || 'idle'), text: ST[(a.activity && a.activity.status) || 'idle'] })),
     el('div', { class: 'rl', text: a.role || '—' }),
     el('div', { class: 'meta' }, el('span', { class: 'chip', text: modelLabel(a.model) }), el('span', { class: 'chip', text: MEM[a.memory_mode] || '' }),
       a.skills.length ? el('span', { class: 'chip', text: a.skills.length + ' skill' }) : null, a.enabled ? null : el('span', { class: 'chip', text: 'Nonaktif' })),
-    el('div', { class: 'cost' }, el('span', { text: 'Bulan ini ' + rp(a.usage.month_idr) }), el('span', { text: a.usage.month_tasks + ' tugas' })))));
+    el('div', { class: 'cost' }, el('span', { text: 'Bulan ini ' + rp(a.usage.month_idr) }), el('span', { text: a.usage.month_tasks + ' tugas' })),
+    el('a', { class: 'detail-link', href: '/agents/' + encodeURIComponent(a.id), onclick: e => e.stopPropagation(), text: 'Detail & aktivitas →' }))));
   box.append(el('button', { class: 'agent new', onclick: () => open(null) }, el('div', { style: 'font-size:26px', text: '＋' }), 'Agent baru'));
 }
 function fillChecks(boxId, items, chosen) {
@@ -258,6 +271,7 @@ function open(a) {
     .forEach(([l, v]) => $('usage').append(el('div', {}, el('div', { class: 'l', text: l }), el('div', { class: 'v', text: String(v) }))));
   $('del-btn').classList.toggle('hidden', isNew || a.id === 'idnbot');
   $('chat-btn').classList.toggle('hidden', isNew); $('chat-btn').href = '/chat?agent=' + encodeURIComponent(a.id || '');
+  $('detail-btn').classList.toggle('hidden', isNew); $('detail-btn').href = '/agents/' + encodeURIComponent(a.id || '');
   $('ed-msg').className = 'msg hidden';
   $('editor').classList.remove('hidden');
   renderList();
