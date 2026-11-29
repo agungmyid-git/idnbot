@@ -90,13 +90,13 @@
 
       <section class="card" id="mcp-card">
         <h2>🔌 Server MCP</h2>
-        <p class="lead">Tambahkan tool dari server <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> (transport HTTP). Tool server yang tidak ditandai <b>dipercaya</b> selalu minta persetujuanmu sebelum dijalankan.</p>
+        <p class="lead">Tambahkan tool dari server <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">Model Context Protocol</a> — lewat alamat HTTP, atau sebagai program di komputer ini (stdio, mis. <code>npx …</code> / <code>uvx …</code>). Tool server yang tidak ditandai <b>dipercaya</b> selalu minta persetujuanmu sebelum dijalankan.</p>
         <div id="mcp-list"></div>
         <div class="set" style="border-bottom:0">
-          <div><b>Tambah server</b><div class="d">Isi nama, alamat endpoint MCP (mis. <code>https://contoh.com/mcp</code>), dan token bila diminta server. Klik <b>Uji</b> untuk melihat tool-nya.</div></div>
+          <div><b>Tambah server</b><div class="d">Isi nama, lalu <b>alamat</b> endpoint MCP (mis. <code>https://contoh.com/mcp</code>, token bila diminta) <b>atau perintah</b> program, mis. <code>npx -y @modelcontextprotocol/server-filesystem /home/saya/Dokumen</code> (butuh Node.js/Python di komputer ini). Klik <b>Uji</b> untuk melihat tool-nya — program pertama kali bisa butuh ±1 menit untuk diunduh.</div></div>
           <div class="ctl">
             <input type="text" id="mcp-name" placeholder="Nama, mis. Kalender Kantor" maxlength="60">
-            <input type="text" id="mcp-url" placeholder="https://…/mcp">
+            <input type="text" id="mcp-url" placeholder="https://…/mcp  atau  npx -y …">
             <input type="password" id="mcp-token" placeholder="Token (opsional)" autocomplete="off">
             <label class="row" style="font-weight:500;font-size:13px"><input type="checkbox" id="mcp-trusted"> Dipercaya (tool jalan tanpa persetujuan)</label>
             <div class="row"><button class="ghost small" id="mcp-test">Uji</button><button class="small" id="mcp-add">Tambah ke daftar</button></div>

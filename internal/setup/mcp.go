@@ -34,7 +34,11 @@ type mcpView struct {
 func (s *Service) handleMCPGet(w http.ResponseWriter, r *http.Request) {
 	out := []mcpView{}
 	for _, m := range s.cfg.MCPServers {
-		out = append(out, mcpView{ID: m.ID, Name: m.Name, URL: m.URL, Token: Mask(m.Token), HasToken: m.Token != "", Trusted: m.Trusted, Enabled: m.Enabled})
+		addr := m.URL
+		if m.Command != "" {
+			addr = m.Command
+		}
+		out = append(out, mcpView{ID: m.ID, Name: m.Name, URL: addr, Token: Mask(m.Token), HasToken: m.Token != "", Trusted: m.Trusted, Enabled: m.Enabled})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"servers": out})
 }
@@ -46,6 +50,21 @@ func (s *Service) storedMCPToken(id string) string {
 		}
 	}
 	return ""
+}
+
+// mcpAddress membedakan alamat HTTP dan perintah program lokal (stdio).
+// Mengembalikan url atau command (salah satu terisi).
+func mcpAddress(raw string) (u, command string, err error) {
+	raw = strings.TrimSpace(raw)
+	if strings.HasPrefix(raw, "http://") || strings.HasPrefix(raw, "https://") {
+		u, err = checkMCPURL(raw)
+		return u, "", err
+	}
+	args, err := mcp.SplitCommand(raw)
+	if err != nil || len(args) == 0 {
+		return "", "", fmt.Errorf("isi alamat https://… atau perintah program, mis. npx -y @modelcontextprotocol/server-filesystem /home/saya/Dokumen")
+	}
+	return "", raw, nil
 }
 
 func checkMCPURL(raw string) (string, error) {
@@ -67,7 +86,7 @@ func (s *Service) handleMCPTest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "Permintaan tidak valid.")
 		return
 	}
-	u, err := checkMCPURL(in.URL)
+	u, command, err := mcpAddress(in.URL)
 	if err != nil {
 		writeErr(w, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -76,9 +95,17 @@ func (s *Service) handleMCPTest(w http.ResponseWriter, r *http.Request) {
 	if tok == "" {
 		tok = s.storedMCPToken(in.ID)
 	}
-	c := mcp.New(u, tok, version.String())
-	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
+	// Program pertama kali bisa lama (mis. npx mengunduh paket).
+	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
+	c := mcp.New(u, tok, version.String())
+	if command != "" {
+		if c, err = mcp.NewStdio(ctx, command, nil, version.String()); err != nil {
+			writeErr(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		defer c.Close()
+	}
 	tools, err := c.ListTools(ctx)
 	if err != nil {
 		writeErr(w, http.StatusUnprocessableEntity, "Tidak terhubung: "+err.Error())
@@ -129,7 +156,7 @@ func (s *Service) handleMCPSave(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusUnprocessableEntity, fmt.Sprintf("Server #%d: beri nama (maks 60 karakter).", i+1))
 			return
 		}
-		u, err := checkMCPURL(sv.URL)
+		u, command, err := mcpAddress(sv.URL)
 		if err != nil {
 			writeErr(w, http.StatusUnprocessableEntity, fmt.Sprintf("Server %s: %v", name, err))
 			return
@@ -158,7 +185,7 @@ func (s *Service) handleMCPSave(w http.ResponseWriter, r *http.Request) {
 		default:
 			tok = t
 		}
-		out = append(out, config.MCPServerConf{ID: id, Name: name, URL: u, Token: tok, Trusted: sv.Trusted, Enabled: sv.Enabled})
+		out = append(out, config.MCPServerConf{ID: id, Name: name, URL: u, Command: command, Token: tok, Trusted: sv.Trusted, Enabled: sv.Enabled})
 	}
 	s.mu.Lock()
 	if s.saved {

@@ -40,6 +40,8 @@ type Client struct {
 	ready      bool
 	nextID     atomic.Int64
 	ServerName string
+	// stdio: server dijalankan sebagai program lokal (nil = HTTP).
+	stdio *stdioConn
 }
 
 // New membuat klien MCP.
@@ -62,6 +64,9 @@ var errSessionExpired = errors.New("sesi MCP kedaluwarsa")
 // post mengirim satu pesan JSON-RPC. Untuk request (id != 0) membaca
 // balasan JSON atau aliran SSE hingga respons ber-id sama ditemukan.
 func (c *Client) post(ctx context.Context, method string, params any, id int64) (json.RawMessage, error) {
+	if c.stdio != nil {
+		return c.stdio.send(ctx, method, params, id)
+	}
 	msg := map[string]any{"jsonrpc": "2.0", "method": method}
 	if params != nil {
 		msg["params"] = params
