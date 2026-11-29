@@ -130,6 +130,10 @@ Useful commands:
 | `/id` (Telegram) | Shows your user ID |
 | `setuju` / `tolak` (Telegram) | Approve / reject a request |
 
+Search old chats with the **Search all conversations…** box on the Chat page,
+or just ask ("what did we discuss last week about X?"). Long conversations are
+summarized automatically so IDNBot keeps the older context.
+
 Send **files** (PDF, TXT, MD, CSV, max 20 MB) straight to the Telegram bot or
 with the 📎 button in Chat, then ask for a summary or analysis. Scanned
 (image-only) PDFs can't be read yet.

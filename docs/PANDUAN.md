@@ -138,6 +138,10 @@ Perintah berguna:
 | `/id` (Telegram) | Melihat user ID-mu |
 | `setuju` / `tolak` (Telegram) | Menjawab permintaan persetujuan |
 
+Cari obrolan lama lewat kotak **Cari di semua percakapan…** di halaman Chat,
+atau tanyakan langsung ("apa yang kita bahas minggu lalu soal X?"). Percakapan
+panjang diringkas otomatis sehingga IDNBot tetap ingat konteks lama.
+
 Kirim **berkas** (PDF, TXT, MD, CSV, maks 20 MB) langsung ke bot Telegram atau
 lewat tombol 📎 di Chat, lalu minta diringkas atau dianalisis. PDF hasil
 pindaian (gambar) belum bisa dibaca.

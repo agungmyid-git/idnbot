@@ -164,6 +164,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/auth/methods", s.limit(s.handleAuthMethods))
 	s.mux.HandleFunc("POST /api/v1/auth/code", s.limit(s.handleAuthCode))
 	s.mux.HandleFunc("POST /api/v1/auth/verify", s.limit(s.handleAuthVerify))
+	s.mux.HandleFunc("GET /api/v1/messages/search", s.limit(s.auth(s.handleSearchMessages)))
 	s.mux.HandleFunc("GET /api/v1/usage", s.limit(s.auth(s.handleUsage)))
 	s.mux.HandleFunc("GET /api/v1/update", s.limit(s.auth(s.handleUpdateStatus)))
 	s.mux.HandleFunc("POST /api/v1/update/check", s.limit(s.auth(s.handleUpdateCheck)))
@@ -1212,6 +1213,21 @@ func (s *Server) handleAuthVerify(w http.ResponseWriter, r *http.Request) {
 	tok, exp := auth.NewSession(s.authToken, ttl)
 	s.store.AddAuditEntry("dashboard", "auth:login", "telegram", "ok", "")
 	writeJSON(w, http.StatusOK, map[string]any{"token": tok, "expires_at": exp.UTC().Format(time.RFC3339), "remember": in.Remember})
+}
+
+// handleSearchMessages mencari di semua obrolan (?q=…).
+func (s *Server) handleSearchMessages(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"hits": []any{}})
+		return
+	}
+	hits, err := s.store.SearchMessages(q, 30)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca pesan", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hits": hits})
 }
 
 // handleUsage merinci pemakaian token & biaya untuk rentang tanggal

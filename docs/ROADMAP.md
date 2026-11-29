@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.28.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.29.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -55,8 +55,8 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | # | Fitur | Status |
 |---|---|---|
 | 1 | Pemasang satu perintah + layanan systemd | ✅ v0.28.0 |
-| 2 | Pencarian semua obrolan lama (FTS5) | rencana |
-| 3 | Ringkasan otomatis percakapan panjang (hemat token) | rencana |
+| 2 | Pencarian semua obrolan lama (FTS5) | ✅ v0.29.0 |
+| 3 | Ringkasan otomatis percakapan panjang (hemat token) | ✅ v0.29.0 |
 | 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | rencana |
 | 5 | Buat agent dengan satu kalimat | rencana |
 | 6 | Agent saling minta bantuan (`tanya_agent`) | rencana |

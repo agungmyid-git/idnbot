@@ -51,6 +51,8 @@ type Loop struct {
 	// skills dapat diganti saat berjalan (skill baru disetujui pemilik).
 	skills atomic.Pointer[skills.Set]
 	log    *slog.Logger
+	// noSummary mematikan ringkasan percakapan di latar (dipakai uji).
+	noSummary bool
 
 	mu      sync.Mutex
 	cancels map[string]context.CancelFunc
@@ -361,6 +363,9 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				return "", err
 			}
 			l.store.AddAuditEntry("agent", "task:complete", taskID, "completed", taskID)
+			if t, err := l.store.GetTask(taskID); err == nil && t != nil {
+				l.scheduleSummary(t.SessionID)
+			}
 			return comp.Reply, nil
 		}
 		// Pastikan setiap tool call punya ID unik (sebagian provider, mis.

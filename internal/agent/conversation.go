@@ -89,6 +89,12 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 	if err != nil {
 		hist = nil
 	}
+	// Percakapan panjang: pesan lama diwakili ringkasannya (lihat summary.go).
+	if len(hist) > historyWindow+1 {
+		if sum, _ := l.store.SessionSummary(task.SessionID); sum != "" {
+			msgs = append(msgs, summaryMessage(sum))
+		}
+	}
 	return append(msgs, historyMessages(hist, task.Prompt, me, names)...)
 }
 

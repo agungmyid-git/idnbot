@@ -411,6 +411,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	// Berkas kiriman pemilik (PDF, TXT, MD, CSV) dan tool pembacanya.
 	fileStore := files.NewStore(cfg.FilesDir)
+	if err := tools.RegisterChatTools(toolReg, st); err != nil {
+		return err
+	}
 	if err := tools.RegisterFileTools(toolReg, fileStore); err != nil {
 		return err
 	}

@@ -48,7 +48,9 @@ func testLoop(t *testing.T) (*Loop, *store.Store) {
 	toolReg.Register(riskyTool{})
 	ex := tools.NewExecutor(st, toolReg, slog.Default())
 	mem := memory.New(st)
-	return NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default()), st
+	l := NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
+	l.noSummary = true // ringkasan di latar diuji terpisah (TestSummarize)
+	return l, st
 }
 
 func TestLoopSimple(t *testing.T) {
