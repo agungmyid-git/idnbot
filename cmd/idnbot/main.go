@@ -42,6 +42,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/netx"
 	"github.com/agungmyid-git/idnbot/internal/observability"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
@@ -492,6 +493,11 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
 		return err
 	}
+	// Misi: tujuan besar dikerjakan langkah demi langkah di latar.
+	missions := mission.New(st, loop, log)
+	if err := mission.RegisterTool(toolReg, missions); err != nil {
+		return err
+	}
 	// Skill dimuat saat start dan dimuat ulang (tanpa restart) setelah
 	// pemilik menyetujui/menonaktifkan draf skill.
 	var (
@@ -666,6 +672,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			return errors.Join(errs...)
 		}
 		sch.Notify = notify
+		missions.Notify = notify
 		evalRunner.Notify = notify
 		drafter.Notify = notify
 		gw.OnBudgetAlert = func(total, cap int) {
@@ -761,6 +768,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	})
 	apiServer.SetBackup(bkPaths, version.Number, requestRestart)
 	apiServer.SetEvaluator(evalRunner)
+	apiServer.SetMissions(missions)
 	apiServer.SetShutdown(quit)
 	apiServer.SetUnpriced(unpriced)
 	if tg != nil {

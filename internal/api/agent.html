@@ -248,15 +248,21 @@ function modelRows(box, models) {
   const total = models.reduce((a, m) => a + m.cost_idr, 0) || 1;
   models.forEach(m => box.append(el('div', { class: 'model-row' }, el('div', {}, document.createTextNode(m.key), el('small', { text: m.extra })), el('div', { class: 'n', text: Math.round(m.cost_idr / total * 100) + '%' }), el('div', { class: 'n', text: rp(m.cost_idr) }))));
 }
+function taskLink(sid) {
+  if (!sid || sid === 'scheduler' || sid.startsWith('ask:')) return '';
+  if (sid.startsWith('mission:')) return '/missions#' + encodeURIComponent(sid.slice(8));
+  return '/chat?session=' + encodeURIComponent(sid);
+}
 function taskRow(t, full) {
-  const tr = el('tr', { class: t.session_id ? 'click' : '' },
+  const link = taskLink(t.session_id);
+  const tr = el('tr', { class: link ? 'click' : '' },
     el('td', { style: 'white-space:nowrap', text: when(t.created_at) }),
     el('td', { class: 'prompt', title: t.prompt, text: t.prompt }),
     el('td', {}, stateBadge(t.state)),
     full ? el('td', { style: 'font-size:12.5px', text: t.model || '—' }) : null,
     full ? el('td', { class: 'num', text: t.input_tokens + t.output_tokens ? cf.format(t.input_tokens + t.output_tokens) : '—' }) : null,
     el('td', { class: 'num', text: t.cost_idr ? rp(t.cost_idr) : '—' }));
-  if (t.session_id) tr.onclick = () => { location.href = '/chat?session=' + encodeURIComponent(t.session_id); };
+  if (link) tr.onclick = () => { location.href = link; };
   if (t.error) tr.title = t.error;
   return tr;
 }

@@ -8,6 +8,20 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.33.0
+- **Misi** (menu baru 🎯): beri satu tujuan besar — mis. "riset 5 ide usaha,
+  bandingkan, lalu rekomendasikan satu". IDNBot menyusun 1–7 langkah,
+  mengerjakannya satu per satu di latar (hasil tiap langkah dipakai langkah
+  berikutnya), lalu menyusun **laporan akhir** yang dikirim ke Telegram.
+  Rencana, hasil tiap langkah, dan biaya terlihat langsung di halaman Misi.
+- Aman & hemat: batas biaya per misi (bawaan Rp5.000, maks Rp100.000), maks 2
+  misi bersamaan; langkah yang butuh izin menunggu persetujuan seperti biasa.
+  Misi bisa dibatalkan; misi yang terputus (IDNBot dimatikan) atau berhenti
+  karena batas biaya bisa **dilanjutkan** dari langkah terakhir.
+- Bisa dimulai dari chat/Telegram: "kerjakan di latar: …" (tool
+  `mission_start`). Misi tidak bisa memulai misi lain.
+- Skema database 12 (tabel `missions`), migrasi otomatis.
+
 ## 0.32.0
 - **Agent saling membantu** (tool `ask_agent` / *Tanya agent lain*): agent
   bisa meminta bantuan agent lain yang lebih ahli di tengah tugas — mis.

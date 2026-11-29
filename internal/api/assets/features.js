@@ -40,6 +40,27 @@ window.IDN_FEATURES = [
     },
   },
   {
+    id: 'missions', ico: '🎯', href: '/missions',
+    title: { id: 'Misi', en: 'Missions' },
+    short: { id: 'Satu tujuan besar, dikerjakan sampai selesai di latar, lalu dilaporkan.', en: 'One big goal, worked on in the background until done, then reported.' },
+    what: {
+      id: 'Misi cocok untuk pekerjaan yang terlalu panjang untuk satu jawaban — riset dan perbandingan, menyusun rencana, menulis lalu memeriksa tulisan. IDNBot memecah tujuanmu menjadi beberapa langkah, mengerjakan langkah demi langkah (hasil setiap langkah dipakai langkah berikutnya), lalu menyusun laporan akhir. Semua berjalan di latar: kamu boleh menutup browser, dan hasilnya dikirim ke Telegram.',
+      en: 'Missions suit work that is too long for a single answer — research and comparisons, planning, writing then reviewing. IDNBot breaks your goal into steps, works through them one by one (each step uses the previous results), then writes a final report. Everything runs in the background: you can close the browser, and the result is sent to Telegram.',
+    },
+    steps: {
+      id: ['Buka menu Misi, tulis tujuan selengkap mungkin.', 'Pilih agent yang mengerjakan dan batas biayanya (bawaan Rp5.000).', 'Klik Mulai misi — pantau rencana dan hasil tiap langkah di halaman yang sama.', 'Bisa juga dari chat atau Telegram: "kerjakan di latar: …".'],
+      en: ['Open Missions and write the goal as completely as you can.', 'Choose the agent and the cost limit (default Rp5,000).', 'Click Start mission — follow the plan and each step\'s result on the same page.', 'Or from chat or Telegram: "work on this in the background: …".'],
+    },
+    examples: {
+      id: ['Riset 5 ide usaha kecil modal di bawah 5 juta, bandingkan, dan rekomendasikan satu', 'Susun rencana belajar 4 minggu lengkap dengan materi per hari', 'Buat draf artikel 800 kata, lalu periksa dan rapikan'],
+      en: ['Research 5 small business ideas under Rp5 million, compare them, and recommend one', 'Make a 4-week learning plan with daily materials', 'Draft an 800-word article, then review and polish it'],
+    },
+    tips: {
+      id: ['Misi berhenti sendiri bila batas biaya tercapai; klik Lanjutkan untuk menaikkan batas dan meneruskan.', 'Langkah yang butuh izin (mis. membuka web) menunggu persetujuanmu seperti biasa.', 'Bila IDNBot dimatikan di tengah misi, misi terjeda dan bisa dilanjutkan.', 'Maksimal 2 misi berjalan bersamaan, masing-masing hingga 7 langkah.'],
+      en: ['A mission stops by itself at its cost limit; click Resume to raise the limit and continue.', 'Steps that need permission (e.g. opening the web) wait for your approval as usual.', 'If IDNBot is shut down mid-mission, the mission pauses and can be resumed.', 'Up to 2 missions run at once, each with up to 7 steps.'],
+    },
+  },
+  {
     id: 'telegram', ico: '✈️', href: '/setup',
     title: { id: 'Telegram', en: 'Telegram' },
     short: { id: 'Chat, persetujuan, laporan, dan peringatan biaya langsung ke HP.', en: 'Chat, approvals, reports, and cost alerts straight to your phone.' },

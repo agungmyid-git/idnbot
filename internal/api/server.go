@@ -31,6 +31,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/eval"
 	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
@@ -101,6 +102,7 @@ type Server struct {
 	restart     func()
 	relaunch    func()
 	files       *files.Store
+	missions    *mission.Runner
 	mcp         []MCPStatus
 	evals       *eval.Runner
 	tg          TelegramStatusProvider
@@ -152,6 +154,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.registerSkillRoutes()
 	s.registerAgentRoutes()
+	s.registerMissionRoutes()
 	s.mux.HandleFunc("GET /api/v1/mcp/status", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
 		list := s.mcp
 		if list == nil {

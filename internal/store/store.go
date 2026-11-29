@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 11
+const LatestSchema = 12
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -187,6 +187,33 @@ func migrate(db *sql.DB) error {
 			}
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (11)`); err != nil {
+			return err
+		}
+	}
+	if version < 12 {
+		for _, stmt := range []string{
+			// Misi: satu tujuan yang dikerjakan langkah demi langkah di latar.
+			`CREATE TABLE IF NOT EXISTS missions (
+				id TEXT PRIMARY KEY,
+				title TEXT NOT NULL,
+				goal TEXT NOT NULL,
+				agent_id TEXT NOT NULL DEFAULT 'idnbot',
+				state TEXT NOT NULL DEFAULT 'planning',
+				plan TEXT NOT NULL DEFAULT '[]',
+				step INTEGER NOT NULL DEFAULT 0,
+				cap_idr INTEGER NOT NULL DEFAULT 0,
+				result TEXT NOT NULL DEFAULT '',
+				error TEXT NOT NULL DEFAULT '',
+				created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`,
+			`CREATE INDEX IF NOT EXISTS idx_missions_created ON missions(created_at)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v12: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (12)`); err != nil {
 			return err
 		}
 	}
