@@ -108,7 +108,7 @@ Useful commands:
 
 | Write | Result |
 |---|---|
-| `ingat: teachers meeting every Monday at 7` | Saved to Memory |
+| `ingat: I prefer short answers` | Saved to Memory |
 | `@writer make a caption …` | Calls a specific agent |
 | `/skill-name …` | Uses a specific skill |
 | `/id` (Telegram) | Shows your user ID |
@@ -240,7 +240,7 @@ Tools → GitHub so updates can be downloaded.
 | The dashboard won't open | Make sure IDNBot is running (Desktop icon), then open `http://localhost:47200`. If the port is taken, IDNBot uses the next one — check `idnbot.log`. |
 | "Sign in to IDNBot" keeps appearing | Click **Send code to Telegram**. If Telegram isn't connected, use the dashboard token (see `auth_token` in `idnbot.config.json`). |
 | Sign out every device | Change the dashboard token (`auth_token`) — all sign-in sessions end immediately. |
-| Telegram doesn't reply | Home → Telegram card should say *Connected*. Office/school networks sometimes block Telegram; try a phone hotspot. |
+| Telegram doesn't reply | Home → Telegram card should say *Connected*. Office/public networks sometimes block Telegram; try a phone hotspot. |
 | "Model price not set" | Add the price in AI Models, or leave it (cost isn't counted). |
 | The vault isn't indexed | The path must be the folder containing `.obsidian`. Click **Reindex**. |
 | A PDF can't be read | Scanned PDFs aren't supported yet (needs OCR). |

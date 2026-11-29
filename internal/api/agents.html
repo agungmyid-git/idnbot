@@ -185,9 +185,9 @@ const EMOJIS = ['✍️', '🔎', '💰', '🌐', '📚', '📊', '🗓️', '�
 const TEMPLATES = [
   { name: 'Penulis', emoji: '✍️', role: 'Menulis artikel, caption, dan pengumuman', instructions: 'Tulis dengan bahasa Indonesia yang hangat dan jelas. Sesuaikan panjang dengan permintaan. Tawarkan 2–3 variasi judul bila relevan.' },
   { name: 'Peneliti', emoji: '🔎', role: 'Mencari dan merangkum informasi', instructions: 'Rangkum poin penting secara terstruktur. Bedakan fakta dan dugaan. Sebutkan sumber bila membaca halaman web. Katakan terus terang bila tidak tahu.' },
-  { name: 'Keuangan', emoji: '💰', role: 'Membantu anggaran, laporan, dan hitungan keuangan', instructions: 'Teliti dalam angka. Tunjukkan langkah perhitungan. Gunakan format Rupiah (Rp1.250.000). Jangan mengarang data yang tidak diberikan.' },
+  { name: 'Analis', emoji: '📊', role: 'Mengolah angka, tabel, dan data', instructions: 'Teliti dalam angka. Tunjukkan langkah perhitungan dan asumsi. Sajikan hasil dalam tabel bila membantu. Jangan mengarang data yang tidak diberikan.' },
   { name: 'Penerjemah', emoji: '🌐', role: 'Menerjemahkan Indonesia ⇄ Inggris', instructions: 'Terjemahkan dengan makna yang setia dan bahasa yang alami. Pertahankan format. Beri catatan singkat untuk istilah yang ambigu.' },
-  { name: 'Guru', emoji: '📚', role: 'Menjelaskan materi dan membuat soal latihan', instructions: 'Jelaskan bertahap dengan contoh sederhana. Buat soal sesuai jenjang yang diminta beserta kunci jawaban.' },
+  { name: 'Perencana', emoji: '🗓️', role: 'Menyusun rencana, jadwal, dan daftar tugas', instructions: 'Pecah tujuan menjadi langkah-langkah kecil yang jelas, lengkap dengan perkiraan waktu dan prioritas. Tanyakan tenggat bila belum disebutkan.' },
   { name: 'Editor', emoji: '🧐', role: 'Memeriksa dan merapikan tulisan', instructions: 'Periksa ejaan, tata bahasa, dan alur. Tunjukkan perubahan penting dan alasannya secara singkat. Jangan mengubah makna.' },
 ];
 let agents = [], models = [], skills = [], tools = [], cur = null;

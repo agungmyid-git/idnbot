@@ -107,7 +107,7 @@ Perintah berguna:
 
 | Tulis | Hasil |
 |---|---|
-| `ingat: rapat guru tiap Senin jam 7` | Disimpan ke Memori |
+| `ingat: saya lebih suka jawaban singkat` | Disimpan ke Memori |
 | `@penulis buatkan caption …` | Memanggil agent tertentu |
 | `/nama-skill …` | Memakai skill tertentu |
 | `/id` (Telegram) | Melihat user ID-mu |
@@ -245,7 +245,7 @@ Tools → GitHub agar pembaruan bisa diunduh.
 | Halaman dashboard tidak terbuka | Pastikan IDNBot berjalan (ikon di Desktop), lalu buka `http://localhost:47200`. Bila port terpakai, IDNBot memakai port berikutnya — lihat `idnbot.log`. |
 | "Masuk ke IDNBot" terus muncul | Klik **Kirim kode ke Telegram**. Bila Telegram belum terhubung, pakai token dashboard (lihat `auth_token` di `idnbot.config.json`). |
 | Ingin semua perangkat keluar | Ganti token dashboard (`auth_token`) — semua sesi masuk langsung batal. |
-| Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/sekolah kadang memblokir Telegram; coba hotspot HP. |
+| Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/publik kadang memblokir Telegram; coba hotspot HP. |
 | "Harga model belum diisi" | Isi harga di Model AI, atau biarkan (biaya tidak dihitung). |
 | Vault tidak terindeks | Path harus folder yang berisi `.obsidian`. Klik **Indeks ulang**. |
 | PDF tidak terbaca | PDF hasil pindaian belum didukung (butuh OCR). |
