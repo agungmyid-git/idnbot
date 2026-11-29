@@ -47,6 +47,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/setup"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/sysmon"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
 
@@ -673,6 +674,35 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiServer.SetVault(vlt)
 	}
 	apiServer.SetUpdater(updater, requestRelaunch)
+	// Pemantauan sistem 24/7 (halaman Sistem + peringatan Telegram).
+	dataDir := filepath.Dir(cfg.DBPath)
+	mon := monitorFor(parent, dataDir)
+	var monNotify func(ctx context.Context, text string) error
+	if cfg.MonitorAlerts && len(notifyTargets) > 0 {
+		monNotify = func(ctx context.Context, text string) error {
+			var errs []error
+			for _, ch := range notifyTargets {
+				if ch.SelfID() != "" {
+					errs = append(errs, ch.Send(ctx, ch.SelfID(), text))
+				}
+			}
+			return errors.Join(errs...)
+		}
+	}
+	mon.Attach(st, monNotify)
+	defer mon.Attach(nil, nil)
+	logPath := os.Getenv("IDNBOT_LOG_FILE")
+	if logPath == "" {
+		logPath = "idnbot.log"
+	}
+	apiServer.SetMonitor(mon, dataDir, map[string][]string{
+		"Database":   {cfg.DBPath, cfg.DBPath + "-wal", cfg.DBPath + "-shm"},
+		"Cadangan":   {cfg.BackupDir},
+		"Berkas":     {cfg.FilesDir},
+		"Skill":      {cfg.SkillsDir},
+		"Log":        {logPath, logPath + ".1"},
+		"Pengaturan": {cfg.ConfigPath},
+	})
 	apiServer.SetBackup(bkPaths, version.Number, requestRestart)
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetShutdown(quit)
@@ -820,6 +850,21 @@ func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.
 	}
 	wg.Wait()
 	return out
+}
+
+// procMonitor memantau komputer sepanjang proses (tidak ikut dimuat ulang
+// saat pengaturan disimpan, agar riwayat & status peringatan tidak hilang).
+var (
+	procMonitorOnce sync.Once
+	procMonitor     *sysmon.Monitor
+)
+
+func monitorFor(ctx context.Context, dataDir string) *sysmon.Monitor {
+	procMonitorOnce.Do(func() {
+		procMonitor = sysmon.NewMonitor(dataDir, nil)
+		go procMonitor.Run(ctx)
+	})
+	return procMonitor
 }
 
 // errRelaunch menandai bahwa program baru sudah terpasang dan proses ini

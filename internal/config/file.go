@@ -51,6 +51,8 @@ type File struct {
 	BackupDaily      *bool   `json:"backup_daily,omitempty"`
 	BackupCopyDir    *string `json:"backup_copy_dir,omitempty"`
 	BackupWithConfig *bool   `json:"backup_with_config,omitempty"`
+	// Peringatan kondisi komputer ke Telegram (halaman Sistem).
+	MonitorAlerts *bool `json:"monitor_alerts,omitempty"`
 }
 
 // Jenis penyedia model.
@@ -248,6 +250,9 @@ func (f File) apply(c *Config) {
 	if f.BackupWithConfig != nil {
 		c.BackupWithConfig = *f.BackupWithConfig
 	}
+	if f.MonitorAlerts != nil {
+		c.MonitorAlerts = *f.MonitorAlerts
+	}
 }
 
 // EnvLocked mengembalikan nama kolom berkas konfigurasi yang nilainya
@@ -264,7 +269,7 @@ func EnvLocked() []string {
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
 		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},
 		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
-		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
+		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"monitor_alerts", "IDNBOT_MONITOR_ALERTS"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
 	}
 	var out []string
 	for _, p := range pairs {

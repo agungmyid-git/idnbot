@@ -92,6 +92,7 @@ type Server struct {
 	vault       *vault.Vault
 	updater     *update.Updater
 	codes       *auth.Codes
+	sys         *systemState
 	backupPaths backup.Paths
 	backupVer   string
 	restart     func()
@@ -122,6 +123,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /memory", s.limit(page(memoryHTML)))
 	s.mux.HandleFunc("GET /tools", s.limit(page(toolsHTML)))
 	s.mux.HandleFunc("GET /about", s.limit(page(aboutHTML)))
+	s.mux.HandleFunc("GET /system", s.limit(page(systemHTML)))
+	s.mux.HandleFunc("GET /api/v1/system", s.limit(s.auth(s.handleSystem)))
+	s.mux.HandleFunc("GET /api/v1/system/history", s.limit(s.auth(s.handleSystemHistory)))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.Handle("GET /assets/", assetHandler())
 	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {

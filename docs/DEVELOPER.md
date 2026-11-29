@@ -65,6 +65,7 @@ Konfigurasi lewat environment:
 | `IDNBOT_VAULT_DIR` | kosong | Folder vault Obsidian sebagai memori terstruktur (indeks catatan, tautan, backlink, tag; tool `vault_*`). Juga bisa lewat menu Tools |
 | `IDNBOT_VAULT_WRITE_FOLDER` | `IDNBot` | Subfolder vault tempat IDNBot menulis catatan sendiri |
 | `IDNBOT_TELEGRAM_API` | `https://api.telegram.org` | Alamat Bot API Telegram (server Bot API sendiri / pengujian) |
+| `IDNBOT_MONITOR_ALERTS` | `1` | `0` mematikan peringatan kondisi komputer (disk/RAM/CPU/suhu) ke Telegram |
 | `IDNBOT_BACKUP_DAILY` | `1` | `0` mematikan cadangan otomatis harian (10 terakhir disimpan di `IDNBOT_BACKUP_DIR`) |
 | `IDNBOT_BACKUP_COPY_DIR` | kosong | Folder salinan cadangan tambahan (mis. folder Google Drive). Juga bisa lewat Beranda → Data & cadangan |
 | `IDNBOT_UPDATE_REPO` | `agungmyid-git/idnbot` | Repositori GitHub sumber pembaruan otomatis. Repo privat memakai token GitHub (menu Tools) dengan izin Contents: Read |

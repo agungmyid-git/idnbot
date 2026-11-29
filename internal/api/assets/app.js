@@ -51,6 +51,7 @@
     { href: '/skills', ico: '🧩', label: 'Skill' },
     { href: '/tools', ico: '🔧', label: 'Tools' },
     { href: '/models', ico: '🧠', label: 'Model AI' },
+    { href: '/system', ico: '🖥️', label: 'Sistem' },
     { href: '/setup', ico: '⚙️', label: 'Pengaturan' },
   ];
   const path = location.pathname.replace(/\/+$/, '') || '/';
@@ -67,12 +68,12 @@
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="sidebar-foot">' +
       '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
-      '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span>' +
-      '<button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">Keluar</button></div>' +
+      '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
       '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🇮🇩 ID' : '🇬🇧 EN') + '</button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
-      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a>' +
+      '<div class="foot-links"><button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
+      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a></div>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
