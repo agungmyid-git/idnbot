@@ -68,7 +68,7 @@ Python/Node).
 | 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | Nouride | ✅ v0.34.0 |
 | 9 | Profil orang + rapikan memori tiap malam | Nouride, Hermes | ✅ v0.35.0 |
 | 10 | Dashboard bisa dipasang di HP (PWA) | OpenBot | ✅ v0.31.0 |
-| 11 | Deteksi Ollama + model gratis saat setup | OpenBot | rencana |
+| 11 | Deteksi Ollama + model gratis saat setup | OpenBot | ✅ v0.36.0 |
 | 12 | Webhook pemicu agent | Nouride | rencana |
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | Nouride | rencana |
 
