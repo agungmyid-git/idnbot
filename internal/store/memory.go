@@ -423,3 +423,62 @@ func clip(t string, n int) string {
 	}
 	return t
 }
+
+// ListMemoriesByKind mengembalikan memori utama (milik pemilik) satu jenis.
+func (s *Store) ListMemoriesByKind(kind string, limit int) ([]Memory, error) {
+	rows, err := s.DB.Query(
+		`SELECT id, user_id, kind, content, retention_days, created_at, updated_at
+		 FROM memories WHERE kind = ? AND user_id = 'owner' ORDER BY updated_at DESC, rowid DESC LIMIT ?`, kind, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Memory
+	for rows.Next() {
+		var m Memory
+		if err := rows.Scan(&m.ID, &m.UserID, &m.Kind, &m.Content, &m.RetentionDays, &m.CreatedAt, &m.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// OwnerMemories mengembalikan memori utama (bukan memori pribadi agent).
+func (s *Store) OwnerMemories(limit int) ([]Memory, error) {
+	rows, err := s.DB.Query(
+		`SELECT id, user_id, kind, content, retention_days, created_at, updated_at
+		 FROM memories WHERE user_id = 'owner' ORDER BY created_at, rowid LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Memory
+	for rows.Next() {
+		var m Memory
+		if err := rows.Scan(&m.ID, &m.UserID, &m.Kind, &m.Content, &m.RetentionDays, &m.CreatedAt, &m.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// UserMessagesSince mengembalikan pesan pemilik (role user) sejak waktu
+// tertentu, terlama dulu — bahan profil orang.
+func (s *Store) UserMessagesSince(since time.Time, limit int) ([]string, error) {
+	rows, err := s.DB.Query(`SELECT content FROM messages WHERE role = 'user' AND created_at >= ?
+		ORDER BY created_at DESC, rowid DESC LIMIT ?`, since.UTC().Format("2006-01-02 15:04:05"), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var c string
+		if rows.Scan(&c) == nil {
+			out = append([]string{c}, out...)
+		}
+	}
+	return out, rows.Err()
+}

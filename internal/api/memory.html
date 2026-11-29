@@ -28,6 +28,12 @@
   .mem .edit { grid-column: 1 / -1; }
   .k-fact { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   .k-preference { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .k-person { background: #f3e8ff; color: #7c3aed; border-color: transparent; }
+  :root[data-theme="dark"] .k-person { background: #2e1f4d; color: #c4b5fd; }
+  .mem-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .mem-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .tidy { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .tidy p { margin: 2px 0 0; }
   .k-instruction { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
   .recall { margin-top: 10px; }
   .recall ol { margin: 6px 0 0; padding-left: 20px; }
@@ -47,19 +53,26 @@
         <div><h1>Memori</h1><p>Hal yang diingat IDNBot tentang kamu — dipakai otomatis saat menjawab.</p></div>
       </div>
 
-      <div class="stats" style="margin-bottom:16px">
+      <div class="stats mem-stats" style="margin-bottom:16px">
         <div class="card stat" style="margin:0"><div class="label">Total</div><div class="value" id="s-all">0</div></div>
         <div class="card stat" style="margin:0"><div class="label">Fakta</div><div class="value" id="s-fact">0</div></div>
         <div class="card stat" style="margin:0"><div class="label">Preferensi</div><div class="value" id="s-preference">0</div></div>
         <div class="card stat" style="margin:0"><div class="label">Instruksi</div><div class="value" id="s-instruction">0</div></div>
+        <div class="card stat" style="margin:0"><div class="label">Orang</div><div class="value" id="s-person">0</div></div>
       </div>
+
+      <section class="card tidy">
+        <div><h2 style="margin:0">🧹 Rapikan memori</h2>
+          <p class="muted" id="tidy-info">Setiap malam pukul 02.30 IDNBot memperbarui profil orang yang kamu sebut di chat dan menggabungkan memori yang dobel.</p></div>
+        <button class="ghost" id="tidy-btn">Rapikan sekarang</button>
+      </section>
 
       <div class="grid grid-2" style="margin-bottom:0">
         <section class="card">
           <h2>Tambah memori</h2>
           <p class="lead">Satu hal per memori. Bisa juga lewat chat: <code>ingat: …</code></p>
           <div class="add-row">
-            <select id="add-kind"><option value="fact">Fakta</option><option value="preference">Preferensi</option><option value="instruction">Instruksi</option></select>
+            <select id="add-kind"><option value="fact">Fakta</option><option value="preference">Preferensi</option><option value="instruction">Instruksi</option><option value="person">Orang</option></select>
             <div><textarea id="add-text" rows="2" maxlength="500" placeholder="mis. Saya lebih suka jawaban singkat dalam bentuk poin"></textarea><div class="counter" id="add-count">0 / 500</div></div>
             <button id="add-btn">Simpan</button>
           </div>
@@ -81,6 +94,7 @@
           <button class="pill" data-kind="fact">Fakta</button>
           <button class="pill" data-kind="preference">Preferensi</button>
           <button class="pill" data-kind="instruction">Instruksi</button>
+          <button class="pill" data-kind="person">Orang</button>
         </div>
         <div id="list"><div class="empty">memuat…</div></div>
         <div class="more hidden" id="more"><button class="ghost small" id="more-btn">Tampilkan lebih banyak</button></div>
@@ -92,7 +106,7 @@
           <li>Jumlah memori tidak dibatasi; satu memori maksimal 500 karakter.</li>
           <li>Setiap pesan, IDNBot otomatis memakai <b>5 memori paling relevan</b>; agen dapat mencari lebih banyak bila perlu.</li>
           <li>Pencarian memakai kecocokan kata (<span id="embed-state">memeriksa…</span>). Pencarian berbasis makna (vektor) bisa diaktifkan di menu <a href="/tools">Tools</a> — butuh Ollama.</li>
-          <li><b>Fakta</b>: hal tentang kamu. <b>Preferensi</b>: hal yang kamu suka/tidak suka. <b>Instruksi</b>: aturan cara IDNBot bekerja.</li>
+          <li><b>Fakta</b>: hal tentang kamu. <b>Preferensi</b>: hal yang kamu suka/tidak suka. <b>Instruksi</b>: aturan cara IDNBot bekerja. <b>Orang</b>: profil orang yang kamu kenal, ditulis <code>Nama: keterangan</code> — otomatis dipakai setiap kali nama itu disebut.</li>
         </ul>
       </section>
     </div>
@@ -135,7 +149,7 @@ $('login-btn').onclick = async () => {
 };
 $('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
 
-const KIND = { fact: 'Fakta', preference: 'Preferensi', instruction: 'Instruksi' };
+const KIND = { fact: 'Fakta', preference: 'Preferensi', instruction: 'Instruksi', person: 'Orang' };
 function parseTime(s) { if (!s) return null; const d = new Date(s.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z')); return isNaN(d) ? null : d; }
 const fmtDate = s => { const d = parseTime(s); return d ? d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
 let all = [], kind = '', shown = 50;
@@ -144,12 +158,32 @@ async function load() {
   try {
     all = (await api('/api/v1/memory')).memories || [];
     $('s-all').textContent = all.length;
-    ['fact', 'preference', 'instruction'].forEach(k => $('s-' + k).textContent = all.filter(m => m.kind === k).length);
+    ['fact', 'preference', 'instruction', 'person'].forEach(k => $('s-' + k).textContent = all.filter(m => m.kind === k).length);
     render();
   } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
   try { const a = await api('/api/v1/settings/advanced'); $('embed-state').textContent = a.settings.embed ? 'plus pencarian makna/vektor aktif' : 'pencarian makna/vektor belum aktif'; }
   catch { $('embed-state').textContent = 'pencarian makna/vektor belum aktif'; }
 }
+const TT = t => (IDN.tr ? IDN.tr(t) : t);
+function tidyText(r) {
+  if (!r) return null;
+  const when = new Date(r.at).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (r.error) return (IDN.lang === 'en' ? 'Last tidy-up (' : 'Terakhir dirapikan (') + when + '): ⚠ ' + r.error;
+  return IDN.lang === 'en'
+    ? 'Last tidy-up (' + when + '): ' + r.people_new + ' new people, ' + r.people_updated + ' updated, ' + r.merged + ' duplicates merged.'
+    : 'Terakhir dirapikan (' + when + '): ' + r.people_new + ' profil orang baru, ' + r.people_updated + ' diperbarui, ' + r.merged + ' memori dobel digabung.';
+}
+async function loadTidy() { try { const r = await api('/api/v1/memory/tidy'); const t = tidyText(r.last); if (t) $('tidy-info').textContent = t; } catch {} }
+$('tidy-btn').onclick = async () => {
+  const b = $('tidy-btn'); b.disabled = true; const old = b.textContent; b.textContent = TT('Merapikan…');
+  try { const r = await api('/api/v1/memory/tidy', { method: 'POST', body: '{}' }); $('tidy-info').textContent = tidyText(r); load(); }
+  catch (e) { $('tidy-info').textContent = '⚠ ' + e.message; }
+  finally { b.disabled = false; b.textContent = old; }
+};
+loadTidy();
+$('add-kind').addEventListener('change', () => {
+  $('add-text').placeholder = TT($('add-kind').value === 'person' ? 'mis. Rina: rekan kerja, mengurus laporan bulanan' : 'mis. Saya lebih suka jawaban singkat dalam bentuk poin');
+});
 function render() {
   const q = $('filter').value.trim().toLowerCase();
   const items = all.filter(m => (!kind || m.kind === kind) && (!q || m.content.toLowerCase().includes(q)));

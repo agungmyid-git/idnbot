@@ -42,6 +42,7 @@ var catalog = map[string]string{
 	"tool internal ini selalu otomatis":                                   "this internal tool is always automatic",
 	"tool berisiko tinggi selalu meminta persetujuan":                     "high-risk tools always ask for approval",
 	"mode harus kosong, ask, auto, atau off":                              "mode must be empty, ask, auto, or off",
+	"perapian memori sedang berjalan":                                     "memory tidy-up is already running",
 	"fitur misi tidak aktif":                                              "missions are not active",
 	"gagal membaca misi":                                                  "failed to read missions",
 	"batas biaya misi harus 0–100000":                                     "the mission cost limit must be 0–100000",

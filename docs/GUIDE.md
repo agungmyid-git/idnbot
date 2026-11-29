@@ -279,6 +279,14 @@ Tools → GitHub so updates can be downloaded.
 Still stuck? Check `idnbot.log` in the IDNBot folder, or open an issue on
 GitHub.
 
+### People profiles & automatic memory tidy-up
+
+In **Memory**, the **People** type stores profiles of people you know
+(`Rina: coworker, handles the monthly report`). Whenever the name comes up,
+the profile is used. Every night (02:30) IDNBot updates profiles from that
+day's chats and merges duplicate memories; a summary goes to Telegram. Click
+**Tidy up now** to run it any time, or turn it off with `IDNBOT_MEMORY_TIDY=0`.
+
 ### Missions — big jobs in the background
 
 **Missions** → write the goal (e.g. "research 5 small business ideas, compare

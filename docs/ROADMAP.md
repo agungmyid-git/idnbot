@@ -62,7 +62,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 6 | Agent saling minta bantuan (`ask_agent`) | ✅ v0.32.0 |
 | 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | ✅ v0.33.0 |
 | 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | ✅ v0.34.0 |
-| 9 | Profil orang + rapikan memori tiap malam | rencana |
+| 9 | Profil orang + rapikan memori tiap malam | ✅ v0.35.0 |
 | 10 | Dashboard bisa dipasang di HP (PWA) | ✅ v0.31.0 |
 | 11 | Deteksi Ollama + model gratis saat setup | rencana |
 | 12 | Webhook pemicu agent | rencana |

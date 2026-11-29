@@ -111,9 +111,14 @@ func (s *Service) Backfill(ctx context.Context) (int, error) {
 // New membuat layanan memori.
 func New(st *store.Store) *Service { return &Service{store: st} }
 
-// Save menyimpan memori baru. kind: fact, preference, instruction.
+// ValidKind: jenis memori yang dikenal.
+func ValidKind(k string) bool {
+	return k == "fact" || k == "preference" || k == "instruction" || k == KindPerson
+}
+
+// Save menyimpan memori baru. kind: fact, preference, instruction, person.
 func (s *Service) Save(kind, content string) (*store.Memory, error) {
-	if kind != "fact" && kind != "preference" && kind != "instruction" {
+	if !ValidKind(kind) {
 		kind = "fact"
 	}
 	id := "mem_" + newID()
@@ -150,7 +155,7 @@ func (s *Service) SaveFor(owner, kind, content string) (*store.Memory, error) {
 	if owner == "" || owner == "owner" {
 		return s.Save(kind, content)
 	}
-	if kind != "fact" && kind != "preference" && kind != "instruction" {
+	if !ValidKind(kind) {
 		kind = "fact"
 	}
 	id := "mem_" + newID()
@@ -333,7 +338,11 @@ func FormatContext(mems []store.Memory) string {
 	b.WriteString("Yang diingat tentang pengguna:\n")
 	for _, m := range mems {
 		b.WriteString("- [")
-		b.WriteString(m.Kind)
+		if m.Kind == KindPerson {
+			b.WriteString("orang")
+		} else {
+			b.WriteString(m.Kind)
+		}
 		b.WriteString("] ")
 		b.WriteString(m.Content)
 		b.WriteString("\n")

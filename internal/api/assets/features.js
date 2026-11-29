@@ -94,8 +94,8 @@ window.IDN_FEATURES = [
       en: ['Add memories in the Memory menu, or write "ingat: …" in chat.', 'Choose a type: Fact, Preference, or Instruction.', 'Use "Test recall" to see which memories would be used for a message.', 'Edit or delete memories that no longer apply.'],
     },
     tips: {
-      id: ['Satu hal per memori, maksimal 500 karakter — jumlahnya tidak dibatasi.', 'Pencarian berbasis makna (vektor) bisa diaktifkan di Tools bila ada Ollama.', 'Untuk catatan panjang yang saling terkait, pakai Vault Obsidian.'],
-      en: ['One thing per memory, up to 500 characters — no limit on how many.', 'Meaning-based (vector) search can be enabled in Tools if you run Ollama.', 'For long, interlinked notes, use the Obsidian vault.'],
+      id: ['Pilih jenis Orang untuk mencatat orang yang kamu kenal ("Rina: rekan kerja, mengurus laporan") — profilnya otomatis dipakai setiap kali namanya disebut.', 'Setiap malam IDNBot merapikan memori: memperbarui profil orang dari chat hari itu dan menggabungkan memori yang dobel. Bisa juga klik Rapikan sekarang.', 'Satu hal per memori, maksimal 500 karakter — jumlahnya tidak dibatasi.', 'Pencarian berbasis makna (vektor) bisa diaktifkan di Tools bila ada Ollama.', 'Untuk catatan panjang yang saling terkait, pakai Vault Obsidian.'],
+      en: ['Choose the People type to note people you know ("Rina: coworker, handles reports") — the profile is used automatically whenever the name comes up.', 'Every night IDNBot tidies memory: it updates people profiles from that day\'s chats and merges duplicate memories. You can also click Tidy up now.', 'One thing per memory, up to 500 characters — no limit on how many.', 'Meaning-based (vector) search can be enabled in Tools if you run Ollama.', 'For long, interlinked notes, use the Obsidian vault.'],
     },
   },
   {

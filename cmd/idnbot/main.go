@@ -51,6 +51,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/sysmon"
+	"github.com/agungmyid-git/idnbot/internal/tidy"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
 
@@ -495,6 +496,8 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	// Misi: tujuan besar dikerjakan langkah demi langkah di latar.
 	missions := mission.New(st, loop, log)
+	// Perapian memori tiap malam (profil orang + gabung memori dobel).
+	tidier := tidy.New(st, mem, loop, log)
 	if err := mission.RegisterTool(toolReg, missions); err != nil {
 		return err
 	}
@@ -674,6 +677,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 		sch.Notify = notify
 		missions.Notify = notify
+		tidier.Notify = notify
 		evalRunner.Notify = notify
 		drafter.Notify = notify
 		gw.OnBudgetAlert = func(total, cap int) {
@@ -770,6 +774,10 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	apiServer.SetBackup(bkPaths, version.Number, requestRestart)
 	apiServer.SetEvaluator(evalRunner)
 	apiServer.SetMissions(missions)
+	apiServer.SetTidier(tidier)
+	if os.Getenv("IDNBOT_MEMORY_TIDY") != "0" { // tiap malam 02.30 (zona jadwal)
+		tidier.Start(ctx, scheduler.Location, 2, 30)
+	}
 	apiServer.SetShutdown(quit)
 	apiServer.SetUnpriced(unpriced)
 	if tg != nil {
