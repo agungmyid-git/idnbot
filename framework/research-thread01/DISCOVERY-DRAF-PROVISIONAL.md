@@ -14,7 +14,7 @@ Status: **SELURUH JAWABAN DI BAWAH INI BERSTATUS PROVISIONAL** — draf tim rise
 Pemilik proyek menyatakan **setuju** atas seluruh jawaban draf Q1–Q4 dan Q7–Q8. Status jawaban berubah dari PROVISIONAL menjadi ANSWERED. Q6 tetap PROVISIONAL (angka diputuskan, ditinjau ulang setelah 30 hari pemakaian).
 
 ## Konteks pengguna yang dipakai sebagai dasar draf
-- Developer IT (IT Developer di Servitium), berpengalaman teknis, membangun sendiri portal keluarga di STB bekas modem IndiHome memakai [tautan dihapus].
+- Developer IT (IT Developer di Servitium), berpengalaman teknis, membangun sendiri portal keluarga di STB bekas modem IndiHome memakai Referensi A.com.
 - Infrastruktur: VPS Contabo (spesifikasi belum diketahui) + server rumah STB (HG680P-class, 2 GB RAM).
 - Berbahasa Indonesia; seluruh komunikasi dan dokumentasi proyek dalam Bahasa Indonesia.
 - Sensitif biaya: investor SIP reksa dana Rp1 jt/bln, pantau harga saham, usaha web Rp100 ribu; target biaya IDNBot ≤Rp500/task.

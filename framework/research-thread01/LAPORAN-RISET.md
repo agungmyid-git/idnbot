@@ -49,7 +49,7 @@ Pola yang muncul di semua runtime ringan: **satu proses, SQLite in-process, agen
 
 ## 3. Audit lima kandidat wajib Thread 01
 ### 3.1 Referensi A — benchmark arsitektur (REJECT sebagai basis kode)
-- Daemon satu biner (Bun, SQLite), lantai RAM **64 MB terukur** (dok resmi, 17 Okt 2026), idle 1 agen ~65–75 MB, tanpa Postgres/Redis/GPU. **Terverifikasi** ([tautan dihapus] + README repo, 23 Nov 2026).
+- Daemon satu biner (Bun, SQLite), lantai RAM **64 MB terukur** (dok resmi, 17 Okt 2026), idle 1 agen ~65–75 MB, tanpa Postgres/Redis/GPU. **Terverifikasi** ([tautan Referensi A dihapus] + README repo, 23 Nov 2026).
 - Fitur lengkap: multi-agen, scheduler + misi jangka panjang, memory nightly pass, approval gate, access gate, dashboard bawaan, kanal Telegram/Discord/WhatsApp. **Terverifikasi.**
 - Lisensi **FSL-1.1-ALv2** (terverifikasi, README 23 Nov 2026): boleh dipakai untuk apa pun kecuali produk pesaing; tiap versi menjadi Apache 2.0 dua tahun setelah rilis. Lisensi ini sudah berubah sekali (dari PolyForm Noncommercial sekitar awal November 2026 — parsial, tanggal pasti tidak terverifikasi). Proyek baru 2 bulan, 116 bintang, vendor tunggal.
 - **Rekomendasi: REJECT sebagai basis kode; jadikan benchmark arsitektur.** Komponen MIT-nya (wa-bridge, skill/template) bebas dipakai. **[Analisis]**
@@ -65,8 +65,8 @@ Pola yang muncul di semua runtime ringan: **satu proses, SQLite in-process, agen
 - Gateway idle **913 MB–1.053 MB** (belum terverifikasi, benchmark sekunder) — 4× target. 722 advisory keamanan 2026 (belum terverifikasi, sekunder); sandbox/approval off default.
 - **Rekomendasi: REJECT reuse; INTEGRATE pola** (permission modes, format `SKILL.md`). **[Analisis]**
 
-### 3.4 Referensi C (Referensi C) — reject, pantau AG-UI
-- Template MIT (terverifikasi), 13.190 bintang, tetapi memori/threads bergantung pada Referensi C Intelligence berlisensi terpisah (gratis personal, berbayar produksi); arsitektur kelas enterprise (Kubernetes ~3,15 vCPU, Postgres, komputer Docker per bot).
+### 3.4 Referensi C (pengembang Referensi C) — reject, pantau AG-UI
+- Template MIT (terverifikasi), 13.190 bintang, tetapi memori/threads bergantung pada pengembang Referensi C Intelligence berlisensi terpisah (gratis personal, berbayar produksi); arsitektur kelas enterprise (Kubernetes ~3,15 vCPU, Postgres, komputer Docker per bot).
 - Governansi fail-closed terbaik di daftar ini (gateway audit-first, kebijakan CEL). **Terverifikasi** (README repo).
 - **Rekomendasi: REJECT sebagai basis; pantau protokol AG-UI** untuk interop masa depan; adopsi pola keamanan sebagai prinsip. **[Analisis]**
 

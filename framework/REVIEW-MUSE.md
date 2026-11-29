@@ -39,7 +39,7 @@ Bahasa, runtime, database, queue, observability — semuanya masih "untuk dieval
 
 ### 3. Persona dan use case kosong
 Thread 02 meminta persona dan jobs-to-be-done, tapi belum ada isinya. Pertanyaan paling menentukan: **IDNBot untuk siapa?** Pemakaian pribadi Agung saja, atau produk untuk publik? Jawabannya mengubah model auth, multi-tenancy, distribusi, dan dukungan.
-*Catatan konteks:* pengguna membangun Portal Keluarga Cemari di [tautan dihapus] dan menulis seri blog tentang Referensi B — keduanya masuk daftar audit Thread 01, jadi risetnya punya relevansi pribadi.
+*Catatan konteks:* pengguna membangun Portal Keluarga Cemari di Referensi A.com dan menulis seri blog tentang Referensi B — keduanya masuk daftar audit Thread 01, jadi risetnya punya relevansi pribadi.
 
 ### 4. Tumpang tindih kepemilikan
 - Token Efficiency Engine ada di Thread 05 (wajib v0.1) dan Thread 07 (penyempurnaan) — batas kepemilikannya perlu dinyatakan eksplisit.

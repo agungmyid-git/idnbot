@@ -30,7 +30,7 @@ Catatan sitasi: sumber GitHub di trek C dan D ditulis dalam bentuk `GitHub: org/
 | A19 | everpod.ai — "Referensi B alternatives" (Nov 2026) | sekunder | 23 Nov 2026 | Referensi B v0.23.3 (20 Nov 2026); Referensi E 2026.11.6 (19 Nov 2026); default approval Referensi B vs Referensi E | Belum terverifikasi |
 | A20 | betterclaw.io — "Referensi B vs Pi" (16 Nov 2026) | sekunder | 23 Nov 2026 | Referensi B v0.23.1 (9 Nov); cron bawaan; memori MEMORY.md/USER.md berkapas; safety default | Belum terverifikasi |
 | A21 | ithub.directory — profil Referensi B; ramadigital.id — Referensi B 0.22.6 (3 Nov 2026); blog.lightsoutlabs.ai — perbandingan Referensi E alternatives (4 Nov 2026) | sekunder | 23 Nov 2026 | Referensi B v0.23.0 Hearth; cron catch-up; skill lock; hook pre_llm_call; risiko learning loop; backend | Belum terverifikasi |
-| A22 | [tautan dihapus] — "Referensi B hardware requirements" (10 Nov 2026); standardcompute.com — VPS Referensi B (13 Okt 2026); playnhost.com — Referensi B 24/7 (7 Nov 2026) | sekunder | 23 Nov 2026 | Minimum resmi 1 GB RAM; gateway idle ~300 MB (dok); instalasi 2,5 GB; lonjakan installer/update | Belum terverifikasi |
+| A22 | [tautan Referensi B dihapus] — "Referensi B hardware requirements" (10 Nov 2026); standardcompute.com — VPS Referensi B (13 Okt 2026); playnhost.com — Referensi B 24/7 (7 Nov 2026) | sekunder | 23 Nov 2026 | Minimum resmi 1 GB RAM; gateway idle ~300 MB (dok); instalasi 2,5 GB; lonjakan installer/update | Belum terverifikasi |
 | A23 | Wikipedia — Referensi B; digitalapplied.com — Referensi B v0.10 (18 Apr 2026); tencentcloud.com — profil Referensi B | sekunder | 23 Nov 2026 | Peluncuran Feb 2026; MIT; 118 skill v0.10; memori 3 lapis; SQLite+FTS5 | Belum terverifikasi |
 | A24 | stork.ai, opensourcedrop.com, kanerika.com, intelligenttools.co — status Referensi N & penerusnya | sekunder | 23 Nov 2026 | Arsip 16 Okt 2026; v0.7.5 (30 Sep 2025); hardening tak dirilis; MAF 1.24.0; Referensi Z 1.2.2; ukuran instalasi MAF 662 MB/Referensi N 45 MB | Belum terverifikasi |
 | A25 | anavem.com — profil Referensi O, Referensi I, refj, Referensi G, Referensi K (verifikasi 3–4 Okt 2026) | sekunder | 23 Nov 2026 | Lisensi + rilis terakhir per awal Okt 2026 (pembanding) | Belum terverifikasi |
@@ -56,20 +56,20 @@ Catatan sitasi: sumber GitHub di trek C dan D ditulis dalam bentuk `GitHub: org/
 
 | ID | Sumber | Jenis | Tgl akses | Klaim yang didukung | Label |
 |---|---|---|---|---|---|
-| B01 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
-| B02 | [tautan dihapus] | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
-| B03 | [tautan dihapus] | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
-| B04 | [tautan dihapus] | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
-| B05 | [tautan dihapus] | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
-| B06 | [tautan dihapus] | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
-| B07 | [tautan dihapus] | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
-| B08 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
-| B09 | [tautan dihapus] | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
-| B10 | [tautan dihapus] | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
+| B01 | [tautan Referensi A dihapus] (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
+| B02 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
+| B03 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
+| B04 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
+| B05 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
+| B06 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
+| B07 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
+| B08 | [tautan Referensi C dihapus] (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
+| B09 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
+| B10 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
 | B11 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | MIT; 50.270 bintang/8.761 fork/5.397 commit/23 rilis; dibuat 1 Feb 2026; v0.4.1; gateway Python; WebUI+TUI; 15+ kanal; MCP; Dream; Automations; instalasi | Terverifikasi |
 | B12 | [tautan dihapus] (repo) | repo | 23 Nov 2026 | Proyek "Referensi D" kedua: MCP host, Apache-2.0, maintenance mode/arsip, digantikan MCP Go SDK + mmmcp | Terverifikasi |
 | B13 | [tautan dihapus] | ulasan | 23 Nov 2026 | Inti ~4K baris; audit keamanan Feb 2026 + patch; 20 provider/14 kanal | Belum terverifikasi |
-| B14 | [tautan dihapus] | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.refd | Belum terverifikasi |
+| B14 | [tautan direktori dihapus] | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.refd | Belum terverifikasi |
 | B15 | [tautan dihapus] | catatan rilis | 23 Nov 2026 | v0.1.5 (6 Apr 2026): Dream dua tahap + Git versioning; sandbox bwrap; non-root; exec tak bocorkan env | Belum terverifikasi |
 | B16 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | 161.679 bintang/25.536 fork/15.433 commit/173 rilis; dibuat 12 Apr 2023; min CPU 2 core/RAM 4 GiB; Referensi Q Open Source License (Apache 2.0 + syarat); fitur Workflow/RAG/Agent/LLMOps | Terverifikasi |
 | B17 | [tautan dihapus] | ulasan hands-on | 23 Nov 2026 | Pengujian 12 Nov 2026 (v1.19.0): 15 container, 11,4 GB image, idle ~3 GB; harga Cloud Professional $59/Team $159; larangan multi-tenant + logo | Belum terverifikasi |
@@ -97,7 +97,7 @@ Catatan sitasi: sumber GitHub di trek C dan D ditulis dalam bentuk `GitHub: org/
 | B39 | [tautan dihapus] | direktori | 23 Nov 2026 | Community murni matikan agents/chat/SSO/audit; min 2 vCPU/4 GB; insiden keamanan musim panas 2026; harga Plus $20/Team $200 | Belum terverifikasi |
 | B40 | [tautan dihapus] | dok | 23 Nov 2026 | AGPLv3; min 2 CPU/4 GB/20 GB disk; server + worker + Postgres; tanpa phone-home/license server di OSS | Terverifikasi |
 | B41 | [tautan dihapus] | direktori | 23 Nov 2026 | v1.881.1 (21 Nov 2026); image CE mengandung proprietary (larang jual/wrap/modifikasi); LICENSE berubah 26 Okt 2026; telemetri harian | Belum terverifikasi |
-| B42 | [tautan dihapus] | direktori | 23 Nov 2026 | Referensi C sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
+| B42 | [tautan Referensi C dihapus] | direktori | 23 Nov 2026 | Referensi C sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
 
 ## Trek C — Model / provider & inferensi lokal
 
