@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 10
+const LatestSchema = 11
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -159,6 +159,34 @@ func migrate(db *sql.DB) error {
 			return fmt.Errorf("migrasi v10: %w", err)
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (10)`); err != nil {
+			return err
+		}
+	}
+	if version < 11 {
+		for _, stmt := range []string{
+			// Indeks pencarian semua obrolan (isi tabel messages).
+			`CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(content, content='messages', content_rowid='rowid', tokenize='unicode61 remove_diacritics 2')`,
+			`CREATE TRIGGER IF NOT EXISTS messages_fts_ai AFTER INSERT ON messages BEGIN
+				INSERT INTO messages_fts(rowid, content) VALUES (new.rowid, new.content); END`,
+			`CREATE TRIGGER IF NOT EXISTS messages_fts_ad AFTER DELETE ON messages BEGIN
+				INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.rowid, old.content); END`,
+			`CREATE TRIGGER IF NOT EXISTS messages_fts_au AFTER UPDATE OF content ON messages BEGIN
+				INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.rowid, old.content);
+				INSERT INTO messages_fts(rowid, content) VALUES (new.rowid, new.content); END`,
+			`INSERT INTO messages_fts(rowid, content) SELECT rowid, content FROM messages`,
+			// Ringkasan percakapan lama per sesi (hemat token).
+			`CREATE TABLE IF NOT EXISTS session_summaries (
+				session_id TEXT PRIMARY KEY,
+				summary TEXT NOT NULL,
+				upto_seq INTEGER NOT NULL,
+				updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v11: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (11)`); err != nil {
 			return err
 		}
 	}
@@ -462,12 +490,14 @@ type Message struct {
 	CreatedAt string `json:"created_at"`
 	// AgentID: agent yang menulis balasan ("" = agent utama / pesan lama).
 	AgentID string `json:"agent_id"`
+	// Seq adalah urutan penyimpanan (rowid), dipakai untuk ringkasan.
+	Seq int64 `json:"-"`
 }
 
 // Messages mengembalikan pesan-pesan sesi terurut waktu.
 func (s *Store) Messages(sessionID string) ([]Message, error) {
 	rows, err := s.DB.Query(
-		`SELECT id, session_id, role, content, created_at, agent_id FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
+		`SELECT rowid, id, session_id, role, content, created_at, agent_id FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
 		sessionID,
 	)
 	if err != nil {
@@ -477,7 +507,7 @@ func (s *Store) Messages(sessionID string) ([]Message, error) {
 	var out []Message
 	for rows.Next() {
 		var m Message
-		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt, &m.AgentID); err != nil {
+		if err := rows.Scan(&m.Seq, &m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt, &m.AgentID); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

@@ -8,6 +8,17 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.29.0
+- **Cari di semua percakapan**: kotak *Cari di semua percakapan…* di halaman
+  Chat (dashboard & Telegram, kata yang cocok disorot, klik untuk membuka
+  percakapannya). Agent juga mendapat tool **chat_search** untuk mengingat hal
+  yang pernah dibahas ("apa yang kita bahas minggu lalu soal X?").
+- **Ringkasan otomatis percakapan panjang**: pesan lama tidak lagi hilang dari
+  ingatan — setelah tugas selesai, pesan yang keluar dari 10 pesan terakhir
+  diringkas di latar oleh model murah, dan ringkasannya ikut dikirim ke model.
+  Pesan riwayat yang sangat panjang dipotong. Lebih ingat, lebih hemat token.
+- Skema database v11 (indeks pencarian obrolan, ringkasan per percakapan).
+
 ## 0.28.0
 - **Pemasang Linux/STB satu perintah**: `sudo ./idnbot install` memasang IDNBot
   sebagai layanan systemd — pengguna sistem khusus, program di folder yang bisa

@@ -241,6 +241,8 @@ window.IDN_EN = {
     'Bot Telegram, pemilik, plafon biaya, mode ringan.': 'Telegram bot, owner, cost cap, light mode.', 'Informasi': 'Information', 'Versi yang berjalan': 'Running version',
     'Berjalan': 'Running', 'Bermasalah': 'Problem', 'Tidak terjangkau': 'Unreachable', 'Pengembang': 'Developer',
     // Tambahan
+    '🔎 Cari di semua percakapan…': '🔎 Search all conversations…', 'Cari di semua percakapan': 'Search all conversations', 'Mencari…': 'Searching…', 'Tidak ada percakapan yang cocok.': 'No matching conversations.',
+    'Cari obrolan lama': 'Search old chats', 'Mencari di semua percakapan lama (dashboard & Telegram) untuk mengingat hal yang pernah dibahas.': 'Searches all past conversations (dashboard & Telegram) to recall what was discussed.',
     '← Semua agent': '← All agents', '💬 Chat': '💬 Chat', '✏️ Ubah': '✏️ Edit', 'Ringkasan': 'Overview', 'Tugas': 'Tasks', 'Memori ': 'Memory', 'Percakapan': 'Conversations', 'Konfigurasi': 'Configuration',
     'Sedang bekerja': 'Working', 'Menunggu persetujuan': 'Waiting for approval', 'Siap': 'Ready', 'Biaya sepanjang waktu': 'All-time cost', 'Terakhir aktif': 'Last active',
     'Biaya 30 hari terakhir': 'Cost, last 30 days', 'Model yang dipakai': 'Models used', 'Riwayat tugas': 'Task history', '30 tugas terakhir. Klik untuk membuka percakapannya.': 'Last 30 tasks. Click to open its conversation.',
