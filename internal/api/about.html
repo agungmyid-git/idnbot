@@ -12,10 +12,17 @@
 <style>
   .card { margin-bottom: 16px; }
   .hero { display: flex; gap: 22px; align-items: center; }
-  .hero img { width: 96px; height: 96px; flex: none; }
+  .hero img { width: 72px; height: 72px; flex: none; }
   .hero h1 { margin: 0; font-size: 26px; }
   .hero .tag { color: var(--accent); font-weight: 650; margin: 2px 0 8px; letter-spacing: .2px; }
-  .hero p { margin: 0; color: var(--muted); line-height: 1.6; }
+  .hero p { margin: 0; color: var(--muted); line-height: 1.55; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .pill { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); cursor: help; }
+  .infoline { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 12px; }
+  .tabs button { font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; }
+  .tabs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tabs button[aria-pressed=true] .muted { color: inherit; opacity: .8; }
   .points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
   .point { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--surface-2); }
   .point b { display: block; margin-bottom: 4px; }
@@ -24,21 +31,21 @@
   .uses li { margin: 6px 0; line-height: 1.55; }
   .fgroup { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .fgroup:first-child { margin-top: 4px; }
-  .news { display: grid; gap: 8px; }
-  .news button { justify-content: flex-start; width: 100%; min-width: 0; white-space: normal; text-align: left; display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--surface); color: var(--text); font-weight: 400; cursor: pointer; }
+  .news { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .news button { justify-content: flex-start; width: 100%; min-width: 0; white-space: normal; text-align: left; display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--surface); color: var(--text); font-weight: 400; cursor: pointer; }
   .news button:hover { border-color: var(--accent); background: var(--accent-soft); }
   .news .v { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; margin-top: 2px; min-width: 52px; }
   .news b { display: block; font-size: 14px; }
   .news button > div { min-width: 0; overflow-wrap: anywhere; }
   .news span.d { font-size: 13px; color: var(--muted); }
   .fmodal .how { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 14px; }
-  .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .feat { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; text-decoration: none; color: var(--text); transition: border-color .12s, background .12s; }
   a.feat:hover { border-color: var(--accent); background: var(--accent-soft); }
   .feat .ico { font-size: 20px; width: 28px; text-align: center; flex: none; }
   .feat b { display: block; font-size: 14px; }
   .feat span { font-size: 13px; color: var(--muted); line-height: 1.45; }
-  button.feat { cursor: pointer; font: inherit; font-weight: 400; text-align: left; background: var(--surface); color: var(--text); width: 100%; white-space: normal; justify-content: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+  button.feat { cursor: pointer; font: inherit; font-weight: 400; text-align: left; background: var(--surface); color: var(--text); width: 100%; white-space: normal; justify-content: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
   button.feat:hover, button.feat:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
   .feat .more { display: block; margin-top: 6px; font-size: 12.5px; color: var(--accent); font-weight: 600; }
   .fmodal { position: fixed; inset: 0; background: rgba(10,14,22,.45); z-index: 40; display: grid; place-items: center; padding: 16px; }
@@ -56,8 +63,8 @@
   .fmodal .ex code { display: inline-block; white-space: normal; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
   .fmodal .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
   .fmodal .foot .nav-btns { display: flex; gap: 8px; }
-  .upd-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-  .upd-head .big { font-size: 20px; font-weight: 700; }
+  .upd-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .upd-head .big { font-size: 17px; font-weight: 700; }
   .upd-notes { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); max-height: 260px; overflow: auto; font-size: 14px; }
   .upd-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -66,7 +73,9 @@
   .fact .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
   .fact .value a { text-decoration: none; }
   @media (max-width: 960px) { .points, .features, .facts { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 600px) { .points, .features, .facts { grid-template-columns: 1fr; } .hero { flex-direction: column; text-align: center; } }
+  @media (max-width: 600px) { .points, .features, .facts, .news { grid-template-columns: 1fr; } .hero { flex-direction: column; text-align: center; gap: 10px; } .hero img { width: 56px; height: 56px; } .hero h1 { font-size: 22px; } .pills { justify-content: center; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; margin-left: -4px; padding: 0 4px 4px; scrollbar-width: none; } .tabs button { flex: none; }
+    .features { grid-template-columns: 1fr 1fr; } .feat div span { display: none; } button.feat { padding: 10px; } .feat .ico { width: 22px; font-size: 18px; } }
 </style>
 </head>
 <body>
@@ -80,60 +89,37 @@
         <div>
           <h1>IDNBot — My Independent Bot</h1>
           <div class="tag">Ultralight · Supersmart · Effortless</div>
-          <p>IDNBot adalah asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop, STB, atau VPS — 24 jam sehari. Kamu mengobrol dengannya lewat Telegram atau dashboard ini (juga dari HP); IDNBot mengingat hal penting tentangmu, mengerjakan tugas — sampai misi besar di latar — dengan bantuan tim agent dan model AI pilihanmu, dan selalu meminta izin sebelum melakukan hal yang berisiko.</p>
+          <p>Asisten AI pribadi yang berjalan 24 jam di perangkatmu sendiri — laptop, STB, atau VPS. Mengobrol lewat Telegram, WhatsApp, atau dashboard ini; IDNBot mengingat hal penting, bekerja dengan tim agent dan model AI pilihanmu, dan meminta izin sebelum melakukan hal berisiko.</p>
+          <div class="pills">
+            <span class="pill" title="Satu program kecil (±20 MB) yang memakai sekitar 20 MB RAM. Tidak perlu Docker, Python, atau database terpisah — cukup dijalankan.">🪶 ±20 MB · ±20 MB RAM</span>
+            <span class="pill" title="Memakai model AI mana pun (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), mengingat konteks, memakai skill dan tool, serta naik ke model yang lebih kuat bila tugas sulit.">🧠 Model AI mana pun</span>
+            <span class="pill" title="Diatur sepenuhnya dari browser: setup beberapa menit, tanpa menyunting berkas. Berjalan di latar dan menyala otomatis.">✨ Diatur dari browser</span>
+          </div>
         </div>
       </section>
 
       <section class="card" id="update-card">
         <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <h2 style="margin:0">Pembaruan</h2>
+          <div id="upd-body"><p class="muted">memuat…</p></div>
           <button class="ghost small" id="upd-check">Periksa sekarang</button>
         </div>
-        <div id="upd-body" style="margin-top:10px"><p class="muted">memuat…</p></div>
+        <div id="upd-more"></div>
+        <div class="infoline muted"><span id="status">…</span> · <span id="ver">…</span> <span id="commit"></span> · <span id="where"></span> · <a href="https://agung.my.id" target="_blank" rel="noopener">agung.my.id</a></div>
       </section>
 
       <section class="card">
-        <h2>Tiga prinsip IDNBot</h2>
-        <div class="points">
-          <div class="point"><b>🪶 Ultralight</b><span>Satu program kecil (±20 MB) yang memakai sekitar 20 MB RAM. Tidak perlu Docker, Python, atau database terpisah — cukup dijalankan.</span></div>
-          <div class="point"><b>🧠 Supersmart</b><span>Memakai model AI mana pun (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), mengingat konteks, memakai skill dan tool, serta naik ke model yang lebih kuat bila tugas sulit.</span></div>
-          <div class="point"><b>✨ Effortless</b><span>Diatur sepenuhnya dari browser: setup beberapa menit, tanpa menyunting berkas. Berjalan di latar dan menyala otomatis.</span></div>
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h2 style="margin:0">✨ Baru-baru ini</h2>
+          <button class="ghost small" id="news-all">Lihat semua</button>
         </div>
-      </section>
-
-      <section class="card">
-        <h2>Bagaimana IDNBot membantumu</h2>
-        <ul class="uses">
-          <li><b>Tim kerja AI</b> — bentuk agent dengan keahlian berbeda cukup dengan satu kalimat, panggil dengan @nama, biarkan mereka berdiskusi dalam grup atau saling bertanya.</li>
-          <li><b>Pekerjaan besar di latar</b> — beri satu tujuan sebagai <i>Misi</i>; IDNBot menyusun langkah, mengerjakannya sampai selesai, lalu melapor ke Telegram.</li>
-          <li><b>Asisten harian di Telegram & HP</b> — tanya apa saja, minta ringkasan, susun draf; dashboard bisa dipasang sebagai aplikasi dan dibuka dari luar rumah lewat Tailscale.</li>
-          <li><b>Mengenalmu dari waktu ke waktu</b> — preferensi, fakta, dan orang-orang yang kamu sebut diingat; obrolan lama bisa dicari; memori dirapikan setiap malam.</li>
-          <li><b>Otomatis tanpa ribet</b> — jadwal ditulis dengan kalimat biasa ("setiap Senin jam 7"), dan layanan lain bisa memicu agent lewat webhook.</li>
-          <li><b>Biaya terkendali — bahkan gratis</b> — model murah untuk tugas ringan, kuat untuk tugas berat, Ollama lokal tanpa biaya; plafon bulanan, per agent, dan per misi.</li>
-          <li><b>Aman dan pribadi</b> — data di perangkatmu, rahasia terenkripsi dan disamarkan sebelum ke model AI, tindakan berisiko menunggu izinmu (atau "setujui selalu" untuk tool yang kamu percaya).</li>
-          <li><b>Makin baik dengan sendirinya — tetap dalam kendalimu</b> — IDNBot mengevaluasi diri dan menyusun usulan skill baru, tetapi baru berlaku setelah kamu setujui.</li>
-        </ul>
-      </section>
-
-      <section class="card">
-        <h2>✨ Baru-baru ini</h2>
-        <p class="lead">Fitur yang ditambahkan dalam beberapa rilis terakhir — klik untuk penjelasan lengkap.</p>
         <div class="news" id="news"></div>
       </section>
 
       <section class="card">
         <h2>Fitur</h2>
-        <p class="lead">Klik fitur untuk melihat penjelasan lengkap dan cara memakainya.</p>
+        <div class="tabs" id="ftabs"></div>
         <div class="features" id="features"></div>
-      </section>
-
-      <section class="card">
-        <h2>Informasi</h2>
-        <div class="facts">
-          <div class="fact"><div class="label">Versi yang berjalan</div><div class="value" id="ver">…</div><div class="muted" id="commit"></div></div>
-          <div class="fact"><div class="label">Status</div><div class="value" id="status">…</div><div class="muted" id="where"></div></div>
-          <div class="fact"><div class="label">Pengembang</div><div class="value"><a href="https://agung.my.id" target="_blank" rel="noopener">agung.my.id</a></div><div class="muted">IDNBot — My Independent Bot</div></div>
-        </div>
+        <p class="hint" style="margin:10px 0 0">Klik fitur untuk melihat penjelasan lengkap dan cara memakainya.</p>
       </section>
     </div>
   </main>
@@ -143,8 +129,8 @@
 (() => {
   const L = (window.IDN && IDN.lang) === 'en' ? 'en' : 'id';
   const T = {
-    id: { how: 'Di balik layar', what: 'Apa ini?', steps: 'Cara memakai', ex: 'Contoh', tips: 'Tips & catatan', open: 'Buka menu', prev: '← Sebelumnya', next: 'Berikutnya →', close: 'Tutup', more: 'Selengkapnya →' },
-    en: { how: 'Behind the scenes', what: 'What is it?', steps: 'How to use', ex: 'Examples', tips: 'Tips & notes', open: 'Open', prev: '← Previous', next: 'Next →', close: 'Close', more: 'Learn more →' },
+    id: { how: 'Di balik layar', what: 'Apa ini?', steps: 'Cara memakai', ex: 'Contoh', tips: 'Tips & catatan', open: 'Buka menu', prev: '← Sebelumnya', next: 'Berikutnya →', close: 'Tutup', more: 'Selengkapnya →', all: 'Lihat semua', less: 'Tampilkan lebih sedikit' },
+    en: { how: 'Behind the scenes', what: 'What is it?', steps: 'How to use', ex: 'Examples', tips: 'Tips & notes', open: 'Open', prev: '← Previous', next: 'Next →', close: 'Close', more: 'Learn more →', all: 'Show all', less: 'Show less' },
   }[L];
   const F = window.IDN_FEATURES || [];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -158,9 +144,18 @@
     ['system', { id: 'Sistem & perawatan', en: 'System & upkeep' }],
   ];
   const card = f => '<button type="button" class="feat" data-id="' + f.id + '"><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) +
-    '</b><span>' + esc(f.short[L]) + '</span><span class="more">' + T.more + '</span></div></button>';
-  const grouped = CATS.map(([c, name]) => { const fs = F.filter(f => (f.cat || 'system') === c); return fs.length ? '<div class="fgroup">' + esc(name[L]) + '</div><div class="features">' + fs.map(card).join('') + '</div>' : ''; }).join('');
-  grid.classList.remove('features'); grid.innerHTML = grouped;
+    '</b><span>' + esc(f.short[L]) + '</span></div></button>';
+  const tabs = document.getElementById('ftabs'); tabs.setAttribute('data-raw', '');
+  const cats = CATS.filter(([c]) => F.some(f => (f.cat || 'system') === c));
+  let cur = cats[0] && cats[0][0];
+  try { const s = sessionStorage.getItem('idn-about-cat'); if (cats.some(c => c[0] === s)) cur = s; } catch {}
+  const show = c => {
+    cur = c; try { sessionStorage.setItem('idn-about-cat', c); } catch {}
+    tabs.innerHTML = cats.map(([k, name]) => '<button type="button" data-cat="' + k + '" aria-pressed="' + (k === c) + '">' + esc(name[L]) + ' <span class="muted">' + F.filter(f => (f.cat || 'system') === k).length + '</span></button>').join('');
+    grid.innerHTML = F.filter(f => (f.cat || 'system') === c).map(card).join('');
+  };
+  tabs.onclick = e => { const b = e.target.closest('[data-cat]'); if (b) show(b.dataset.cat); };
+  show(cur);
   grid.onclick = e => { const b = e.target.closest('.feat'); if (b) open(b.dataset.id); };
   // Urutan jendela rincian mengikuti kelompok.
   F.sort((a, b) => CATS.findIndex(c => c[0] === (a.cat || 'system')) - CATS.findIndex(c => c[0] === (b.cat || 'system')));
@@ -189,7 +184,11 @@
   ];
   const news = document.getElementById('news');
   news.setAttribute('data-raw', '');
-  news.innerHTML = NEWS.map(([v, id, d]) => { const f = F.find(x => x.id === id); return f ? '<button type="button" data-id="' + id + '"><span class="v">v' + v + '</span><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) + '</b><span class="d">' + esc(d[L]) + '</span></div></button>' : ''; }).join('');
+  const nAll = document.getElementById('news-all'); let all = false;
+  const drawNews = () => { news.innerHTML = NEWS.slice(0, all ? NEWS.length : (matchMedia('(max-width: 600px)').matches ? 3 : 6)).map(([v, id, d]) => { const f = F.find(x => x.id === id); return f ? '<button type="button" data-id="' + id + '"><span class="v">v' + v + '</span><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) + '</b><span class="d">' + esc(d[L]) + '</span></div></button>' : ''; }).join('');
+    nAll.textContent = all ? T.less : T.all + ' (' + NEWS.length + ')'; };
+  nAll.onclick = () => { all = !all; drawNews(); };
+  drawNews();
   news.onclick = e => { const b = e.target.closest('[data-id]'); if (b) open(b.dataset.id); };
   let modal = null;
   function list(items, cls, ordered, code) {
@@ -236,7 +235,7 @@
 
 // ---------- Pembaruan ----------
 (() => {
-  const body = document.getElementById('upd-body'), chk = document.getElementById('upd-check');
+  const body = document.getElementById('upd-body'), more = document.getElementById('upd-more'), chk = document.getElementById('upd-check');
   const hdr = () => IDN.headers({ 'Content-Type': 'application/json' });
   const tr = t => (IDN.tr ? IDN.tr(t) : t);
   const when = d => d && !d.startsWith('0001') ? new Date(d).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -249,7 +248,7 @@
     return j;
   }
   function render(s) {
-    body.innerHTML = '';
+    body.innerHTML = ''; more.innerHTML = '';
     const head = h('div', { class: 'upd-head' });
     if (s.available) {
       head.append(h('span', { class: 'badge warn', text: tr('Versi baru tersedia') }), h('span', { class: 'big', text: 'v' + s.current + ' → v' + s.latest }));
@@ -259,10 +258,10 @@
       head.append(h('span', { class: 'big', text: 'v' + s.current }));
     }
     body.append(head);
-    body.append(h('div', { class: 'hint', style: 'margin-top:6px', text: tr('Terakhir diperiksa') + ': ' + when(s.checked_at) + ' · ' + tr('sumber') + ': github.com/' + s.repo }));
-    if (s.error) body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: s.error }));
+    head.append(h('span', { class: 'hint', text: tr('Terakhir diperiksa') + ': ' + when(s.checked_at) + ' · ' + tr('sumber') + ': github.com/' + s.repo }));
+    if (s.error) more.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: s.error }));
     if (s.available) {
-      if (s.notes) { const n = h('div', { class: 'upd-notes md' }); n.innerHTML = IDN.markdown(s.notes); body.append(n); }
+      if (s.notes) { const n = h('div', { class: 'upd-notes md' }); n.innerHTML = IDN.markdown(s.notes); more.append(n); }
       const acts = h('div', { class: 'upd-actions' });
       if (s.can_apply) {
         const btn = h('button', { text: tr('Perbarui sekarang') });
@@ -272,7 +271,7 @@
         acts.append(h('div', { class: 'msg info', text: tr('Tidak bisa dipasang otomatis') + ': ' + (s.reason || '') }));
       }
       if (s.url) acts.append(h('a', { href: s.url, target: '_blank', rel: 'noopener', text: tr('Lihat di GitHub ↗') }));
-      body.append(acts);
+      more.append(acts);
     }
   }
   async function apply(btn, latest) {
@@ -284,13 +283,13 @@
       const start = Date.now();
       const poll = async () => {
         try { const j = await (await fetch('/healthz', { cache: 'no-store' })).json(); if (j.version === 'v' + latest) { location.reload(); return; } } catch {}
-        if (Date.now() - start > 90000) { body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: tr('IDNBot belum menyala lagi. Jalankan ulang lewat ikon di Desktop.') })); return; }
+        if (Date.now() - start > 90000) { more.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: tr('IDNBot belum menyala lagi. Jalankan ulang lewat ikon di Desktop.') })); return; }
         setTimeout(poll, 1500);
       };
       setTimeout(poll, 2000);
     } catch (e) {
       btn.disabled = false; btn.textContent = tr('Perbarui sekarang');
-      body.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: e.message }));
+      more.append(h('div', { class: 'msg bad', style: 'margin-top:10px', text: e.message }));
     }
   }
   async function load(force) {

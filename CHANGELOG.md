@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.2
+- Halaman Tentang IDNBot dibuat ringkas: prinsip jadi label kecil di atas,
+  Pembaruan & informasi versi digabung, "Baru-baru ini" menampilkan 6 terbaru
+  (3 di HP) dengan tombol **Lihat semua**, dan fitur dikelompokkan dalam tab
+  kategori. Di HP, kartu fitur tampil dua kolom. Di desktop, halaman ±75% lebih pendek.
+
 ## 0.48.1
 - Menu Tools: teks tebal di keterangan (WhatsApp, Pencarian web, Pengguna
   lain, MCP) tidak lagi terpecah per baris.
