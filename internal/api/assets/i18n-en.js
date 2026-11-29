@@ -299,7 +299,7 @@ window.IDN_EN = {
     'Setiap malam pukul 02.30 IDNBot memperbarui profil orang yang kamu sebut di chat dan menggabungkan memori yang dobel.': 'Every night at 02:30 IDNBot updates profiles of people you mention in chat and merges duplicate memories.',
     'mis. Rina: rekan kerja, mengurus laporan bulanan': 'e.g. Rina: coworker, handles the monthly report',
     ': profil orang yang kamu kenal, ditulis': ': profiles of people you know, written as', '— otomatis dipakai setiap kali nama itu disebut.': '— used automatically whenever that name is mentioned.',
-    '🆓 ada model gratis (:free)': '🆓 has free models (:free)', '🆓 ada kuota gratis harian': '🆓 free daily quota', '🆓 gratis, di komputer sendiri': '🆓 free, on your own computer',
+    '🆓 ada model gratis (:free)': '🆓 has free models (:free)', '🆓 ada kuota gratis harian': '🆓 free daily quota', '🆓 kuota gratis harian · bisa pesan suara': '🆓 free daily quota · voice messages', '🆓 gratis, di komputer sendiri': '🆓 free, on your own computer',
     'Tampilkan hanya model gratis': 'Show free models only', 'Pakai Ollama (gratis)': 'Use Ollama (free)',
     '✓ Ollama terdeteksi di komputer ini': '✓ Ollama detected on this computer', 'Ollama terdeteksi': 'Ollama detected',
     'Ingin gratis?': 'Want it free?', 'Pasang': 'Install', 'lalu muat ulang halaman ini.': 'then reload this page.',

@@ -341,6 +341,34 @@ get the answer directly. IDNBot only listens on `127.0.0.1`: scripts on the
 same computer can call it directly; from the internet you need a reverse proxy
 (e.g. Caddy on a VPS) or a tunnel (e.g. Cloudflare Tunnel).
 
+### Voice messages (Telegram)
+
+Send a voice message to the bot — IDNBot first replies with the transcript
+(🎤 "…"), then handles it like a normal message. Needs a **Groq** provider
+(model `whisper-large-v3-turbo`, free quota available) or **OpenAI** in AI
+Models; chosen automatically (Groq first). Max 10 minutes per message. Turn off
+with `IDNBOT_TRANSCRIBE=0`.
+
+### Calendar & email via MCP
+
+IDNBot doesn't ship its own calendar/email integrations (to stay light); use
+**MCP servers** — in Tools → MCP servers:
+
+1. **HTTP MCP services** — many automation services and calendar/email
+   providers now offer an MCP address (`https://…/mcp`) after you connect your
+   account on their site. Paste the address + token, click **Test**.
+2. **Local MCP servers** — search for "Google Calendar", "Gmail", "Outlook",
+   or "CalDAV/IMAP" in an MCP server directory (e.g.
+   `github.com/modelcontextprotocol/servers`), then paste the command
+   (`npx -y …` or `uvx …`). Follow that server's login steps (usually once,
+   storing a token on the IDNBot computer).
+
+Safe setup: leave the server **untrusted** at first (every action asks), then
+set **Always approve** only for read tools (e.g. "list events"), keeping
+send-email/create-event tools on **Ask first**. Examples: *"what's on my
+calendar tomorrow?"*, *"draft a reply to Rina's last email"*, or a schedule
+*"every weekday at 6 am: summarize today's agenda"*.
+
 ### People profiles & automatic memory tidy-up
 
 In **Memory**, the **People** type stores profiles of people you know

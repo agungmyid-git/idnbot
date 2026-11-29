@@ -165,6 +165,7 @@
   // Urutan jendela rincian mengikuti kelompok.
   F.sort((a, b) => CATS.findIndex(c => c[0] === (a.cat || 'system')) - CATS.findIndex(c => c[0] === (b.cat || 'system')));
   const NEWS = [
+    ['0.45', 'telegram', { id: 'Pesan suara jadi teks', en: 'Voice messages to text' }],
     ['0.44', 'github', { id: 'Agent Pengembang: catat ide & bug, jadikan issue', en: 'Developer agent: log ideas & bugs, turn them into issues' }],
     ['0.43', 'mcp', { id: 'Server MCP sebagai program lokal (npx/uvx)', en: 'MCP servers as local programs (npx/uvx)' }],
     ['0.42', 'files', { id: 'Kirim foto: struk, dokumen, papan tulis', en: 'Send photos: receipts, documents, whiteboards' }],
