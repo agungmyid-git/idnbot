@@ -68,7 +68,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 12 | Webhook pemicu agent | ✅ v0.38.0 |
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | ✅ v0.37.0 |
 
-Sengaja tidak diambil: pustaka WhatsApp/Discord (berat), agent Claude
-Code/Codex (≥512 MB RAM), agent memasang paket sistem & Computer Use
-(berisiko), aplikasi Electron & tampilan kantor piksel (hiasan/berat),
+Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent
+pemrograman berat (≥512 MB RAM), agent yang memasang paket sistem atau
+mengendalikan komputer (berisiko), aplikasi desktop terpisah (berat), dan
 banyak backend sandbox (terlalu kompleks untuk asisten pribadi).
