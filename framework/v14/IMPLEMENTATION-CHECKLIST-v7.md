@@ -21,7 +21,7 @@ Status awal seluruh item: `PROPOSED` sampai ada bukti. Checklist ini alat kontro
 - [x] Riset kompetitor/framework/model/provider memiliki sumber primer dan label verifikasi. — APPROVED (bukti: `research-thread01/`, 200 sumber, 22 Nov 2026; koreksi K-01–K-05 di Thread 01 v7).
 - [x] Lisensi kandidat dan risiko distribusi diperiksa. — APPROVED (bukti: `LAPORAN-RISET.md` §3–5; review eksternal lisensi tetap wajib sebelum G1).
 - [x] Baseline hardware/software dan metode benchmark ditetapkan. — APPROVED (bukti: `RENCANA-BASELINE.md`; pengukuran menunggu Q4 + VPS target).
-- [x] Audit ekosistem agen Go dilakukan; ADR-001 diusulkan (D-013). — APPROVED (bukti: Thread 01 v7; LangChainGo ditolak, fallback GoAI SDK → Eino).
+- [x] Audit ekosistem agen Go dilakukan; ADR-001 diusulkan (D-013). — APPROVED (bukti: Thread 01 v7; Referensi F ditolak, fallback GoAI SDK → Eino).
 - [ ] Verifikasi IPv4 publik VPSHosting.id: termasuk paket atau add-on +Rp20.000/bln (R-11) — sebelum order.
 - [ ] VPS Pro dipesan dan smoke test instalasi + startup lulus (Thread 08).
 - [ ] Catatan gate G0 (template T6) diputuskan: PASS / PASS WITH CONDITIONS / FAIL; berisi keputusan, bukti, risiko terbuka, dan syarat.

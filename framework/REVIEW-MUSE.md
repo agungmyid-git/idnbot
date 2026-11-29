@@ -9,7 +9,7 @@ Sembilan dokumen ini adalah **kerangka tata kelola dan spesifikasi kerja** (mand
 | Thread | Fokus | Status isi |
 |---|---|---|
 | 00 | Project Control Center — visi, roadmap, gerbang G0–G7, decision log, risk register | Mandat lengkap; log & register masih kosong |
-| 01 | Research & Technical Audit — audit Referensi A, Referensi B, OpenClaw, Referensi C, Nanobot; evaluasi model/provider; REA | Rencana riset; belum ada hasil riset |
+| 01 | Research & Technical Audit — audit Referensi A, Referensi B, Referensi E, Referensi C, Referensi D; evaluasi model/provider; REA | Rencana riset; belum ada hasil riset |
 | 02 | Product Requirements & Strategy — persona, PRD, MoSCoW/RICE, metrik | Kerangka PRD; belum ada isi PRD |
 | 03 | System Architecture & Security — komponen, threat model, otonomi bertingkat | Daftar komponen; belum ada keputusan stack |
 | 04 | Dev Environment & Foundation — repo, toolchain, CI, DX | Standar fondasi; belum ada repo |
@@ -78,6 +78,6 @@ Siapa yang memverifikasi gerbang, dan artefak apa yang membuktikan lulus G1–G7
 ## Langkah berikutnya yang mungkin
 
 - **A. Sempurnakan framework (v2):** terapkan 7 perbaikan di atas ke sembilan dokumen, hasilkan ZIP v2.
-- **B. Jalankan Thread 01:** riset dan audit nyata (Referensi A, Referensi B, OpenClaw, Referensi C, Nanobot; perbandingan model/provider) dengan sumber primer dan label verifikasi.
+- **B. Jalankan Thread 01:** riset dan audit nyata (Referensi A, Referensi B, Referensi E, Referensi C, Referensi D; perbandingan model/provider) dengan sumber primer dan label verifikasi.
 - **C. Susun PRD (Thread 02):** butuh jawaban discovery dari pengguna dulu (persona, use case prioritas, pribadi vs publik).
 - **D. Scaffold repo (Thread 04):** melompati gerbang — sebaiknya setelah 01–03; tidak disarankan sekarang.

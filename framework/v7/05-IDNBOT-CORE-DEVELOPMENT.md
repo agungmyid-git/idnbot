@@ -5,7 +5,7 @@ Versi 7.0 — 22 November 2026. Perubahan v7: bahasa/runtime Core dicatat (Go ta
 Membangun runtime inti yang dapat menjalankan tugas secara modular, andal, efisien, dan aman.
 
 ## Bahasa/runtime Core (ADR-001 — diusulkan, D-013)
-Core ditulis di Go, TANPA framework orkestrasi berat: agent loop, tool calling, retry, dan budget enforcement diimplementasikan langsung di atas klien HTTP OpenAI-compatible (tool calling adalah JSON di atas HTTP — framework menambah bobot dependensi tanpa nilai sepadan untuk satu agen). Fallback bila library terbukti perlu: GoAI SDK (dependensi minimal), lalu Eino (bila butuh graph/multi-agent). LangChainGo ditolak (170+ dependensi transitif, pemeliharaan lambat — Thread 01). Keputusan dikunci setelah baseline footprint (Thread 01/08).
+Core ditulis di Go, TANPA framework orkestrasi berat: agent loop, tool calling, retry, dan budget enforcement diimplementasikan langsung di atas klien HTTP OpenAI-compatible (tool calling adalah JSON di atas HTTP — framework menambah bobot dependensi tanpa nilai sepadan untuk satu agen). Fallback bila library terbukti perlu: GoAI SDK (dependensi minimal), lalu Eino (bila butuh graph/multi-agent). Referensi F ditolak (170+ dependensi transitif, pemeliharaan lambat — Thread 01). Keputusan dikunci setelah baseline footprint (Thread 01/08).
 
 ## Aturan dependensi modul
 - Core tidak mengimpor dashboard (D-002). Alur dependensi: `dashboard → api → core → gateway/tools/memory/scheduler`; tidak ada dependensi sirkular antar-modul core.

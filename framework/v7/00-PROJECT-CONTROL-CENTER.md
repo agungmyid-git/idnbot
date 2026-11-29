@@ -92,7 +92,7 @@ ID, tanggal, konteks, opsi, keputusan, alasan, dampak, thread terdampak, status.
 | D-010 | 2026-11-22 | Target angka menjadi acceptance final hanya setelah: Q1–Q5 dijawab, platform dipilih, baseline Thread 01 tersedia, dan pemilik proyek menyetujui | Satu syarat saja tidak cukup; keempatnya bersama-sama memberi dasar yang dapat dipertanggungjawabkan | 01, 02, 08 | Berlaku |
 | D-011 | 2026-11-22 | Platform utama v0.1: VPSHosting.id VPS Pro (2 vCPU, 4 GB RAM, 60 GB NVMe, Rp32.000/bln, Jakarta, bandwidth unlimited); STB/server rumah sebagai platform sekunder best effort | Keputusan pemilik proyek: VPS lokal jauh lebih murah daripada Contabo, bayar rupiah via QRIS, latensi rendah ke pengguna Indonesia; harga terverifikasi dari vpshosting.id 22 Nov 2026 | 01, 02, 03, 04, 08 | Berlaku |
 | D-012 | 2026-11-22 | Angka anggaran (plafon biaya, biaya infrastruktur) tidak boleh dikarang oleh tim riset/framework; bila pemilik belum menetapkan, status dicatat OPEN disertai worksheet perhitungan (T11), bukan angka usulan yang tampak seperti keputusan | Draf discovery Q6 memuat angka Rp150.000/bln yang dikarang tim riset dan ditolak pemilik proyek; angka karangan mengaburkan apa yang diputuskan vs diasumsikan | 00, 02 | Berlaku |
-| D-013 | 2026-11-22 | ADR-001 DIUSULKAN (belum dikunci): Core ditulis di Go tanpa framework orkestrasi berat; agent loop langsung di atas klien HTTP OpenAI-compatible; fallback GoAI SDK, lalu Eino bila butuh graph/multi-agent | Audit ekosistem agen Go (Thread 01, v7): LangChainGo ditolak (170+ dependensi, pemeliharaan lambat); framework berat bertentangan dengan target ultralight; dikunci setelah baseline footprint | 01, 03, 04, 05 | Diusulkan |
+| D-013 | 2026-11-22 | ADR-001 DIUSULKAN (belum dikunci): Core ditulis di Go tanpa framework orkestrasi berat; agent loop langsung di atas klien HTTP OpenAI-compatible; fallback GoAI SDK, lalu Eino bila butuh graph/multi-agent | Audit ekosistem agen Go (Thread 01, v7): Referensi F ditolak (170+ dependensi, pemeliharaan lambat); framework berat bertentangan dengan target ultralight; dikunci setelah baseline footprint | 01, 03, 04, 05 | Diusulkan |
 
 ## Risk register
 Probabilitas (R/S/T = Rendah/Sedang/Tinggi), dampak (R/S/T), mitigasi, pemilik, status.
@@ -110,7 +110,7 @@ Probabilitas (R/S/T = Rendah/Sedang/Tinggi), dampak (R/S/T), mitigasi, pemilik, 
 | R-09 | Kompleksitas berlebihan (over-engineering) | T | S | Prinsip "hindari komponen tanpa kebutuhan"; scope v0.1 minimum; review scope tiap gerbang | 00, 02, 03 | Terbuka |
 | R-10 | Framework bloat / drift dokumentasi (aturan ganda, kontradiksi antar-thread) | S | S | Aturan konsolidasi: integrasi, bukan lampiran berlapis; satu glosarium; audit referensi silang tiap versi framework | 00 | Terbuka |
 | R-11 | VPSHosting.id: belum terverifikasi apakah paket VPS sudah termasuk IPv4 publik (IP dedicated tercantum sebagai add-on +Rp20.000/bln) | S | S | Verifikasi ke halaman paket/client area sebelum order; bila add-on diperlukan, masukkan ke worksheet T11 | 04, 08 | Terbuka |
-| R-12 | Ekosistem framework agen Go masih muda; kandidat utama (LangChainGo) pemeliharaannya lambat | S | S | Core tanpa framework orkestrasi berat (D-013); dependensi minimal; REA memantau Eino/GoAI SDK/ADK Go | 01, 03, 05, 07 | Terbuka |
+| R-12 | Ekosistem framework agen Go masih muda; kandidat utama (Referensi F) pemeliharaannya lambat | S | S | Core tanpa framework orkestrasi berat (D-013); dependensi minimal; REA memantau Eino/GoAI SDK/ADK Go | 01, 03, 05, 07 | Terbuka |
 
 ## Lisensi & distribusi (BELUM DIPUTUSKAN)
 Keputusan ini memengaruhi audit lisensi Thread 01 dan arsitektur Thread 03, jadi harus diputuskan **sebelum G1**. Opsi: (a) open source (lisensi permissive, mis. MIT/Apache-2.0); (b) source-available / tertutup; (c) freemium (core gratis, fitur lanjutan berbayar). Pertanyaan terkait: apakah IDNBot untuk pemakaian pribadi saja atau didistribusikan ke publik (lihat Q2 discovery, Thread 02). Sampai diputuskan, Thread 01 menilai kandidat dengan asumsi **distribusi publik mungkin terjadi** (pilih lisensi yang kompatibel dengan ketiga opsi bila memungkinkan).
@@ -149,7 +149,7 @@ Bila IDNBot menyimpan data pengguna (termasuk memori percakapan), patuhi UU Perl
 - Thread 01 (riset + audit): SELESAI — laporan, matriks, evaluasi model/provider, peta gap, source registry (200 sumber), rencana baseline di `research-thread01/`; koreksi v7 atas laporan dicatat di Thread 01 (K-01–K-05).
 - Discovery Q1–Q8: draf provisional tersedia; Q5 terjawab (D-011); Q6 OPEN (D-012); sisanya menunggu konfirmasi pemilik.
 - Platform: VPSHosting.id VPS Pro (D-011). Lisensi/distribusi: BELUM DIPUTUSKAN. Jadwal target per gerbang: BELUM DITETAPKAN.
-- Langkah berikutnya: konfirmasi discovery → pengukuran baseline (footprint Nanobot, kualitas tier murah, biaya per task) → PRD + G0/G1.
+- Langkah berikutnya: konfirmasi discovery → pengukuran baseline (footprint Referensi D, kualitas tier murah, biaya per task) → PRD + G0/G1.
 
 ## Roadmap eksekusi G0→G1
 Urutan kerja konkret menuju gerbang pertama:

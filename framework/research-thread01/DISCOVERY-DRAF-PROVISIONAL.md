@@ -45,7 +45,7 @@ Pemilik proyek menyatakan **setuju** atas seluruh jawaban draf Q1–Q4 dan Q7–
 1. **Asisten chat + eksekusi tugas harian** — tanya-jawab, ringkasan, draf tulisan, pencarian info, eksekusi perintah/tool terkontrol dengan approval. (Cerminan pemakaian Muse saat ini.)
 2. **Otomasi terjadwal + pemantauan** — tugas berkala (pantauan saham/berita, pengingat, riset harian) dengan laporan ke chat/WhatsApp. (Cerminan seluruh agen terjadwal pengguna saat ini.)
 3. **Memori + pengetahuan pribadi** — menyimpan fakta/preferensi/instruksi, menjawab dari memori dan dokumen pengguna, dengan ekspor/hapus penuh.
-**Alasan:** ketiganya adalah pola pemakaian agen pengguna yang sudah berjalan dan terbukti bernilai; ketiganya memiliki pembanding yang sudah terbukti di kandidat yang diaudit (Referensi A, Nanobot, Referensi B); ketiganya dapat diuji dengan task suite baseline.
+**Alasan:** ketiganya adalah pola pemakaian agen pengguna yang sudah berjalan dan terbukti bernilai; ketiganya memiliki pembanding yang sudah terbukti di kandidat yang diaudit (Referensi A, Referensi D, Referensi B); ketiganya dapat diuji dengan task suite baseline.
 **Yang perlu dikonfirmasi:** Apakah urutan prioritas ini benar? Apakah ada use case yang lebih penting (mis. coding assistant, manajemen server/VPS, otomasi rumah)? Use case Q4 menentukan benchmark task — perubahan di sini mengubah baseline.
 
 ## Q5 — Platform target v0.1?

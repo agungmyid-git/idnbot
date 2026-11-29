@@ -5,7 +5,7 @@ Versi 8.0 — 23 November 2026. Perubahan v8: bahasa/runtime Core kini DITERIMA 
 Membangun runtime inti yang dapat menjalankan tugas secara modular, andal, efisien, dan aman.
 
 ## Bahasa/runtime Core (ADR-001 — DITERIMA, D-013 Berlaku)
-Core ditulis di Go, TANPA framework orkestrasi berat: agent loop, tool calling, retry, dan budget enforcement diimplementasikan langsung di atas klien HTTP OpenAI-compatible (tool calling adalah JSON di atas HTTP — framework menambah bobot dependensi tanpa nilai sepadan untuk satu agen). Fallback bila library terbukti perlu: GoAI SDK (dependensi minimal), lalu Eino (bila butuh graph/multi-agent). LangChainGo ditolak (170+ dependensi transitif, pemeliharaan lambat — Thread 01). Dikunci dari baseline 23 Nov 2026 (Go 8 ms / 5,7 MB; Nanobot 4,2 dtk melanggar target startup).
+Core ditulis di Go, TANPA framework orkestrasi berat: agent loop, tool calling, retry, dan budget enforcement diimplementasikan langsung di atas klien HTTP OpenAI-compatible (tool calling adalah JSON di atas HTTP — framework menambah bobot dependensi tanpa nilai sepadan untuk satu agen). Fallback bila library terbukti perlu: GoAI SDK (dependensi minimal), lalu Eino (bila butuh graph/multi-agent). Referensi F ditolak (170+ dependensi transitif, pemeliharaan lambat — Thread 01). Dikunci dari baseline 23 Nov 2026 (Go 8 ms / 5,7 MB; Referensi D 4,2 dtk melanggar target startup).
 
 ## Aturan dependensi modul
 - Core tidak mengimpor dashboard (D-002). Alur dependensi: `dashboard → api → core → gateway/tools/memory/scheduler`; tidak ada dependensi sirkular antar-modul core.

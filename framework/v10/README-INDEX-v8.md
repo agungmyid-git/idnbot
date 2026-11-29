@@ -8,7 +8,7 @@ Dokumen ini adalah framework kerja. Ia bukan bukti bahwa implementasi, audit kea
 
 ## Isi paket (27 berkas)
 - `00-PROJECT-CONTROL-CENTER.md` — tata kelola, gerbang, keputusan (D-014 baru; D-013 Berlaku), risiko (R-11 tertutup; R-13 baru), register kondisi gerbang (COND-001–COND-004), status proyek G1 bersyarat, glosarium, pemeliharaan framework.
-- `01-RESEARCH-AND-TECHNICAL-AUDIT.md` — riset, sumber, bukti, baseline, handover REA; hasil riset Thread 01 + koreksi K-01–K-05 + audit ekosistem agen Go + baseline lanjutan (Go, Nanobot, R-11, tarif Vikey).
+- `01-RESEARCH-AND-TECHNICAL-AUDIT.md` — riset, sumber, bukti, baseline, handover REA; hasil riset Thread 01 + koreksi K-01–K-05 + audit ekosistem agen Go + baseline lanjutan (Go, Referensi D, R-11, tarif Vikey).
 - `02-PRODUCT-REQUIREMENTS-AND-STRATEGY.md` — discovery, PRD, requirement, scope, target hipotesis; status jawaban Q1–Q8 (Q6 provisional, D-014).
 - `03-SYSTEM-ARCHITECTURE-AND-SECURITY.md` — arsitektur, kontrak, trust boundary, security baseline, pemetaan ancaman → kontrol, privasi; ADR-001 DITERIMA, ADR-003 diamendemen (Vikey), platform deployment VPSHosting.id (R-11 tertutup).
 - `04-DEVELOPMENT-ENVIRONMENT-AND-FOUNDATION.md` — repo, toolchain (Go, ADR-001 DITERIMA), CI, supply-chain, platform support (VPS Pro utama, STB best effort).
@@ -25,7 +25,7 @@ Dokumen ini adalah framework kerja. Ia bukan bukti bahwa implementasi, audit kea
 
 ## Urutan penggunaan
 1. Baca Thread 00 dan checklist eksekusi.
-2. Thread 01 riset + audit selesai (22 Nov 2026) — baca ringkasan di Thread 01 v8 dan laporan lengkap di `research-thread01/`; baseline footprint Go + Nanobot terukur 23 Nov 2026; kualitas tier murah + biaya per task menyusul setelah Q4 terjawab dan API key tersedia.
+2. Thread 01 riset + audit selesai (22 Nov 2026) — baca ringkasan di Thread 01 v8 dan laporan lengkap di `research-thread01/`; baseline footprint Go + Referensi D terukur 23 Nov 2026; kualitas tier murah + biaya per task menyusul setelah Q4 terjawab dan API key tersedia.
 3. Jawab discovery Thread 02; Q1–Q5 harus terjawab (`answered`/`provisional`) sebelum G0 (Q5 sudah terjawab via D-011), Q6 harus memiliki plafon sementara sebelum G1 — ditetapkan pemilik, bukan dikarang (D-012). Q6 kini provisional (D-014: Rp100.000/bln hybrid). G0/G1 lulus bersyarat — tutup COND-001–COND-004 sebelum G2.
 4. Selesaikan PRD/scope dan G1 sebelum mengunci arsitektur Thread 03.
 5. Selesaikan G2 sebelum fondasi engineering Thread 04.
@@ -56,7 +56,7 @@ Dokumen ini adalah framework kerja. Ia bukan bukti bahwa implementasi, audit kea
 | v5 | 22 Nov 2026 | Kontrol gate, biaya, benchmark, security baseline, approval/budget safety, REA integrity, release blockers, execution checklist, SHA256SUMS. |
 | v6 | 22 Nov 2026 | Audit v5: perbaikan header versi, hierarki heading, kosakata status, template gate, pemetaan ancaman → kontrol, register kondisi gerbang, state machine kanonis, worksheet biaya. |
 | v7 | 22 Nov 2026 | Integrasi hasil riset Thread 01 + koreksi K-01–K-05; audit ekosistem agen Go; D-011 platform VPSHosting.id, D-012 larangan mengarang angka anggaran, D-013 ADR-001 diusulkan (Core Go tanpa framework berat). |
-| v8 | 23 Nov 2026 | Lipat eksekusi 23 Nov: D-014 (Q6 Rp100.000/bln hybrid Vikey + direct), ADR-001 dikunci (D-013 Berlaku), R-11 ditutup, R-13 (reseller Vikey), COND-001–COND-004 dari gate review G0/G1 (PASS WITH CONDITIONS), baseline Go + Nanobot, tarif Vikey terverifikasi. Produk di G1 bersyarat. |
+| v8 | 23 Nov 2026 | Lipat eksekusi 23 Nov: D-014 (Q6 Rp100.000/bln hybrid Vikey + direct), ADR-001 dikunci (D-013 Berlaku), R-11 ditutup, R-13 (reseller Vikey), COND-001–COND-004 dari gate review G0/G1 (PASS WITH CONDITIONS), baseline Go + Referensi D, tarif Vikey terverifikasi. Produk di G1 bersyarat. |
 
 ## Prinsip pemeliharaan
 Kebijakan pemeliharaan framework yang otoritatif ada di Thread 00 ("Kebijakan pemeliharaan framework"). Ringkasnya: perubahan berikutnya memperbaiki batang tubuh terkait, memperbarui checklist/index/changelog, memeriksa referensi silang, menjalankan validasi konsistensi dengan temuan tercatat, dan membuat ulang `SHA256SUMS.txt`. Hindari lampiran koreksi berlapis.

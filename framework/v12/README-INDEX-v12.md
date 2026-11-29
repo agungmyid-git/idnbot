@@ -12,7 +12,7 @@ Dokumen ini adalah framework kerja. Ia bukan bukti bahwa implementasi, audit kea
 
 ## Isi paket (39 berkas)
 - `00-PROJECT-CONTROL-CENTER.md` — tata kelola, gerbang, keputusan (D-G2-01–05), risiko (R-11 tertutup; R-13), register kondisi gerbang (COND-001–COND-004 CLOSED; COND-G3-001 OPEN), status proyek G4 (core alpha), glosarium, pemeliharaan framework.
-- `01-RESEARCH-AND-TECHNICAL-AUDIT.md` — riset, sumber, bukti, baseline, handover REA; hasil riset Thread 01 + koreksi K-01–K-05 + audit ekosistem agen Go + baseline lanjutan (Go, Nanobot, R-11, tarif Vikey); D-015 mengonfirmasi asumsi distribusi publik.
+- `01-RESEARCH-AND-TECHNICAL-AUDIT.md` — riset, sumber, bukti, baseline, handover REA; hasil riset Thread 01 + koreksi K-01–K-05 + audit ekosistem agen Go + baseline lanjutan (Go, Referensi D, R-11, tarif Vikey); D-015 mengonfirmasi asumsi distribusi publik.
 - `02-PRODUCT-REQUIREMENTS-AND-STRATEGY.md` — discovery, PRD, requirement, scope, target hipotesis; status jawaban Q1–Q8 (semua terjawab; Q6 provisional, D-014).
 - `03-SYSTEM-ARCHITECTURE-AND-SECURITY.md` — arsitektur, kontrak, trust boundary, security baseline, pemetaan ancaman → kontrol, privasi; ADR-001 DITERIMA, ADR-003 diamendemen (Vikey), platform deployment VPSHosting.id (R-11 tertutup), D-015, deliverable G2 disetujui (D-G2-01–05).
 - `04-DEVELOPMENT-ENVIRONMENT-AND-FOUNDATION.md` — repo, toolchain (Go 1.27.4 dipin), CI, supply-chain, platform support (VPS Pro utama, STB best effort); engineering foundation selesai (G3).
@@ -29,7 +29,7 @@ Dokumen ini adalah framework kerja. Ia bukan bukti bahwa implementasi, audit kea
 
 ## Urutan penggunaan
 1. Baca Thread 00 dan checklist eksekusi.
-2. Thread 01 riset + audit selesai (22 Nov 2026) — baca ringkasan di Thread 01 v12 dan laporan lengkap di `research-thread01/`; baseline footprint Go + Nanobot terukur 23 Nov 2026; kualitas tier murah + biaya per task menyusul setelah API key tersedia.
+2. Thread 01 riset + audit selesai (22 Nov 2026) — baca ringkasan di Thread 01 v12 dan laporan lengkap di `research-thread01/`; baseline footprint Go + Referensi D terukur 23 Nov 2026; kualitas tier murah + biaya per task menyusul setelah API key tersedia.
 3. Discovery Thread 02 selesai — Q1–Q8 terjawab (Q6 provisional, D-014). G0/G1/G2/G4 PASS penuh; G3 PASS WITH CONDITIONS (COND-G3-001 OPEN). Langkah berikutnya: G5 (dashboard P0 + kanal WhatsApp + memori/retrieval + async) + penutupan COND-G3-001.
 4. Selesaikan PRD/scope dan G1 sebelum mengunci arsitektur Thread 03.
 5. Selesaikan G2 sebelum fondasi engineering Thread 04.
@@ -60,7 +60,7 @@ Dokumen ini adalah framework kerja. Ia bukan bukti bahwa implementasi, audit kea
 | v5 | 22 Nov 2026 | Kontrol gate, biaya, benchmark, security baseline, approval/budget safety, REA integrity, release blockers, execution checklist, SHA256SUMS. |
 | v6 | 22 Nov 2026 | Audit v5: perbaikan header versi, hierarki heading, kosakata status, template gate, pemetaan ancaman → kontrol, register kondisi gerbang, state machine kanonis, worksheet biaya. |
 | v7 | 22 Nov 2026 | Integrasi hasil riset Thread 01 + koreksi K-01–K-05; audit ekosistem agen Go; D-011 platform VPSHosting.id, D-012 larangan mengarang angka anggaran, D-013 ADR-001 diusulkan (Core Go tanpa framework berat). |
-| v8 | 23 Nov 2026 | Lipat eksekusi 23 Nov: D-014 (Q6 Rp100.000/bln hybrid Vikey + direct), ADR-001 dikunci (D-013 Berlaku), R-11 ditutup, R-13 (reseller Vikey), COND-001–COND-004 dari gate review G0/G1 (PASS WITH CONDITIONS), baseline Go + Nanobot, tarif Vikey terverifikasi. Produk di G1 bersyarat. |
+| v8 | 23 Nov 2026 | Lipat eksekusi 23 Nov: D-014 (Q6 Rp100.000/bln hybrid Vikey + direct), ADR-001 dikunci (D-013 Berlaku), R-11 ditutup, R-13 (reseller Vikey), COND-001–COND-004 dari gate review G0/G1 (PASS WITH CONDITIONS), baseline Go + Referensi D, tarif Vikey terverifikasi. Produk di G1 bersyarat. |
 | v9 | 23 Nov 2026 | Penutupan COND-001–COND-004 oleh pemilik (07.34 WIB) — G0/G1 kini PASS penuh; D-015 (open source, lisensi permissive); PRD v0.1 disetujui; discovery Q1–Q8 terjawab. Produk di G1 tanpa syarat. |
 | v10 | 23 Nov 2026 | Gate review G2 PASS penuh — D-G2-01–05 disetujui pemilik dan Berlaku; deliverable G2 (C4, 6 sequence, ERD 16 entitas, 24 endpoint + 10 event, threat model, permission matrix, traceability) disetujui; koreksi F-01 (ERD 16 entitas, bukan 14); O-09 ditutup sebagai tidak berlaku untuk v0.1. Produk di G2. |
 | v11 | 23 Nov 2026 | Gate review G3 PASS WITH CONDITIONS — kerangka repo selesai (Go 1.27.4, SQLite, mock provider, CI, developer guide; smoke test lulus); COND-G3-001 (push ke GitHub + Actions hijau, tenggat 30 Nov 2026). Produk di G3 bersyarat. |

@@ -82,7 +82,7 @@ Risiko rendah boleh otomatis sesuai policy; risiko menengah memakai batas/log; r
 
 ## ADR — Architecture Decision Records
 Setiap keputusan arsitektur penting dicatat sebagai ADR dengan format: `ADR-NNN | tanggal | judul | konteks | keputusan | konsekuensi | status (diusulkan/diterima/ditolak/digantikan)`. Contoh terisi: `TEMPLATES.md` (T2). Indeks awal (diisi selama Thread 03):
-- ADR-001: Bahasa/runtime utama — DITERIMA (D-013 Berlaku): Go; tanpa framework orkestrasi berat; agent loop langsung di atas klien HTTP OpenAI-compatible; fallback GoAI SDK → Eino; LangChainGo ditolak. Dikunci dari baseline 23 Nov 2026 (Go 8 ms / 5,7 MB; Nanobot 4,2 dtk melanggar target startup). Detail: Thread 01 (audit ekosistem agen Go + baseline lanjutan); `adr/ADR-001.md`.
+- ADR-001: Bahasa/runtime utama — DITERIMA (D-013 Berlaku): Go; tanpa framework orkestrasi berat; agent loop langsung di atas klien HTTP OpenAI-compatible; fallback GoAI SDK → Eino; Referensi F ditolak. Dikunci dari baseline 23 Nov 2026 (Go 8 ms / 5,7 MB; Referensi D 4,2 dtk melanggar target startup). Detail: Thread 01 (audit ekosistem agen Go + baseline lanjutan); `adr/ADR-001.md`.
 - ADR-002: Database & storage
 - ADR-003: Model gateway & strategi routing — diamendemen D-014 (23 Nov 2026): Vikey.ai PAYG provider utama tier menengah (OpenAI-compatible, QRIS); API langsung sebagai fallback; Token Plan tidak dipilih sebagai jalur utama. Detail: `adr/ADR-003.md`.
 - ADR-004: Teknologi sandbox eksekusi tool/kode

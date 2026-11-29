@@ -28,7 +28,7 @@ Lisensi: open source, permissive (D-015); pilihan MIT vs Apache-2.0 menyusul seb
 - O-04: dua target biaya NFR-006 (Rp500 standar + anggaran kompleks) — menunggu pemilik.
 - O-05/O-06: kualitas tier murah & biaya/task pada task suite — menunggu API key + Q4 final (sudah dikonfirmasi, tapi task suite belum dibangun).
 - O-08: ambang skala sqlite-vec / throughput antrean — menunggu benchmark.
-- O-09: default sandbox Nanobot — tidak relevan lagi untuk v0.1 (ADR-004 menunda sandbox), dicatat tertutup-sebagai-tidak-berlaku untuk v0.1.
+- O-09: default sandbox Referensi D — tidak relevan lagi untuk v0.1 (ADR-004 menunda sandbox), dicatat tertutup-sebagai-tidak-berlaku untuk v0.1.
 - Pilihan lisensi spesifik MIT vs Apache-2.0 — sebelum rilis publik pertama.
 - Baseline di VPS target + ARM/STB — menunggu order VPS.
 

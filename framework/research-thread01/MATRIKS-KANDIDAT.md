@@ -11,34 +11,34 @@ Catatan penting: angka footprint dari benchmark pihak ketiga memakai metodologi 
 | Kandidat | Versi / rilis terakhir | Lisensi + kewajiban distribusi | Dependensi kritis | Instalasi | Offline | Upgrade | Keamanan | Bukti primer | Kondisi eksperimen | Keputusan |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Referensi A | 0.8.x ✅ | FSL-1.1-ALv2 ✅ — larang produk pesaing; jadi Apache 2.0 setelah 2 thn; wa-bridge + skill MIT | Bun (tertanam); SQLite | 1 biner ~89 MB ✅ | ✅ penuh (lokal) | Ganti biner | Approval + access gate ✅ | README + docs resmi ✅ | Dok resmi: lantai 64 MB (17 Okt 2026) | **REJECT basis / benchmark** |
-| Nanobot (HKUDS) | v0.4.1 ✅ | MIT ✅ — sertakan notice | Python; MCP | Gateway Python; WebUI+TUI ✅ | ◐ (butuh API model) | — | Sandbox bwrap opt-in ❓; tanpa telemetri ❓ | README repo ✅ | Benchmark sekunder: idle 160–178 MB, disk 359 MB ❓ | **INTEGRATE (bersyarat ukur)** |
+| Referensi D | v0.4.1 ✅ | MIT ✅ — sertakan notice | Python; MCP | Gateway Python; WebUI+TUI ✅ | ◐ (butuh API model) | — | Sandbox bwrap opt-in ❓; tanpa telemetri ❓ | README repo ✅ | Benchmark sekunder: idle 160–178 MB, disk 359 MB ❓ | **INTEGRATE (bersyarat ukur)** |
 | Referensi B | v0.23.3 (20 Nov 26) ❓ | MIT ✅ — sertakan notice | Python; SQLite FTS5 | Instal 2,5 GB ❓ | ◐ (butuh API model) | — | Approval model kedua default ❓; learning loop berisiko ❓ | Berkas LICENSE ✅ | Benchmark sekunder: idle 216–225 MiB ❓ | **INTEGRATE pola** |
-| OpenClaw | 2026.11.6 (19 Nov 26) ❓ | MIT ✅ — sertakan notice | Node.js; npm | Paket npm ~200 MB; instal terukur 4,2 GB ❓ | ◐ (butuh API model) | — | Sandbox/approval off default ❓; 722 advisory 2026 ❓ | Berkas LICENSE ✅ | Benchmark sekunder: idle 913 MB–1.053 MB ❓ | **REJECT reuse / INTEGRATE pola** |
+| Referensi E | 2026.11.6 (19 Nov 26) ❓ | MIT ✅ — sertakan notice | Node.js; npm | Paket npm ~200 MB; instal terukur 4,2 GB ❓ | ◐ (butuh API model) | — | Sandbox/approval off default ❓; 722 advisory 2026 ❓ | Berkas LICENSE ✅ | Benchmark sekunder: idle 913 MB–1.053 MB ❓ | **REJECT reuse / INTEGRATE pola** |
 | Referensi C | v1.1.x ✅ | MIT ✅ + Intelligence berlisensi terpisah ✅ | K8s; Postgres; Docker | K8s/Docker, komputer/bot ✅ | ❌ (butuh cloud Intelligence) | — | Gateway audit-first, CEL fail-closed ✅ | README repo ✅ | K8s ~3,15 vCPU ✅ | **REJECT / pantau AG-UI** |
-| LangGraph | 1.2.24 (20 Nov 26) ❓ | MIT core ✅; server Elastic-2.0 ❓ (larang managed service) | Python/TS; checkpointer | 89 MB / 38 paket ❓ | ◐ (core lokal; Platform cloud) | Pin + lockfile | Auth server ❓ | Berkas LICENSE ✅ | Benchmark sekunder: puncak tugas 133 MB ❓ | **INTEGRATE (utama, Python)** |
-| Pydantic AI | v2.71.0 (19 Nov 26) ❓ | MIT ✅ | Python; Pydantic | — | ◐ | Pin + lockfile | Sandbox Docker v2.60 ❓; tool approval ❓ | Berkas LICENSE ✅ | Benchmark sekunder: puncak 132 MB ❓ | **INTEGRATE (alternatif)** |
-| Vercel AI SDK | ai 7.0.179 (22 Nov 26) ❓ | Apache-2.0 ✅ — notice + catat perubahan | TypeScript | "Thin toolkit" ❓ | ◐ | Pin + lockfile | Approval HMAC ❓ | Berkas LICENSE ✅ | — | **INTEGRATE (utama, TS ringan)** |
-| Mastra | core 1.84.0 (18 Nov 26) ❓ | Apache-2.0 core ◐ (tanpa LICENSE root); `ee/` komersial ✅ | TypeScript | — | ◐ | Pin + lockfile | Insiden supply-chain Jun 2026 ❓; GHSA Okt 2026 ❓ | `ee/LICENSE` ✅; core ◐ | Benchmark sekunder: puncak 349 MB ❓ | **INTEGRATE bersyarat (TS)** |
-| SmolAgents | v1.26.0 (29 Mei 26) ❓ | Apache-2.0 ✅ | Python | Inti ~1.000 LOC ❓ | ◐ | — | LocalPythonExecutor bukan batas keamanan ❓ | Berkas LICENSE ✅ | — | **INTEGRATE bersyarat (pola)** |
-| Agno | v3.2.1 (16/17 Nov 26) ❓ | Apache-2.0 ✅ (repo lama Phidata MPL-2.0) | Python | — | ◐ | — | JWT + approval ❓; telemetri default ❓ | Berkas LICENSE ✅ | — | **INTEGRATE bersyarat** |
-| LlamaIndex | v0.14.26 (13 Nov 26) ❓ | MIT ✅ | Python; 300+ paket | — | ◐ | — | — | Berkas LICENSE ✅ | — | **INTEGRATE (RAG saja)** |
-| Haystack | v3.5.0 (10 Nov 26) ❓ | Apache-2.0 ✅ | Python | — | ◐ | — | OpenSSF 9,4/10 ❓ | Berkas LICENSE ✅ | — | **INTEGRATE opsional (RAG)** |
-| AutoGen | v0.7.5 (30 Sep 25) — **DIARSIPKAN** ✅ | MIT (kode) ✅ | Python | 45 MB ❓ | ◐ | — (arsip) | Hardening tak dirilis ❓ | GitHub API `archived: true` ✅ | — | **REJECT** |
-| CrewAI | 1.15.44 (19 Nov 26) ❓ | MIT ✅ | Python; Qdrant lokal | ~400 MB ❓ | ◐ | — | Telemetri anonim ❓ | Berkas LICENSE ✅ | Benchmark sekunder: puncak 391 MB; biaya ~2× ❓ | **REJECT (Core)** |
-| OpenHands | v1.43.0 (20 Nov 26) ❓ | MIT core ✅; enterprise Polyform ❓ | TS/Python; Docker | Sandbox Docker/sesi ❓ | ◐ | — | Risiko docker.sock ❓ | Berkas LICENSE ✅ | Minimum 4 GB RAM ❓ | **REJECT** |
+| Referensi F | 1.2.24 (20 Nov 26) ❓ | MIT core ✅; server Elastic-2.0 ❓ (larang managed service) | Python/TS; checkpointer | 89 MB / 38 paket ❓ | ◐ (core lokal; Platform cloud) | Pin + lockfile | Auth server ❓ | Berkas LICENSE ✅ | Benchmark sekunder: puncak tugas 133 MB ❓ | **INTEGRATE (utama, Python)** |
+| Referensi G | v2.71.0 (19 Nov 26) ❓ | MIT ✅ | Python; Referensi G | — | ◐ | Pin + lockfile | Sandbox Docker v2.60 ❓; tool approval ❓ | Berkas LICENSE ✅ | Benchmark sekunder: puncak 132 MB ❓ | **INTEGRATE (alternatif)** |
+| Referensi H | ai 7.0.179 (22 Nov 26) ❓ | Apache-2.0 ✅ — notice + catat perubahan | TypeScript | "Thin toolkit" ❓ | ◐ | Pin + lockfile | Approval HMAC ❓ | Berkas LICENSE ✅ | — | **INTEGRATE (utama, TS ringan)** |
+| Referensi I | core 1.84.0 (18 Nov 26) ❓ | Apache-2.0 core ◐ (tanpa LICENSE root); `ee/` komersial ✅ | TypeScript | — | ◐ | Pin + lockfile | Insiden supply-chain Jun 2026 ❓; GHSA Okt 2026 ❓ | `ee/LICENSE` ✅; core ◐ | Benchmark sekunder: puncak 349 MB ❓ | **INTEGRATE bersyarat (TS)** |
+| Referensi J | v1.26.0 (29 Mei 26) ❓ | Apache-2.0 ✅ | Python | Inti ~1.000 LOC ❓ | ◐ | — | LocalPythonExecutor bukan batas keamanan ❓ | Berkas LICENSE ✅ | — | **INTEGRATE bersyarat (pola)** |
+| Referensi K | v3.2.1 (16/17 Nov 26) ❓ | Apache-2.0 ✅ (repo lama Referensi K (nama lama) MPL-2.0) | Python | — | ◐ | — | JWT + approval ❓; telemetri default ❓ | Berkas LICENSE ✅ | — | **INTEGRATE bersyarat** |
+| Referensi L | v0.14.26 (13 Nov 26) ❓ | MIT ✅ | Python; 300+ paket | — | ◐ | — | — | Berkas LICENSE ✅ | — | **INTEGRATE (RAG saja)** |
+| Referensi M | v3.5.0 (10 Nov 26) ❓ | Apache-2.0 ✅ | Python | — | ◐ | — | OpenSSF 9,4/10 ❓ | Berkas LICENSE ✅ | — | **INTEGRATE opsional (RAG)** |
+| Referensi N | v0.7.5 (30 Sep 25) — **DIARSIPKAN** ✅ | MIT (kode) ✅ | Python | 45 MB ❓ | ◐ | — (arsip) | Hardening tak dirilis ❓ | GitHub API `archived: true` ✅ | — | **REJECT** |
+| Referensi O | 1.15.44 (19 Nov 26) ❓ | MIT ✅ | Python; Qdrant lokal | ~400 MB ❓ | ◐ | — | Telemetri anonim ❓ | Berkas LICENSE ✅ | Benchmark sekunder: puncak 391 MB; biaya ~2× ❓ | **REJECT (Core)** |
+| Referensi P | v1.43.0 (20 Nov 26) ❓ | MIT core ✅; enterprise Polyform ❓ | TS/Python; Docker | Sandbox Docker/sesi ❓ | ◐ | — | Risiko docker.sock ❓ | Berkas LICENSE ✅ | Minimum 4 GB RAM ❓ | **REJECT** |
 
 ## Tabel 2 — Platform bot / no-code / workflow
 
 | Kandidat | Versi / rilis terakhir | Lisensi + kewajiban distribusi | Dependensi kritis | Instalasi | Offline | Upgrade | Keamanan | Bukti primer | Kondisi eksperimen | Keputusan |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Dify | v1.20.0 (18 Nov 26) ❓ | Dify OSL (Apache 2.0 + syarat) ◐ — larangan multi-tenant + logo ❓ | 15–16 container; Postgres/Redis/Weaviate | 11,4 GB image ❓ | ❌ (platform) | — | Telemetri Weaviate ❓ | README repo ✅ | Min 4 GiB ✅; idle ~2,3–3 GB ❓ | **REJECT** |
-| Flowise | 3.1.4 (29 Jul 26) ❓ | Apache 2.0 ◐ | Node ≥20; SQLite | 1 container; build butuh heap 4 GB ✅ | ◐ | — | **EOL — tanpa patch keamanan** ✅ | Repo archived ✅ | — | **REJECT** |
-| n8n | Rilis mingguan ✅ | Sustainable Use License ✅ (fair-code, bukan OSI) — larang embedding komersial | Node.js; SQLite/Postgres | Docker ✅ | ◐ | — | — | README repo ✅ | Direk. 4 GB ❓; idle ~300–500 MB ❓ | **REJECT core / INTEGRATE eksternal** |
-| Botpress | v12.31.10 (10 Apr 25) ❓ | MIT (repo saat ini) ✅; v12 AGPL-3.0 ❓ | Cloud-first | Cloud ✅ | ❌ | — | v12 sunset, tanpa patch ❓ | README repo ✅ | — | **REJECT** |
-| Rasa | 3.6.21 (14 Jan 25) ❓ | Apache 2.0 ✅ | Python ML; Poetry | Stack ML berat | ◐ | — | — | README repo ✅ | Maintenance mode ✅ | **REJECT** |
-| Langflow | v1.13.3 (17 Nov 26) ❓ | MIT ❓ | Python/FastAPI; Postgres+Redis | Docker/pip/uv ❓ | ◐ | — | Tanpa RBAC di OSS ❓; telemetri Segment ❓ | — | Min 2 GB ❓ | **REJECT** |
-| Activepieces | 0.84.x ❓ | MIT core ❓; ee proprietary ❓ | Docker; Postgres+Redis | Docker ❓ | ◐ | — | Insiden keamanan 2026 ❓ | — | Min 2 vCPU/4 GB ❓ | **REJECT** |
-| Windmill | v1.881.1 (21 Nov 26) ❓ | AGPLv3 ✅ (+ proprietary di image CE ❓) | Rust+Svelte; Postgres | Server + worker + Postgres ✅ | ◐ | — | Telemetri harian ❓ | Dok self-host ✅ | Min 2 CPU/4 GB ✅ | **REJECT** |
+| Referensi Q | v1.20.0 (18 Nov 26) ❓ | Referensi Q OSL (Apache 2.0 + syarat) ◐ — larangan multi-tenant + logo ❓ | 15–16 container; Postgres/Redis/Weaviate | 11,4 GB image ❓ | ❌ (platform) | — | Telemetri Weaviate ❓ | README repo ✅ | Min 4 GiB ✅; idle ~2,3–3 GB ❓ | **REJECT** |
+| Referensi R | 3.1.4 (29 Jul 26) ❓ | Apache 2.0 ◐ | Node ≥20; SQLite | 1 container; build butuh heap 4 GB ✅ | ◐ | — | **EOL — tanpa patch keamanan** ✅ | Repo archived ✅ | — | **REJECT** |
+| Referensi S | Rilis mingguan ✅ | Sustainable Use License ✅ (fair-code, bukan OSI) — larang embedding komersial | Node.js; SQLite/Postgres | Docker ✅ | ◐ | — | — | README repo ✅ | Direk. 4 GB ❓; idle ~300–500 MB ❓ | **REJECT core / INTEGRATE eksternal** |
+| Referensi T | v12.31.10 (10 Apr 25) ❓ | MIT (repo saat ini) ✅; v12 AGPL-3.0 ❓ | Cloud-first | Cloud ✅ | ❌ | — | v12 sunset, tanpa patch ❓ | README repo ✅ | — | **REJECT** |
+| Referensi U | 3.6.21 (14 Jan 25) ❓ | Apache 2.0 ✅ | Python ML; Poetry | Stack ML berat | ◐ | — | — | README repo ✅ | Maintenance mode ✅ | **REJECT** |
+| Referensi V | v1.13.3 (17 Nov 26) ❓ | MIT ❓ | Python/FastAPI; Postgres+Redis | Docker/pip/uv ❓ | ◐ | — | Tanpa RBAC di OSS ❓; telemetri Segment ❓ | — | Min 2 GB ❓ | **REJECT** |
+| Referensi W | 0.84.x ❓ | MIT core ❓; ee proprietary ❓ | Docker; Postgres+Redis | Docker ❓ | ◐ | — | Insiden keamanan 2026 ❓ | — | Min 2 vCPU/4 GB ❓ | **REJECT** |
+| Referensi X | v1.881.1 (21 Nov 26) ❓ | AGPLv3 ✅ (+ proprietary di image CE ❓) | Rust+Svelte; Postgres | Server + worker + Postgres ✅ | ◐ | — | Telemetri harian ❓ | Dok self-host ✅ | Min 2 CPU/4 GB ✅ | **REJECT** |
 
 ## Tabel 3 — Stack pendukung (ringkasan; detail di trek d)
 

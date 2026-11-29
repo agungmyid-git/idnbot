@@ -3,7 +3,7 @@ Versi: 0.1
 Tanggal: 23 November 2026
 Status: **DISETUJUI pemilik 23 Nov 2026 (COND-002 ditutup)** — baseline G1. Q1–Q8 terjawab (Q1–Q5 answered, Q6 provisional D-014, Q7–Q8 answered); lisensi diputuskan open source (D-015).
 Penulis: Muse (atas perintah pemilik proyek, 23 Nov 2026 — dikerjakan langsung, tanpa delegasi)
-Dasar: Framework IDNBot v7 (Thread 02), Laporan Riset Thread 01 (22–23 Nov 2026), baseline terukur 22–23 Nov 2026 (Go, Nanobot, Python/Node/Bun).
+Dasar: Framework IDNBot v7 (Thread 02), Laporan Riset Thread 01 (22–23 Nov 2026), baseline terukur 22–23 Nov 2026 (Go, Referensi D, Python/Node/Bun).
 
 ## 1. Ringkasan produk
 IDNBot (My Independent Bot) adalah asisten/agen AI mandiri: **ultralight** (resource rendah), **supersmart** (model/tool/strategi sesuai tugas), **effortless** (mudah dipasang dan dipakai), **adaptive** (berkembang terkendali), **independent** (tidak terkunci provider).
@@ -49,7 +49,7 @@ Format mengikuti Thread 02 v7: ID permanen (tidak dipakai ulang), pernyataan tun
 ### Tools & skills
 **FR-009 — Registry tools terkontrol** (Must, v0.1). Tools terdaftar dengan skema input, deskripsi, dan klasifikasi risiko; hanya tool terdaftar yang dapat dipanggil agen. Sumber: Thread 03/05. Penerimaan: panggilan ke tool tak terdaftar ditolak dan dicatat; 100% tool memiliki klasifikasi risiko. Uji: uji keamanan. Owner: Thread 05. Dependensi: —.
 **FR-010 — Idempotency tool pengubah state** (Must, v0.1). Tool yang mengubah state bersifat idempotent (pengulangan dengan kunci yang sama tidak menimbulkan efek ganda). Sumber: Thread 02. Penerimaan: eksekusi ganda tool benchmark menghasilkan satu efek. Uji: uji fungsional (panggil 2×). Owner: Thread 05. Dependensi: FR-009.
-**FR-011 — Skills Markdown** (Should, v0.1). Kemampuan tambahan didefinisikan sebagai file Markdown (format SKILL.md) yang dapat ditambah tanpa mengubah Core. Sumber: riset §3–§4 (pola Referensi A/Nanobot/OpenClaw). Penerimaan: skill baru aktif setelah restart tanpa perubahan kode; skill tak valid ditolak dengan pesan jelas. Uji: uji fungsional. Owner: Thread 05. Dependensi: FR-009.
+**FR-011 — Skills Markdown** (Should, v0.1). Kemampuan tambahan didefinisikan sebagai file Markdown (format SKILL.md) yang dapat ditambah tanpa mengubah Core. Sumber: riset §3–§4 (pola Referensi A/Referensi D/Referensi E). Penerimaan: skill baru aktif setelah restart tanpa perubahan kode; skill tak valid ditolak dengan pesan jelas. Uji: uji fungsional. Owner: Thread 05. Dependensi: FR-009.
 
 ### Memori & pengetahuan
 **FR-012 — Memori sesi** (Must, v0.1). Agen mengingat konteks dalam satu sesi. Sumber: Q4-1/Q4-3. Penerimaan: agen menjawab pertanyaan lanjutan yang merujuk pesan sebelumnya dalam sesi yang sama. Uji: benchmark task. Owner: Thread 05. Dependensi: —.
@@ -82,9 +82,9 @@ Target angka mengikuti Thread 02 v7 — hipotesis sampai baseline + persetujuan 
 
 | ID | Metrik | Target v0.1 | Bukti baseline (23 Nov 2026) | Status |
 |---|---|---|---|---|
-| NFR-001 | RAM idle (proses Core saja) | ≤ 256 MB | Go minimal terukur 5,7 MB; Nanobot gateway terukur 159–172 MB (keduanya di bawah plafon) | Didukung pengukuran |
+| NFR-001 | RAM idle (proses Core saja) | ≤ 256 MB | Go minimal terukur 5,7 MB; Referensi D gateway terukur 159–172 MB (keduanya di bawah plafon) | Didukung pengukuran |
 | NFR-002 | RAM peak task aktif (proses Core) | ≤ 1 GB | Belum diukur (butuh benchmark task) | Hipotesis |
-| NFR-003 | Waktu startup (siap terima task pertama) | ≤ 3 detik | Go terukur 8 ms (lolos). Nanobot gateway terukur 4,2 dtk median (TIDAK lolos) — fork Nanobot tanpa modifikasi melanggar target ini; ADR-001 wajib menyelesaikan (optimasi fork, Core tipis Go, atau pengecualian yang disetujui pemilik) | Didukung pengukuran (dengan catatan) |
+| NFR-003 | Waktu startup (siap terima task pertama) | ≤ 3 detik | Go terukur 8 ms (lolos). Referensi D gateway terukur 4,2 dtk median (TIDAK lolos) — fork Referensi D tanpa modifikasi melanggar target ini; ADR-001 wajib menyelesaikan (optimasi fork, Core tipis Go, atau pengecualian yang disetujui pemilik) | Didukung pengukuran (dengan catatan) |
 | NFR-004 | Latensi internal (p95, orkestrasi sebelum/sesudah provider) | ≤ 5 detik | Belum diukur (butuh Core berjalan) | Hipotesis |
 | NFR-005 | Latensi end-to-end | Dilaporkan, tanpa target | Belum diukur; tampilkan bersama latensi provider, jangan disatukan | Hipotesis |
 | NFR-006 | Biaya per task berhasil | ≤ Rp500 (task standar); anggaran terpisah untuk task kompleks/flagship (usulan, BELUM DIPUTUSKAN) | Tarif terverifikasi: lantai $0,10/1 jt token input; task chat kecil Rp7–8 pada tier murah; task agen besar hanya lolos tier 0–2. Biaya per task pada task suite belum diukur | Hipotesis + usulan dua target menunggu pemilik |
@@ -93,7 +93,7 @@ Target angka mengikuti Thread 02 v7 — hipotesis sampai baseline + persetujuan 
 | NFR-009 | Uptime (self-hosted) | ≥ 99%/bulan, best effort | Belum diukur | Hipotesis |
 | NFR-010 | Aksesibilitas UI | WCAG 2.1 AA untuk alur utama | Belum diaudit | Hipotesis |
 
-Catatan pengukuran (sumber: `research-thread01/notes/baseline-2026-11-23.md`, `baseline-go-r11-2026-11-23.md`, `baseline-nanobot-2026-11-23.md`): seluruh pengukuran dilakukan di VM Muse (x86_64, CPU bersama), bukan di VPS target — angka absolut dapat bergeser di VPS Pro, tetapi urutan besarnya dapat dipegang. Pengukuran di VPS target (setelah order) dan di ARM/STB masih terbuka.
+Catatan pengukuran (sumber: `research-thread01/notes/baseline-2026-11-23.md`, `baseline-go-r11-2026-11-23.md`, `baseline-refd-2026-11-23.md`): seluruh pengukuran dilakukan di VM Muse (x86_64, CPU bersama), bukan di VPS target — angka absolut dapat bergeser di VPS Pro, tetapi urutan besarnya dapat dipegang. Pengukuran di VPS target (setelah order) dan di ARM/STB masih terbuka.
 
 ## 6. Scope v0.1
 | Status | Item |
@@ -124,18 +124,18 @@ Catatan pengukuran (sumber: `research-thread01/notes/baseline-2026-11-23.md`, `b
 | O-06 | Biaya per task pada task suite | Belum diukur | Thread 01/08 | NFR-006 belum tervalidasi |
 | O-07 | Pengukuran di VPS target + ARM/STB | Belum diukur (butuh order VPS) | Thread 01/08 | Angka baseline VM belum dikonfirmasi di target |
 | O-08 | Ambang skala sqlite-vec; throughput antrean SQLite | Belum diukur | Thread 01/05 | Pemicu eskalasi ke Qdrant/NATS belum diketahui |
-| O-09 | Default sandbox Nanobot (bwrap opt-in vs default) | Belum terverifikasi dari docs primer | Thread 01 | ADR-004 tertunda bila jalur fork dipilih |
-| O-10 | Audit keamanan & pemeliharaan Nanobot (mendalam) | Belum dilakukan | Thread 01/03 | Keputusan fork vs build-sendiri belum final |
+| O-09 | Default sandbox Referensi D (bwrap opt-in vs default) | Belum terverifikasi dari docs primer | Thread 01 | ADR-004 tertunda bila jalur fork dipilih |
+| O-10 | Audit keamanan & pemeliharaan Referensi D (mendalam) | Belum dilakukan | Thread 01/03 | Keputusan fork vs build-sendiri belum final |
 | O-11 | Review eksternal interpretasi lisensi | Wajib sebelum G1 | Penasihat eksternal | Risiko lisensi (FSL/AGPL/SSPL) belum tertutup |
 
 ## 10. Referensi
 - Framework IDNBot v7: `~/workspace/idnbot-framework/v7/` (khususnya Thread 00, 02, 03, 05, 08; TEMPLATES.md T1/T11).
-- Laporan Riset Thread 01 + draf discovery: `~/workspace/idnbot-framework/research-thread01/` (`LAPORAN-RISET.md`, `DISCOVERY-DRAF-PROVISIONAL.md`, `PETA-GAP.md`, `MATRIKS-KANDIDAT.md`, `EVALUASI-MODEL-PROVIDER.md`, `RENCANA-BASELINE.md`, `notes/baseline-2026-11-23.md`, `notes/baseline-go-r11-2026-11-23.md`, `notes/baseline-nanobot-2026-11-23.md`).
+- Laporan Riset Thread 01 + draf discovery: `~/workspace/idnbot-framework/research-thread01/` (`LAPORAN-RISET.md`, `DISCOVERY-DRAF-PROVISIONAL.md`, `PETA-GAP.md`, `MATRIKS-KANDIDAT.md`, `EVALUASI-MODEL-PROVIDER.md`, `RENCANA-BASELINE.md`, `notes/baseline-2026-11-23.md`, `notes/baseline-go-r11-2026-11-23.md`, `notes/baseline-refd-2026-11-23.md`).
 - Keputusan terkait: D-007 (target angka hipotesis), D-010 (kriteria penerimaan target), D-011 (platform VPSHosting.id), D-012 (larangan mengarang angka anggaran), D-013 (ADR-001 diusulkan).
 
 ## 11. Riwayat perubahan
 | Versi | Tanggal | Perubahan |
 |---|---|---|
-| 0.1-draf-01 | 23 Nov 2026 | Draf pertama: 25 FR + 10 NFR dari discovery provisional + riset Thread 01 + baseline terukur (Go, Nanobot). Q5 answered (D-011); Q6 open (D-012); NFR-003 mencatat Nanobot 4,2 dtk melanggar target startup. |
+| 0.1-draf-01 | 23 Nov 2026 | Draf pertama: 25 FR + 10 NFR dari discovery provisional + riset Thread 01 + baseline terukur (Go, Referensi D). Q5 answered (D-011); Q6 open (D-012); NFR-003 mencatat Referensi D 4,2 dtk melanggar target startup. |
 | 0.1-draf-02 | 23 Nov 2026 | Q6 diputuskan pemilik (D-014): Rp100.000/bln provisional, hybrid Vikey PAYG + direct; O-01 ditutup sebagai provisional; status PRD menunggu approval pemilik (COND-002). |
 | 0.1 | 23 Nov 2026 | **DISETUJUI pemilik (COND-002 ditutup)** — baseline G1. COND-001 ditutup (Q1–Q4, Q7–Q8 dikonfirmasi); COND-003 ditutup (D-015: open source, lisensi permissive; pilihan MIT vs Apache-2.0 menyusul sebelum rilis publik pertama); COND-004 ditutup (risk acceptance tertulis pemilik atas interpretasi lisensi). Item terbuka O-02, O-04–O-11 tetap berjalan. |

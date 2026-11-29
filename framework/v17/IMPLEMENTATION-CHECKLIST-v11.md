@@ -20,8 +20,8 @@ Status awal seluruh item: `PROPOSED` sampai ada bukti. Checklist ini alat kontro
 - [ ] Q8 definisi keberhasilan kualitatif dicatat.
 - [x] Riset kompetitor/framework/model/provider memiliki sumber primer dan label verifikasi. — APPROVED (bukti: `research-thread01/`, 200 sumber, 22 Nov 2026; koreksi K-01–K-05 di Thread 01 v7).
 - [x] Lisensi kandidat dan risiko distribusi diperiksa. — APPROVED (bukti: `LAPORAN-RISET.md` §3–5; review eksternal lisensi tetap wajib sebelum G1).
-- [x] Baseline hardware/software dan metode benchmark ditetapkan. — APPROVED (bukti: `RENCANA-BASELINE.md`; Go + Nanobot terukur 23 Nov 2026 — `notes/baseline-go-r11-2026-11-23.md`, `notes/baseline-nanobot-2026-11-23.md`; kualitas tier murah + biaya per task masih terbuka).
-- [x] Audit ekosistem agen Go dilakukan; ADR-001 diusulkan (D-013). — APPROVED (bukti: Thread 01 v7; LangChainGo ditolak, fallback GoAI SDK → Eino).
+- [x] Baseline hardware/software dan metode benchmark ditetapkan. — APPROVED (bukti: `RENCANA-BASELINE.md`; Go + Referensi D terukur 23 Nov 2026 — `notes/baseline-go-r11-2026-11-23.md`, `notes/baseline-refd-2026-11-23.md`; kualitas tier murah + biaya per task masih terbuka).
+- [x] Audit ekosistem agen Go dilakukan; ADR-001 diusulkan (D-013). — APPROVED (bukti: Thread 01 v7; Referensi F ditolak, fallback GoAI SDK → Eino).
 - [x] Verifikasi IPv4 publik VPSHosting.id: termasuk paket atau add-on +Rp20.000/bln (R-11) — sebelum order. — APPROVED (R-11 TERTUTUP 23 Nov 2026: port forwarding; add-on +Rp20.000/bln, tidak dipakai di awal — ADR-005).
 - [ ] VPS Pro dipesan dan smoke test instalasi + startup lulus (Thread 08).
 - [x] PRD v0.1 selesai (25 FR + 10 NFR) — APPROVED (disetujui pemilik 23 Nov 2026, COND-002 ditutup; PRD v0.1 baseline G1).
@@ -127,7 +127,7 @@ Status awal seluruh item: `PROPOSED` sampai ada bukti. Checklist ini alat kontro
 | ID | Item / keputusan | Status | Owner | Due date | Evidence / link | Blocker |
 |---|---|---|---|---|---|---|
 | EX-001 | Jawaban Q1–Q8 | APPROVED | Pemilik proyek | — | Semua terjawab: Q1–Q5, Q7–Q8 answered; Q6 provisional (D-014); dikonfirmasi pemilik 23 Nov 2026 | — |
-| EX-002 | Riset dan baseline Thread 01 | IN PROGRESS | Thread 01 | — | Riset selesai: `research-thread01/` (200 sumber); Go + Nanobot terukur 23 Nov 2026; kualitas tier murah + biaya/task terbuka | EX-001/EX-010 |
+| EX-002 | Riset dan baseline Thread 01 | IN PROGRESS | Thread 01 | — | Riset selesai: `research-thread01/` (200 sumber); Go + Referensi D terukur 23 Nov 2026; kualitas tier murah + biaya/task terbuka | EX-001/EX-010 |
 | EX-003 | PRD v0.1 dan scope | APPROVED | Thread 02 | — | PRD v0.1 disetujui pemilik 23 Nov 2026 (baseline G1) | EX-001/002 |
 | EX-004 | Architecture/security ADR | APPROVED | Thread 03 | — | ADR-001–006 + deliverable G2 disetujui; gate review G2 PASS (23 Nov 2026); D-G2-01–05 Berlaku | EX-003 |
 | EX-005 | Engineering foundation | APPROVED | Thread 04 | — | Repo `~/workspace/idnbot/` (git, 17 berkas); Go 1.27.4 dipin; CI workflow (langkah diverifikasi lokal); mock provider; DEVELOPER.md; smoke test lulus; COND-G3-001 OPEN (push + Actions hijau) | EX-004 |
@@ -136,5 +136,5 @@ Status awal seluruh item: `PROPOSED` sampai ada bukti. Checklist ini alat kontro
 | EX-008 | REA pipeline | PROPOSED | Thread 07 | — | — | EX-002/005 |
 | EX-009 | QA/release readiness | PROPOSED | Thread 08 | — | — | EX-005–008 |
 | EX-010 | Verifikasi IPv4 + order VPS Pro | IN PROGRESS | Thread 04/08 | — | Verifikasi selesai (R-11 tertutup 23 Nov 2026); order VPS belum dilakukan | Keputusan pemilik |
-| EX-011 | Pengukuran baseline footprint/kualitas | IN PROGRESS | Thread 01/08 | — | Go + Nanobot terukur; kualitas tier murah + biaya/task menunggu Q4 + API key | EX-001/EX-010 |
+| EX-011 | Pengukuran baseline footprint/kualitas | IN PROGRESS | Thread 01/08 | — | Go + Referensi D terukur; kualitas tier murah + biaya/task menunggu Q4 + API key | EX-001/EX-010 |
 

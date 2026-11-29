@@ -16,7 +16,7 @@ v10 mencatat gate review G2 yang lulus penuh: deliverable arsitektur & keamanan 
 - **Gate review G2: PASS** (tanpa kondisi). Verifikasi yang dilakukan: seluruh 7 berkas G2 dibaca; traceability diverifikasi (25 FR + 10 NFR terpetakan); endpoint (24) dan event (10) dihitung dari tabel; 10 ancaman masing-masing punya ≥1 kontrol; 7 risiko residual masing-masing punya mitigasi + keputusan; angka "riwayat sesi 30 hari" ditelusuri ke PRD FR-004 (bukan karangan draf).
 - **F-01 (koreksi):** ERD berisi 16 entitas, bukan 14 seperti tertulis di ringkasan penyampaian draf. Angka 14 keliru; 16 terverifikasi dengan menghitung blok entitas ERD.
 - **F-02 (minor, kosmetik):** garis `Rel(gw, wa)` pada diagram C4 container menyatakan "tidak ada hubungan langsung" — kekhasan pemodelan, tidak menyesatkan; node Dashboard pada diagram deployment kosong. Tidak menghambat; perbaiki bila diagram direvisi.
-- **O-09 ditutup** sebagai tidak berlaku untuk v0.1 — pertanyaan default sandbox Nanobot tidak relevan setelah keputusan BUILD Core Go (Nanobot hanya referensi perilaku).
+- **O-09 ditutup** sebagai tidak berlaku untuk v0.1 — pertanyaan default sandbox Referensi D tidak relevan setelah keputusan BUILD Core Go (Referensi D hanya referensi perilaku).
 
 ## Audit konsistensi v10
 - Semua header versi thread (00–08) + TEMPLATES menyebut 10.0 dan menggambarkan perubahan v10 sendiri.

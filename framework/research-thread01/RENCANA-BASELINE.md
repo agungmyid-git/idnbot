@@ -63,7 +63,7 @@ Sesuai Thread 01/02: tiap task memiliki input, konteks awal, kondisi lingkungan,
 
 ## 5. Protokol pengukuran (siap dieksekusi)
 ### 5.1 Pengukuran kandidat (sebelum G1)
-Untuk tiap kandidat shortlist (Nanobot; LangGraph; Pydantic AI; Vercel AI SDK; Mastra; Core Go + SQLite bila dibangun):
+Untuk tiap kandidat shortlist (Referensi D; Referensi F; Referensi G; Referensi H; Referensi I; Core Go + SQLite bila dibangun):
 1. Instalasi bersih di lingkungan ukur yang sama; catat ukuran instalasi + waktu instalasi.
 2. Startup: cold start (5×) dan warm start (5×) hingga siap menerima task; laporkan median + p95.
 3. RAM: idle (1 mnt setelah start), typical task (T01), peak (T06); ukur VmRSS tiap detik selama task; laporkan median + maks.
@@ -86,7 +86,7 @@ Untuk tiap kandidat shortlist (Nanobot; LangGraph; Pydantic AI; Vercel AI SDK; M
 ## 6. Urutan eksekusi & dependensi
 1. Konfirmasi spesifikasi VPS + jawaban Q1–Q8 (pengguna) → mengunci task suite + perangkat target.
 2. Siapkan lingkungan ukur (pasang Go/Rust/Ollama; akun API + plafon Q6).
-3. Ukur kandidat shortlist (footprint + startup) → keputusan fork Nanobot vs bangun-baru; keputusan ADR-001.
+3. Ukur kandidat shortlist (footprint + startup) → keputusan fork Referensi D vs bangun-baru; keputusan ADR-001.
 4. Ukur kualitas tier murah + biaya per task → kunci routing default TEE.
 5. Ukur ambang sqlite-vec + antrean + model lokal → kunci ADR-002/ADR-003.
 6. Uji setup time → validasi target 15 menit.
@@ -94,6 +94,6 @@ Untuk tiap kandidat shortlist (Nanobot; LangGraph; Pydantic AI; Vercel AI SDK; M
 
 ## 7. Yang tidak dapat diukur di VM ini (dan kenapa)
 - **Go/Rust:** tidak terpasang; pemasangan memerlukan unduhan toolchain (~100–200 MB) + waktu kompilasi — dapat dilakukan di sesi baseline berikutnya, bukan dalam riset dokumen ini.
-- **Nanobot/LangGraph/dll.:** memerlukan instalasi + API key + waktu setup per kandidat; di luar lingkup riset dokumen Thread 01 dan masuk ke fase pengukuran baseline (langkah 3 di atas).
+- **Referensi D/Referensi F/dll.:** memerlukan instalasi + API key + waktu setup per kandidat; di luar lingkup riset dokumen Thread 01 dan masuk ke fase pengukuran baseline (langkah 3 di atas).
 - **Perangkat ARM/STB:** tidak tersedia di VM ini (x86_64); pengukuran ARM memerlukan perangkat fisik pengguna atau VM ARM.
 - **Kualitas model & biaya riil:** memerlukan pemanggilan API berbayar dengan task suite yang baru dikunci setelah Q4 — tidak dapat diukur sebelum discovery selesai.

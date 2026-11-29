@@ -49,7 +49,7 @@ Program: `baseline-go/sqlite-test/main.go` — 1000 INSERT dalam satu transaksi 
 Go adalah yang tercepat startup-nya dan terendah RAM-nya dari keempat runtime yang
 diukur. Hasil ini MENDUKUNG ADR-001 (D-013, Core Go tanpa framework orkestrasi berat)
 dan tidak mengubah statusnya menjadi terkunci — penguncian tetap menunggu footprint
-kandidat fork (Nanobot) dan pengukuran kualitas tier murah.
+kandidat fork (Referensi D) dan pengukuran kualitas tier murah.
 
 Seluruh angka jauh di bawah target framework (startup ≤3 detik, RAM idle ≤256 MB);
 target itu kini terlihat longgar untuk Core Go, tetapi tetap dipertahankan sebagai

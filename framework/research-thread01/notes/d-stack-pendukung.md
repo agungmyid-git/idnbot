@@ -201,7 +201,7 @@ Lihat §A.2. Ringkas: ekstensi PostgreSQL, lisensi PostgreSQL License (**Parsial
 
 ### B.5 mem0 (memory layer)
 
-**Fungsi & arsitektur.** Memory layer untuk aplikasi/agen LLM: mengekstrak fakta atomik dari percakapan, mendeduplikasi terhadap riwayat, menyimpannya sebagai vektor (+ graf, dahulu), dan mengambil hanya fakta relevan untuk disuntikkan ke prompt — mengurangi overhead konteks/token. Skop memori: user, session, agent. Tersedia sebagai library Python + TypeScript, server FastAPI + dashboard, REST API, MCP server; 23+ integrasi framework (LangChain, LangGraph, CrewAI, AutoGen, Vercel AI SDK, OpenAI Agents SDK, Google ADK, dll.). Vector store di belakangnya dapat dipilih (Qdrant, Chroma, pgvector, dll.). **Belum terverifikasi** (lucagattoni.github.io — dibaca langsung dari repo 30 Okt 2026; memoryatlas.dev; agentgid.com).
+**Fungsi & arsitektur.** Memory layer untuk aplikasi/agen LLM: mengekstrak fakta atomik dari percakapan, mendeduplikasi terhadap riwayat, menyimpannya sebagai vektor (+ graf, dahulu), dan mengambil hanya fakta relevan untuk disuntikkan ke prompt — mengurangi overhead konteks/token. Skop memori: user, session, agent. Tersedia sebagai library Python + TypeScript, server FastAPI + dashboard, REST API, MCP server; 23+ integrasi framework (Referensi F, Referensi F, Referensi O, Referensi N, Referensi H, OpenAI Agents SDK, Google ADK, dll.). Vector store di belakangnya dapat dipilih (Qdrant, Chroma, pgvector, dll.). **Belum terverifikasi** (lucagattoni.github.io — dibaca langsung dari repo 30 Okt 2026; memoryatlas.dev; agentgid.com).
 
 **Lisensi.** **Apache-2.0** untuk library open-source (LICENSE, pyproject.toml, README sepakat). **Belum terverifikasi** (lucagattoni membaca berkas LICENSE repo 2 Nov 2026; berkas tidak dibuka langsung pada riset ini). Layanan hosted (app.mem0.ai) memakai ketentuan terpisah. **Belum terverifikasi**.
 
@@ -497,7 +497,7 @@ Kriteria: ukuran binary, RAM idle tipikal, startup, ekosistem AI/agent, kemudaha
 
 **Footprint (pihak ketiga).** Interpreter + runtime: installer Windows 64-bit 31,7 MB; embeddable zip 12,1 MB. **Belum terverifikasi** (techdows.com). RAM idle proses Python tipikal puluhan MB (benchmark Ruststudio: peak Mandelbrot 10,7 MB untuk program kecil — tetapi aplikasi nyata dengan framework + dependensi jauh lebih besar). **Belum terverifikasi** (ruststudio.org). Beban ONNX (Medium): Python butuh 5 proses + **852 MB** untuk menangani 1.000 request bersamaan tanpa gagal (vs Go 99 MB, Rust 84 MB). **Belum terverifikasi** (medium.com — kondisi spesifik ONNX; bukan ukuran idle). **[Analisis]** — Python sulit memenuhi target RAM idle ≤256 MB untuk Core + dependensi AI (framework web + klien LLM + vector store embedded) tanpa disiplin dependensi ketat; dan distribusi (venv/paket native) lebih rumit daripada binary tunggal.
 
-**Ekosistem AI/agent.** Terkaya: LangChain, LlamaIndex, mem0 (Python-first), Chroma (embedded Python), LanceDB, hampir semua SDK provider, Hugging Face, ONNX. **Belum terverifikasi** (berdasar proyek yang dievaluasi di laporan ini + pengetahuan umum ekosistem). **[Analisis]** — ini satu-satunya alasan kuat memakai Python di IDNBot: sebagai runtime skill/tool opsional, bukan Core.
+**Ekosistem AI/agent.** Terkaya: Referensi F, Referensi L, mem0 (Python-first), Chroma (embedded Python), LanceDB, hampir semua SDK provider, pengembang Referensi J, ONNX. **Belum terverifikasi** (berdasar proyek yang dievaluasi di laporan ini + pengetahuan umum ekosistem). **[Analisis]** — ini satu-satunya alasan kuat memakai Python di IDNBot: sebagai runtime skill/tool opsional, bukan Core.
 
 **Kemudahan deployment.** Butuh interpreter + venv + dependensi native (wheel) di target; packaging ke binary tunggal (PyInstaller/dll.) menambah ukuran & kerapuhan. **Belum terverifikasi** (praktik umum).
 
@@ -513,7 +513,7 @@ Kriteria: ukuran binary, RAM idle tipikal, startup, ekosistem AI/agent, kemudaha
 
 **Footprint (pihak ketiga).** Peak memory hello.js **44,5 MB** vs Bun 14,6 MB (benchmark vendor Bun). **Belum terverifikasi** (devteardown.com, mengutip benchmark Bun). Aplikasi server nyata (Express/Fastify + dependensi) umumnya puluhan–ratusan MB. **Belum terverifikasi** (tidak ada angka primer yang dikutip). **[Analisis]** — Node.js tidak memenuhi semangat target ultralight untuk Core, tetapi dapat diterima untuk komponen pendamping (mis. dashboard) bila tim memilih TS.
 
-**Ekosistem AI/agent.** Sangat kaya untuk agen/LLM (Vercel AI SDK, LangChain.js, Mastra, OpenAI Agents SDK JS, mem0 TS SDK); BullMQ native TS. **Belum terverifikasi** (berdasar integrasi mem0 + BullMQ di laporan ini).
+**Ekosistem AI/agent.** Sangat kaya untuk agen/LLM (Referensi H, Referensi F.js, Referensi I, OpenAI Agents SDK JS, mem0 TS SDK); BullMQ native TS. **Belum terverifikasi** (berdasar integrasi mem0 + BullMQ di laporan ini).
 
 **Kemudahan deployment.** Butuh runtime Node di target + `node_modules` (ukuran besar; dapat dibundel/dikompilasi ke single executable via `node --experimental-sea` atau pkg — tidak dievaluasi detail). **Belum terverifikasi**.
 

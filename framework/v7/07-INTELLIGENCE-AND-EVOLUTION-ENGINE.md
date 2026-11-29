@@ -1,5 +1,5 @@
 # Thread 07 — Intelligence & Evolution Engine
-Versi 7.0 — 22 November 2026. Perubahan v7: daftar pantau REA ditambah (repo framework agen Go, rilis Nanobot, halaman harga VPSHosting.id); paket handover Thread 01 dicatat (source registry 200 sumber).
+Versi 7.0 — 22 November 2026. Perubahan v7: daftar pantau REA ditambah (repo framework agen Go, rilis Referensi D, halaman harga VPSHosting.id); paket handover Thread 01 dicatat (source registry 200 sumber).
 
 ## Mandat
 Mengembangkan kecerdasan orkestrasi, efisiensi, evaluasi, riset berkelanjutan, pembelajaran skill, dan peningkatan kapabilitas yang terkendali.
@@ -26,8 +26,8 @@ Evaluation: nilai capability, maturity, security, privacy, license, cost, latenc
 Adaptation: buat proposal, branch eksperimen, sandbox/staging, regression/security/performance tests, review manusia.
 
 ### Daftar pantau awal (dari riset Thread 01, 22 Nov 2026)
-- Repo framework agen Go: Eino, GoAI SDK, Google ADK Go, LangChainGo (status pemeliharaan), Genkit Go — untuk ADR-001 dan fallback.
-- Rilis Nanobot (HKUDS/nanobot): kandidat fork utama — pantau footprint, keamanan, dan pemeliharaan.
+- Repo framework agen Go: Eino, GoAI SDK, Google ADK Go, Referensi F (status pemeliharaan), Genkit Go — untuk ADR-001 dan fallback.
+- Rilis Referensi D (Referensi D): kandidat fork utama — pantau footprint, keamanan, dan pemeliharaan.
 - Halaman harga provider model (OpenAI, Anthropic, Google, DeepSeek, Qwen, Mistral) + Artificial Analysis — tarif berubah dalam hitungan minggu.
 - Halaman harga VPSHosting.id (D-011) — biaya infrastruktur v0.1.
 - Lisensi Referensi A (sudah berubah sekali) dan kandidat FSL/SSPL/AGPL lain.

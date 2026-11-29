@@ -1,5 +1,5 @@
 # Thread 08 — Testing, Deployment & Release
-Versi 8.0 — 23 November 2026. Perubahan v8: R-11 ditutup (IPv4 terverifikasi — mulai tanpa add-on); verifikasi pra-deploy diperbarui; baseline Go + Nanobot dicatat sebagai bukti NFR-001/NFR-003.
+Versi 8.0 — 23 November 2026. Perubahan v8: R-11 ditutup (IPv4 terverifikasi — mulai tanpa add-on); verifikasi pra-deploy diperbarui; baseline Go + Referensi D dicatat sebagai bukti NFR-001/NFR-003.
 
 ## Mandat
 Membuktikan kesiapan rilis serta memastikan IDNBot dapat dipasang, diamankan, dipantau, dipulihkan, dan diperbarui.

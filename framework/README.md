@@ -25,9 +25,9 @@ ADR, dan dokumen rilis. Versi terbaru: **v19** (lihat
 ## Yang sengaja tidak ada di sini
 - Biner hasil build baseline (`baseline-go/*-bin`, ~21 MB) — artefak build,
   sumbernya ada.
-- Lingkungan virtual Nanobot (`baseline-nanobot/`) — artefak lingkungan
+- Lingkungan virtual Referensi D (`refd`) — artefak lingkungan
   uji, bukan materi proyek. Hasil baselinenya ada di
-  `research-thread01/notes/baseline-nanobot-2026-11-23.md`.
+  `research-thread01/notes/baseline-refd-2026-11-23.md`.
 
 ## Catatan sinkronisasi
 Salinan kanonis folder ini hidup di luar repo dan disalin ke sini setiap

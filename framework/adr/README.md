@@ -15,7 +15,7 @@ Format: mengikuti Thread 03 v7 / TEMPLATES.md T2 (`ADR-NNN | tanggal | judul | k
 | [ADR-006](ADR-006.md) | Log JSON + endpoint metrics + OTel SDK tanpa backend | Diterima |
 
 ## Keputusan lintas-ADR yang penting
-- **Fork vs build-sendiri: BUILD.** Core tipis Go dibangun sendiri; Nanobot dipakai sebagai referensi perilaku dan pola. Alasan terukur: gateway Nanobot 0.4.2 startup 4,2 dtk (melanggar NFR-003 ≤3 dtk) dan RAM idle 159–172 MB (~65% plafon) — lihat ADR-001.
+- **Fork vs build-sendiri: BUILD.** Core tipis Go dibangun sendiri; Referensi D dipakai sebagai referensi perilaku dan pola. Alasan terukur: gateway Referensi D 0.4.2 startup 4,2 dtk (melanggar NFR-003 ≤3 dtk) dan RAM idle 159–172 MB (~65% plafon) — lihat ADR-001.
 - **R-11 TERTUTUP.** VPS dasar VPSHosting.id memakai port forwarding (SSH + 40 port bebas); IPv4 dedicated +Rp20.000/bln. Keputusan: mulai tanpa add-on (ADR-005). Thread 03 v7 masih menulis R-11 sebagai "terbuka" — koreksi ini masuk ke framework v8.
 - **Stack v0.1 (satu kalimat):** Go 1.27 + SQLite (WAL) + sqlite-vec + antrean SQLite in-Core + systemd timer + log JSON/journald + OTel SDK + biner statis + systemd di VPSHosting.id VPS Pro (Ubuntu 24.04 LTS diusulkan).
 

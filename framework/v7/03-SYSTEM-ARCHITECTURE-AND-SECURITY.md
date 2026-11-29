@@ -82,7 +82,7 @@ Risiko rendah boleh otomatis sesuai policy; risiko menengah memakai batas/log; r
 
 ## ADR — Architecture Decision Records
 Setiap keputusan arsitektur penting dicatat sebagai ADR dengan format: `ADR-NNN | tanggal | judul | konteks | keputusan | konsekuensi | status (diusulkan/diterima/ditolak/digantikan)`. Contoh terisi: `TEMPLATES.md` (T2). Indeks awal (diisi selama Thread 03):
-- ADR-001: Bahasa/runtime utama — DIUSULKAN (D-013): Go; tanpa framework orkestrasi berat; agent loop langsung di atas klien HTTP OpenAI-compatible; fallback GoAI SDK → Eino; LangChainGo ditolak. Dikunci setelah baseline footprint. Detail: Thread 01 (audit ekosistem agen Go).
+- ADR-001: Bahasa/runtime utama — DIUSULKAN (D-013): Go; tanpa framework orkestrasi berat; agent loop langsung di atas klien HTTP OpenAI-compatible; fallback GoAI SDK → Eino; Referensi F ditolak. Dikunci setelah baseline footprint. Detail: Thread 01 (audit ekosistem agen Go).
 - ADR-002: Database & storage
 - ADR-003: Model gateway & strategi routing
 - ADR-004: Teknologi sandbox eksekusi tool/kode
