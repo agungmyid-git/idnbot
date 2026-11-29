@@ -40,6 +40,7 @@ const (
 	manifestName = "manifest.json"
 	dbName       = "idnbot.db"
 	configName   = "idnbot.config.json"
+	keyName      = config.KeyName // kunci rahasia pengaturan (ikut bila pengaturan ikut)
 	skillsPrefix = "skills/"
 	pendingDir   = "restore-pending"
 	maxEntry     = 2 << 30 // batas satu berkas di dalam zip saat dibuka
@@ -144,6 +145,11 @@ func writeZip(out, dbCopy string, p Paths, withConfig bool, m *Manifest) error {
 		if _, serr := os.Stat(p.Config); serr == nil {
 			err = add(configName, p.Config)
 			m.WithConfig = err == nil
+			if kp := config.KeyPath(p.Config); err == nil {
+				if _, kerr := os.Stat(kp); kerr == nil {
+					err = add(keyName, kp)
+				}
+			}
 		}
 	}
 	if err == nil && p.Skills != "" {
@@ -291,7 +297,7 @@ func extract(path, dst string) (Summary, error) {
 			if strings.Contains(name, "..") || strings.HasPrefix(name, "/") || f.FileInfo().IsDir() {
 				continue
 			}
-			if name != dbName && name != configName && name != manifestName && !strings.HasPrefix(name, skillsPrefix) {
+			if name != dbName && name != configName && name != keyName && name != manifestName && !strings.HasPrefix(name, skillsPrefix) {
 				continue
 			}
 			if f.UncompressedSize64 > maxEntry {
@@ -394,6 +400,7 @@ func Stage(path string, p Paths, withConfig bool) (Summary, error) {
 	}
 	if !withConfig {
 		os.Remove(filepath.Join(tmp, configName))
+		os.Remove(filepath.Join(tmp, keyName))
 		sum.WithConfig = false
 	}
 	sum.Name = filepath.Base(path)
@@ -460,6 +467,11 @@ func ApplyPending(p Paths, version string) (Result, error) {
 	os.Remove(p.DB + ".old")
 	// 3. Pengaturan (bila ikut dipulihkan).
 	if _, err := os.Stat(filepath.Join(dir, configName)); err == nil && p.Config != "" {
+		// Kunci dulu, baru pengaturan: pengaturan terenkripsi butuh kuncinya.
+		if _, kerr := os.Stat(filepath.Join(dir, keyName)); kerr == nil {
+			copyFile(filepath.Join(dir, keyName), config.KeyPath(p.Config))
+			os.Chmod(config.KeyPath(p.Config), 0o600)
+		}
 		if err := copyFile(filepath.Join(dir, configName), p.Config); err == nil {
 			res.Config = true
 		}

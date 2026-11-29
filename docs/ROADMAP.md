@@ -70,7 +70,7 @@ Python/Node).
 | 10 | Dashboard bisa dipasang di HP (PWA) | OpenBot | ✅ v0.31.0 |
 | 11 | Deteksi Ollama + model gratis saat setup | OpenBot | ✅ v0.36.0 |
 | 12 | Webhook pemicu agent | Nouride | rencana |
-| 13 | Rahasia terenkripsi + disamarkan sebelum ke model | Nouride | rencana |
+| 13 | Rahasia terenkripsi + disamarkan sebelum ke model | Nouride | ✅ v0.37.0 |
 
 Sengaja tidak diambil: pustaka WhatsApp/Discord (berat), agent Claude
 Code/Codex (≥512 MB RAM), agent memasang paket sistem & Computer Use

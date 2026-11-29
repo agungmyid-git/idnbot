@@ -8,6 +8,22 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.37.0
+- **Rahasia terenkripsi**: token bot, API key, token dashboard, token GitHub,
+  dan token server MCP di `idnbot.config.json` kini disimpan terenkripsi
+  (AES-256-GCM). Kuncinya dibuat otomatis di `idnbot.key` (izin 0600) di
+  folder yang sama — berkas pengaturan yang tak sengaja terbagi, tersinkron ke
+  cloud, atau ter-screenshot tidak lagi membocorkan rahasia. Migrasi otomatis
+  saat start (format pengaturan v2). Cadangan "dengan pengaturan" menyertakan
+  kuncinya, jadi pindah komputer tetap sekali klik.
+- **Rahasia disamarkan sebelum ke model AI**: selain email & nomor HP, kini
+  juga API key berformat dikenal (OpenAI/Claude/OpenRouter `sk-…`, GitHub,
+  Google, AWS, Slack, Groq), token bot Telegram, JWT, kunci privat, kata
+  sandi/PIN yang ditulis ("password: …", "kata sandi wifi adalah …"), dan semua
+  token/kunci milik IDNBot sendiri — model hanya melihat `[RAHASIA]`.
+- Catatan turun versi: IDNBot < 0.37 tidak bisa membaca pengaturan v2 dan
+  akan menolak menyala dengan pesan jelas; pulihkan cadangan lama bila perlu.
+
 ## 0.36.0
 - **Mulai gratis saat setup**: langkah *Model AI* otomatis memeriksa apakah
   **Ollama** berjalan di komputer ini. Bila ada, cukup klik **Pakai Ollama

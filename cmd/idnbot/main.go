@@ -212,6 +212,15 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		return err
 	}
 	log := observability.NewLogger(cfg.LogLevel)
+	// Rahasia IDNBot sendiri selalu disamarkan sebelum teks dikirim ke model.
+	secrets := []string{cfg.TelegramToken, cfg.AnthropicAPIKey, cfg.VikeyAPIKey, cfg.DirectAPIKey, cfg.AuthToken, cfg.GitHubToken}
+	for _, p := range cfg.Providers {
+		secrets = append(secrets, p.APIKey)
+	}
+	for _, m := range cfg.MCPServers {
+		secrets = append(secrets, m.Token)
+	}
+	gateway.SetSecrets(secrets)
 
 	// Pemulihan cadangan yang disiapkan dari dashboard dipasang di sini,
 	// saat database belum dibuka (cadangan pengaman dibuat lebih dulu).

@@ -82,8 +82,12 @@ func TestConfigVersionMigrationAndNewer(t *testing.T) {
 	if f.Version != ConfigVersion {
 		t.Fatalf("versi setelah migrasi: %d", f.Version)
 	}
-	if b, err := os.ReadFile(path + ".v0.bak"); err != nil || !strings.Contains(string(b), "123:abc") {
-		t.Fatalf("cadangan berkas lama: %v", err)
+	// Rahasia kini terenkripsi di berkas; tidak ada salinan .bak tanpa enkripsi.
+	if b, _ := os.ReadFile(path); strings.Contains(string(b), "123:abc") || !strings.Contains(string(b), encPrefix) {
+		t.Fatalf("token harus terenkripsi di berkas: %s", b)
+	}
+	if _, err := os.Stat(path + ".v0.bak"); err == nil {
+		t.Fatal("tidak boleh ada salinan berkas lama tanpa enkripsi")
 	}
 	// Berkas dari versi lebih baru: ditolak dibaca dan tidak ditimpa.
 	newer := `{"config_version":99,"setup_done":true,"kolom_baru":"x"}`
@@ -96,5 +100,45 @@ func TestConfigVersionMigrationAndNewer(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(path); string(b) != newer {
 		t.Fatal("berkas versi lebih baru tertimpa")
+	}
+}
+
+func TestSecretsEncrypted(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "idnbot.config.json")
+	in := File{SetupDone: true, TelegramToken: "777:rahasia-bot", AuthToken: "dash-tok",
+		Providers:  []ProviderConf{{ID: "or", Name: "OR", Type: ProviderOpenAI, APIKey: "sk-or-v1-xyz"}},
+		MCPServers: []MCPServerConf{{ID: "m", URL: "https://x", Token: "mcp-secret"}}}
+	if err := WriteFile(path, in); err != nil {
+		t.Fatal(err)
+	}
+	if in.Providers[0].APIKey != "sk-or-v1-xyz" {
+		t.Fatal("WriteFile tidak boleh mengubah nilai milik pemanggil")
+	}
+	raw, _ := os.ReadFile(path)
+	for _, sec := range []string{"777:rahasia-bot", "dash-tok", "sk-or-v1-xyz", "mcp-secret"} {
+		if strings.Contains(string(raw), sec) {
+			t.Fatalf("rahasia %q tersimpan polos", sec)
+		}
+	}
+	if st, err := os.Stat(KeyPath(path)); err != nil || (st.Mode().Perm()&0o077 != 0 && os.PathSeparator == '/') {
+		t.Fatalf("berkas kunci: %v", err)
+	}
+	f, _, err := ReadFile(path)
+	if err != nil || f.TelegramToken != "777:rahasia-bot" || f.Providers[0].APIKey != "sk-or-v1-xyz" || f.MCPServers[0].Token != "mcp-secret" || f.AuthToken != "dash-tok" {
+		t.Fatalf("baca: %v %+v", err, f)
+	}
+	// Tulis ulang: kunci yang sama dipakai, nilai tetap terbaca.
+	f.SetupDone = false
+	if err := WriteFile(path, f); err != nil {
+		t.Fatal(err)
+	}
+	if g, _, err := ReadFile(path); err != nil || g.TelegramToken != "777:rahasia-bot" {
+		t.Fatalf("tulis ulang: %v", err)
+	}
+	// Tanpa berkas kunci: galat jelas, bukan token rusak.
+	os.Remove(KeyPath(path))
+	if _, _, err := ReadFile(path); !errors.Is(err, ErrKeyMissing) {
+		t.Fatalf("kunci hilang: %v", err)
 	}
 }

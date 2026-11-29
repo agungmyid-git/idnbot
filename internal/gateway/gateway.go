@@ -14,7 +14,9 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/version"
 	"log/slog"
 	"regexp"
+	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/store"
@@ -369,14 +371,58 @@ var (
 	emailRe = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
 	phoneRe = regexp.MustCompile(`(\+62|0)8\d{8,11}`)
 	tokenRe = regexp.MustCompile(`(?i)(api[_-]?key|token|secret|password)\s*[:=]\s*['"]?[A-Za-z0-9_\-]{12,}['"]?`)
+	// Kata sandi/PIN yang ditulis biasa: "password: abc123", "sandi saya = rahasia!".
+	passRe = regexp.MustCompile(`(?i)\b(password|passwd|pwd|kata ?sandi|sandi|pin)(\s+(?:saya|ku|nya|akun|wifi|email))?(\s*(?:[:=]|adalah|nya)\s*)("[^"\n]{3,}"|'[^'\n]{3,}'|[^\s,;]{3,})`)
+	// Kunci & token berformat khas penyedia.
+	keyRes = []*regexp.Regexp{
+		regexp.MustCompile(`-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----`),
+		regexp.MustCompile(`\bsk-[A-Za-z0-9_-]{20,}`),                                         // OpenAI, Claude, OpenRouter, DeepSeek
+		regexp.MustCompile(`\bgh[pousr]_[A-Za-z0-9]{30,}`),                                    // GitHub
+		regexp.MustCompile(`\bgithub_pat_[A-Za-z0-9_]{30,}`),                                  // GitHub fine-grained
+		regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}\b`),                                       // Google
+		regexp.MustCompile(`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`),                                   // AWS
+		regexp.MustCompile(`\bxox[abposr]-[A-Za-z0-9-]{10,}`),                                 // Slack
+		regexp.MustCompile(`\bgsk_[A-Za-z0-9]{20,}`),                                          // Groq
+		regexp.MustCompile(`\b\d{8,10}:AA[A-Za-z0-9_-]{30,}`),                                 // token bot Telegram
+		regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}`), // JWT
+	}
+	knownSecrets atomic.Pointer[[]string]
 )
+
+// SecretMask menggantikan rahasia yang disamarkan.
+const SecretMask = "[RAHASIA]"
+
+// SetSecrets mendaftarkan nilai rahasia IDNBot sendiri (token bot, API key,
+// token dashboard, …) agar selalu disamarkan persis bila muncul di teks
+// yang dikirim ke model. Nilai pendek (< 8 karakter) diabaikan.
+func SetSecrets(vals []string) {
+	var list []string
+	for _, v := range vals {
+		if v = strings.TrimSpace(v); len(v) >= 8 {
+			list = append(list, v)
+		}
+	}
+	sort.Slice(list, func(i, j int) bool { return len(list[i]) > len(list[j]) })
+	knownSecrets.Store(&list)
+}
 
 // Redact menyamarkan PII/kredensial dari teks sebelum dikirim ke provider
 // non-lokal (FR-024).
 func Redact(s string) string {
+	if p := knownSecrets.Load(); p != nil {
+		for _, v := range *p {
+			if strings.Contains(s, v) {
+				s = strings.ReplaceAll(s, v, SecretMask)
+			}
+		}
+	}
+	for _, re := range keyRes {
+		s = re.ReplaceAllString(s, SecretMask)
+	}
 	s = emailRe.ReplaceAllString(s, "[EMAIL]")
 	s = phoneRe.ReplaceAllString(s, "[TELEPON]")
 	s = tokenRe.ReplaceAllString(s, "$1=[REDACTED]")
+	s = passRe.ReplaceAllString(s, "$1$2$3"+SecretMask)
 	return s
 }
 

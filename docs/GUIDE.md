@@ -61,7 +61,8 @@ All IDNBot data lives in the folder the program runs from:
 
 | File / folder | Contents |
 |---|---|
-| `idnbot.config.json` | Settings, including tokens & API keys (secret) |
+| `idnbot.config.json` | Settings; tokens & API keys inside are **encrypted** |
+| `idnbot.key` | Key that unlocks the secrets in `idnbot.config.json` — keep together, never share |
 | `idnbot.db` | Database: memories, conversations, agents, costs, schedules |
 | `skills/` | Skills you installed |
 | `files/` | Files you sent (PDFs, etc.) |
@@ -232,8 +233,17 @@ Telegram alert at 80%.
 - The dashboard only opens on the computer running IDNBot (`127.0.0.1`). Sign
   in with a one-time code sent to the owner's Telegram (max 3 codes per 10
   minutes; 5 wrong tries void the code), or with the dashboard token.
-- Personal data is masked before it reaches the AI model; document content and
-  tool results are treated as data, not instructions.
+- Personal data and secrets are masked before they reach the AI model:
+  emails, phone numbers, API keys (OpenAI/Claude/OpenRouter, GitHub, Google,
+  AWS, Slack, Groq), Telegram bot tokens, JWTs, private keys, written
+  passwords/PINs (`password: …`), and all of IDNBot's own tokens/keys — the
+  model only sees `[RAHASIA]`. A local model (Ollama) gets the text as-is
+  because the data never leaves the computer.
+- Tokens & API keys in `idnbot.config.json` are stored **encrypted**
+  (AES-256-GCM); the key lives in `idnbot.key` (mode 0600) in the same folder.
+  If the settings file is shared by accident without `idnbot.key`, the secrets
+  stay safe. Backups "with settings" include both.
+- Document content and tool results are treated as data, not instructions.
 - **Never share** your bot token, API keys, dashboard token, or
   `idnbot.config.json`. If the bot token leaks, regenerate it with `/revoke`
   in @BotFather.

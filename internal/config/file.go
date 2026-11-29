@@ -97,7 +97,7 @@ type ModelConf struct {
 // ConfigVersion adalah versi format berkas konfigurasi yang ditulis program
 // ini. Naikkan hanya bila arti/bentuk kolom berubah, lalu tambahkan langkah
 // di migrateFile. Kolom baru yang opsional TIDAK perlu menaikkan versi.
-const ConfigVersion = 1
+const ConfigVersion = 2
 
 // ErrNewerConfig berarti berkas konfigurasi dibuat oleh IDNBot yang lebih baru.
 var ErrNewerConfig = errors.New("berkas pengaturan dibuat oleh IDNBot yang lebih baru — perbarui IDNBot dulu")
@@ -109,15 +109,11 @@ func migrateFile(path string, f File) File {
 	if f.Version >= ConfigVersion {
 		return f
 	}
-	from := f.Version
 	// v0 → v1: belum ada perubahan bentuk; hanya penanda versi.
+	// v1 → v2: rahasia dienkripsi (lihat secret.go). Salinan .bak sengaja
+	// TIDAK dibuat karena akan berisi rahasia tanpa enkripsi; untuk kembali ke
+	// versi lama pakai cadangan .zip (dibuat sebelum setiap pembaruan).
 	f.Version = ConfigVersion
-	bak := fmt.Sprintf("%s.v%d.bak", path, from)
-	if _, err := os.Stat(bak); errors.Is(err, os.ErrNotExist) {
-		if data, err := os.ReadFile(path); err == nil {
-			os.WriteFile(bak, data, 0o600)
-		}
-	}
 	WriteFile(path, f)
 	return f
 }
@@ -145,6 +141,9 @@ func ReadFile(path string) (f File, exists bool, err error) {
 	if f.Version > ConfigVersion {
 		return f, true, fmt.Errorf("%w (format %d, program ini %d): %s", ErrNewerConfig, f.Version, ConfigVersion, path)
 	}
+	if err := decryptSecrets(path, &f); err != nil {
+		return File{}, true, fmt.Errorf("%s: %w", path, err)
+	}
 	return f, true, nil
 }
 
@@ -162,6 +161,10 @@ func WriteFile(path string, f File) error {
 		}
 	}
 	f.Version = ConfigVersion
+	f, err := encryptSecrets(path, f)
+	if err != nil {
+		return err
+	}
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return err
