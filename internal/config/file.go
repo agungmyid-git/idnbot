@@ -70,11 +70,15 @@ const (
 
 // MCPServerConf adalah satu server MCP (Streamable HTTP).
 type MCPServerConf struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	URL     string `json:"url"`
-	Token   string `json:"token,omitempty"` // rahasia: Authorization Bearer
-	Trusted bool   `json:"trusted"`         // true = tool jalan tanpa persetujuan
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	URL   string `json:"url"`
+	Token string `json:"token,omitempty"` // rahasia: Authorization Bearer
+	// Command: server dijalankan sebagai program lokal (stdio), mis.
+	// "npx -y @modelcontextprotocol/server-filesystem /home/saya/Dokumen".
+	// Bila diisi, URL diabaikan.
+	Command string `json:"command,omitempty"`
+	Trusted bool   `json:"trusted"` // true = tool jalan tanpa persetujuan
 	Enabled bool   `json:"enabled"`
 }
 

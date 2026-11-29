@@ -21,7 +21,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 
 | # | Fitur | Kenapa | Estimasi |
 |---|---|---|---|
-| 6 | **MCP lewat stdio** (menjalankan server MCP lokal, mis. `npx …`) | Sebagian besar server MCP populer memakai stdio, bukan HTTP | 1 sesi |
+| 6 | ✅ **MCP lewat stdio** (v0.43.0) (menjalankan server MCP lokal, mis. `npx …`) | Sebagian besar server MCP populer memakai stdio, bukan HTTP | 1 sesi |
 | 7 | ✅ **Gambar & foto** (v0.42.0) dari Telegram (model vision) | Foto dokumen, papan tulis, struk | 1 sesi |
 | 8 | ✅ **Pencarian web** (v0.41.0) (tool `web_search`, mis. Brave/Tavily/SearXNG) | Saat ini hanya bisa membaca URL yang sudah diketahui | 1 sesi |
 | 9 | **Agent pengembang**: IDNBot mencatat ide/bug ke vault dan membuat issue GitHub untuk dikerjakan | Langkah pertama menuju "mengembangkan dirinya sendiri" yang tetap terkendali | 1 sesi |

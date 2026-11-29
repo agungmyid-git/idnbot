@@ -247,7 +247,7 @@ window.IDN_FEATURES = [
   {
     id: 'mcp', cat: 'tools', ico: '🔌', href: '/tools',
     title: { id: 'Server MCP', en: 'MCP servers' },
-    short: { id: 'Tambah tool dari server Model Context Protocol.', en: 'Add tools from Model Context Protocol servers.' },
+    short: { id: 'Tambah tool dari server MCP — lewat alamat HTTP atau program lokal (npx/uvx).', en: 'Add tools from MCP servers — via an HTTP address or a local program (npx/uvx).' },
     what: {
       id: 'MCP (Model Context Protocol) adalah standar terbuka untuk menghubungkan AI dengan layanan lain — kalender, basis data, aplikasi kantor, dan banyak lagi. Setiap server MCP yang kamu tambahkan membawa tool-nya sendiri, sehingga kemampuan IDNBot bisa bertambah tanpa menunggu pembaruan.',
       en: 'MCP (Model Context Protocol) is an open standard for connecting AI to other services — calendars, databases, office apps, and more. Each MCP server you add brings its own tools, so IDNBot gains new abilities without waiting for an update.',
@@ -260,7 +260,7 @@ window.IDN_FEATURES = [
       id: ['Saat ini mendukung transport HTTP (Streamable HTTP).', 'Tool dari server yang tidak ditandai "dipercaya" selalu minta persetujuan.'],
       en: ['Currently supports the HTTP transport (Streamable HTTP).', 'Tools from servers not marked "trusted" always ask for approval.'],
     },
-    how: { id: ["IDNBot tersambung ke server MCP lewat HTTP (Streamable HTTP) dan mendaftarkan setiap tool-nya sebagai tool IDNBot berawalan mcp_.", "Tool server yang tidak ditandai dipercaya berisiko menengah (minta persetujuan) — bisa diubah per tool di daftar Tools."], en: ["IDNBot connects to MCP servers over HTTP (Streamable HTTP) and registers each of their tools as an IDNBot tool prefixed mcp_.", "Tools from servers not marked trusted are medium risk (ask for approval) — changeable per tool in the Tools list."] },
+    how: { id: ['Server berupa program (stdio) dijalankan IDNBot sendiri saat dibutuhkan, berhenti bersama IDNBot, dan dinyalakan ulang otomatis bila mati. Di STB, cache npx/uvx disimpan di folder data IDNBot.', "IDNBot tersambung ke server MCP lewat HTTP (Streamable HTTP) dan mendaftarkan setiap tool-nya sebagai tool IDNBot berawalan mcp_.", "Tool server yang tidak ditandai dipercaya berisiko menengah (minta persetujuan) — bisa diubah per tool di daftar Tools."], en: ['Program (stdio) servers are started by IDNBot when needed, stop together with IDNBot, and restart automatically if they crash. On an STB, the npx/uvx cache lives in IDNBot\'s data folder.', "IDNBot connects to MCP servers over HTTP (Streamable HTTP) and registers each of their tools as an IDNBot tool prefixed mcp_.", "Tools from servers not marked trusted are medium risk (ask for approval) — changeable per tool in the Tools list."] },
   },
   {
     id: 'models', cat: 'tools', ico: '🧠', href: '/models',

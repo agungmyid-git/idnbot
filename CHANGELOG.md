@@ -8,6 +8,15 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.43.0
+- **Server MCP lewat stdio**: selain alamat HTTP, kolom alamat di Tools →
+  Server MCP kini menerima **perintah program**, mis.
+  `npx -y @modelcontextprotocol/server-filesystem /home/saya/Dokumen` atau
+  `uvx mcp-server-…` — sebagian besar server MCP populer memakai cara ini.
+  IDNBot menjalankan programnya saat dibutuhkan, menghentikannya bersama
+  IDNBot, dan menyalakannya ulang otomatis bila mati. Di STB (layanan
+  systemd), cache npx/uvx disimpan di folder data IDNBot.
+
 ## 0.42.0
 - **Foto & gambar**: kirim foto lewat Telegram (atau gambar JPG/PNG/WebP/GIF
   lewat 📎 di Chat) — struk, dokumen, papan tulis, tangkapan layar — lalu

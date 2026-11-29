@@ -454,7 +454,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 	}
 	// Server MCP: tool dari server didaftarkan saat mulai (paralel, maks 20 dtk).
-	mcpStatus := connectMCP(ctx, cfg.MCPServers, toolReg, log)
+	mcpStatus := connectMCP(ctx, cfg.MCPServers, mcpEnv(filepath.Dir(cfg.DBPath)), toolReg, log)
 	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
 	var vlt *vault.Vault
 	if cfg.VaultDir != "" {
@@ -917,12 +917,35 @@ func openBrowser(url string) {
 
 // connectMCP menghubungkan server MCP aktif dan mendaftarkan tool-nya.
 // Server yang gagal tidak menghentikan IDNBot — statusnya tampil di menu Tools.
-func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.Registry, log *slog.Logger) []api.MCPStatus {
+// mcpEnv: lingkungan tambahan untuk server MCP lokal. Layanan systemd
+// berjalan sebagai pengguna tanpa folder rumah yang bisa ditulisi, padahal
+// npx/uvx butuh tempat cache — pakai folder data IDNBot.
+func mcpEnv(dataDir string) []string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		if f, err := os.CreateTemp(home, ".idnbot-probe-*"); err == nil {
+			f.Close()
+			os.Remove(f.Name())
+			return nil
+		}
+	}
+	h := filepath.Join(dataDir, "mcp-home")
+	if abs, err := filepath.Abs(h); err == nil {
+		h = abs
+	}
+	os.MkdirAll(h, 0o750)
+	return []string{"HOME=" + h, "npm_config_cache=" + filepath.Join(h, ".npm"), "XDG_CACHE_HOME=" + filepath.Join(h, ".cache")}
+}
+
+func connectMCP(ctx context.Context, servers []config.MCPServerConf, env []string, reg *tools.Registry, log *slog.Logger) []api.MCPStatus {
 	out := make([]api.MCPStatus, len(servers))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for i, sv := range servers {
-		out[i] = api.MCPStatus{ID: sv.ID, Name: sv.Name, URL: sv.URL, Trusted: sv.Trusted, Enabled: sv.Enabled, Tools: []string{}}
+		addr := sv.URL
+		if sv.Command != "" {
+			addr = sv.Command
+		}
+		out[i] = api.MCPStatus{ID: sv.ID, Name: sv.Name, URL: addr, Trusted: sv.Trusted, Enabled: sv.Enabled, Tools: []string{}}
 		if !sv.Enabled {
 			continue
 		}
@@ -930,7 +953,19 @@ func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.
 		go func(i int, sv config.MCPServerConf) {
 			defer wg.Done()
 			c := mcp.New(sv.URL, sv.Token, version.String())
-			cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+			timeout := 20 * time.Second
+			if sv.Command != "" {
+				// Program lokal hidup selama IDNBot berjalan (ctx), dinyalakan ulang bila mati.
+				var err error
+				if c, err = mcp.NewStdio(ctx, sv.Command, env, version.String()); err != nil {
+					mu.Lock()
+					out[i].Error = err.Error()
+					mu.Unlock()
+					return
+				}
+				timeout = 90 * time.Second // npx/uvx bisa mengunduh paket dulu
+			}
+			cctx, cancel := context.WithTimeout(ctx, timeout)
 			defer cancel()
 			list, err := c.ListTools(cctx)
 			mu.Lock()
