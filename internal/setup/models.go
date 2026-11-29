@@ -40,6 +40,7 @@ type Preset struct {
 
 var presets = []Preset{
 	{Name: "OpenRouter", ID: "openrouter", Type: config.ProviderOpenAI, BaseURL: "https://openrouter.ai/api/v1", KeyURL: "https://openrouter.ai/keys"},
+	{Name: "Kenari", ID: "kenari", Type: config.ProviderOpenAI, BaseURL: "https://kenari.id/v1", KeyURL: "https://kenari.id/code/KNR-YH9CE9"},
 	{Name: "DeepSeek", ID: "deepseek", Type: config.ProviderOpenAI, BaseURL: "https://api.deepseek.com/v1", KeyURL: "https://platform.deepseek.com/api_keys"},
 	{Name: "Groq", ID: "groq", Type: config.ProviderOpenAI, BaseURL: "https://api.groq.com/openai/v1", KeyURL: "https://console.groq.com/keys"},
 	{Name: "OpenAI", ID: "openai", Type: config.ProviderOpenAI, BaseURL: "https://api.openai.com/v1", KeyURL: "https://platform.openai.com/api-keys"},
@@ -53,7 +54,8 @@ var presets = []Preset{
 // Semua kolom tetap bisa diubah pemilik.
 var setupPresets = []Preset{
 	{Name: "OpenRouter", ID: "openrouter", Type: config.ProviderOpenAI, BaseURL: "https://openrouter.ai/api/v1", KeyURL: "https://openrouter.ai/keys", Currency: "USD", ModelHint: "deepseek/deepseek-chat", Free: "ada model gratis (:free)"},
-	{Name: "Vikey.ai", ID: "vikey-ai", Type: config.ProviderOpenAI, BaseURL: "https://api.vikey.ai/v1", KeyURL: "https://vikey.ai", Currency: "IDR", ModelHint: "deepseek-flash"},
+	{Name: "Vikey.ai", ID: "vikey-ai", Type: config.ProviderOpenAI, BaseURL: "https://api.vikey.ai/v1", KeyURL: "https://vikey.ai/?ref=agung", Currency: "IDR", ModelHint: "deepseek-flash"},
+	{Name: "Kenari", ID: "kenari", Type: config.ProviderOpenAI, BaseURL: "https://kenari.id/v1", KeyURL: "https://kenari.id/code/KNR-YH9CE9", Currency: "IDR", ModelHint: "gpt-6-luna"},
 	{Name: "Claude", ID: "claude", Type: config.ProviderAnthropic, KeyURL: "https://platform.claude.com", Currency: "USD", ModelHint: "claude-sonnet-5-5"},
 	{Name: "OpenAI", ID: "openai", Type: config.ProviderOpenAI, BaseURL: "https://api.openai.com/v1", KeyURL: "https://platform.openai.com/api-keys", Currency: "USD"},
 	{Name: "Google Gemini", ID: "gemini", Type: config.ProviderOpenAI, BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", KeyURL: "https://aistudio.google.com/apikey", Currency: "USD", Free: "ada kuota gratis harian"},

@@ -87,7 +87,7 @@ Halaman setup (`http://localhost:47200/setup`) terdiri dari 5 langkah:
 2. **Pemilik** — kirim pesan apa saja (mis. `halo`) ke bot-mu, lalu klik
    **Ini saya** pada namamu. Hanya pemilik yang bisa mengobrol dan menyetujui
    tindakan.
-3. **Model AI** — pilih penyedia (OpenRouter, Vikey, Claude, OpenAI, Gemini,
+3. **Model AI** — pilih penyedia (OpenRouter, Vikey, Kenari, Claude, OpenAI, Gemini,
    DeepSeek, Groq, Ollama, …) atau isi sendiri: nama, endpoint, API key, ID
    model. Klik **Uji koneksi**. Harga per juta token boleh dikosongkan.
    **Ingin gratis?** Bila Ollama berjalan di komputer ini, klik **Pakai Ollama
