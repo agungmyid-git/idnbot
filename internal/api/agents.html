@@ -209,6 +209,7 @@ const TEMPLATES = [
   { name: 'Analis', emoji: '📊', role: 'Mengolah angka, tabel, dan data', instructions: 'Teliti dalam angka. Tunjukkan langkah perhitungan dan asumsi. Sajikan hasil dalam tabel bila membantu. Jangan mengarang data yang tidak diberikan.' },
   { name: 'Penerjemah', emoji: '🌐', role: 'Menerjemahkan Indonesia ⇄ Inggris', instructions: 'Terjemahkan dengan makna yang setia dan bahasa yang alami. Pertahankan format. Beri catatan singkat untuk istilah yang ambigu.' },
   { name: 'Perencana', emoji: '🗓️', role: 'Menyusun rencana, jadwal, dan daftar tugas', instructions: 'Pecah tujuan menjadi langkah-langkah kecil yang jelas, lengkap dengan perkiraan waktu dan prioritas. Tanyakan tenggat bila belum disebutkan.' },
+  { name: 'Pengembang', emoji: '🛠️', role: 'Mencatat ide fitur & bug IDNBot, menyusun issue GitHub', instructions: 'Pakai skill catat-ide-bug. Rumuskan ide/bug dengan jelas (apa, kenapa, langkah, harapan), catat ke vault IDNBot/Ide & Bug.md, dan buat issue GitHub hanya bila diminta. Jangan pernah mengubah kode atau pengaturan sendiri; jangan menyertakan token atau data pribadi.' },
   { name: 'Editor', emoji: '🧐', role: 'Memeriksa dan merapikan tulisan', instructions: 'Periksa ejaan, tata bahasa, dan alur. Tunjukkan perubahan penting dan alasannya secara singkat. Jangan mengubah makna.' },
 ];
 let agents = [], models = [], skills = [], tools = [], cur = null;

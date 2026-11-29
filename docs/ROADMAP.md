@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.39.0** — semua P0 selesai; tinggal pemakaian sehari-hari untuk memastikan stabil sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.44.0** — semua P0 dan P1 selesai; tinggal pemakaian sehari-hari untuk memastikan stabil sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -24,7 +24,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 6 | ✅ **MCP lewat stdio** (v0.43.0) (menjalankan server MCP lokal, mis. `npx …`) | Sebagian besar server MCP populer memakai stdio, bukan HTTP | 1 sesi |
 | 7 | ✅ **Gambar & foto** (v0.42.0) dari Telegram (model vision) | Foto dokumen, papan tulis, struk | 1 sesi |
 | 8 | ✅ **Pencarian web** (v0.41.0) (tool `web_search`, mis. Brave/Tavily/SearXNG) | Saat ini hanya bisa membaca URL yang sudah diketahui | 1 sesi |
-| 9 | **Agent pengembang**: IDNBot mencatat ide/bug ke vault dan membuat issue GitHub untuk dikerjakan | Langkah pertama menuju "mengembangkan dirinya sendiri" yang tetap terkendali | 1 sesi |
+| 9 | ✅ **Agent pengembang** (v0.44.0): IDNBot mencatat ide/bug ke vault dan membuat issue GitHub untuk dikerjakan | Langkah pertama menuju "mengembangkan dirinya sendiri" yang tetap terkendali | 1 sesi |
 | 10 | ✅ **Laporan berkala** (v0.40.0): ringkasan mingguan biaya, tugas, dan catatan baru ke Telegram | Pemantauan tanpa membuka dashboard | 0,5 sesi |
 
 ### P2 — nanti
@@ -41,7 +41,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 
 - **P0 (wajib v1.0): ±6–7 sesi** — semua selesai. Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
   tercapai dalam **±3 minggu**.
-- P1 bisa dikerjakan sambil jalan, termasuk di v1.x.
+- P1 selesai (v0.40–v0.44). P2 dikerjakan di v1.x.
 
 ### Sudah selesai (dari daftar ide)
 

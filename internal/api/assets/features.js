@@ -239,8 +239,8 @@ window.IDN_FEATURES = [
       en: ['What open issues are there in owner/project?', 'Summarize the discussion in PR number 12', 'Create an issue: the save button on the agent page doesn\'t work'],
     },
     tips: {
-      id: ['Tanpa token hanya repositori publik, maks 60 permintaan per jam.', 'Beri token izin seminimal mungkin (hanya repositori yang perlu).'],
-      en: ['Without a token only public repositories, max 60 requests per hour.', 'Give the token the least permissions possible (only the repositories needed).'],
+      id: ['Agent "Pengembang" (templat di menu Agent) + skill catat-ide-bug: ucapkan "catat ide: …" atau "ada bug: …" — dicatat ke vault IDNBot/Ide & Bug.md, dan dijadikan issue GitHub bila kamu minta.', 'Tanpa token hanya repositori publik, maks 60 permintaan per jam.', 'Beri token izin seminimal mungkin (hanya repositori yang perlu).'],
+      en: ['The "Developer" agent (template in Agents) + the catat-ide-bug skill: say "note an idea: …" or "there\'s a bug: …" — it\'s logged to the vault note IDNBot/Ide & Bug.md, and turned into a GitHub issue when you ask.', 'Without a token only public repositories, max 60 requests per hour.', 'Give the token the least permissions possible (only the repositories needed).'],
     },
     how: { id: ["Memakai token GitHub milikmu (disimpan terenkripsi). Membaca langsung jalan; membuat issue dan komentar minta persetujuan.", "Token juga dipakai pembaruan otomatis bila repositori IDNBot dibuat privat."], en: ["Uses your GitHub token (stored encrypted). Reading runs directly; creating issues and comments asks for approval.", "The token is also used by automatic updates if the IDNBot repository is private."] },
   },
