@@ -32,6 +32,8 @@ func (s *Server) registerAgentRoutes() {
 	s.mux.HandleFunc("GET /api/v1/agents", s.limit(s.auth(s.handleListAgents)))
 	s.mux.HandleFunc("POST /api/v1/agents", s.limit(s.auth(s.handleSaveAgent)))
 	s.mux.HandleFunc("DELETE /api/v1/agents/{id}", s.limit(s.auth(s.handleDeleteAgent)))
+	s.mux.HandleFunc("GET /api/v1/agents/{id}/detail", s.limit(s.auth(s.handleAgentDetail)))
+	s.mux.HandleFunc("GET /agents/{id}", s.limit(page(agentHTML)))
 	s.mux.HandleFunc("POST /api/v1/groups", s.limit(s.auth(s.handleSaveGroup)))
 	s.mux.HandleFunc("GET /api/v1/sessions/{id}/info", s.limit(s.auth(s.handleSessionInfo)))
 }
@@ -92,7 +94,20 @@ func containsStr(list []string, v string) bool {
 
 type agentView struct {
 	store.Agent
-	Usage store.AgentUsage `json:"usage"`
+	Usage    store.AgentUsage    `json:"usage"`
+	Activity store.AgentActivity `json:"activity"`
+}
+
+// activityOf melengkapi status kerja agent (agent nonaktif = "off").
+func activityOf(a store.Agent, acts map[string]store.AgentActivity) store.AgentActivity {
+	act, ok := acts[a.ID]
+	if !ok {
+		act = store.AgentActivity{Status: "idle"}
+	}
+	if !a.Enabled {
+		act.Status = "off"
+	}
+	return act
 }
 
 func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
@@ -102,9 +117,10 @@ func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	usage, _ := s.store.AgentUsageSince(store.MonthStart(time.Now()))
+	acts, _ := s.store.AgentActivities()
 	out := make([]agentView, 0, len(list))
 	for _, a := range list {
-		out = append(out, agentView{Agent: a, Usage: usage[a.ID]})
+		out = append(out, agentView{Agent: a, Usage: usage[a.ID], Activity: activityOf(a, acts)})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"agents": out})
 }
@@ -210,4 +226,51 @@ func (s *Server) handleDeleteAgent(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.AddAuditEntry("owner", "agent:delete", id, "deleted", "")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// handleAgentDetail mengembalikan rincian satu agent: status, pemakaian 30
+// hari (per hari & per model), tugas terbaru, percakapan, dan memori pribadi.
+func (s *Server) handleAgentDetail(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	a, err := s.store.GetAgent(id)
+	if err != nil || a == nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "agent tidak ditemukan", "")
+		return
+	}
+	loc, lerr := time.LoadLocation("Asia/Jakarta")
+	if lerr != nil {
+		loc = time.FixedZone("WIB", 7*3600)
+	}
+	now := time.Now().In(loc)
+	usage, _ := s.store.AgentUsageSince(store.MonthStart(now))
+	acts, _ := s.store.AgentActivities()
+	daily, models, totals, err := s.store.AgentUsage(a.ID, now.AddDate(0, 0, -29), now)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca agent", "")
+		return
+	}
+	tasks, _ := s.store.AgentTasks(a.ID, 30)
+	sessions, _ := s.store.ListSessionSummaries(300)
+	mine := []store.SessionSummary{}
+	for _, ss := range sessions {
+		in := ss.AgentID == a.ID
+		for _, m := range ss.Members {
+			in = in || m == a.ID
+		}
+		if in && len(mine) < 20 {
+			mine = append(mine, ss)
+		}
+	}
+	var mems []store.Memory
+	if a.MemoryMode == store.MemoryPrivate {
+		mems, _ = s.store.ListMemoriesOf("agent:"+a.ID, 100)
+	}
+	if mems == nil {
+		mems = []store.Memory{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"agent":     agentView{Agent: *a, Usage: usage[a.ID], Activity: activityOf(*a, acts)},
+		"usage_30d": map[string]any{"totals": totals, "daily": daily, "models": models},
+		"tasks":     tasks, "sessions": mine, "memories": mems,
+	})
 }

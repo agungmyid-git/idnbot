@@ -129,6 +129,11 @@ Menu **Agent** → **Agent baru** (atau mulai dari templat). Setiap agent punya:
   atau *Mati*.
 - **Plafon bulanan** — batas biaya khusus agent ini.
 
+**Detail & aktivitas** (tautan di kartu agent) menampilkan status kerjanya
+(*Sedang bekerja*, *Menunggu persetujuan*, *Siap*), biaya bulan ini terhadap
+plafon, grafik biaya 30 hari, model yang dipakai, riwayat tugas (klik untuk
+membuka percakapannya), memori pribadi, dan konfigurasinya.
+
 Panggil di Chat atau Telegram dengan `@nama`. Untuk diskusi beberapa agent,
 buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
 

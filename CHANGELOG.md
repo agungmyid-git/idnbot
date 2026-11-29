@@ -8,6 +8,18 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.27.0
+- **Detail agent** (`/agents/<id>`, tautan *Detail & aktivitas* di setiap kartu):
+  - Status kerja langsung: *Sedang bekerja*, *Menunggu persetujuan*, *Siap*,
+    *Nonaktif* — juga tampil di kartu daftar Agent.
+  - Tab **Ringkasan** (biaya bulan ini vs plafon, tugas, terakhir aktif, grafik
+    biaya 30 hari, model yang dipakai, tugas terbaru), **Tugas** (30 terakhir
+    dengan model, token, biaya; klik untuk membuka percakapannya), **Biaya**
+    (per hari & per model), **Memori** (memori pribadi agent, bisa dihapus),
+    **Percakapan**, dan **Konfigurasi** (model, skill, tool, memori, plafon,
+    instruksi).
+- Chat bisa dibuka langsung ke percakapan tertentu (`/chat?session=…`).
+
 ## 0.26.0
 - **Menu Sistem — pemantauan 24/7** komputer tempat IDNBot berjalan:
   - CPU, RAM (+ swap), disk, suhu prosesor (Linux/STB), dan memori yang dipakai

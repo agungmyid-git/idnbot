@@ -129,6 +129,11 @@ with the 📎 button in Chat, then ask for a summary or analysis. Scanned
 - **Memory** — *Shared* (main memory), *Private* (its own notes), or *Off*.
 - **Monthly cap** — a cost limit just for this agent.
 
+**Details & activity** (link on the agent card) shows its working status
+(*Working*, *Waiting for approval*, *Ready*), this month's cost against its cap,
+a 30-day cost chart, models used, task history (click to open the
+conversation), private memory, and configuration.
+
 Call it in Chat or Telegram with `@name`. For a discussion between several
 agents, create a **New group** in Chat: members answer in turn.
 

@@ -55,6 +55,9 @@ var toolsHTML []byte
 //go:embed about.html
 var aboutHTML []byte
 
+//go:embed agent.html
+var agentHTML []byte
+
 //go:embed agents.html
 var agentsHTML []byte
 
