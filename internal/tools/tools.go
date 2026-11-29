@@ -113,6 +113,13 @@ func NewExecutor(st *store.Store, reg *Registry, log *slog.Logger) *Executor {
 	return &Executor{store: st, registry: reg, log: log}
 }
 
+// AlwaysAuto adalah tool internal yang tidak bisa diubah ke "tanya dulu"
+// (dipakai mesin agent sendiri, mis. membaca skill).
+var AlwaysAuto = map[string]bool{"skill_read": true}
+
+// CanAutoApprove: risiko tool yang boleh diberi aturan "setujui selalu".
+func CanAutoApprove(r policy.Risk) bool { return r <= policy.RiskMedium }
+
 // Execute menjalankan tool. Idempotency key yang sama mengembalikan hasil
 // rekaman sebelumnya tanpa menjalankan ulang (FR-010). Tool yang butuh
 // approval mengembalikan ErrApprovalRequired tanpa dieksekusi.
@@ -122,12 +129,25 @@ func (e *Executor) Execute(ctx context.Context, taskID, toolName string, args ma
 	if err != nil {
 		return "", err
 	}
+	// Aturan pemilik: tool yang dimatikan tidak pernah dijalankan.
+	rule := e.store.ToolRule(toolName)
+	if rule == store.ToolOff {
+		return "", fmt.Errorf("tool %q dimatikan pemilik di menu Tools", toolName)
+	}
 	// Policy: Agent hanya boleh menjalankan tool risiko rendah tanpa approval.
 	decision := policy.Check(policy.RoleAgent, "tool:"+toolName, tool.Risk())
 	if decision == policy.Deny {
 		return "", fmt.Errorf("tool %q ditolak policy", toolName)
 	}
 	if decision == policy.ApprovalRequired {
+		// "Setujui selalu" hanya berlaku untuk risiko menengah; risiko tinggi
+		// selalu bertanya.
+		if !(rule == store.ToolAuto && tool.Risk() == policy.RiskMedium) {
+			return "", ErrApprovalRequired
+		}
+		e.store.AddAuditEntry("owner-rule", "tool:auto-approved", taskID, toolName, idempotencyKey)
+	} else if rule == store.ToolAsk && tool.Risk() == policy.RiskLow && !AlwaysAuto[toolName] {
+		// Pemilik meminta tool aman ini juga ditanyakan dulu.
 		return "", ErrApprovalRequired
 	}
 	return e.executeCore(ctx, taskID, toolName, args, idempotencyKey)

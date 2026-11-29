@@ -151,6 +151,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/approvals/{id}/decide", s.limit(s.auth(s.handleDecideApproval)))
 	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
+	s.mux.HandleFunc("POST /api/v1/tools/{name}/rule", s.limit(s.auth(s.handleToolRule)))
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.registerSkillRoutes()
 	s.registerAgentRoutes()
@@ -510,6 +511,10 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
 		return
 	}
+	always := req.Decision == "always"
+	if always {
+		req.Decision = "approved"
+	}
 	if req.Decision != "approved" && req.Decision != "rejected" {
 		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "decision harus 'approved' atau 'rejected'", "")
 		return
@@ -519,6 +524,19 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusNotFound, "NOT_FOUND", "approval tidak ditemukan", "")
 		return
+	}
+	if always {
+		// "Setujui selalu": tool ini berikutnya jalan tanpa bertanya.
+		name, isTool := strings.CutPrefix(appr.Action, "tool:")
+		t, terr := s.toolReg.Get(name)
+		if !isTool || terr != nil || !tools.CanAutoApprove(t.Risk()) {
+			writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "persetujuan ini tidak bisa dijadikan otomatis", "")
+			return
+		}
+		if appr.Status == "pending" {
+			s.store.SetToolRule(name, store.ToolAuto)
+			s.store.AddAuditEntry("owner", "tool:rule", name, store.ToolAuto, appr.TaskID)
+		}
 	}
 	ok, err := s.store.DecideApproval(id, req.Decision, "owner")
 	if err != nil {
@@ -558,15 +576,51 @@ func (s *Server) handleCosts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"month_total_idr": monthTotal, "records": records, "unpriced_models": unpriced})
 }
 
+// handleToolRule mengatur persetujuan satu tool: "" (bawaan), ask, auto, off.
+func (s *Server) handleToolRule(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	t, err := s.toolReg.Get(name)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "tool tidak ditemukan", "")
+		return
+	}
+	var body struct {
+		Mode string `json:"mode"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	switch {
+	case tools.AlwaysAuto[name]:
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "tool internal ini selalu otomatis", "")
+		return
+	case body.Mode == store.ToolAuto && !tools.CanAutoApprove(t.Risk()):
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "tool berisiko tinggi selalu meminta persetujuan", "")
+		return
+	}
+	if err := s.store.SetToolRule(name, body.Mode); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "mode harus kosong, ask, auto, atau off", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "tool:rule", name, body.Mode, "")
+	writeJSON(w, http.StatusOK, map[string]string{"tool": name, "rule": body.Mode})
+}
+
 func (s *Server) handleListTools(w http.ResponseWriter, r *http.Request) {
 	type toolInfo struct {
 		Name        string `json:"name"`
 		Description string `json:"description"`
 		Risk        int    `json:"risk"`
+		// Rule: aturan pemilik ("" bawaan, ask, auto, off).
+		Rule string `json:"rule"`
+		// Locked: aturan tidak bisa diubah (tool internal).
+		Locked bool `json:"locked,omitempty"`
 	}
 	var out []toolInfo
+	rules := s.store.ToolRules()
 	for _, t := range s.toolReg.List() {
-		out = append(out, toolInfo{Name: t.Name(), Description: t.Description(), Risk: int(t.Risk())})
+		out = append(out, toolInfo{Name: t.Name(), Description: t.Description(), Risk: int(t.Risk()), Rule: rules[t.Name()], Locked: tools.AlwaysAuto[t.Name()]})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"tools": out})
 }

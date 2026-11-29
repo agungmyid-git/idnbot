@@ -299,6 +299,7 @@ async function refresh() {
     $('approvals').innerHTML = (apprs.approvals || []).map(a =>
       '<div class="list-item"><div><b>' + esc(a.action) + '</b><div class="muted">' + esc(a.params || '') + '</div></div>' +
       '<div class="row"><button class="ok small" onclick="decide(\'' + esc(a.id) + '\',\'approved\')">Setujui</button>' +
+      (String(a.action).startsWith('tool:') ? '<button class="ghost small" title="Setujui sekarang dan jalankan tool ini tanpa bertanya lagi (ubah di menu Tools)" onclick="decide(\'' + esc(a.id) + '\',\'always\')">Setujui selalu</button>' : '') +
       '<button class="ghost small danger" onclick="decide(\'' + esc(a.id) + '\',\'rejected\')">Tolak</button></div></div>'
     ).join('') || '<div class="empty">Tidak ada approval menunggu.</div>';
     $('memory-list').innerHTML = (mems.memories || []).slice(0, 5).map(m =>
@@ -310,6 +311,7 @@ async function refresh() {
 
 async function cancelTask(id) { await api('/api/v1/tasks/' + id + '/cancel', { method: 'POST' }); refresh(); }
 async function decide(id, decision) {
+  if (decision === 'always' && !confirm(T('Tool ini akan berjalan tanpa meminta persetujuan lagi. Bisa diubah kembali di menu Tools. Lanjutkan?'))) return;
   await api('/api/v1/approvals/' + id + '/decide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) });
   refresh();
 }

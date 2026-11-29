@@ -129,7 +129,7 @@ Useful commands:
 | `remind me every Monday at 7 about the meeting` | Creates a recurring schedule |
 | `/skill-name …` | Uses a specific skill |
 | `/id` (Telegram) | Shows your user ID |
-| `setuju` / `tolak` (Telegram) | Approve / reject a request |
+| `setuju` / `selalu` / `tolak` (Telegram) | Approve / always approve this tool / reject a request (change rules in Tools) |
 
 Search old chats with the **Search all conversations…** box on the Chat page,
 or just ask ("what did we discuss last week about X?"). Long conversations are

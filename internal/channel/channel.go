@@ -15,6 +15,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/tools"
 )
 
 // Message adalah satu pesan masuk dari kanal chat.
@@ -46,6 +47,8 @@ type Router struct {
 	// true bila pengirim adalah pemilik kanal (SelfID). handled=false
 	// meneruskan pesan ke alur biasa.
 	Commands func(text string, isOwner bool, by string) (reply string, handled bool)
+	// Tools (opsional) dipakai balasan "selalu" untuk memeriksa risiko tool.
+	Tools *tools.Registry
 }
 
 // NewRouter membuat router. allow adalah nomor yang diizinkan mengobrol
@@ -140,7 +143,7 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 					return
 				}
 				r.reply(context.Background(), ch, msg.From,
-					label+"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju' atau 'tolak'.")
+					label+"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju', 'selalu' (setujui otomatis untuk tool ini ke depan), atau 'tolak'.")
 				return
 			default:
 				errMsg := task.Error
@@ -164,6 +167,25 @@ func (r *Router) handleDecision(ctx context.Context, ch Channel, msg Message, se
 	if err != nil {
 		return false
 	}
+	always := decision == "always"
+	if always {
+		decision = "approved"
+		name, isTool := strings.CutPrefix(appr.Action, "tool:")
+		var risky = true
+		if r.Tools != nil {
+			if t, terr := r.Tools.Get(name); terr == nil {
+				risky = !tools.CanAutoApprove(t.Risk())
+			}
+		}
+		if !isTool || risky {
+			r.reply(ctx, ch, msg.From, "Persetujuan ini tidak bisa dijadikan otomatis — balas 'setuju' atau 'tolak'.")
+			return true
+		}
+		defer func() {
+			r.store.SetToolRule(name, store.ToolAuto)
+			r.store.AddAuditEntry("owner", "tool:rule", name, store.ToolAuto, task.ID)
+		}()
+	}
 	ok, err := r.store.DecideApproval(appr.ID, decision, "owner:"+msg.From)
 	if err != nil || !ok {
 		return false
@@ -183,7 +205,9 @@ func (r *Router) handleDecision(ctx context.Context, ch Channel, msg Message, se
 			r.reply(context.Background(), ch, msg.From, "Task "+t.State+": "+t.Error)
 		}
 	}()
-	if decision == "approved" {
+	if always {
+		r.reply(ctx, ch, msg.From, "Disetujui — tool ini berikutnya berjalan tanpa bertanya (ubah di dashboard → Tools).")
+	} else if decision == "approved" {
 		r.reply(ctx, ch, msg.From, "Disetujui — melanjutkan tugas.")
 	} else {
 		r.reply(ctx, ch, msg.From, "Ditolak — tugas dihentikan.")
@@ -215,6 +239,8 @@ func parseDecision(text string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(text)) {
 	case "setuju", "ya", "ok", "oke", "approve":
 		return "approved", true
+	case "selalu", "setuju selalu", "always":
+		return "always", true
 	case "tolak", "tidak", "batal", "reject":
 		return "rejected", true
 	}

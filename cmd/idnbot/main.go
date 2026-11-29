@@ -618,6 +618,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 		router := channel.NewRouter(st, loop, mem, nil, log)
 		router.Commands = drafter.HandleCommand
+		router.Tools = toolReg
 		notifyTargets = append(notifyTargets, tg)
 		go func() {
 			for {

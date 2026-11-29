@@ -205,7 +205,7 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 	msgs := saved.Messages
 	skill := l.skills.Load().Get(saved.Skill)
 	prof := l.profileFor(taskID)
-	ctx = withAgentScope(ctx, prof)
+	ctx = withTask(withAgentScope(ctx, prof), taskID)
 	if appr.Action != "budget:continue" {
 		toolName := strings.TrimPrefix(appr.Action, "tool:")
 		var args map[string]any
@@ -523,7 +523,11 @@ func truncate(s string, n int) string {
 // hanya tool yang diizinkan skill yang ditawarkan.
 func (l *Loop) toolDefs(skill *skills.Skill, a *store.Agent) []gateway.ToolDef {
 	var out []gateway.ToolDef
+	rules := l.store.ToolRules()
 	for _, t := range l.toolReg.List() {
+		if rules[t.Name()] == store.ToolOff {
+			continue
+		}
 		if !skill.AllowsTool(t.Name()) || !agentAllowsTool(a, t.Name()) || (skill == nil && t.Name() == skills.ReadToolName) {
 			continue
 		}
@@ -553,7 +557,11 @@ func (l *Loop) delegateAllows(name string) bool {
 		return false
 	}
 	t, err := l.toolReg.Get(name)
-	return err == nil && t.Risk() == policy.RiskLow
+	if err != nil || t.Risk() != policy.RiskLow {
+		return false
+	}
+	rule := l.store.ToolRule(name)
+	return rule != store.ToolAsk && rule != store.ToolOff
 }
 
 func (l *Loop) delegateTools(defs []gateway.ToolDef) []gateway.ToolDef {

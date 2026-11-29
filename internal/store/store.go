@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 12
+const LatestSchema = 13
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -214,6 +214,19 @@ func migrate(db *sql.DB) error {
 			}
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (12)`); err != nil {
+			return err
+		}
+	}
+	if version < 13 {
+		// Aturan persetujuan per tool yang dipilih pemilik (auto / off).
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS tool_rules (
+			tool TEXT PRIMARY KEY,
+			mode TEXT NOT NULL,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return fmt.Errorf("migrasi v13: %w", err)
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (13)`); err != nil {
 			return err
 		}
 	}

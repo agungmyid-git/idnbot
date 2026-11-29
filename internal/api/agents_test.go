@@ -102,3 +102,28 @@ func TestDraftAgent(t *testing.T) {
 		t.Fatalf("draf tidak boleh menyimpan: %s", rec.Body.String())
 	}
 }
+
+func TestToolRuleAPI(t *testing.T) {
+	s, st := testServer(t)
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/tools/echo/rule", `{"mode":"off"}`); rec.Code != 200 {
+		t.Fatalf("atur: %d %s", rec.Code, rec.Body.String())
+	}
+	if st.ToolRule("echo") != store.ToolOff {
+		t.Fatal("aturan tidak tersimpan")
+	}
+	if rec := doReq(t, s, http.MethodGet, "/api/v1/tools", ""); !strings.Contains(rec.Body.String(), `"rule":"off"`) {
+		t.Fatalf("daftar: %s", rec.Body.String())
+	}
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/tools/echo/rule", `{"mode":"aneh"}`); rec.Code != 422 {
+		t.Fatalf("mode aneh: %d", rec.Code)
+	}
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/tools/tidak-ada/rule", `{"mode":""}`); rec.Code != 404 {
+		t.Fatalf("tool tak dikenal: %d", rec.Code)
+	}
+	// "Setujui selalu" pada persetujuan anggaran (bukan tool) ditolak.
+	st.CreateTask("t9", "s9", "x", 1)
+	st.CreateApproval("appr_b", "t9", "budget:continue", "task:t9", "{}", 0)
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/approvals/appr_b/decide", `{"decision":"always"}`); rec.Code != 422 {
+		t.Fatalf("always pada anggaran: %d", rec.Code)
+	}
+}
