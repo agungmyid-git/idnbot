@@ -149,7 +149,10 @@ pindaian (gambar) belum bisa dibaca.
 
 ## 5. Tim agent
 
-Menu **Agent** → **Agent baru** (atau mulai dari templat). Setiap agent punya:
+Menu **Agent** → **Agent baru**. Cara tercepat: tulis satu kalimat di kotak
+**✨ Jelaskan agent yang kamu mau** (mis. "agent yang membantu merencanakan
+perjalanan hemat") lalu klik **Susun otomatis** — formulir terisi dan tinggal
+ditinjau. Bisa juga mulai dari templat. Setiap agent punya:
 
 - **Peran & instruksi** — cara kerja dan gaya bahasanya.
 - **Model** — *Otomatis* (disarankan) atau model tertentu.
@@ -289,3 +292,14 @@ Tools → GitHub agar pembaruan bisa diunduh.
 
 Masih bermasalah? Lihat `idnbot.log` di folder IDNBot, atau buka issue di
 GitHub.
+
+### Pasang dashboard di HP
+
+- **Android (Chrome):** buka dashboard → menu ⋮ → *Instal aplikasi* /
+  *Tambahkan ke layar utama*.
+- **iPhone/iPad (Safari):** tombol Bagikan → *Tambah ke Layar Utama*.
+- Di laptop, tombol **📲 Pasang aplikasi** muncul di kiri bawah bila tersedia.
+
+Pemasangan penuh (jendela sendiri) butuh alamat HTTPS atau `localhost`. Lewat
+alamat jaringan rumah (`http://192.168.…`), Android membuat pintasan biasa,
+sedangkan iPhone tetap membuka layar penuh.

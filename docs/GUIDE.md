@@ -141,7 +141,10 @@ with the 📎 button in Chat, then ask for a summary or analysis. Scanned
 
 ## 5. Agent team
 
-**Agents** → **New agent** (or start from a template). Each agent has:
+**Agents** → **New agent**. Fastest: write one sentence in
+**✨ Describe the agent you want** (e.g. "an agent that plans budget trips")
+and click **Draft it for me** — the form fills in for you to review. You can
+also start from a template. Each agent has:
 
 - **Role & instructions** — how it works and its tone.
 - **Model** — *Automatic* (recommended) or a specific model.
@@ -275,3 +278,14 @@ Tools → GitHub so updates can be downloaded.
 
 Still stuck? Check `idnbot.log` in the IDNBot folder, or open an issue on
 GitHub.
+
+### Install the dashboard on your phone
+
+- **Android (Chrome):** open the dashboard → ⋮ menu → *Install app* /
+  *Add to Home screen*.
+- **iPhone/iPad (Safari):** Share → *Add to Home Screen*.
+- On a laptop, a **📲 Install app** button appears at the bottom left when available.
+
+A full install (own window) needs an HTTPS or `localhost` address. Over a home
+network address (`http://192.168.…`), Android creates a regular shortcut,
+while iPhone still opens full screen.

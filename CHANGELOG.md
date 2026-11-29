@@ -8,6 +8,20 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.31.0
+- **Buat agent dengan satu kalimat**: di editor Agent baru ada kotak
+  *✨ Jelaskan agent yang kamu mau* — mis. "agent yang membantu merencanakan
+  perjalanan hemat dan membuat daftar bawaan". IDNBot menyusun nama, ikon,
+  peran, instruksi, dan mode memori; kamu meninjau dan mengubah dulu sebelum
+  menyimpan (tidak ada yang tersimpan otomatis). Endpoint
+  `POST /api/v1/agents/draft`.
+- **Pasang dashboard di HP** (PWA): ikon di layar utama, jendela sendiri tanpa
+  bilah alamat, pintasan ke Chat dan Sistem, dan halaman jelas bila IDNBot
+  tidak terjangkau. Tombol *📲 Pasang aplikasi* muncul di kiri bawah bila
+  browser mendukung. Pemasangan penuh butuh HTTPS atau localhost; lewat
+  alamat jaringan rumah, iPhone tetap layar penuh dan Android membuat pintasan.
+- Penjelasan fitur Jadwal di halaman Tentang diperbarui ke bahasa biasa.
+
 ## 0.30.0
 - **Jadwal dengan bahasa biasa**: tulis "setiap Senin jam 7", "tiap hari kerja
   pukul 06.30", "setiap 15 menit", "tanggal 1 setiap bulan jam 9" (atau bahasa

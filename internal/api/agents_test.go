@@ -86,3 +86,19 @@ func TestMentionedAgents(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestDraftAgent(t *testing.T) {
+	s, _ := testServer(t)
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/agents/draft", `{"description":"ab"}`); rec.Code != 422 {
+		t.Fatalf("keterangan pendek: %d", rec.Code)
+	}
+	// Mock memantulkan prompt; hasilnya harus berupa draf valid atau galat yang jelas, tak pernah 500.
+	rec := doReq(t, s, http.MethodPost, "/api/v1/agents/draft", `{"description":"agent yang membuat daftar belanja mingguan"}`)
+	if rec.Code != 200 && rec.Code != 422 && rec.Code != 502 {
+		t.Fatalf("draf: %d %s", rec.Code, rec.Body.String())
+	}
+	// Tidak ada agent baru yang tersimpan.
+	if rec := doReq(t, s, http.MethodGet, "/api/v1/agents", ""); strings.Count(rec.Body.String(), `"id":`) != 1 {
+		t.Fatalf("draf tidak boleh menyimpan: %s", rec.Body.String())
+	}
+}

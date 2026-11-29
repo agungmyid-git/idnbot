@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/agungmyid-git/idnbot/internal/agent"
 	"github.com/agungmyid-git/idnbot/internal/store"
 )
 
@@ -31,6 +33,7 @@ func (s *Server) registerAgentRoutes() {
 	s.mux.HandleFunc("GET /agents", s.limit(page(agentsHTML)))
 	s.mux.HandleFunc("GET /api/v1/agents", s.limit(s.auth(s.handleListAgents)))
 	s.mux.HandleFunc("POST /api/v1/agents", s.limit(s.auth(s.handleSaveAgent)))
+	s.mux.HandleFunc("POST /api/v1/agents/draft", s.limit(s.auth(s.handleDraftAgent)))
 	s.mux.HandleFunc("DELETE /api/v1/agents/{id}", s.limit(s.auth(s.handleDeleteAgent)))
 	s.mux.HandleFunc("GET /api/v1/agents/{id}/detail", s.limit(s.auth(s.handleAgentDetail)))
 	s.mux.HandleFunc("GET /agents/{id}", s.limit(page(agentHTML)))
@@ -273,4 +276,39 @@ func (s *Server) handleAgentDetail(w http.ResponseWriter, r *http.Request) {
 		"usage_30d": map[string]any{"totals": totals, "daily": daily, "models": models},
 		"tasks":     tasks, "sessions": mine, "memories": mems,
 	})
+}
+
+// handleDraftAgent menyusun usulan agent dari satu kalimat. Tidak menyimpan
+// apa pun: dashboard mengisi formulir agar pemilik meninjau dulu.
+func (s *Server) handleDraftAgent(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Description string `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	n := utf8.RuneCountInString(strings.TrimSpace(body.Description))
+	if n < 5 || n > 1000 {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "jelaskan agent yang diinginkan dalam satu kalimat (5–1000 karakter)", "")
+		return
+	}
+	if s.loop == nil {
+		writeError(w, http.StatusServiceUnavailable, "UNAVAILABLE", "penyusun agent tidak aktif", "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	defer cancel()
+	d, err := s.loop.DraftAgent(ctx, body.Description, langOf(r))
+	switch {
+	case err == nil:
+		writeJSON(w, http.StatusOK, d)
+	case errors.Is(err, agent.ErrDraftUnclear):
+		writeError(w, http.StatusUnprocessableEntity, "DRAFT_UNCLEAR", agent.ErrDraftUnclear.Error(), "")
+	case errors.Is(err, agent.ErrDraftBudget):
+		writeError(w, http.StatusPaymentRequired, "BUDGET_EXCEEDED", agent.ErrDraftBudget.Error(), "")
+	default:
+		s.log.Warn("draft agent gagal", "err", err)
+		writeError(w, http.StatusBadGateway, "PROVIDER_ERROR", "model gagal menyusun agent, coba lagi", "")
+	}
 }

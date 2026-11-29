@@ -15,6 +15,19 @@
   }
   if (!root.dataset.theme) root.dataset.theme = store.get('idnbot-theme') || 'light';
 
+  // PWA: dashboard bisa dipasang di layar utama HP/laptop.
+  (function pwa() {
+    const head = document.head;
+    if (!head.querySelector('link[rel="manifest"]')) head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/manifest.webmanifest' }));
+    if (!head.querySelector('meta[name="theme-color"]')) head.append(Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#2563eb' }));
+    if (!head.querySelector('meta[name="apple-mobile-web-app-capable"]')) head.append(Object.assign(document.createElement('meta'), { name: 'apple-mobile-web-app-capable', content: 'yes' }));
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__idnInstall = e; window.dispatchEvent(new Event('idn-installable')); });
+    window.addEventListener('appinstalled', () => { window.__idnInstall = null; const b = document.getElementById('install-btn'); if (b) b.classList.add('hidden'); });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  })();
+
   // Sesi masuk lewat Telegram yang "diingat" (localStorage) dipakai ulang
   // di tab baru; sesi kedaluwarsa dibuang.
   function sessionExp(t) {
@@ -72,12 +85,17 @@
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
       '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🇮🇩 ID' : '🇬🇧 EN') + '</button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
-      '<div class="foot-links"><button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
+      '<div class="foot-links"><button class="linkish hidden" id="install-btn" title="Pasang dashboard sebagai aplikasi">📲 Pasang aplikasi</button>' +
+      '<button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
       '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a></div>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     setTheme(root.dataset.theme);
+    const ib = document.getElementById('install-btn');
+    const showInstall = () => { if (window.__idnInstall) ib.classList.remove('hidden'); };
+    showInstall(); window.addEventListener('idn-installable', showInstall);
+    ib.onclick = async () => { const p = window.__idnInstall; if (!p) return; window.__idnInstall = null; ib.classList.add('hidden'); try { await p.prompt(); } catch {} };
     const lo = document.getElementById('logout-btn');
     try { if (sessionStorage.getItem('idnbot-token') || localStorage.getItem('idnbot-session')) lo.classList.remove('hidden'); } catch {}
     lo.onclick = () => { try { sessionStorage.removeItem('idnbot-token'); localStorage.removeItem('idnbot-session'); } catch {} location.reload(); };

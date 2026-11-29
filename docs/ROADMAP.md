@@ -58,12 +58,12 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 2 | Pencarian semua obrolan lama (FTS5) | ✅ v0.29.0 |
 | 3 | Ringkasan otomatis percakapan panjang (hemat token) | ✅ v0.29.0 |
 | 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | ✅ v0.30.0 |
-| 5 | Buat agent dengan satu kalimat | rencana |
+| 5 | Buat agent dengan satu kalimat | ✅ v0.31.0 |
 | 6 | Agent saling minta bantuan (`tanya_agent`) | rencana |
 | 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | rencana |
 | 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | rencana |
 | 9 | Profil orang + rapikan memori tiap malam | rencana |
-| 10 | Dashboard bisa dipasang di HP (PWA) | rencana |
+| 10 | Dashboard bisa dipasang di HP (PWA) | ✅ v0.31.0 |
 | 11 | Deteksi Ollama + model gratis saat setup | rencana |
 | 12 | Webhook pemicu agent | rencana |
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | rencana |
