@@ -30,6 +30,10 @@ type advancedSettings struct {
 	GitHubToken    string `json:"github_token"` // kosong = tetap; "-" = hapus
 	VaultDir       string `json:"vault_dir"`
 	VaultWrite     string `json:"vault_write_folder"`
+	WebSearch      bool   `json:"web_search"`
+	SearchProvider string `json:"search_provider"`
+	SearchKey      string `json:"search_key"` // kosong = tetap; "-" = hapus
+	SearchURL      string `json:"search_url"`
 }
 
 func (s *Service) registerAdvancedRoutes(mux *http.ServeMux) {
@@ -49,7 +53,9 @@ func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
 			MaxSteps: c.MaxSteps, WebFetch: c.WebFetchEnabled, Embed: c.EmbedEnabled, EmbedModel: c.EmbedModel,
 			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier,
 			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder, GitHub: c.GitHubEnabled,
+			WebSearch: c.WebSearch, SearchProvider: c.SearchProvider, SearchURL: c.SearchURL,
 		},
+		"search_key": Mask(c.SearchKey), "search_has_key": c.SearchKey != "",
 		"github_token": Mask(c.GitHubToken), "github_has_token": c.GitHubToken != "",
 		"env_locked": locked, "ollama_url": c.OllamaBaseURL, "local_model": c.LocalModel,
 	})
@@ -75,6 +81,21 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 		return
 	case in.SkillDraftTier < 0 || in.SkillDraftTier > 3:
 		writeErr(w, http.StatusUnprocessableEntity, "Tier penyusun draf skill harus 0–3.")
+		return
+	}
+	in.SearchURL = strings.TrimRight(strings.TrimSpace(in.SearchURL), "/")
+	if in.SearchProvider == "" {
+		in.SearchProvider = "duckduckgo"
+	}
+	switch in.SearchProvider {
+	case "duckduckgo", "brave", "tavily":
+	case "searxng":
+		if !strings.HasPrefix(in.SearchURL, "http://") && !strings.HasPrefix(in.SearchURL, "https://") {
+			writeErr(w, http.StatusUnprocessableEntity, "Isi alamat SearXNG (mis. http://localhost:8888).")
+			return
+		}
+	default:
+		writeErr(w, http.StatusUnprocessableEntity, "Mesin pencari tidak dikenal.")
 		return
 	}
 	in.VaultDir = strings.Trim(strings.TrimSpace(in.VaultDir), `"`)
@@ -134,6 +155,18 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 			f.GitHubToken = ""
 		default:
 			f.GitHubToken = t
+		}
+	})
+	set("web_search", func() { f.WebSearch = &in.WebSearch })
+	set("search_provider", func() { f.SearchProvider = in.SearchProvider })
+	set("search_url", func() { f.SearchURL = in.SearchURL })
+	set("search_key", func() {
+		switch k := strings.TrimSpace(in.SearchKey); k {
+		case "":
+		case "-":
+			f.SearchKey = ""
+		default:
+			f.SearchKey = k
 		}
 	})
 	set("vault_dir", func() { f.VaultDir = &in.VaultDir })

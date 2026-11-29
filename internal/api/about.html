@@ -165,6 +165,8 @@
   // Urutan jendela rincian mengikuti kelompok.
   F.sort((a, b) => CATS.findIndex(c => c[0] === (a.cat || 'system')) - CATS.findIndex(c => c[0] === (b.cat || 'system')));
   const NEWS = [
+    ['0.41', 'websearch', { id: 'Cari di internet tanpa API key', en: 'Search the internet without an API key' }],
+    ['0.40', 'system', { id: 'Laporan mingguan ke Telegram', en: 'Weekly report to Telegram' }],
     ['0.39', 'remote', { id: 'Buka dashboard dari HP lewat Tailscale, login terlindungi', en: 'Open the dashboard from your phone via Tailscale, protected sign-in' }],
     ['0.38', 'webhooks', { id: 'Layanan lain memicu agent lewat URL rahasia', en: 'Other services trigger agents via a secret URL' }],
     ['0.37', 'security', { id: 'Rahasia terenkripsi & disamarkan sebelum ke model', en: 'Secrets encrypted & masked before reaching the model' }],

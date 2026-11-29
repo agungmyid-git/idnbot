@@ -34,6 +34,10 @@ type File struct {
 	// Pengaturan lanjutan dari menu Tools (nil = pakai bawaan).
 	MaxSteps       int     `json:"max_steps,omitempty"`
 	WebFetch       *bool   `json:"web_fetch,omitempty"`
+	WebSearch      *bool   `json:"web_search,omitempty"`
+	SearchProvider string  `json:"search_provider,omitempty"`
+	SearchKey      string  `json:"search_key,omitempty"` // rahasia
+	SearchURL      string  `json:"search_url,omitempty"`
 	Embed          *bool   `json:"embed,omitempty"`
 	EmbedModel     string  `json:"embed_model,omitempty"`
 	EvalCron       *string `json:"eval_cron,omitempty"`
@@ -224,6 +228,12 @@ func (f File) apply(c *Config) {
 	if f.WebFetch != nil {
 		c.WebFetchEnabled = *f.WebFetch
 	}
+	if f.WebSearch != nil {
+		c.WebSearch = *f.WebSearch
+	}
+	setStr(&c.SearchProvider, f.SearchProvider)
+	setStr(&c.SearchKey, f.SearchKey)
+	setStr(&c.SearchURL, f.SearchURL)
 	if f.Embed != nil {
 		c.EmbedEnabled = *f.Embed
 	}
@@ -272,7 +282,7 @@ func EnvLocked() []string {
 		{"primary_provider", "IDNBOT_PRIMARY_PROVIDER"}, {"usd_idr", "IDNBOT_USD_IDR"},
 		{"local_model", "IDNBOT_LOCAL_MODEL"}, {"monthly_cap_idr", "IDNBOT_MONTHLY_CAP"},
 		{"auth_token", "IDNBOT_AUTH_TOKEN"},
-		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"embed", "IDNBOT_EMBED"},
+		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"web_search", "IDNBOT_WEB_SEARCH"}, {"search_provider", "IDNBOT_SEARCH_PROVIDER"}, {"search_key", "IDNBOT_SEARCH_KEY"}, {"search_url", "IDNBOT_SEARCH_URL"}, {"embed", "IDNBOT_EMBED"},
 		{"embed_model", "IDNBOT_EMBED_MODEL"}, {"eval_cron", "IDNBOT_EVAL_CRON"},
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
 		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},

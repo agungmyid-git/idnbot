@@ -57,6 +57,8 @@ var catalog = map[string]string{
 	"batas 30 panggilan per jam untuk webhook ini tercapai":               "this webhook's limit of 30 calls per hour was reached",
 	"isi permintaan terlalu besar (maks 64 KB)":                           "request body too large (max 64 KB)",
 	"gagal membuat tugas":                                                 "failed to create the task",
+	"Isi alamat SearXNG (mis. http://localhost:8888).":                    "Enter the SearXNG address (e.g. http://localhost:8888).",
+	"Mesin pencari tidak dikenal.":                                        "Unknown search engine.",
 	"Telegram belum terhubung":                                            "Telegram is not connected",
 	"gagal mengirim ke Telegram":                                          "failed to send to Telegram",
 	"perapian memori sedang berjalan":                                     "memory tidy-up is already running",

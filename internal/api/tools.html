@@ -132,6 +132,15 @@
           <div class="ctl"><input type="number" id="max_steps" min="1" max="100"><span class="lock hidden" id="lock-max_steps">diatur lewat environment</span></div>
         </div>
         <div class="set">
+          <div><b>🔍 Pencarian web</b><div class="d">Mesin pencari untuk tool <code>web_search</code>. <b>DuckDuckGo</b> tanpa API key; <b>Brave</b> & <b>Tavily</b> butuh API key (ada kuota gratis); <b>SearXNG</b> untuk server pencari milikmu sendiri. Kata kunci dikirim ke mesin pencari, jadi pencarian meminta persetujuan — atur "Setujui selalu" di daftar tool bila kamu percaya.</div></div>
+          <div class="ctl">
+            <select id="search_provider"><option value="duckduckgo">DuckDuckGo (tanpa key)</option><option value="brave">Brave Search</option><option value="tavily">Tavily</option><option value="searxng">SearXNG (milik sendiri)</option></select>
+            <input type="password" id="search_key" autocomplete="off" placeholder="API key">
+            <input type="text" id="search_url" placeholder="http://localhost:8888">
+            <span class="lock hidden" id="lock-search_provider">diatur lewat environment</span>
+          </div>
+        </div>
+        <div class="set">
           <div><b>Pencarian memori berbasis makna (vektor)</b><div class="d">Menemukan memori yang maknanya mirip walau katanya berbeda (mis. "mobil" ↔ "kendaraan"). Butuh <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> berjalan di <code id="ollama-url"></code> dengan model embedding yang sudah diunduh (mis. <code>ollama pull qwen3-embedding:0.6b</code>). Menambah pemakaian RAM ±0,5–1 GB.</div></div>
           <div class="ctl">
             <label class="row" style="font-weight:500"><span class="switch"><input type="checkbox" id="embed"><span></span></span> Aktif</label>
@@ -222,6 +231,7 @@ const CATALOG = {
   github_read_file: { ico: '🐙', label: 'Baca berkas GitHub', d: 'Membaca berkas atau isi folder di repositori.' },
   github_create_issue: { ico: '🐙', label: 'Buat issue GitHub', d: 'Membuat issue baru — minta persetujuan.' },
   github_comment: { ico: '🐙', label: 'Komentar GitHub', d: 'Menambah komentar ke issue/PR — minta persetujuan.' },
+  web_search: { ico: '🔍', label: 'Cari di web', d: 'Mencari informasi terbaru di internet (5 hasil teratas). Kata kunci keluar ke mesin pencari — minta persetujuan.', optional: 'web_search' },
   web_fetch: { ico: '🌐', label: 'Baca halaman web', d: 'Membuka URL publik dan membaca isinya (setiap pemakaian meminta persetujuanmu). Dibutuhkan skill /baca-halaman.', optional: 'web_fetch' },
 };
 const SOON = [
@@ -229,7 +239,7 @@ const SOON = [
 const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
 
 let saved = null, locked = [], ghClear = false, ghInfo = {};
-const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
+const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'web_search', 'search_provider', 'search_key', 'search_url', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
 const PRESETS = {
   eval: [['', 'Mati'], ['0 2 * * 0', 'Setiap Minggu 02.00'], ['0 2 * * *', 'Setiap hari 02.00'], ['custom', 'Jadwal lain (cron)…']],
   draft: [['', 'Mati'], ['0 3 * * 1', 'Setiap Senin 03.00'], ['0 3 1 * *', 'Setiap tanggal 1, 03.00'], ['custom', 'Jadwal lain (cron)…']],
@@ -249,7 +259,9 @@ function current() {
     eval_cron: $('eval_cron').value.trim(), skill_draft_cron: $('skill_draft_cron').value.trim(),
     skill_draft_tier: Number($('skill_draft_tier').value), web_fetch: !!(document.querySelector('[data-opt=web_fetch]') || {}).checked,
     vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot',
-    github: $('github').checked, github_token: ghClear ? '-' : $('github_token').value.trim() };
+    github: $('github').checked, github_token: ghClear ? '-' : $('github_token').value.trim(),
+    web_search: !!(document.querySelector('[data-opt=web_search]') || {}).checked, search_provider: $('search_provider').value,
+    search_key: $('search_key').value.trim(), search_url: $('search_url').value.trim() };
 }
 function dirty() {
   if (!saved) return;
@@ -263,6 +275,8 @@ function fill(s) {
   const wf = document.querySelector('[data-opt=web_fetch]'); if (wf) wf.checked = s.web_fetch;
   $('vault_dir').value = s.vault_dir || ''; $('vault_write_folder').value = s.vault_write_folder || 'IDNBot';
   $('github').checked = !!s.github; $('github_token').value = ''; ghClear = false;
+  const ws = document.querySelector('[data-opt=web_search]'); if (ws) ws.checked = s.web_search;
+  $('search_provider').value = s.search_provider || 'duckduckgo'; $('search_key').value = ''; $('search_url').value = s.search_url || ''; syncSearch();
   syncEval(); syncDraft();
 }
 function renderTools(registered, settings) {
@@ -303,13 +317,15 @@ function renderTools(registered, settings) {
 async function load() {
   try {
     const [tl, adv] = await Promise.all([api('/api/v1/tools'), api('/api/v1/settings/advanced')]);
-    locked = adv.env_locked || []; saved = Object.assign({}, adv.settings, { github_token: '' });
+    locked = adv.env_locked || []; saved = Object.assign({}, adv.settings, { github_token: '', search_key: '' });
     ghInfo = { has: adv.github_has_token, masked: adv.github_token };
     $('github_token').placeholder = ghInfo.has ? 'Tersimpan: ' + ghInfo.masked + ' — kosongkan untuk tetap' : 'github_pat_…';
     $('gh-clear').classList.toggle('hidden', !ghInfo.has);
     if (locked.includes('github')) { $('github').disabled = true; $('lock-github').classList.remove('hidden'); }
     if (locked.includes('github_token')) $('github_token').disabled = true;
     $('ollama-url').textContent = adv.ollama_url || 'http://localhost:11434';
+    $('search_key').placeholder = adv.search_has_key ? 'Tersimpan: ' + adv.search_key + ' — kosongkan untuk tetap' : 'API key';
+    if (locked.includes('search_provider')) { $('search_provider').disabled = true; $('lock-search_provider').classList.remove('hidden'); }
     renderTools(tl.tools || [], saved); fill(saved);
     ['max_steps', 'embed', 'eval_cron', 'skill_draft_cron'].forEach(f => {
       const on = locked.includes(f); $('lock-' + f).classList.toggle('hidden', !on);
@@ -323,7 +339,9 @@ async function load() {
     $('savebar').classList.remove('show');
   } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
 }
-['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder'].forEach(id => $(id).addEventListener('input', dirty));
+['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder', 'search_key', 'search_url'].forEach(id => $(id).addEventListener('input', dirty));
+function syncSearch() { const p = $('search_provider').value; $('search_key').classList.toggle('hidden', !(p === 'brave' || p === 'tavily')); $('search_url').classList.toggle('hidden', p !== 'searxng'); }
+$('search_provider').addEventListener('change', () => { syncSearch(); dirty(); });
 ['embed', 'skill_draft_tier', 'github'].forEach(id => $(id).addEventListener('change', dirty));
 $('github_token').addEventListener('input', () => { ghClear = false; dirty(); });
 $('gh-clear').onclick = () => { if (confirm('Hapus token GitHub tersimpan?')) { ghClear = true; $('github_token').value = ''; $('gh-msg').textContent = 'Token akan dihapus saat disimpan.'; dirty(); } };
