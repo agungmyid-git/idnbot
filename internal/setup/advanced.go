@@ -2,6 +2,8 @@ package setup
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"github.com/agungmyid-git/idnbot/internal/ghub"
@@ -30,6 +32,15 @@ type advancedSettings struct {
 	GitHubToken    string `json:"github_token"` // kosong = tetap; "-" = hapus
 	VaultDir       string `json:"vault_dir"`
 	VaultWrite     string `json:"vault_write_folder"`
+	WebSearch      bool   `json:"web_search"`
+	SearchProvider string `json:"search_provider"`
+	SearchKey      string `json:"search_key"` // kosong = tetap; "-" = hapus
+	SearchURL      string `json:"search_url"`
+	GuestCap       int    `json:"guest_cap_idr"`
+	WAPhoneID      string `json:"wa_phone_id"`
+	WAToken        string `json:"wa_token"`      // kosong = tetap; "-" = hapus
+	WAAppSecret    string `json:"wa_app_secret"` // kosong = tetap; "-" = hapus
+	WAAllow        string `json:"wa_allow"`
 }
 
 func (s *Service) registerAdvancedRoutes(mux *http.ServeMux) {
@@ -49,8 +60,12 @@ func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
 			MaxSteps: c.MaxSteps, WebFetch: c.WebFetchEnabled, Embed: c.EmbedEnabled, EmbedModel: c.EmbedModel,
 			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier,
 			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder, GitHub: c.GitHubEnabled,
+			WebSearch: c.WebSearch, SearchProvider: c.SearchProvider, SearchURL: c.SearchURL, GuestCap: guestCapOr(c.GuestCapIDR), WAPhoneID: c.WAPhoneID, WAAllow: c.WAAllow,
 		},
-		"github_token": Mask(c.GitHubToken), "github_has_token": c.GitHubToken != "",
+		"search_key": Mask(c.SearchKey), "search_has_key": c.SearchKey != "",
+		"wa_token": Mask(c.WAToken), "wa_has_token": c.WAToken != "", "wa_has_secret": c.WAAppSecret != "",
+		"wa_verify_token": c.WAVerifyToken,
+		"github_token":    Mask(c.GitHubToken), "github_has_token": c.GitHubToken != "",
 		"env_locked": locked, "ollama_url": c.OllamaBaseURL, "local_model": c.LocalModel,
 	})
 }
@@ -75,6 +90,31 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 		return
 	case in.SkillDraftTier < 0 || in.SkillDraftTier > 3:
 		writeErr(w, http.StatusUnprocessableEntity, "Tier penyusun draf skill harus 0–3.")
+		return
+	}
+	in.WAPhoneID = strings.TrimSpace(in.WAPhoneID)
+	in.WAAllow = strings.Join(strings.FieldsFunc(in.WAAllow, func(r rune) bool { return r == ',' || r == ' ' || r == '\n' }), ",")
+	if in.WAPhoneID != "" && in.WAAllow == "" {
+		writeErr(w, http.StatusUnprocessableEntity, "Isi minimal satu nomor WhatsApp yang diizinkan (nomor pertama = pemilik).")
+		return
+	}
+	if in.GuestCap < 0 || in.GuestCap > 1_000_000 {
+		writeErr(w, http.StatusUnprocessableEntity, "Batas biaya pengguna lain harus 0–1.000.000.")
+		return
+	}
+	in.SearchURL = strings.TrimRight(strings.TrimSpace(in.SearchURL), "/")
+	if in.SearchProvider == "" {
+		in.SearchProvider = "duckduckgo"
+	}
+	switch in.SearchProvider {
+	case "duckduckgo", "brave", "tavily":
+	case "searxng":
+		if !strings.HasPrefix(in.SearchURL, "http://") && !strings.HasPrefix(in.SearchURL, "https://") {
+			writeErr(w, http.StatusUnprocessableEntity, "Isi alamat SearXNG (mis. http://localhost:8888).")
+			return
+		}
+	default:
+		writeErr(w, http.StatusUnprocessableEntity, "Mesin pencari tidak dikenal.")
 		return
 	}
 	in.VaultDir = strings.Trim(strings.TrimSpace(in.VaultDir), `"`)
@@ -136,6 +176,37 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 			f.GitHubToken = t
 		}
 	})
+	set("guest_cap_idr", func() { f.GuestCapIDR = in.GuestCap })
+	set("wa_phone_id", func() { f.WAPhoneID = in.WAPhoneID })
+	set("wa_allow", func() { f.WAAllow = in.WAAllow })
+	keep := func(dst *string, v string) {
+		switch v = strings.TrimSpace(v); v {
+		case "":
+		case "-":
+			*dst = ""
+		default:
+			*dst = v
+		}
+	}
+	set("wa_token", func() { keep(&f.WAToken, in.WAToken) })
+	set("wa_app_secret", func() { keep(&f.WAAppSecret, in.WAAppSecret) })
+	if f.WAToken != "" && f.WAVerifyToken == "" && !slices.Contains(locked, "wa_verify_token") {
+		b := make([]byte, 16)
+		rand.Read(b)
+		f.WAVerifyToken = hex.EncodeToString(b) // ditempel di Meta saat mendaftarkan webhook
+	}
+	set("web_search", func() { f.WebSearch = &in.WebSearch })
+	set("search_provider", func() { f.SearchProvider = in.SearchProvider })
+	set("search_url", func() { f.SearchURL = in.SearchURL })
+	set("search_key", func() {
+		switch k := strings.TrimSpace(in.SearchKey); k {
+		case "":
+		case "-":
+			f.SearchKey = ""
+		default:
+			f.SearchKey = k
+		}
+	})
 	set("vault_dir", func() { f.VaultDir = &in.VaultDir })
 	set("vault_write_folder", func() { f.VaultWriteFolder = in.VaultWrite })
 	if err := config.WriteFile(s.cfg.ConfigPath, f); err != nil {
@@ -176,4 +247,12 @@ func (s *Service) handleGitHubTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"login": login})
+}
+
+// guestCapOr menampilkan batas tamu bawaan (Rp10.000) bila belum diatur.
+func guestCapOr(n int) int {
+	if n <= 0 {
+		return 10000
+	}
+	return n
 }

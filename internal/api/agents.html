@@ -16,6 +16,15 @@
   .agent:hover { border-color: var(--accent); background: var(--surface); }
   .agent.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .agent.off { opacity: .6; }
+  .agent .st { font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
+  .agent .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .agent .st.working { background: var(--accent-soft); color: var(--accent); }
+  .agent .st.working::before { animation: pulse 1.2s infinite; }
+  .agent .st.waiting { background: var(--warn-soft); color: var(--warn); }
+  .agent .st.off { background: var(--surface-2); color: var(--muted); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .agent .detail-link { font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; align-self: flex-start; }
+  .agent .detail-link:hover { text-decoration: underline; }
   .agent .top { display: flex; gap: 10px; align-items: center; }
   .av { width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-size: 21px; flex: none; overflow: hidden; }
   .av img { width: 34px; height: 34px; }
@@ -60,6 +69,8 @@
   .g2 label.switchrow, .switchrow { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; margin-top: 10px; }
   .switchrow input { width: 18px; height: 18px; accent-color: var(--accent); }
   @media (max-width: 760px) { .g2, .opts, .usage { grid-template-columns: 1fr 1fr; } .g2 > div { grid-column: 1 / -1; } }
+  .draft-box { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 4px; }
+  .draft-box label { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -81,7 +92,16 @@
           <h2 style="margin:0" id="ed-title">Agent baru</h2>
           <span class="muted" id="ed-id"></span>
         </div>
-        <div id="tpl-wrap"><div class="hint" style="margin:0">Mulai dari templat (bisa diubah):</div><div class="tpls" id="tpls"></div></div>
+        <div id="tpl-wrap">
+          <div class="draft-box">
+            <label for="f-desc">✨ Jelaskan agent yang kamu mau</label>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <input type="text" id="f-desc" maxlength="1000" placeholder="mis. agent yang membantu merencanakan perjalanan hemat dan membuat daftar bawaan" style="flex:1;min-width:200px">
+              <button class="btn" id="draft-btn" type="button">Susun otomatis</button>
+            </div>
+            <div class="hint" id="draft-msg" style="margin:4px 0 0">IDNBot menyusun nama, ikon, peran, dan instruksi. Tinjau dulu sebelum menyimpan.</div>
+          </div>
+          <div class="hint" style="margin:10px 0 0">Atau mulai dari templat (bisa diubah):</div><div class="tpls" id="tpls"></div></div>
 
         <div class="sec">
           <h3>Identitas &amp; peran</h3>
@@ -134,6 +154,7 @@
         <div class="actions">
           <button id="save-btn">Simpan</button>
           <a class="btn ghost hidden" id="chat-btn" href="#">💬 Chat dengan agent ini</a>
+          <a class="btn ghost hidden" id="detail-btn" href="#">📊 Detail & aktivitas</a>
           <span class="sp"></span>
           <button class="ghost danger hidden" id="del-btn">Hapus agent</button>
           <button class="ghost" id="close-btn">Tutup</button>
@@ -185,9 +206,10 @@ const EMOJIS = ['✍️', '🔎', '💰', '🌐', '📚', '📊', '🗓️', '�
 const TEMPLATES = [
   { name: 'Penulis', emoji: '✍️', role: 'Menulis artikel, caption, dan pengumuman', instructions: 'Tulis dengan bahasa Indonesia yang hangat dan jelas. Sesuaikan panjang dengan permintaan. Tawarkan 2–3 variasi judul bila relevan.' },
   { name: 'Peneliti', emoji: '🔎', role: 'Mencari dan merangkum informasi', instructions: 'Rangkum poin penting secara terstruktur. Bedakan fakta dan dugaan. Sebutkan sumber bila membaca halaman web. Katakan terus terang bila tidak tahu.' },
-  { name: 'Keuangan', emoji: '💰', role: 'Membantu anggaran, laporan, dan hitungan keuangan', instructions: 'Teliti dalam angka. Tunjukkan langkah perhitungan. Gunakan format Rupiah (Rp1.250.000). Jangan mengarang data yang tidak diberikan.' },
+  { name: 'Analis', emoji: '📊', role: 'Mengolah angka, tabel, dan data', instructions: 'Teliti dalam angka. Tunjukkan langkah perhitungan dan asumsi. Sajikan hasil dalam tabel bila membantu. Jangan mengarang data yang tidak diberikan.' },
   { name: 'Penerjemah', emoji: '🌐', role: 'Menerjemahkan Indonesia ⇄ Inggris', instructions: 'Terjemahkan dengan makna yang setia dan bahasa yang alami. Pertahankan format. Beri catatan singkat untuk istilah yang ambigu.' },
-  { name: 'Guru', emoji: '📚', role: 'Menjelaskan materi dan membuat soal latihan', instructions: 'Jelaskan bertahap dengan contoh sederhana. Buat soal sesuai jenjang yang diminta beserta kunci jawaban.' },
+  { name: 'Perencana', emoji: '🗓️', role: 'Menyusun rencana, jadwal, dan daftar tugas', instructions: 'Pecah tujuan menjadi langkah-langkah kecil yang jelas, lengkap dengan perkiraan waktu dan prioritas. Tanyakan tenggat bila belum disebutkan.' },
+  { name: 'Pengembang', emoji: '🛠️', role: 'Mencatat ide fitur & bug IDNBot, menyusun issue GitHub', instructions: 'Pakai skill catat-ide-bug. Rumuskan ide/bug dengan jelas (apa, kenapa, langkah, harapan), catat ke vault IDNBot/Ide & Bug.md, dan buat issue GitHub hanya bila diminta. Jangan pernah mengubah kode atau pengaturan sendiri; jangan menyertakan token atau data pribadi.' },
   { name: 'Editor', emoji: '🧐', role: 'Memeriksa dan merapikan tulisan', instructions: 'Periksa ejaan, tata bahasa, dan alur. Tunjukkan perubahan penting dan alasannya secara singkat. Jangan mengubah makna.' },
 ];
 let agents = [], models = [], skills = [], tools = [], cur = null;
@@ -210,12 +232,15 @@ async function load(selectId) {
 }
 function renderList() {
   const box = $('agents'); box.innerHTML = '';
-  agents.forEach(a => box.append(el('button', { class: 'agent' + (a.enabled ? '' : ' off') + (cur && cur.id === a.id ? ' sel' : ''), onclick: () => open(a) },
-    el('div', { class: 'top' }, avatar(a), el('div', {}, el('div', { class: 'nm', text: a.name }), el('div', { class: 'muted', style: 'font-size:12px', text: '@' + a.id }))),
+  const ST = { working: 'Sedang bekerja', waiting: 'Menunggu persetujuan', idle: 'Siap', off: 'Nonaktif' };
+  agents.forEach(a => box.append(el('div', { class: 'agent' + (a.enabled ? '' : ' off') + (cur && cur.id === a.id ? ' sel' : ''), role: 'button', tabindex: '0', onclick: () => open(a), onkeydown: e => { if (e.key === 'Enter') open(a); } },
+    el('div', { class: 'top' }, avatar(a), el('div', { style: 'min-width:0;flex:1' }, el('div', { class: 'nm', text: a.name }), el('div', { class: 'muted', style: 'font-size:12px', text: '@' + a.id })),
+      el('span', { class: 'st ' + ((a.activity && a.activity.status) || 'idle'), text: ST[(a.activity && a.activity.status) || 'idle'] })),
     el('div', { class: 'rl', text: a.role || '—' }),
     el('div', { class: 'meta' }, el('span', { class: 'chip', text: modelLabel(a.model) }), el('span', { class: 'chip', text: MEM[a.memory_mode] || '' }),
       a.skills.length ? el('span', { class: 'chip', text: a.skills.length + ' skill' }) : null, a.enabled ? null : el('span', { class: 'chip', text: 'Nonaktif' })),
-    el('div', { class: 'cost' }, el('span', { text: 'Bulan ini ' + rp(a.usage.month_idr) }), el('span', { text: a.usage.month_tasks + ' tugas' })))));
+    el('div', { class: 'cost' }, el('span', { text: 'Bulan ini ' + rp(a.usage.month_idr) }), el('span', { text: a.usage.month_tasks + ' tugas' })),
+    el('a', { class: 'detail-link', href: '/agents/' + encodeURIComponent(a.id), onclick: e => e.stopPropagation(), text: 'Detail & aktivitas →' }))));
   box.append(el('button', { class: 'agent new', onclick: () => open(null) }, el('div', { style: 'font-size:26px', text: '＋' }), 'Agent baru'));
 }
 function fillChecks(boxId, items, chosen) {
@@ -234,6 +259,22 @@ EMOJIS.forEach(e => $('emojis').append(el('button', { type: 'button', text: e, o
 TEMPLATES.forEach(t => $('tpls').append(el('button', { class: 'tpl', text: t.emoji + ' ' + t.name, onclick: () => {
   $('f-name').value = t.name; $('f-emoji').value = t.emoji; $('f-role').value = t.role; $('f-instr').value = t.instructions; } })));
 
+async function draftAgent() {
+  const desc = $('f-desc').value.trim(), msg = $('draft-msg'), btn = $('draft-btn');
+  if (desc.length < 5) { msg.textContent = 'Tulis dulu satu kalimat tentang tugas agent-nya.'; $('f-desc').focus(); return; }
+  btn.disabled = true; msg.textContent = 'Menyusun… (biasanya beberapa detik)';
+  try {
+    const j = await api('/api/v1/agents/draft', { method: 'POST', body: JSON.stringify({ description: desc }) });
+    $('f-name').value = j.name || ''; $('f-emoji').value = j.emoji || ''; $('f-role').value = j.role || ''; $('f-instr').value = j.instructions || '';
+    if (j.memory_mode) setMem(j.memory_mode);
+    msg.textContent = '✓ Sudah diisi di bawah. Periksa, ubah bila perlu, lalu simpan.';
+    $('f-name').focus();
+  } catch (e) { msg.textContent = '⚠ ' + e.message; }
+  finally { btn.disabled = false; }
+}
+$('draft-btn').onclick = draftAgent;
+$('f-desc').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); draftAgent(); } });
+
 function open(a) {
   cur = a;
   const isNew = !a;
@@ -241,6 +282,7 @@ function open(a) {
   $('ed-title').textContent = isNew ? 'Agent baru' : 'Pengaturan ' + a.name;
   $('ed-id').textContent = isNew ? '' : 'Panggil dengan @' + a.id;
   $('tpl-wrap').classList.toggle('hidden', !isNew);
+  if (isNew) { $('f-desc').value = ''; $('draft-msg').textContent = 'IDNBot menyusun nama, ikon, peran, dan instruksi. Tinjau dulu sebelum menyimpan.'; }
   $('f-name').value = a.name; $('f-emoji').value = a.emoji; $('f-role').value = a.role; $('f-instr').value = a.instructions;
   const sel = $('f-model'); sel.innerHTML = '';
   sel.append(el('option', { value: '', text: 'Otomatis — mengikuti tier di menu Model AI (disarankan)' }));
@@ -258,6 +300,7 @@ function open(a) {
     .forEach(([l, v]) => $('usage').append(el('div', {}, el('div', { class: 'l', text: l }), el('div', { class: 'v', text: String(v) }))));
   $('del-btn').classList.toggle('hidden', isNew || a.id === 'idnbot');
   $('chat-btn').classList.toggle('hidden', isNew); $('chat-btn').href = '/chat?agent=' + encodeURIComponent(a.id || '');
+  $('detail-btn').classList.toggle('hidden', isNew); $('detail-btn').href = '/agents/' + encodeURIComponent(a.id || '');
   $('ed-msg').className = 'msg hidden';
   $('editor').classList.remove('hidden');
   renderList();

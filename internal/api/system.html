@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Sistem</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .banner { display: flex; gap: 14px; align-items: center; }
+  .banner .big { font-size: 28px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; flex: none; }
+  .banner.ok .big { background: var(--ok-soft); }
+  .banner.warn .big { background: var(--warn-soft); }
+  .banner h2 { margin: 0; font-size: 18px; }
+  .hist-head h2, .alert-head h2 { font-size: 16px; font-weight: 650; }
+  .grid-2 .card > h2 { margin-bottom: 8px; }
+  .banner ul { margin: 6px 0 0; padding-left: 18px; color: var(--warn); }
+  .banner .sub { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .gauge { margin: 0; }
+  .gauge .label { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .gauge .value { font-size: 26px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .gauge .value small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .gauge .sub { font-size: 12.5px; color: var(--muted); line-height: 1.5; min-height: 2.9em; }
+  .bar { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 8px 0 6px; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--ok); transition: width .4s; }
+  .bar.warn i { background: var(--warn); }
+  .bar.bad i { background: var(--bad); }
+  .pill { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.off { background: var(--surface-2); color: var(--muted); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-2 > .card { margin-bottom: 0; }
+  .rows { display: grid; }
+  .rows .r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; align-items: center; }
+  .rows .r:last-child { border-bottom: 0; }
+  .rows .r > span:first-child { color: var(--muted); white-space: nowrap; }
+  .rows .r > span:last-child { text-align: right; overflow-wrap: anywhere; }
+  .rows code { font-size: 12.5px; }
+  .h-row { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .h-row:last-child { border-bottom: 0; }
+  .h-row .d { color: var(--muted); font-size: 13px; text-align: right; }
+  .use { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; padding: 7px 0; font-size: 13.5px; }
+  .use .b { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .use .b i { display: block; height: 100%; background: var(--accent); border-radius: 3px; min-width: 2px; }
+  .use .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .hist-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px; gap: 2px; background: var(--surface); flex-wrap: wrap; }
+  .seg button { background: transparent; color: var(--muted); border: 0; padding: 5px 10px; font-size: 13px; font-weight: 600; border-radius: 6px; }
+  .seg button:hover { background: var(--surface-2); color: var(--text); }
+  .seg button.on { background: var(--accent); color: var(--on-accent); }
+  .chart { position: relative; height: 220px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .grid line { stroke: var(--border); }
+  .chart .axis text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .area { fill: var(--accent); opacity: .12; }
+  .chart .limit { stroke: var(--warn); stroke-dasharray: 4 4; stroke-width: 1; }
+  .chart .cross { stroke: var(--muted); stroke-width: 1; }
+  .chart .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 7px 10px; font-size: 12.5px; white-space: nowrap; z-index: 3; }
+  .tip b { display: block; }
+  .switch { position: relative; width: 40px; height: 22px; flex: none; cursor: pointer; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--border); border-radius: 999px; transition: background .15s; }
+  .switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + span { background: var(--ok); }
+  .switch input:checked + span::after { transform: translateX(18px); }
+  .alert-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .rules { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+  .rules li { margin: 3px 0; }
+  @media (max-width: 960px) { .gauges { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } .grid-2 > .card { margin-bottom: 16px; } .use { grid-template-columns: 90px 1fr 76px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <div class="page-head">
+        <div><h1>Sistem</h1><p>Kondisi komputer tempat IDNBot berjalan — dipantau terus, siang dan malam.</p></div>
+      </div>
+
+      <section class="card banner ok" id="banner">
+        <div class="big" id="banner-ico">⏳</div>
+        <div><h2 id="banner-title">memuat…</h2><div class="sub" id="banner-sub"></div><ul id="banner-list"></ul></div>
+      </section>
+
+      <div class="gauges">
+        <section class="card gauge"><div class="label"><span>CPU</span><span class="pill off" id="cpu-pill"></span></div><div class="value" id="cpu-v">—</div><div class="bar" id="cpu-bar"><i style="width:0"></i></div><div class="sub" id="cpu-sub"></div></section>
+        <section class="card gauge"><div class="label"><span>RAM</span><span class="pill off" id="mem-pill"></span></div><div class="value" id="mem-v">—</div><div class="bar" id="mem-bar"><i style="width:0"></i></div><div class="sub" id="mem-sub"></div></section>
+        <section class="card gauge"><div class="label"><span>Disk</span><span class="pill off" id="disk-pill"></span></div><div class="value" id="disk-v">—</div><div class="bar" id="disk-bar"><i style="width:0"></i></div><div class="sub" id="disk-sub"></div></section>
+        <section class="card gauge"><div class="label"><span>Suhu prosesor</span><span class="pill off" id="temp-pill"></span></div><div class="value" id="temp-v">—</div><div class="bar" id="temp-bar"><i style="width:0"></i></div><div class="sub" id="temp-sub"></div></section>
+      </div>
+
+      <section class="card">
+        <div class="hist-head">
+          <div><h2 style="margin:0">Riwayat</h2><div class="muted" style="font-size:13px" id="hist-sub">Diukur tiap menit, diringkas tiap 5 menit, disimpan 30 hari.</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="seg" id="metric"><button data-m="cpu">CPU</button><button data-m="mem">RAM</button><button data-m="temp">Suhu</button><button data-m="rss">Memori IDNBot</button></span>
+            <span class="seg" id="range"><button data-r="24h">24 jam</button><button data-r="7d">7 hari</button><button data-r="30d">30 hari</button></span>
+          </div>
+        </div>
+        <div class="chart" id="chart"><div class="tip hidden" id="tip"></div></div>
+      </section>
+
+      <div class="grid-2" style="margin-bottom:16px">
+        <section class="card">
+          <h2>Pemeriksaan</h2>
+          <div id="health"><div class="empty">memuat…</div></div>
+        </section>
+        <section class="card">
+          <h2>IDNBot di komputer ini</h2>
+          <div class="rows" id="info"></div>
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="hist-head"><h2 style="margin:0">Berkas IDNBot</h2><button class="ghost small" id="recount">Hitung ulang</button></div>
+          <div class="muted" style="font-size:13px;margin-bottom:6px" id="use-sub"></div>
+          <div id="usage"></div>
+        </section>
+        <section class="card">
+          <div class="alert-head">
+            <div><h2 style="margin:0">Peringatan ke Telegram</h2><div class="muted" style="font-size:13px;margin-top:2px">Dikirim sekali saat masalah muncul, dan sekali lagi saat pulih.</div></div>
+            <label class="switch" title="Peringatan Telegram"><input type="checkbox" id="alerts-on"><span></span></label>
+          </div>
+          <ul class="rules">
+            <li>Disk terisi lebih dari 90%</li>
+            <li>RAM terpakai lebih dari 92% selama 10 menit</li>
+            <li>CPU lebih dari 90% selama 15 menit</li>
+            <li>Suhu prosesor lebih dari 80°C selama 5 menit</li>
+          </ul>
+          <div id="alerts-msg"></div>
+          <div class="alert-head" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+            <div><h2 style="margin:0;font-size:15px">📊 Laporan mingguan</h2><div class="muted" style="font-size:13px;margin-top:2px">Setiap Senin pagi: biaya, tugas, misi, jadwal, webhook, memori baru. Tanpa biaya model.</div></div>
+            <label class="switch" title="Laporan mingguan"><input type="checkbox" id="weekly-on"><span></span></label>
+          </div>
+          <div class="row" style="gap:8px;margin-top:8px"><button class="ghost small" id="weekly-preview">Pratinjau</button><button class="ghost small" id="weekly-send">Kirim sekarang</button></div>
+          <pre class="hidden" id="weekly-text" style="white-space:pre-wrap;font-size:13px;margin:10px 0 0;background:var(--surface-2);padding:10px;border-radius:8px"></pre>
+          <div id="weekly-msg"></div>
+        </section>
+      </div>
+
+      <section class="card" id="remote-card" style="margin-top:16px">
+        <h2 style="margin:0 0 4px">🌐 Akses dari luar</h2>
+        <div class="muted" style="font-size:13px;margin-bottom:10px">Buka dashboard dari HP atau laptop lain dengan aman lewat <b>Tailscale</b> atau domain sendiri (Cloudflare Tunnel) — tanpa membuka port di router.</div>
+        <div id="remote-body"><div class="empty">memeriksa…</div></div>
+        <div class="row" style="margin-top:12px;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <span class="muted" style="font-size:13px">Login gagal 10× dalam 10 menit → alamat itu dikunci 15 menit. Setiap login dari luar dikabarkan ke Telegram.</span>
+          <button class="ghost small danger" id="logout-all">Keluarkan semua perangkat</button>
+        </div>
+        <div id="remote-msg"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="login" class="login-overlay hidden">
+  <div class="card">
+    <img class="logo" src="/assets/logo.png" alt="" style="width:56px;height:56px;margin:0 auto 12px">
+    <h2>Masuk ke IDNBot</h2>
+    <p class="lead">Masukkan token dashboard (ditampilkan saat setup).</p>
+    <input type="password" id="login-token" placeholder="Token dashboard">
+    <button id="login-btn">Masuk</button>
+    <div class="msg bad hidden" id="login-error">Token tidak valid.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const tt = t => (IDN.tr ? IDN.tr(t) : t);
+const L = IDN.lang === 'en' ? 'en-GB' : 'id-ID';
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else if (v != null && v !== false) e.setAttribute(k, v); });
+  kids.flat().forEach(k => k != null && e.append(k));
+  return e;
+}
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
+  const r = await fetch(path, opts);
+  if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) throw new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status));
+  return body;
+}
+$('login-btn').onclick = async () => {
+  const token = $('login-token').value.trim();
+  const r = await fetch('/api/v1/system', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
+  IDN.setToken(token); $('login').classList.add('hidden'); loadNow(); loadHistory(); loadAlerts();
+};
+$('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
+
+const nf1 = new Intl.NumberFormat(L, { maximumFractionDigits: 1 });
+function bytes(n) {
+  if (!n) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return nf1.format(n) + ' ' + u[i];
+}
+function dur(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  const en = IDN.lang === 'en';
+  if (d) return d + (en ? ' d ' : ' hari ') + h + (en ? ' h' : ' jam');
+  if (h) return h + (en ? ' h ' : ' jam ') + m + (en ? ' min' : ' mnt');
+  return m + (en ? ' min' : ' menit');
+}
+const level = (v, warn, bad) => v >= bad ? 'bad' : v >= warn ? 'warn' : 'ok';
+function gauge(id, pct, lvl, value, sub, pillText) {
+  $(id + '-v').innerHTML = value;
+  const bar = $(id + '-bar'); bar.className = 'bar ' + (lvl === 'ok' ? '' : lvl); bar.firstElementChild.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  $(id + '-sub').textContent = sub;
+  const p = $(id + '-pill'); p.className = 'pill ' + lvl; p.textContent = pillText;
+}
+const LV = { ok: 'Normal', warn: 'Tinggi', bad: 'Kritis', off: 'Tidak tersedia' };
+
+async function loadNow(recount) {
+  let r;
+  try { r = await api('/api/v1/system' + (recount ? '?recount=1' : '')); } catch (e) { if (e.message !== 'unauthorized') { $('banner-title').textContent = e.message; } return; }
+  const s = r.snapshot;
+  // CPU
+  if (s.cpu_percent >= 0) gauge('cpu', s.cpu_percent, level(s.cpu_percent, 75, 90), Math.round(s.cpu_percent) + '<small>%</small>',
+    s.cores + ' ' + tt('inti') + (s.load1 >= 0 ? ' · ' + tt('beban') + ' ' + nf1.format(s.load1) : ''), tt(LV[level(s.cpu_percent, 75, 90)]));
+  else gauge('cpu', 0, 'off', '—', s.cores + ' ' + tt('inti'), tt(LV.off));
+  // RAM
+  if (s.mem_total) {
+    const pct = s.mem_used / s.mem_total * 100;
+    gauge('mem', pct, level(pct, 85, 92), Math.round(pct) + '<small>%</small>',
+      bytes(s.mem_used) + ' / ' + bytes(s.mem_total) + ' · ' + tt('IDNBot') + ' ' + bytes(s.proc_rss) + (s.swap_total ? ' · swap ' + bytes(s.swap_used) : ''), tt(LV[level(pct, 85, 92)]));
+  } else gauge('mem', 0, 'off', '—', tt('IDNBot') + ' ' + bytes(s.proc_rss), tt(LV.off));
+  // Disk
+  if (s.disk_total) {
+    const pct = (s.disk_total - s.disk_free) / s.disk_total * 100;
+    gauge('disk', pct, level(pct, 80, 90), Math.round(pct) + '<small>%</small>', tt('sisa') + ' ' + bytes(s.disk_free) + ' ' + tt('dari') + ' ' + bytes(s.disk_total), tt(LV[level(pct, 80, 90)]));
+  } else gauge('disk', 0, 'off', '—', '', tt(LV.off));
+  // Suhu
+  if (s.temp_c > 0) gauge('temp', s.temp_c / 100 * 100, level(s.temp_c, 70, 80), Math.round(s.temp_c) + '<small>°C</small>', tt('Aman di bawah 70°C. Perangkat kecil seperti STB perlu ventilasi baik.'), tt(LV[level(s.temp_c, 70, 80)]));
+  else gauge('temp', 0, 'off', '—', tt('Sensor suhu tidak tersedia di sistem ini (umumnya tersedia di Linux/STB).'), tt(LV.off));
+  // Banner
+  const alerts = Object.values(r.alerts || {});
+  const issues = (r.health || []).filter(h => h.status === 'bad');
+  const ok = !alerts.length && !issues.length;
+  $('banner').className = 'card banner ' + (ok ? 'ok' : 'warn');
+  $('banner-ico').textContent = ok ? '✅' : '⚠️';
+  $('banner-title').textContent = ok ? tt('Semua berjalan baik') : tt('Perlu perhatian');
+  $('banner-sub').textContent = tt('IDNBot berjalan') + ' ' + dur((Date.now() - new Date(r.idnbot.started_at)) / 1000) + (s.uptime_seconds ? ' · ' + tt('komputer menyala') + ' ' + dur(s.uptime_seconds) : '') + ' · ' + tt('diperbarui') + ' ' + new Date(s.time).toLocaleTimeString(L, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const ul = $('banner-list'); ul.innerHTML = '';
+  alerts.forEach(a => ul.append(el('li', { text: a.replace(/^⚠️\s*/, '') })));
+  issues.forEach(h => ul.append(el('li', { text: tt(h.label) + ': ' + h.detail })));
+  // Pemeriksaan
+  const H = $('health'); H.innerHTML = '';
+  const ICO = { ok: '✅', warn: '⚠️', bad: '❌', off: '⚪' };
+  (r.health || []).forEach(h => H.append(el('div', { class: 'h-row' }, el('span', { text: ICO[h.status] || '•' }), el('span', { text: tt(h.label) }), el('span', { class: 'd', text: h.detail }))));
+  // Info
+  const I = $('info'); I.innerHTML = '';
+  const row = (k, v) => I.append(el('div', { class: 'r' }, el('span', { text: tt(k) }), v instanceof Node ? v : el('span', { text: v })));
+  row('Versi', r.idnbot.version + (r.idnbot.commit ? ' · ' + r.idnbot.commit : ''));
+  row('Berjalan sejak', new Date(r.idnbot.started_at).toLocaleString(L, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+  row('Memori dipakai IDNBot', bytes(s.proc_rss));
+  row('Sistem', r.idnbot.os + '/' + r.idnbot.arch + ' · ' + s.cores + ' ' + tt('inti') + ' · ' + r.idnbot.go);
+  row('Nama komputer', r.idnbot.host || '—');
+  const copy = el('button', { class: 'ghost small', text: tt('Salin'), onclick: () => { navigator.clipboard && navigator.clipboard.writeText(r.idnbot.data_dir); copy.textContent = '✓'; setTimeout(() => copy.textContent = tt('Salin'), 1500); } });
+  row('Folder data', el('span', {}, el('code', { text: r.idnbot.data_dir }), ' ', copy));
+  // Berkas
+  const U = $('usage'); U.innerHTML = '';
+  const max = Math.max(1, ...(r.usage || []).map(u => u.bytes));
+  (r.usage || []).forEach(u => U.append(el('div', { class: 'use', title: u.path || '' }, el('span', { text: tt(u.name) }), el('div', { class: 'b' }, el('i', { style: 'width:' + (u.bytes / max * 100) + '%' })), el('span', { class: 'n', text: bytes(u.bytes) }))));
+  if (!(r.usage || []).length) U.append(el('div', { class: 'empty', text: tt('memuat…') }));
+  $('use-sub').textContent = tt('Total') + ' ' + bytes(r.usage_total) + ' · ' + tt('dihitung') + ' ' + new Date(r.usage_at).toLocaleTimeString(L, { hour: '2-digit', minute: '2-digit' });
+}
+$('recount').onclick = () => loadNow(true);
+
+// ---------- Riwayat ----------
+let range = '24h', metric = 'cpu', hist = null;
+const METRIC = {
+  cpu: { v: x => x.cpu >= 0 ? x.cpu : null, max: () => 100, fmt: v => nf1.format(v) + '%', limit: 90 },
+  mem: { v: x => x.mem_total ? x.mem_used / x.mem_total * 100 : null, max: () => 100, fmt: v => nf1.format(v) + '%', limit: 92 },
+  temp: { v: x => x.temp > 0 ? x.temp : null, max: d => Math.max(90, ...d) , fmt: v => nf1.format(v) + '°C', limit: 80 },
+  rss: { v: x => x.proc_rss || null, max: d => Math.max(...d) * 1.2, fmt: bytes, limit: null },
+};
+function setOn(box, attr, val) { document.querySelectorAll('#' + box + ' button').forEach(b => b.classList.toggle('on', b.dataset[attr] === val)); }
+async function loadHistory() {
+  setOn('range', 'r', range); setOn('metric', 'm', metric);
+  try { hist = await api('/api/v1/system/history?range=' + range); draw(); } catch {}
+}
+function draw() {
+  const box = $('chart'), tip = $('tip'), M = METRIC[metric];
+  box.querySelectorAll('svg, .empty').forEach(n => n.remove());
+  const pts = (hist.samples || []).map(x => ({ t: new Date(x.time), v: M.v(x) })).filter(p => p.v != null);
+  if (pts.length < 2) {
+    box.prepend(el('div', { class: 'empty', style: 'padding:80px 0;text-align:center', text: metric === 'temp' && hist.samples.length ? tt('Sensor suhu tidak tersedia di sistem ini (umumnya tersedia di Linux/STB).') : tt('Riwayat sedang dikumpulkan — grafik muncul setelah ±10 menit.') }));
+    return;
+  }
+  const W = box.clientWidth || 600, H = box.clientHeight || 220, pl = 52, pr = 8, pt = 8, pb = 24, iw = W - pl - pr, ih = H - pt - pb;
+  const t1 = Date.now(), t0 = t1 - hist.span_seconds * 1000;
+  const top = M.max(pts.map(p => p.v)) || 1;
+  const x = t => pl + (t - t0) / (t1 - t0) * iw, y = v => pt + ih - Math.min(v, top) / top * ih;
+  const ns = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}` });
+  const grid = mk('g', { class: 'grid' }), axis = mk('g', { class: 'axis' });
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4, yy = Math.round(y(v)) + .5;
+    grid.append(mk('line', { x1: pl, x2: W - pr, y1: yy, y2: yy }));
+    const tx = mk('text', { x: pl - 8, y: yy + 4, 'text-anchor': 'end' }); tx.textContent = M.fmt(v).replace(/,0(?=\D)|\.0(?=\D)/, ''); axis.append(tx);
+  }
+  const ticks = range === '24h' ? 6 : range === '7d' ? 7 : 6;
+  for (let i = 0; i <= ticks; i++) {
+    const t = t0 + (t1 - t0) * i / ticks, d = new Date(t);
+    const tx = mk('text', { x: x(t), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle' });
+    tx.textContent = range === '24h' ? d.toLocaleTimeString(L, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(L, { day: 'numeric', month: 'short' });
+    axis.append(tx);
+  }
+  svg.append(grid, axis);
+  if (M.limit && M.limit < top) svg.append(mk('line', { class: 'limit', x1: pl, x2: W - pr, y1: y(M.limit), y2: y(M.limit) }));
+  // Garis terputus bila ada jeda > 3 selang (IDNBot/komputer mati).
+  const gap = hist.bucket_seconds * 3 * 1000;
+  let d = '', area = '', seg = [];
+  const flush = () => {
+    if (!seg.length) return;
+    d += seg.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ',' + y(p.v).toFixed(1)).join('');
+    area += 'M' + x(seg[0].t).toFixed(1) + ',' + (pt + ih) + seg.map(p => 'L' + x(p.t).toFixed(1) + ',' + y(p.v).toFixed(1)).join('') + 'L' + x(seg[seg.length - 1].t).toFixed(1) + ',' + (pt + ih) + 'Z';
+    seg = [];
+  };
+  pts.forEach((p, i) => { if (i && p.t - pts[i - 1].t > gap) flush(); seg.push(p); });
+  flush();
+  svg.append(mk('path', { class: 'area', d: area }), mk('path', { class: 'line', d }));
+  const cross = mk('line', { class: 'cross', y1: pt, y2: pt + ih, visibility: 'hidden' }), dot = mk('circle', { class: 'dot', r: 4, visibility: 'hidden' });
+  const hit = mk('rect', { x: pl, y: pt, width: iw, height: ih, fill: 'transparent' });
+  svg.append(cross, dot, hit);
+  hit.addEventListener('mousemove', ev => {
+    const rect = svg.getBoundingClientRect(), mx = (ev.clientX - rect.left) * (W / rect.width), t = t0 + (mx - pl) / iw * (t1 - t0);
+    let best = pts[0]; for (const p of pts) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    const bx = x(best.t), by = y(best.v);
+    cross.setAttribute('x1', bx); cross.setAttribute('x2', bx); cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', bx); dot.setAttribute('cy', by); dot.setAttribute('visibility', 'visible');
+    tip.innerHTML = ''; tip.append(el('b', { text: M.fmt(best.v) }), el('span', { class: 'muted', text: best.t.toLocaleString(L, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }));
+    tip.classList.remove('hidden');
+    const tw = tip.offsetWidth; tip.style.left = Math.min(Math.max(0, bx / W * rect.width - tw / 2), rect.width - tw) + 'px'; tip.style.top = Math.max(0, by / H * rect.height - tip.offsetHeight - 12) + 'px';
+  });
+  hit.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.classList.add('hidden'); });
+  box.prepend(svg);
+}
+document.querySelectorAll('#range button').forEach(b => b.onclick = () => { range = b.dataset.r; loadHistory(); });
+document.querySelectorAll('#metric button').forEach(b => b.onclick = () => { metric = b.dataset.m; setOn('metric', 'm', metric); if (hist) draw(); });
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => hist && draw(), 150); });
+
+// ---------- Peringatan ----------
+async function loadAlerts() {
+  try {
+    const r = await api('/api/v1/settings/monitor');
+    $('alerts-on').checked = r.alerts; $('alerts-on').disabled = r.locked;
+    $('weekly-on').checked = r.weekly; $('weekly-on').disabled = r.weekly_locked;
+    $('alerts-msg').innerHTML = '';
+    if (!r.telegram) $('alerts-msg').append(el('div', { class: 'msg info', style: 'margin-top:10px', text: tt('Telegram belum diatur — peringatan hanya tampil di halaman ini.') }));
+  } catch {}
+}
+$('alerts-on').onchange = async () => {
+  const on = $('alerts-on').checked; $('alerts-on').disabled = true;
+  try { await api('/api/v1/settings/monitor', { method: 'POST', body: JSON.stringify({ alerts: on }) }); $('alerts-msg').innerHTML = ''; $('alerts-msg').append(el('div', { class: 'msg ok', style: 'margin-top:10px', text: tt('Tersimpan — IDNBot dimuat ulang…') })); setTimeout(() => { loadAlerts(); }, 3000); }
+  catch (e) { $('alerts-on').checked = !on; $('alerts-msg').innerHTML = ''; $('alerts-msg').append(el('div', { class: 'msg bad', style: 'margin-top:10px', text: e.message })); }
+  $('alerts-on').disabled = false;
+};
+
+loadNow(); loadHistory(); loadAlerts();
+setInterval(() => { if (!document.hidden) loadNow(); }, 10000);
+setInterval(() => { if (!document.hidden) loadHistory(); }, 60000);
+
+// ---------- Akses dari luar ----------
+function cmdBox(cmd) {
+  const pre = el('pre', { style: 'margin:6px 0;white-space:pre-wrap;font-size:12.5px', text: cmd });
+  const b = el('button', { class: 'ghost small', text: tt('Salin'), onclick: () => { try { navigator.clipboard.writeText(cmd); b.textContent = '✓'; } catch {} } });
+  return el('div', { class: 'row', style: 'gap:8px;align-items:center' }, el('div', { style: 'flex:1;min-width:0' }, pre), b);
+}
+async function loadRemote() {
+  let r; try { r = await api('/api/v1/remote'); } catch (e) { return; }
+  const box = $('remote-body'); box.innerHTML = '';
+  const ts = r.tailscale || {}, port = r.port || 47200, rows = el('div', { class: 'rows' });
+  const row = (k, v) => rows.append(el('div', { class: 'r' }, el('span', { text: tt(k) }), el('span', {}, v)));
+  if (ts.installed || !r.last) row('Tailscale di komputer ini', ts.running ? '✅ ' + tt('berjalan') : ts.installed ? '⚠️ ' + tt('terpasang, belum tersambung') : tt('tidak terdeteksi'));
+  const url = (r.last && r.last.host ? 'https://' + r.last.host : '') || ts.url || '';
+  if (url) row('Alamat dashboard', el('a', { href: url, target: '_blank', rel: 'noopener', text: url }));
+  row('Login dashboard', r.auth_enabled ? '✅ ' + tt('aktif (kode Telegram / token)') : '⚠️ ' + tt('tidak aktif — akses dari luar ditolak'));
+  row('Halaman ini dibuka', r.this_remote ? '🌐 ' + tt('dari luar') : '🏠 ' + tt('dari komputer ini'));
+  if (r.last) row('Akses luar terakhir', r.last.who + ' · ' + new Date(r.last.at).toLocaleString(L, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+  box.append(rows);
+  const steps = el('details', { style: 'margin-top:10px' }, el('summary', { text: tt('Cara menyalakan (sekali saja)') }));
+  steps.append(el('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 4px', text: tt('1. Di komputer/STB IDNBot (sudah terpasang Tailscale), jalankan:') }), cmdBox('sudo tailscale serve --bg ' + port));
+  steps.append(el('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 4px', text: tt('2. Di HP/laptop: pasang aplikasi Tailscale, masuk dengan akun yang sama, lalu buka:') }),
+    cmdBox(url || 'https://<nama-perangkat>.<tailnet>.ts.net'));
+  steps.append(el('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0', text: tt('3. Masuk dengan kode Telegram, centang "Ingat saya", lalu pasang sebagai aplikasi (📲). Untuk mematikan: sudo tailscale serve --https=443 off') }));
+  if (!url || !r.last) steps.open = true;
+  box.append(steps);
+}
+$('logout-all').onclick = async () => {
+  if (!confirm(tt('Semua perangkat (HP, laptop lain) akan keluar dan harus masuk lagi. Browser ini tetap masuk. Lanjutkan?'))) return;
+  try {
+    const r = await api('/api/v1/settings/rotate-token', { method: 'POST', body: '{}' });
+    if (r.auth_token) { IDN.setToken(r.auth_token); try { localStorage.removeItem('idnbot-session'); } catch {} }
+    $('remote-msg').innerHTML = ''; $('remote-msg').append(el('div', { class: 'msg ok', text: tt('✓ Semua perangkat dikeluarkan. IDNBot memuat ulang…') }));
+    setTimeout(() => location.reload(), 3000);
+  } catch (e) { $('remote-msg').innerHTML = ''; $('remote-msg').append(el('div', { class: 'msg bad', text: e.message })); }
+};
+loadRemote();
+
+// ---------- Laporan mingguan ----------
+const wMsg = (cls, t) => { $('weekly-msg').innerHTML = ''; if (t) $('weekly-msg').append(el('div', { class: 'msg ' + cls, style: 'margin-top:10px', text: t })); };
+$('weekly-on').onchange = async () => {
+  const on = $('weekly-on').checked; $('weekly-on').disabled = true;
+  try { await api('/api/v1/settings/monitor', { method: 'POST', body: JSON.stringify({ weekly: on }) }); wMsg('ok', tt('Tersimpan — IDNBot dimuat ulang…')); }
+  catch (e) { $('weekly-on').checked = !on; wMsg('bad', e.message); }
+  $('weekly-on').disabled = false;
+};
+$('weekly-preview').onclick = async () => {
+  try { const r = await api('/api/v1/report/weekly'); $('weekly-text').textContent = r.text; $('weekly-text').classList.remove('hidden'); } catch (e) { wMsg('bad', e.message); }
+};
+$('weekly-send').onclick = async () => {
+  try { await api('/api/v1/report/weekly/send', { method: 'POST', body: '{}' }); wMsg('ok', tt('✓ Terkirim ke Telegram.')); } catch (e) { wMsg('bad', e.message); }
+};
+</script>
+</body>
+</html>

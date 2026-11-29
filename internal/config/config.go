@@ -91,6 +91,12 @@ type Config struct {
 	// WebFetchEnabled mendaftarkan tool web_fetch (IDNBOT_WEB_FETCH=1).
 	// Setiap fetch tetap wajib approval pemilik (risiko menengah).
 	WebFetchEnabled bool
+	// WebSearch mendaftarkan tool web_search (bawaan aktif). SearchProvider:
+	// duckduckgo (tanpa key) | brave | tavily | searxng.
+	WebSearch      bool
+	SearchProvider string
+	SearchKey      string
+	SearchURL      string
 	// SkillsDir adalah direktori skill Markdown tambahan (*.md atau
 	// */SKILL.md). Default "skills"; tidak ada = hanya skill bawaan.
 	SkillsDir string
@@ -139,6 +145,18 @@ type Config struct {
 	// BackupWithConfig: cadangan otomatis ikut menyimpan pengaturan (berisi
 	// kunci API). Bawaan mati.
 	BackupWithConfig bool
+	// MonitorAlerts mengirim peringatan kondisi komputer (disk, RAM, CPU,
+	// suhu) ke Telegram. Bawaan aktif.
+	MonitorAlerts bool
+	// WhatsApp resmi (Cloud API Meta). Aktif bila token, phone ID, app
+	// secret, verify token, dan daftar nomor terisi.
+	WAToken, WAPhoneID, WAVerifyToken, WAAppSecret, WAAllow string
+	// GuestCapIDR adalah batas biaya bulanan per pengguna lain (tamu) di
+	// allowlist Telegram. 0 = bawaan (Rp10.000).
+	GuestCapIDR int
+	// WeeklyReport mengirim laporan mingguan (Senin pagi) ke Telegram.
+	// Bawaan aktif; tanpa panggilan model.
+	WeeklyReport bool
 }
 
 // DefaultPort adalah port bawaan dashboard/API IDNBot.
@@ -165,6 +183,10 @@ func Default() Config {
 		FilesDir:          "files",
 		UpdateCheck:       true,
 		BackupDaily:       true,
+		MonitorAlerts:     true,
+		WebSearch:         true,
+		SearchProvider:    "duckduckgo",
+		WeeklyReport:      true,
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
@@ -283,11 +305,42 @@ func Load() (Config, error) {
 	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
 		cfg.WebFetchEnabled = v == "1"
 	}
+	if v := os.Getenv("IDNBOT_WEB_SEARCH"); v != "" {
+		cfg.WebSearch = v != "0"
+	}
+	if v := os.Getenv("IDNBOT_SEARCH_PROVIDER"); v != "" {
+		cfg.SearchProvider = v
+	}
+	if v := os.Getenv("IDNBOT_SEARCH_KEY"); v != "" {
+		cfg.SearchKey = v
+	}
+	if v := os.Getenv("IDNBOT_SEARCH_URL"); v != "" {
+		cfg.SearchURL = v
+	}
 	if v := os.Getenv("IDNBOT_GITHUB_TOKEN"); v != "" {
 		cfg.GitHubToken, cfg.GitHubEnabled = v, true
 	}
 	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
 		cfg.GitHubEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_MONITOR_ALERTS"); v != "" {
+		cfg.MonitorAlerts = v != "0"
+	}
+	for env, dst := range map[string]*string{"IDNBOT_WA_TOKEN": &cfg.WAToken, "IDNBOT_WA_PHONE_ID": &cfg.WAPhoneID,
+		"IDNBOT_WA_VERIFY_TOKEN": &cfg.WAVerifyToken, "IDNBOT_WA_APP_SECRET": &cfg.WAAppSecret, "IDNBOT_WA_ALLOW": &cfg.WAAllow} {
+		if v := os.Getenv(env); v != "" {
+			*dst = v
+		}
+	}
+	if v := os.Getenv("IDNBOT_GUEST_CAP"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return Config{}, fmt.Errorf("IDNBOT_GUEST_CAP tidak valid (Rp per bulan per pengguna lain): %q", v)
+		}
+		cfg.GuestCapIDR = n
+	}
+	if v := os.Getenv("IDNBOT_WEEKLY_REPORT"); v != "" {
+		cfg.WeeklyReport = v != "0"
 	}
 	if v := os.Getenv("IDNBOT_BACKUP_DAILY"); v != "" {
 		cfg.BackupDaily = v != "0"

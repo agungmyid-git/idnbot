@@ -38,14 +38,39 @@ Simpan keduanya di satu folder (mis. `C:\Users\Nama\idnbot`), lalu jalankan
 
 Ingin membangun dari kode sumber? Ikuti [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
 
-**Linux / STB Armbian:** unduh `idnbot-vX.Y.Z-linux-arm64` (STB/Raspberry Pi)
-atau `-linux-amd64` (PC/VPS), beri izin jalan (`chmod +x`), lalu jalankan.
+**Linux / STB Armbian / Raspberry Pi / VPS** — pilih berkas sesuai prosesor
+(cek dengan `uname -m`):
+
+| `uname -m` | Berkas |
+|---|---|
+| `aarch64` | `idnbot-vX.Y.Z-linux-arm64` (STB/Raspberry Pi 64-bit) |
+| `armv7l` | `idnbot-vX.Y.Z-linux-arm` (STB/Raspberry Pi 32-bit) |
+| `x86_64` | `idnbot-vX.Y.Z-linux-amd64` (PC/VPS) |
+
+Salin ke perangkat (mis. `scp idnbot-…-linux-arm64 pengguna@stb:~/idnbot`), lalu:
+
+```bash
+chmod +x idnbot
+sudo ./idnbot install
+```
+
+IDNBot memasang dirinya sebagai layanan: program di `/opt/idnbot/bin`, data di
+`/opt/idnbot/data`, menyala otomatis saat perangkat dinyalakan, restart sendiri
+bila mati, dan bisa memperbarui dirinya lewat dashboard. Bila sudah pernah
+dipasang, folder & data lama dipakai ulang. Pilihan: `--dir`, `--data`,
+`--user`, `--port`, `--dry-run` (lihat langkah tanpa mengubah apa pun).
+
+Buka dashboard dari laptop lewat terowongan SSH:
+`ssh -L 47200:localhost:47200 pengguna@stb`, lalu `http://localhost:47200`.
+Perintah lain: `sudo ./idnbot service` (status), `journalctl -u idnbot -f`
+(log), `sudo /opt/idnbot/bin/idnbot uninstall` (hapus layanan, data tetap).
 
 Semua data IDNBot tersimpan di folder tempat program dijalankan:
 
 | Berkas / folder | Isi |
 |---|---|
-| `idnbot.config.json` | Pengaturan, termasuk token & kunci API (rahasia) |
+| `idnbot.config.json` | Pengaturan; token & kunci API di dalamnya **terenkripsi** |
+| `idnbot.key` | Kunci pembuka rahasia di `idnbot.config.json` — simpan bersama, jangan dibagikan |
 | `idnbot.db` | Database: memori, percakapan, agent, biaya, jadwal |
 | `skills/` | Skill yang kamu pasang |
 | `files/` | Berkas yang kamu kirim (PDF, dll.) |
@@ -65,6 +90,8 @@ Halaman setup (`http://localhost:47200/setup`) terdiri dari 5 langkah:
 3. **Model AI** — pilih penyedia (OpenRouter, Vikey, Kenari, Claude, OpenAI, Gemini,
    DeepSeek, Groq, Ollama, …) atau isi sendiri: nama, endpoint, API key, ID
    model. Klik **Uji koneksi**. Harga per juta token boleh dikosongkan.
+   **Ingin gratis?** Bila Ollama berjalan di komputer ini, klik **Pakai Ollama
+   (gratis)**; penyedia berlabel 🆓 punya model atau kuota gratis.
 4. **Batas biaya & mode** — plafon biaya per bulan (Rp). *Mode ringan*
    disarankan untuk laptop, STB, dan VPS kecil.
 5. **Simpan & jalankan** — salin **token dashboard** yang ditampilkan dan
@@ -72,6 +99,12 @@ Halaman setup (`http://localhost:47200/setup`) terdiri dari 5 langkah:
    dari browser lain dan hanya ditampilkan sekali.
 
 Semua pengaturan bisa diubah kapan saja lewat menu **Pengaturan**.
+
+**Masuk ke dashboard:** klik **📨 Kirim kode ke Telegram**, lalu ketik 6 angka
+yang dikirim bot ke Telegram-mu (berlaku 5 menit). Centang *Ingat perangkat
+ini* agar tidak perlu masuk lagi selama 30 hari. Token dashboard tetap bisa
+dipakai lewat *Masuk dengan token dashboard*. Tombol **Keluar** ada di kiri
+bawah.
 
 ## 3. Dashboard sekilas
 
@@ -86,6 +119,7 @@ Buka `http://localhost:47200`. Menu di kiri:
 | **Skill** | Memasang/mematikan keahlian siap pakai |
 | **Tools** | Kemampuan agen, vault Obsidian, GitHub, server MCP, pengaturan lanjutan |
 | **Model AI** | Penyedia dan model per tier, beserta harga |
+| **Sistem** | CPU, RAM, disk, suhu, riwayat 30 hari, pemeriksaan kesehatan, peringatan Telegram |
 | **Pengaturan** | Bot Telegram, pemilik, plafon biaya, mode ringan |
 | **Tentang IDNBot** | Penjelasan setiap fitur, versi, dan **Pembaruan** |
 
@@ -101,19 +135,34 @@ Perintah berguna:
 
 | Tulis | Hasil |
 |---|---|
-| `ingat: rapat guru tiap Senin jam 7` | Disimpan ke Memori |
+| `ingat: saya lebih suka jawaban singkat` | Disimpan ke Memori |
 | `@penulis buatkan caption …` | Memanggil agent tertentu |
+| `ingatkan saya tiap Senin jam 7 untuk rapat` | Membuat jadwal berulang |
 | `/nama-skill …` | Memakai skill tertentu |
 | `/id` (Telegram) | Melihat user ID-mu |
-| `setuju` / `tolak` (Telegram) | Menjawab permintaan persetujuan |
+| `setuju` / `selalu` / `tolak` (Telegram) | Menjawab permintaan persetujuan (`selalu` = tool itu berikutnya jalan tanpa bertanya; ubah di menu Tools) |
+
+Cari obrolan lama lewat kotak **Cari di semua percakapan…** di halaman Chat,
+atau tanyakan langsung ("apa yang kita bahas minggu lalu soal X?"). Percakapan
+panjang diringkas otomatis sehingga IDNBot tetap ingat konteks lama.
 
 Kirim **berkas** (PDF, TXT, MD, CSV, maks 20 MB) langsung ke bot Telegram atau
 lewat tombol 📎 di Chat, lalu minta diringkas atau dianalisis. PDF hasil
-pindaian (gambar) belum bisa dibaca.
+pindaian (tanpa teks) dikenali otomatis dan dikirim langsung ke model yang bisa
+membaca PDF (mis. Claude, GPT-4o/4.1, Gemini lewat OpenRouter).
+
+**Foto & gambar**: kirim foto ke bot Telegram (atau gambar JPG/PNG/WebP lewat
+📎) — struk, dokumen, papan tulis, tangkapan layar — lalu tanyakan isinya.
+Butuh model yang bisa melihat gambar (mis. Claude, GPT-4o/4.1, Gemini,
+Qwen-VL, Ollama `gemma3`/`qwen2.5vl`); bila model tidak mendukung, IDNBot
+memberi tahu. Tip: foto dokumen juga bisa dipakai bila modelmu tidak membaca PDF.
 
 ## 5. Tim agent
 
-Menu **Agent** → **Agent baru** (atau mulai dari templat). Setiap agent punya:
+Menu **Agent** → **Agent baru**. Cara tercepat: tulis satu kalimat di kotak
+**✨ Jelaskan agent yang kamu mau** (mis. "agent yang membantu merencanakan
+perjalanan hemat") lalu klik **Susun otomatis** — formulir terisi dan tinggal
+ditinjau. Bisa juga mulai dari templat. Setiap agent punya:
 
 - **Peran & instruksi** — cara kerja dan gaya bahasanya.
 - **Model** — *Otomatis* (disarankan) atau model tertentu.
@@ -121,6 +170,11 @@ Menu **Agent** → **Agent baru** (atau mulai dari templat). Setiap agent punya:
 - **Memori** — *Bersama* (memakai memori utama), *Pribadi* (catatan sendiri),
   atau *Mati*.
 - **Plafon bulanan** — batas biaya khusus agent ini.
+
+**Detail & aktivitas** (tautan di kartu agent) menampilkan status kerjanya
+(*Sedang bekerja*, *Menunggu persetujuan*, *Siap*), biaya bulan ini terhadap
+plafon, grafik biaya 30 hari, model yang dipakai, riwayat tugas (klik untuk
+membuka percakapannya), memori pribadi, dan konfigurasinya.
 
 Panggil di Chat atau Telegram dengan `@nama`. Untuk diskusi beberapa agent,
 buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
@@ -194,10 +248,22 @@ peringatan dikirim ke Telegram saat mencapai 80%.
 - Tindakan berisiko menunggu persetujuan di **Beranda → Antrean approval**
   atau di Telegram (balas `setuju` / `tolak`). Permintaan kedaluwarsa setelah
   24 jam.
-- Dashboard hanya bisa dibuka dari komputer tempat IDNBot berjalan
-  (`127.0.0.1`), dan API-nya dilindungi token dashboard.
-- Data pribadi disamarkan sebelum dikirim ke model AI; isi dokumen dan hasil
-  tool diperlakukan sebagai data, bukan perintah.
+- IDNBot hanya mendengarkan di komputer tempat ia berjalan (`127.0.0.1`);
+  dari HP/laptop lain buka lewat Tailscale Serve (lihat *Buka dari HP lewat
+  Tailscale*). Masuk dengan kode sekali pakai yang dikirim ke Telegram
+  pemilik (maks 3 kode per 10 menit, 5 kali salah → kode hangus), atau dengan
+  token dashboard.
+- Data pribadi dan rahasia disamarkan sebelum dikirim ke model AI: email,
+  nomor HP, API key (OpenAI/Claude/OpenRouter, GitHub, Google, AWS, Slack, Groq),
+  token bot Telegram, JWT, kunci privat, kata sandi/PIN yang ditulis
+  (`password: …`, `kata sandi … adalah …`), dan semua token/kunci milik IDNBot
+  sendiri — model hanya melihat `[RAHASIA]`. Model lokal (Ollama) menerima
+  teks apa adanya karena data tidak keluar dari komputer.
+- Token & API key di `idnbot.config.json` disimpan **terenkripsi**
+  (AES-256-GCM); kuncinya ada di `idnbot.key` (izin 0600) di folder yang sama.
+  Bila berkas pengaturan tak sengaja terbagi tanpa `idnbot.key`, rahasianya
+  tetap aman. Cadangan "dengan pengaturan" menyertakan keduanya.
+- Isi dokumen dan hasil tool diperlakukan sebagai data, bukan perintah.
 - **Jangan pernah membagikan** token bot, API key, token dashboard, atau
   `idnbot.config.json`. Bila token bot bocor, buat ulang lewat `/revoke` di
   @BotFather.
@@ -235,13 +301,154 @@ Tools → GitHub agar pembaruan bisa diunduh.
 | Gejala | Coba |
 |---|---|
 | Halaman dashboard tidak terbuka | Pastikan IDNBot berjalan (ikon di Desktop), lalu buka `http://localhost:47200`. Bila port terpakai, IDNBot memakai port berikutnya — lihat `idnbot.log`. |
-| "Masuk ke IDNBot" terus muncul | Tempel token dashboard dari setup pertama. Lupa? Lihat `auth_token` di `idnbot.config.json`. |
-| Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/sekolah kadang memblokir Telegram; coba hotspot HP. |
+| "Masuk ke IDNBot" terus muncul | Klik **Kirim kode ke Telegram**. Bila Telegram belum terhubung, pakai token dashboard (lihat `auth_token` di `idnbot.config.json`). |
+| Ingin semua perangkat keluar | Ganti token dashboard (`auth_token`) — semua sesi masuk langsung batal. |
+| Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/publik kadang memblokir Telegram; coba hotspot HP. |
 | "Harga model belum diisi" | Isi harga di Model AI, atau biarkan (biaya tidak dihitung). |
 | Vault tidak terindeks | Path harus folder yang berisi `.obsidian`. Klik **Indeks ulang**. |
-| PDF tidak terbaca | PDF hasil pindaian belum didukung (butuh OCR). |
+| PDF tidak terbaca | PDF hasil pindaian butuh model yang bisa membaca PDF (Claude, GPT-4o/4.1, Gemini) — atau kirim foto halamannya. |
 | Pembaruan gagal: repositori tidak ditemukan | Repositori privat → isi token GitHub di Tools. |
 | IDNBot menolak menyala: "dibuat oleh IDNBot yang lebih baru" | Data/pengaturan berasal dari versi yang lebih baru. Pasang versi terbaru, atau pulihkan cadangan lama. |
 
 Masih bermasalah? Lihat `idnbot.log` di folder IDNBot, atau buka issue di
 GitHub.
+
+### Buka dari HP lewat Tailscale
+
+1. Di komputer/STB IDNBot (Tailscale sudah terpasang & masuk), jalankan sekali:
+   `sudo tailscale serve --bg 47200` (port dashboard; perintah lengkapnya ada
+   di **Sistem → Akses dari luar**).
+2. Di HP/laptop: pasang aplikasi Tailscale, masuk dengan akun yang sama, buka
+   `https://<nama-perangkat>.<tailnet>.ts.net`.
+3. Masuk dengan kode Telegram, centang **Ingat saya**, lalu pasang sebagai
+   aplikasi (📲).
+
+IDNBot tetap hanya mendengarkan di `127.0.0.1` — tidak ada port yang dibuka ke
+internet. Setiap login dari luar dikabarkan ke Telegram; 10 kali salah dalam
+10 menit mengunci alamat itu 15 menit. Curiga? **Sistem → Keluarkan semua
+perangkat**. Mematikan: `sudo tailscale serve --https=443 off`.
+
+### Lewat domain sendiri (Cloudflare Tunnel)
+
+Bila dashboard dibuka lewat domain publik (mis. `https://idnbot.domainmu.id`)
+dengan Cloudflare Tunnel (`cloudflared` di perangkat IDNBot, diarahkan ke
+`http://localhost:<port>`), dashboard terjangkau dari seluruh internet — maka:
+
+- Pastikan login dashboard aktif (selalu aktif setelah setup lewat browser).
+  Tanpa itu IDNBot menolak semua akses dari luar.
+- Masuk dengan kode Telegram; 10 kali salah mengunci alamat itu 15 menit dan
+  kamu dikabari. Setiap login dari luar juga dikabarkan.
+- Halaman setup awal tidak pernah bisa dibuka lewat domain — hanya dari
+  perangkat itu sendiri.
+- Webhook bisa dipanggil layanan internet lewat
+  `https://idnbot.domainmu.id/hook/…`.
+- Lapisan tambahan (opsional, disarankan): *Cloudflare Access* (login email/
+  Google di depan dashboard) — kecualikan jalur `/hook/` agar webhook tetap
+  bisa dipanggil.
+
+### Webhook — dipicu dari layanan lain
+
+Menu **Tools → Webhook**: isi nama, pilih agent, tulis instruksi (mis.
+"Ringkas pesan formulir kontak ini dalam 3 poin dan beri saran balasan"),
+klik **Buat webhook**, lalu salin URL-nya (hanya ditampilkan sekali). Layanan
+lain mengirim `POST` berisi JSON atau teks ke URL itu; hasilnya dikirim ke
+Telegram. Tambahkan `?wait=1` untuk menerima jawaban langsung. IDNBot hanya
+mendengarkan di `127.0.0.1`: skrip di komputer yang sama bisa langsung
+memanggilnya, sedangkan dari internet perlu reverse proxy (mis. Caddy di VPS)
+atau terowongan (mis. Cloudflare Tunnel).
+
+### WhatsApp (resmi, Cloud API)
+
+Butuh alamat HTTPS publik (mis. domain lewat Cloudflare Tunnel) dan akun
+developer Meta.
+
+1. developers.facebook.com → buat aplikasi (Business) → tambahkan produk
+   **WhatsApp** → API Setup: catat **Phone number ID**; buat **access token
+   permanen** lewat System User (Business Settings).
+2. App settings → Basic: catat **App secret**.
+3. IDNBot → Tools → **💬 WhatsApp (resmi)**: isi Phone number ID, access
+   token, app secret, dan **nomor yang diizinkan** (format 628…, nomor pertama
+   = pemilik; nomor lain mode tamu). Simpan.
+4. Meta → WhatsApp → Configuration → Webhook: tempel alamat
+   `https://domainmu/wa/webhook` dan **verify token** yang tampil di kartu
+   tadi, lalu langganan **messages**.
+
+Saat ini pesan teks; foto, suara, dan berkas tetap lewat Telegram. Setiap
+pesan masuk dicek tanda tangannya (app secret) — pesan palsu ditolak. Bila
+memakai Cloudflare Access, kecualikan jalur `/wa/webhook` (dan `/hook/`).
+Biaya percakapan mengikuti ketentuan WhatsApp Business dari Meta.
+
+### Pengguna lain (keluarga/tim)
+
+Tambahkan user ID Telegram orang lain di Pengaturan (dipisah koma; ID
+**pertama** adalah pemilik). Mereka memakai IDNBot dalam **mode tamu**:
+
+- memori sendiri (perintah `ingat:` dan memori yang disimpan agent hanya
+  untuk orang itu);
+- tidak bisa melihat memori, profil orang, vault, obrolan, jadwal, atau misi
+  milikmu;
+- hanya tool aman (jam, memori miliknya, berkas yang ia kirim) — tidak ada
+  internet, GitHub, jadwal, misi, atau persetujuan;
+- batas biaya bulanan per orang (bawaan Rp10.000; ubah di Tools → Pengaturan
+  lanjutan, atau `IDNBOT_GUEST_CAP`).
+
+Pemakaian mereka tampil di laporan mingguan; memori mereka terlihat di menu
+Memori dengan tanda 👥.
+
+### Pesan suara (Telegram)
+
+Kirim pesan suara ke bot — IDNBot membalas dulu dengan transkripnya
+(🎤 "…"), lalu mengerjakannya seperti pesan biasa. Butuh penyedia **Groq**
+(model `whisper-large-v3-turbo`, ada kuota gratis) atau **OpenAI** di menu
+Model AI; dipilih otomatis (Groq diutamakan). Maks 10 menit per pesan.
+Matikan dengan `IDNBOT_TRANSCRIBE=0`.
+
+### Kalender & email lewat MCP
+
+IDNBot tidak memasang integrasi kalender/email sendiri (agar tetap ringan);
+gunakan **server MCP** — di Tools → Server MCP:
+
+1. **Layanan MCP ber-alamat HTTP** — banyak layanan otomasi dan penyedia
+   kalender/email kini menawarkan alamat MCP (`https://…/mcp`) setelah kamu
+   menghubungkan akun di situs mereka. Tempel alamat + token, klik **Uji**.
+2. **Server MCP lokal** — cari "Google Calendar", "Gmail", "Outlook", atau
+   "CalDAV/IMAP" di direktori server MCP (mis.
+   `github.com/modelcontextprotocol/servers`), lalu tempel perintahnya
+   (`npx -y …` atau `uvx …`). Ikuti petunjuk server itu untuk login
+   (biasanya sekali, menyimpan token di komputer IDNBot).
+
+Saran aman: biarkan server **tidak dipercaya** dulu (setiap aksi minta
+persetujuan), lalu atur **Setujui selalu** hanya untuk tool baca (mis.
+"lihat agenda"), sedangkan tool kirim email/buat acara tetap **Tanya dulu**.
+Contoh pemakaian: *"apa agendaku besok?"*, *"buat draf balasan email terakhir
+dari Rina"*, atau jadwal *"setiap hari kerja jam 6 pagi: ringkas agenda hari
+ini"*.
+
+### Profil orang & memori rapi otomatis
+
+Di menu **Memori**, jenis **Orang** menyimpan profil orang yang kamu kenal
+(`Rina: rekan kerja, mengurus laporan bulanan`). Setiap kali namanya disebut,
+profil itu ikut dipakai. Setiap malam (02.30) IDNBot memperbarui profil dari
+chat hari itu dan menggabungkan memori yang dobel; ringkasannya dikirim ke
+Telegram. Klik **Rapikan sekarang** untuk menjalankannya kapan saja, atau
+matikan dengan `IDNBOT_MEMORY_TIDY=0`.
+
+### Misi — pekerjaan besar di latar
+
+Menu **Misi** → tulis tujuan (mis. "riset 5 ide usaha modal kecil, bandingkan,
+lalu rekomendasikan satu") → pilih agent dan batas biaya → **Mulai misi**.
+IDNBot menyusun langkah, mengerjakannya satu per satu, lalu mengirim laporan
+akhir ke Telegram. Dari chat cukup tulis *"kerjakan di latar: …"*. Misi yang
+berhenti (batas biaya tercapai atau IDNBot dimatikan) bisa dilanjutkan dengan
+tombol **Lanjutkan**.
+
+### Pasang dashboard di HP
+
+- **Android (Chrome):** buka dashboard → menu ⋮ → *Instal aplikasi* /
+  *Tambahkan ke layar utama*.
+- **iPhone/iPad (Safari):** tombol Bagikan → *Tambah ke Layar Utama*.
+- Di laptop, tombol **📲 Pasang aplikasi** muncul di kiri bawah bila tersedia.
+
+Pemasangan penuh (jendela sendiri) butuh alamat HTTPS atau `localhost`. Lewat
+alamat jaringan rumah (`http://192.168.…`), Android membuat pintasan biasa,
+sedangkan iPhone tetap membuka layar penuh.

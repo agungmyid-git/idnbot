@@ -50,7 +50,7 @@ func (s *Scheduler) Start(ctx context.Context) {
 
 // RunOnce mengeksekusi semua tugas yang sudah waktunya jalan.
 func (s *Scheduler) RunOnce(ctx context.Context) {
-	now := time.Now()
+	now := Now()
 	due, err := s.store.DueScheduledTasks(now)
 	if err != nil {
 		s.log.Error("gagal membaca tugas terjadwal", "error", err)

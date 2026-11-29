@@ -66,6 +66,27 @@
   .u-key { white-space: nowrap; }
   .u-key small { display: block; color: var(--muted); font-size: 12px; }
   @media (max-width: 760px) { .u-stats { grid-template-columns: 1fr 1fr; } .share-col, .u-table td.sharecell { display: none; } }
+  .sched-form { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .sched-form .sl { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 6px 0 4px; }
+  .sched-form input[type=text] { width: 100%; }
+  .sched-form .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chip-btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
+  .chip-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .sched-preview { font-size: 13px; margin-top: 6px; min-height: 1.4em; }
+  .sched-preview.ok { color: var(--ok); } .sched-preview.bad { color: var(--bad); }
+  .sched-item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .sched-item:last-child { border-bottom: 0; }
+  .sched-item .bd { flex: 1; min-width: 0; }
+  .sched-item .when { font-weight: 650; font-size: 14px; }
+  .sched-item .pr { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .sched-item .nx { font-size: 12px; color: var(--muted); }
+  .sched-item.off { opacity: .6; }
+  .sw { position: relative; width: 36px; height: 20px; flex: none; cursor: pointer; display: inline-block; margin-top: 2px; }
+  .sw input { opacity: 0; width: 0; height: 0; }
+  .sw span { position: absolute; inset: 0; background: var(--border); border-radius: 999px; transition: background .15s; }
+  .sw span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .sw input:checked + span { background: var(--ok); }
+  .sw input:checked + span::after { transform: translateX(16px); }
 </style>
 </head>
 <body>
@@ -158,10 +179,18 @@
         <section class="card">
           <h2>Jadwal</h2>
           <div id="schedules"><div class="empty">memuat…</div></div>
-          <div class="form-grid">
-            <input type="text" id="sched-name" placeholder="Nama">
-            <input type="text" id="sched-cron" placeholder="Cron, mis. 0 9 * * *">
-            <div class="full"><input type="text" id="sched-prompt" placeholder="Perintah untuk agen…"><button id="sched-add">Tambah</button></div>
+          <div class="sched-form">
+            <label class="sl">Kapan?</label>
+            <input type="text" id="sched-when" placeholder="mis. setiap Senin jam 7" autocomplete="off">
+            <div class="chips" id="sched-ex">
+              <button type="button" class="chip-btn">setiap hari jam 7</button><button type="button" class="chip-btn">tiap Senin jam 8</button><button type="button" class="chip-btn">hari kerja pukul 06.30</button><button type="button" class="chip-btn">setiap 2 jam</button><button type="button" class="chip-btn">tanggal 1 setiap bulan jam 9</button>
+            </div>
+            <div class="sched-preview" id="sched-preview"></div>
+            <label class="sl">Apa yang dikerjakan?</label>
+            <input type="text" id="sched-prompt" placeholder="mis. Ingatkan saya rapat mingguan jam 8, atau: Ringkas berita teknologi hari ini">
+            <div class="row" style="gap:8px;margin-top:8px"><input type="text" id="sched-name" placeholder="Nama (opsional)" style="flex:1"><button id="sched-add">Tambah jadwal</button></div>
+            <div class="hint" id="sched-tz" style="margin-top:6px"></div>
+            <div class="hint">Bisa juga lewat chat atau Telegram: "ingatkan saya tiap Senin jam 7 untuk rapat".</div>
           </div>
         </section>
       </div>
@@ -270,29 +299,75 @@ async function refresh() {
     $('approvals').innerHTML = (apprs.approvals || []).map(a =>
       '<div class="list-item"><div><b>' + esc(a.action) + '</b><div class="muted">' + esc(a.params || '') + '</div></div>' +
       '<div class="row"><button class="ok small" onclick="decide(\'' + esc(a.id) + '\',\'approved\')">Setujui</button>' +
+      (String(a.action).startsWith('tool:') ? '<button class="ghost small" title="Setujui sekarang dan jalankan tool ini tanpa bertanya lagi (ubah di menu Tools)" onclick="decide(\'' + esc(a.id) + '\',\'always\')">Setujui selalu</button>' : '') +
       '<button class="ghost small danger" onclick="decide(\'' + esc(a.id) + '\',\'rejected\')">Tolak</button></div></div>'
     ).join('') || '<div class="empty">Tidak ada approval menunggu.</div>';
     $('memory-list').innerHTML = (mems.memories || []).slice(0, 5).map(m =>
       '<div class="list-item"><div><span class="mem-kind">' + esc(KIND[m.kind] || m.kind) + '</span>' + esc(m.content) + '</div></div>'
     ).join('') || '<div class="empty">Belum ada memori. Tambahkan di menu <a href="/memory">Memori</a> atau tulis "ingat: …" di Chat.</div>';
-    $('schedules').innerHTML = (scheds.schedules || []).map(s =>
-      '<div class="list-item"><div><b>' + esc(s.name) + '</b> <span class="muted">' + esc(s.cron_expr) + '</span><div class="muted">' + esc(s.prompt) + '</div></div>' +
-      '<span class="muted">berikutnya ' + esc(s.next_run_at) + '</span></div>'
-    ).join('') || '<div class="empty">Belum ada jadwal.</div>';
+    renderSchedules(scheds);
   } catch (e) { if (e.message !== 'unauthorized') console.error(e); }
 }
 
 async function cancelTask(id) { await api('/api/v1/tasks/' + id + '/cancel', { method: 'POST' }); refresh(); }
 async function decide(id, decision) {
+  if (decision === 'always' && !confirm(T('Tool ini akan berjalan tanpa meminta persetujuan lagi. Bisa diubah kembali di menu Tools. Lanjutkan?'))) return;
   await api('/api/v1/approvals/' + id + '/decide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) });
   refresh();
 }
+// ---------- Jadwal (bahasa biasa) ----------
+let schedTZ = undefined;
+const fmtNext = iso => { const d = new Date(iso); if (isNaN(d)) return ''; const o = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }; if (schedTZ) o.timeZone = schedTZ; try { return d.toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', o); } catch { delete o.timeZone; return d.toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', o); } };
+const T = t => (IDN.tr ? IDN.tr(t) : t);
+function renderSchedules(r) {
+  const box = $('schedules'); box.innerHTML = '';
+  const list = (r && r.schedules) || [];
+  if (r && r.timezone) { schedTZ = r.timezone === 'Local' ? undefined : r.timezone; $('sched-tz').textContent = T('Zona waktu') + ': ' + r.timezone; }
+  if (!list.length) { box.innerHTML = '<div class="empty">' + T('Belum ada jadwal.') + '</div>'; return; }
+  list.forEach(s => {
+    const sw = document.createElement('label'); sw.className = 'sw'; sw.title = T('Aktif');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = s.enabled; sw.append(cb, document.createElement('span'));
+    cb.onchange = async () => { try { await api('/api/v1/schedules/' + s.id + '/enabled', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: cb.checked }) }); refresh(); } catch (e) { cb.checked = !cb.checked; } };
+    const del = document.createElement('button'); del.className = 'ghost small danger'; del.textContent = T('Hapus');
+    del.onclick = async () => { if (!confirm(T('Hapus jadwal ini?') + '\n' + (s.description || s.cron_expr))) return; await fetch('/api/v1/schedules/' + s.id, { method: 'DELETE', headers: IDN.headers() }); refresh(); };
+    const item = document.createElement('div'); item.className = 'sched-item' + (s.enabled ? '' : ' off');
+    const bd = document.createElement('div'); bd.className = 'bd';
+    bd.innerHTML = '<div class="when"></div><div class="pr"></div><div class="nx"></div>';
+    bd.children[0].textContent = (s.description || s.cron_expr) + (s.name && s.name !== s.prompt && !s.prompt.startsWith(s.name.replace(/…$/, '')) ? ' · ' + s.name : '');
+    bd.children[1].textContent = s.prompt;
+    bd.children[2].textContent = s.enabled ? T('berikutnya') + ' ' + fmtNext(s.next_run || s.next_run_at) : T('dimatikan');
+    item.append(sw, bd, del); box.append(item);
+  });
+}
+let schedTimer = null, schedOK = false;
+async function previewSchedule() {
+  const when = $('sched-when').value.trim(), pv = $('sched-preview');
+  schedOK = false;
+  if (!when) { pv.textContent = ''; pv.className = 'sched-preview'; return; }
+  try {
+    const r = await api('/api/v1/schedules/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ when }) });
+    if ($('sched-when').value.trim() !== when) return;
+    if (r.timezone && r.timezone !== 'Local') schedTZ = r.timezone;
+    pv.className = 'sched-preview ok'; pv.textContent = '✓ ' + r.description + ' · ' + T('berikutnya') + ' ' + fmtNext(r.next_run); schedOK = true;
+  } catch (e) {
+    let msg = e.message; try { const j = JSON.parse(msg); msg = (j.error && (j.error.message || j.error)) || msg; } catch {}
+    pv.className = 'sched-preview bad'; pv.textContent = msg;
+  }
+}
+$('sched-when').addEventListener('input', () => { clearTimeout(schedTimer); schedTimer = setTimeout(previewSchedule, 300); });
+document.querySelectorAll('#sched-ex .chip-btn').forEach(b => b.onclick = () => { $('sched-when').value = b.textContent; previewSchedule(); $('sched-prompt').focus(); });
 $('sched-add').onclick = async () => {
-  const name = $('sched-name').value.trim(), cron = $('sched-cron').value.trim(), prompt = $('sched-prompt').value.trim();
-  if (!name || !cron || !prompt) return;
-  await api('/api/v1/schedules', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, cron_expr: cron, prompt }) });
-  $('sched-name').value = $('sched-cron').value = $('sched-prompt').value = '';
-  refresh();
+  const when = $('sched-when').value.trim(), prompt = $('sched-prompt').value.trim(), name = $('sched-name').value.trim(), pv = $('sched-preview');
+  if (!when) { pv.className = 'sched-preview bad'; pv.textContent = T('Tulis kapan jadwal berjalan.'); $('sched-when').focus(); return; }
+  if (!prompt) { pv.className = 'sched-preview bad'; pv.textContent = T('Tulis apa yang dikerjakan.'); $('sched-prompt').focus(); return; }
+  try {
+    await api('/api/v1/schedules', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ when, prompt, name }) });
+    $('sched-when').value = $('sched-prompt').value = $('sched-name').value = ''; pv.textContent = ''; pv.className = 'sched-preview';
+    refresh();
+  } catch (e) {
+    let msg = e.message; try { const j = JSON.parse(msg); msg = (j.error && (j.error.message || j.error)) || msg; } catch {}
+    pv.className = 'sched-preview bad'; pv.textContent = msg;
+  }
 };
 $('export-btn').onclick = async () => {
   const r = await fetch('/api/v1/export', { headers: IDN.headers() });

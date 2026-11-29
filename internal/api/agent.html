@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDNBot — Agent</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('idnbot-theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<style>
+  .card { margin-bottom: 16px; }
+  .back { display: inline-block; font-size: 13px; color: var(--muted); text-decoration: none; margin-bottom: 10px; }
+  .back:hover { color: var(--accent); }
+  .head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .head .av { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 34px; background: var(--accent-soft); flex: none; overflow: hidden; }
+  .head .av img { width: 52px; height: 52px; }
+  .head h1 { margin: 0; font-size: 26px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .head .handle { color: var(--muted); font-size: 13.5px; font-family: var(--mono); }
+  .head .role { color: var(--muted); margin-top: 2px; }
+  .head .acts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .status.working { background: var(--accent-soft); color: var(--accent); }
+  .status.working::before { animation: pulse 1.2s infinite; }
+  .status.waiting { background: var(--warn-soft); color: var(--warn); }
+  .status.idle { background: var(--ok-soft); color: var(--ok); }
+  .status.off { background: var(--surface-2); color: var(--muted); }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .tabs { display: flex; gap: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; background: var(--surface); margin: 18px 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { background: transparent; color: var(--muted); border: 0; padding: 7px 12px; font-size: 13.5px; font-weight: 600; border-radius: 6px; white-space: nowrap; }
+  .tabs button:hover { background: var(--surface-2); color: var(--text); }
+  .tabs button.on { background: var(--accent); color: var(--on-accent); }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; background: var(--surface); }
+  .tile .label { font-size: 12.5px; color: var(--muted); }
+  .tile .value { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
+  .bar.warn i { background: var(--warn); } .bar.bad i { background: var(--bad); }
+  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+  .grid-2 > .card { margin-bottom: 0; }
+  .chart { position: relative; height: 170px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .grid line { stroke: var(--border); }
+  .chart .axis text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .bar-m { fill: var(--accent); }
+  .chart .hit { fill: transparent; }
+  .chart .hit:hover + .bar-m { opacity: .7; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 7px 10px; font-size: 12.5px; white-space: nowrap; z-index: 3; }
+  .tip b { display: block; }
+  table td.num, table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.prompt { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-2); }
+  .table-wrap { overflow-x: auto; }
+  .list-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); text-decoration: none; color: var(--text); }
+  .list-row:last-child { border-bottom: 0; }
+  .list-row:hover .t { color: var(--accent); }
+  .list-row .t { font-weight: 600; }
+  .list-row .s { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list-row .w { margin-left: auto; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 0; }
+  .kv > div { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .kv > div:nth-child(odd) { color: var(--muted); }
+  .kv > div:nth-last-child(-n+2) { border-bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+  pre.instr { white-space: pre-wrap; font-family: inherit; font-size: 14px; line-height: 1.6; margin: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
+  .mem { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .mem:last-child { border-bottom: 0; }
+  .mem .text { flex: 1; font-size: 14px; }
+  .mem .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .model-row { display: grid; grid-template-columns: 1fr 70px 90px; gap: 10px; align-items: center; padding: 8px 0; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+  .model-row:last-child { border-bottom: 0; }
+  .model-row small { display: block; color: var(--muted); font-size: 12px; }
+  .model-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .pane.hidden { display: none; }
+  @media (max-width: 960px) { .tiles { grid-template-columns: 1fr 1fr; } .grid-2 { grid-template-columns: 1fr; } .grid-2 > .card { margin-bottom: 16px; } }
+  @media (max-width: 600px) { .kv { grid-template-columns: 1fr; } .kv > div:nth-child(odd) { border-bottom: 0; padding-bottom: 0; } .head .acts { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar"></aside>
+  <script src="/assets/app.js"></script>
+  <main class="main">
+    <div class="page">
+      <a class="back" href="/agents">← Semua agent</a>
+      <div class="head">
+        <div class="av" id="av"></div>
+        <div style="min-width:0">
+          <h1><span id="name">memuat…</span><span class="status idle" id="status"></span></h1>
+          <div class="handle" id="handle"></div>
+          <div class="role" id="role"></div>
+        </div>
+        <div class="acts">
+          <a class="btn" id="chat-btn" href="/chat">💬 Chat</a>
+          <a class="btn ghost" id="edit-btn" href="/agents">✏️ Ubah</a>
+        </div>
+      </div>
+
+      <nav class="tabs" id="tabs">
+        <button data-t="overview">Ringkasan</button>
+        <button data-t="tasks">Tugas</button>
+        <button data-t="cost">Biaya</button>
+        <button data-t="memory">Memori</button>
+        <button data-t="chats">Percakapan</button>
+        <button data-t="config">Konfigurasi</button>
+      </nav>
+
+      <div class="pane" id="p-overview">
+        <div class="tiles">
+          <div class="tile"><div class="label">Biaya bulan ini</div><div class="value" id="t-month">—</div><div class="sub" id="t-month-sub"></div><div class="bar hidden" id="t-cap"><i></i></div></div>
+          <div class="tile"><div class="label">Tugas bulan ini</div><div class="value" id="t-tasks">—</div><div class="sub" id="t-tasks-sub"></div></div>
+          <div class="tile"><div class="label">Biaya sepanjang waktu</div><div class="value" id="t-total">—</div><div class="sub" id="t-total-sub"></div></div>
+          <div class="tile"><div class="label">Terakhir aktif</div><div class="value" id="t-last" style="font-size:17px">—</div><div class="sub" id="t-last-sub"></div></div>
+        </div>
+        <div class="grid-2">
+          <section class="card"><h2>Biaya 30 hari terakhir</h2><div class="chart" id="chart-o"><div class="tip hidden"></div></div></section>
+          <section class="card"><h2>Model yang dipakai</h2><div id="models-o"></div></section>
+        </div>
+        <section class="card" style="margin-top:16px"><h2>Tugas terbaru</h2><div class="table-wrap"><table><tbody id="recent"></tbody></table></div></section>
+      </div>
+
+      <div class="pane hidden" id="p-tasks">
+        <section class="card">
+          <h2>Riwayat tugas</h2><p class="lead" style="margin-top:0">30 tugas terakhir. Klik untuk membuka percakapannya.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Waktu</th><th>Perintah</th><th>Status</th><th>Model</th><th class="num">Token</th><th class="num">Biaya</th></tr></thead>
+            <tbody id="tasks"></tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <div class="pane hidden" id="p-cost">
+        <div class="tiles" id="cost-tiles"></div>
+        <section class="card"><h2>Biaya per hari (30 hari)</h2><div class="chart" id="chart-c" style="height:220px"><div class="tip hidden"></div></div></section>
+        <section class="card"><h2>Per model (30 hari)</h2><div class="table-wrap"><table>
+          <thead><tr><th>Model</th><th class="num">Permintaan</th><th class="num">Token masuk</th><th class="num">Token keluar</th><th class="num">Biaya</th></tr></thead>
+          <tbody id="cost-models"></tbody></table></div></section>
+      </div>
+
+      <div class="pane hidden" id="p-memory">
+        <section class="card"><h2>Memori agent</h2><div id="mem-mode" class="lead" style="margin-top:0"></div><div id="mems"></div></section>
+      </div>
+
+      <div class="pane hidden" id="p-chats">
+        <section class="card"><h2>Percakapan</h2><p class="lead" style="margin-top:0">Percakapan langsung dan grup yang melibatkan agent ini.</p><div id="chats"></div></section>
+      </div>
+
+      <div class="pane hidden" id="p-config">
+        <section class="card"><h2>Konfigurasi</h2><div class="kv" id="kv"></div></section>
+        <section class="card"><h2>Instruksi khusus</h2><pre class="instr" id="instr"></pre></section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="login" class="login-overlay hidden">
+  <div class="card">
+    <img class="logo" src="/assets/logo.png" alt="" style="width:56px;height:56px;margin:0 auto 12px">
+    <h2>Masuk ke IDNBot</h2>
+    <p class="lead">Masukkan token dashboard (ditampilkan saat setup).</p>
+    <input type="password" id="login-token" placeholder="Token dashboard">
+    <button id="login-btn">Masuk</button>
+    <div class="msg bad hidden" id="login-error">Token tidak valid.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const tt = t => (IDN.tr ? IDN.tr(t) : t);
+const L = IDN.lang === 'en' ? 'en-GB' : 'id-ID';
+const nf = new Intl.NumberFormat(L), cf = new Intl.NumberFormat(L, { notation: 'compact', maximumFractionDigits: 1 });
+const rp = n => 'Rp' + nf.format(n || 0);
+const AGENT_ID = decodeURIComponent(location.pathname.split('/').filter(Boolean)[1] || '');
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else if (v != null && v !== false) e.setAttribute(k, v); });
+  kids.flat().forEach(k => k != null && e.append(k));
+  return e;
+}
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
+  const r = await fetch(path, opts);
+  if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
+  let body = {}; try { body = await r.json(); } catch {}
+  if (!r.ok) throw new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status));
+  return body;
+}
+$('login-btn').onclick = async () => {
+  const token = $('login-token').value.trim();
+  const r = await fetch('/api/v1/agents', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
+  IDN.setToken(token); $('login').classList.add('hidden'); load();
+};
+$('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
+
+function parseTime(s) { if (!s) return null; const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z')); return isNaN(d) ? null : d; }
+const when = s => { const d = parseTime(s); return d ? d.toLocaleString(L, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'; };
+function ago(s) {
+  const d = parseTime(s); if (!d) return '';
+  const m = Math.round((Date.now() - d) / 60000), en = IDN.lang === 'en';
+  if (m < 1) return en ? 'just now' : 'baru saja';
+  if (m < 60) return m + (en ? ' min ago' : ' menit lalu');
+  if (m < 48 * 60) return Math.round(m / 60) + (en ? ' h ago' : ' jam lalu');
+  return Math.round(m / 1440) + (en ? ' days ago' : ' hari lalu');
+}
+const STATUS = { working: 'Sedang bekerja', waiting: 'Menunggu persetujuan', idle: 'Siap', off: 'Nonaktif' };
+const TSTATE = { completed: ['selesai', 'ok'], failed: ['gagal', 'bad'], running: ['berjalan', ''], queued: ['antre', ''], waiting_approval: ['menunggu approval', 'warn'], cancelled: ['dibatalkan', ''], expired: ['kedaluwarsa', ''], rejected: ['ditolak', 'bad'] };
+const MEM = { shared: 'Memori bersama', private: 'Memori pribadi', off: 'Tanpa memori' };
+const KIND = { fact: 'Fakta', preference: 'Preferensi', instruction: 'Instruksi' };
+let D = null;
+
+function stateBadge(s) { const [t, c] = TSTATE[s] || [s, '']; return el('span', { class: 'badge ' + (c || s), text: tt(t) }); }
+function barChart(boxId, rows) {
+  const box = $(boxId), tip = box.querySelector('.tip');
+  box.querySelectorAll('svg, .empty').forEach(n => n.remove());
+  if (!rows.some(r => r.cost_idr > 0)) { box.prepend(el('div', { class: 'empty', style: 'padding:60px 0;text-align:center', text: tt('Belum ada biaya dalam 30 hari terakhir.') })); return; }
+  const W = box.clientWidth || 500, H = box.clientHeight || 170, pl = 48, pr = 4, pt = 6, pb = 22, iw = W - pl - pr, ih = H - pt - pb;
+  const max = Math.max(...rows.map(r => r.cost_idr), 1), step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
+  const band = iw / rows.length, bw = Math.max(2, Math.min(18, band * .6));
+  const ns = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}` }), g = mk('g', { class: 'grid' }), ax = mk('g', { class: 'axis' });
+  for (let i = 0; i <= 2; i++) { const v = top * i / 2, y = Math.round(pt + ih - v / top * ih) + .5; g.append(mk('line', { x1: pl, x2: W - pr, y1: y, y2: y })); const t = mk('text', { x: pl - 6, y: y + 4, 'text-anchor': 'end' }); t.textContent = 'Rp' + cf.format(v); ax.append(t); }
+  [0, Math.floor(rows.length / 2), rows.length - 1].forEach((i, k) => { const t = mk('text', { x: k === 2 ? W - pr : pl + band * i + band / 2, y: H - 5, 'text-anchor': k === 2 ? 'end' : 'middle' }); t.textContent = new Date(rows[i].key + 'T00:00').toLocaleDateString(L, { day: 'numeric', month: 'short' }); ax.append(t); });
+  svg.append(g, ax);
+  rows.forEach((r, i) => {
+    const h = r.cost_idr / top * ih, x = pl + band * i + (band - bw) / 2, y = pt + ih - h;
+    const hit = mk('rect', { class: 'hit', x: pl + band * i, y: pt, width: band, height: ih });
+    svg.append(hit);
+    if (r.cost_idr > 0) { const rr = Math.min(3, bw / 2, h), hh = Math.max(h, 1.5); svg.append(mk('path', { class: 'bar-m', d: `M${x},${pt + ih} V${pt + ih - hh + rr} Q${x},${pt + ih - hh} ${x + rr},${pt + ih - hh} H${x + bw - rr} Q${x + bw},${pt + ih - hh} ${x + bw},${pt + ih - hh + rr} V${pt + ih} Z` })); }
+    hit.addEventListener('mouseenter', () => {
+      tip.innerHTML = ''; tip.append(el('b', { text: new Date(r.key + 'T00:00').toLocaleDateString(L, { weekday: 'short', day: 'numeric', month: 'short' }) }), el('span', { text: rp(r.cost_idr) + ' · ' + nf.format(r.requests) + ' ' + tt('permintaan') }));
+      tip.classList.remove('hidden'); const rect = svg.getBoundingClientRect(), tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(0, (pl + band * i + band / 2) / W * rect.width - tw / 2), rect.width - tw) + 'px'; tip.style.top = Math.max(0, y / H * rect.height - tip.offsetHeight - 8) + 'px';
+    });
+    hit.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+  });
+  box.prepend(svg);
+}
+function modelRows(box, models) {
+  box.innerHTML = '';
+  if (!models.length) { box.append(el('div', { class: 'empty', text: tt('Belum ada pemakaian model.') })); return; }
+  const total = models.reduce((a, m) => a + m.cost_idr, 0) || 1;
+  models.forEach(m => box.append(el('div', { class: 'model-row' }, el('div', {}, document.createTextNode(m.key), el('small', { text: m.extra })), el('div', { class: 'n', text: Math.round(m.cost_idr / total * 100) + '%' }), el('div', { class: 'n', text: rp(m.cost_idr) }))));
+}
+function taskLink(sid) {
+  if (!sid || sid === 'scheduler' || sid.startsWith('ask:')) return '';
+  if (sid.startsWith('hook:')) return '/tools#webhook-card';
+  if (sid.startsWith('mission:')) return '/missions#' + encodeURIComponent(sid.slice(8));
+  return '/chat?session=' + encodeURIComponent(sid);
+}
+function taskRow(t, full) {
+  const link = taskLink(t.session_id);
+  const tr = el('tr', { class: link ? 'click' : '' },
+    el('td', { style: 'white-space:nowrap', text: when(t.created_at) }),
+    el('td', { class: 'prompt', title: t.prompt, text: t.prompt }),
+    el('td', {}, stateBadge(t.state)),
+    full ? el('td', { style: 'font-size:12.5px', text: t.model || '—' }) : null,
+    full ? el('td', { class: 'num', text: t.input_tokens + t.output_tokens ? cf.format(t.input_tokens + t.output_tokens) : '—' }) : null,
+    el('td', { class: 'num', text: t.cost_idr ? rp(t.cost_idr) : '—' }));
+  if (link) tr.onclick = () => { location.href = link; };
+  if (t.error) tr.title = t.error;
+  return tr;
+}
+
+async function load() {
+  try { D = await api('/api/v1/agents/' + encodeURIComponent(AGENT_ID) + '/detail'); }
+  catch (e) { if (e.message !== 'unauthorized') { $('name').textContent = e.message; } return; }
+  const a = D.agent, u = a.usage, act = a.activity || { status: 'idle' }, u30 = D.usage_30d;
+  document.title = 'IDNBot — ' + a.name;
+  const av = $('av'); av.innerHTML = '';
+  if (a.emoji) av.textContent = a.emoji; else av.append(el('img', { src: '/assets/logo.png', alt: '' }));
+  $('name').textContent = a.name;
+  const st = $('status'); st.className = 'status ' + act.status; st.textContent = tt(STATUS[act.status] || act.status) + (act.running > 1 ? ' (' + act.running + ')' : '');
+  $('handle').textContent = '@' + a.id;
+  $('role').textContent = a.role || '';
+  $('chat-btn').href = '/chat?agent=' + encodeURIComponent(a.id);
+  $('edit-btn').href = '/agents?agent=' + encodeURIComponent(a.id);
+  // Ringkasan
+  $('t-month').textContent = rp(u.month_idr);
+  if (a.monthly_cap_idr > 0) {
+    const pct = u.month_idr / a.monthly_cap_idr * 100, bar = $('t-cap');
+    bar.classList.remove('hidden'); bar.className = 'bar' + (pct >= 100 ? ' bad' : pct >= 80 ? ' warn' : ''); bar.firstElementChild.style.width = Math.min(100, pct) + '%';
+    $('t-month-sub').textContent = tt('plafon') + ' ' + rp(a.monthly_cap_idr) + ' · ' + Math.round(pct) + '%';
+  } else $('t-month-sub').textContent = tt('tanpa plafon khusus');
+  $('t-tasks').textContent = nf.format(u.month_tasks);
+  $('t-tasks-sub').textContent = nf.format(u.total_tasks) + ' ' + tt('sepanjang waktu');
+  $('t-total').textContent = rp(u.total_idr);
+  $('t-total-sub').textContent = u30.totals.requests ? nf.format(u30.totals.requests) + ' ' + tt('permintaan model (30 hari)') : '';
+  $('t-last').textContent = act.last_active ? ago(act.last_active) : tt('belum pernah');
+  $('t-last-sub').textContent = act.last_active ? when(act.last_active) : '';
+  barChart('chart-o', u30.daily);
+  modelRows($('models-o'), u30.models);
+  const rec = $('recent'); rec.innerHTML = '';
+  if (!D.tasks.length) rec.append(el('tr', {}, el('td', { class: 'empty', text: tt('Agent ini belum mengerjakan tugas. Ajak mengobrol lewat tombol Chat.') })));
+  D.tasks.slice(0, 6).forEach(t => rec.append(taskRow(t, false)));
+  // Tugas
+  const tb = $('tasks'); tb.innerHTML = '';
+  if (!D.tasks.length) tb.append(el('tr', {}, el('td', { colspan: '6', class: 'empty', text: tt('Belum ada tugas.') })));
+  D.tasks.forEach(t => tb.append(taskRow(t, true)));
+  // Biaya
+  const ct = $('cost-tiles'); ct.innerHTML = '';
+  [[tt('Biaya 30 hari'), rp(u30.totals.cost_idr)], [tt('Permintaan ke model'), nf.format(u30.totals.requests)], [tt('Token masuk'), cf.format(u30.totals.input_tokens)], [tt('Token keluar'), cf.format(u30.totals.output_tokens)]]
+    .forEach(([l, v]) => ct.append(el('div', { class: 'tile' }, el('div', { class: 'label', text: l }), el('div', { class: 'value', text: v }))));
+  const cm = $('cost-models'); cm.innerHTML = '';
+  if (!u30.models.length) cm.append(el('tr', {}, el('td', { colspan: '5', class: 'empty', text: tt('Belum ada pemakaian model.') })));
+  u30.models.forEach(m => cm.append(el('tr', {}, el('td', {}, document.createTextNode(m.key), el('div', { class: 'muted', style: 'font-size:12px', text: m.extra })), el('td', { class: 'num', text: nf.format(m.requests) }), el('td', { class: 'num', text: nf.format(m.input_tokens) }), el('td', { class: 'num', text: nf.format(m.output_tokens) }), el('td', { class: 'num', text: rp(m.cost_idr) }))));
+  // Memori
+  const mm = $('mems'); mm.innerHTML = '';
+  const modeText = { shared: 'Agent ini memakai memori bersama — membaca dan menyimpan ke memori utama IDNBot (menu Memori).', private: 'Agent ini membaca memori utama, tetapi catatan yang ia simpan sendiri disimpan terpisah — berikut isinya.', off: 'Agent ini tidak membaca maupun menyimpan memori.' };
+  $('mem-mode').textContent = tt(modeText[a.memory_mode] || '');
+  if (a.memory_mode === 'shared') mm.append(el('a', { class: 'btn ghost', href: '/memory', text: tt('Buka menu Memori →') }));
+  if (a.memory_mode === 'private') {
+    if (!D.memories.length) mm.append(el('div', { class: 'empty', text: tt('Belum ada memori pribadi. Agent menyimpannya sendiri saat bekerja.') }));
+    D.memories.forEach(m => {
+      const del = el('button', { class: 'ghost small danger', text: tt('Hapus'), onclick: async () => { if (!confirm(tt('Hapus memori ini?'))) return; try { await api('/api/v1/memory/' + m.id, { method: 'DELETE' }); row.remove(); } catch (e) { alert(e.message); } } });
+      const row = el('div', { class: 'mem' }, el('span', { class: 'badge', text: tt(KIND[m.kind] || m.kind) }), el('div', { class: 'text', text: m.content }), el('span', { class: 'when', text: when(m.created_at) }), del);
+      mm.append(row);
+    });
+  }
+  // Percakapan
+  const ch = $('chats'); ch.innerHTML = '';
+  if (!D.sessions.length) ch.append(el('div', { class: 'empty', text: tt('Belum ada percakapan.') }));
+  D.sessions.forEach(s => ch.append(el('a', { class: 'list-row', href: '/chat?session=' + encodeURIComponent(s.id) },
+    el('span', { style: 'font-size:20px', text: s.kind === 'group' ? '👥' : s.channel === 'telegram' ? '✈️' : '💬' }),
+    el('div', { style: 'min-width:0' }, el('div', { class: 't', text: s.group_title || s.title || tt('Percakapan') }), el('div', { class: 's', text: s.last_message || '' })),
+    el('span', { class: 'w', text: ago(s.last_active_at) }))));
+  // Konfigurasi
+  const kv = $('kv'); kv.innerHTML = '';
+  const chips = (list, empty) => list && list.length ? el('div', { class: 'chips' }, list.map(x => el('span', { class: 'chip', text: x }))) : el('span', { class: 'muted', text: tt(empty) });
+  [['Model', a.model ? el('code', { text: a.model }) : el('span', { text: tt('Otomatis — mengikuti tier di menu Model AI') })],
+   ['Skill', chips(a.skills, 'Semua skill aktif')], ['Tools', chips(a.tools, 'Semua tool')],
+   ['Memori', el('span', { text: tt(MEM[a.memory_mode] || a.memory_mode) })],
+   ['Plafon bulanan', el('span', { text: a.monthly_cap_idr ? rp(a.monthly_cap_idr) : tt('tanpa plafon khusus') })],
+   ['Status', el('span', { text: tt(a.enabled ? 'Aktif — bisa dipanggil di Chat' : 'Nonaktif') })],
+   ['Dibuat', el('span', { text: when(a.created_at) })], ['Diubah', el('span', { text: when(a.updated_at) })]]
+    .forEach(([k, v]) => kv.append(el('div', { text: tt(k) }), el('div', {}, v)));
+  $('instr').textContent = a.instructions || tt('(tidak ada — memakai instruksi bawaan IDNBot)');
+}
+function showTab(t) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'p-' + t));
+  history.replaceState(null, '', '#' + t);
+  if (D && t === 'cost') barChart('chart-c', D.usage_30d.daily);
+  if (D && t === 'overview') barChart('chart-o', D.usage_30d.daily);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!D) return; barChart('chart-o', D.usage_30d.daily); barChart('chart-c', D.usage_30d.daily); }, 150); });
+const TABS = ['overview', 'tasks', 'cost', 'memory', 'chats', 'config'];
+const startTab = (location.hash || '').slice(1);
+showTab(TABS.includes(startTab) ? startTab : 'overview');
+load().then(() => { if (D && startTab === 'cost') barChart('chart-c', D.usage_30d.daily); });
+window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.includes(t)) showTab(t); });
+setInterval(() => { if (!document.hidden && D) load(); }, 15000);
+</script>
+</body>
+</html>

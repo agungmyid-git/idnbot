@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 9
+const LatestSchema = 15
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -142,6 +142,125 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (9)`); err != nil {
+			return err
+		}
+	}
+	if version < 10 {
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS system_samples (
+			ts INTEGER PRIMARY KEY,
+			cpu REAL NOT NULL,
+			mem_used INTEGER NOT NULL,
+			mem_total INTEGER NOT NULL,
+			proc_rss INTEGER NOT NULL,
+			disk_free INTEGER NOT NULL,
+			disk_total INTEGER NOT NULL,
+			temp REAL NOT NULL
+		)`); err != nil {
+			return fmt.Errorf("migrasi v10: %w", err)
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (10)`); err != nil {
+			return err
+		}
+	}
+	if version < 11 {
+		for _, stmt := range []string{
+			// Indeks pencarian semua obrolan (isi tabel messages).
+			`CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(content, content='messages', content_rowid='rowid', tokenize='unicode61 remove_diacritics 2')`,
+			`CREATE TRIGGER IF NOT EXISTS messages_fts_ai AFTER INSERT ON messages BEGIN
+				INSERT INTO messages_fts(rowid, content) VALUES (new.rowid, new.content); END`,
+			`CREATE TRIGGER IF NOT EXISTS messages_fts_ad AFTER DELETE ON messages BEGIN
+				INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.rowid, old.content); END`,
+			`CREATE TRIGGER IF NOT EXISTS messages_fts_au AFTER UPDATE OF content ON messages BEGIN
+				INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.rowid, old.content);
+				INSERT INTO messages_fts(rowid, content) VALUES (new.rowid, new.content); END`,
+			`INSERT INTO messages_fts(rowid, content) SELECT rowid, content FROM messages`,
+			// Ringkasan percakapan lama per sesi (hemat token).
+			`CREATE TABLE IF NOT EXISTS session_summaries (
+				session_id TEXT PRIMARY KEY,
+				summary TEXT NOT NULL,
+				upto_seq INTEGER NOT NULL,
+				updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v11: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (11)`); err != nil {
+			return err
+		}
+	}
+	if version < 12 {
+		for _, stmt := range []string{
+			// Misi: satu tujuan yang dikerjakan langkah demi langkah di latar.
+			`CREATE TABLE IF NOT EXISTS missions (
+				id TEXT PRIMARY KEY,
+				title TEXT NOT NULL,
+				goal TEXT NOT NULL,
+				agent_id TEXT NOT NULL DEFAULT 'idnbot',
+				state TEXT NOT NULL DEFAULT 'planning',
+				plan TEXT NOT NULL DEFAULT '[]',
+				step INTEGER NOT NULL DEFAULT 0,
+				cap_idr INTEGER NOT NULL DEFAULT 0,
+				result TEXT NOT NULL DEFAULT '',
+				error TEXT NOT NULL DEFAULT '',
+				created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`,
+			`CREATE INDEX IF NOT EXISTS idx_missions_created ON missions(created_at)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v12: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (12)`); err != nil {
+			return err
+		}
+	}
+	if version < 13 {
+		// Aturan persetujuan per tool yang dipilih pemilik (auto / off).
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS tool_rules (
+			tool TEXT PRIMARY KEY,
+			mode TEXT NOT NULL,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return fmt.Errorf("migrasi v13: %w", err)
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (13)`); err != nil {
+			return err
+		}
+	}
+	if version < 14 {
+		// Webhook: URL rahasia yang memicu agent dari layanan lain.
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS webhooks (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			agent_id TEXT NOT NULL DEFAULT 'idnbot',
+			prompt TEXT NOT NULL,
+			token_hash TEXT NOT NULL,
+			notify INTEGER NOT NULL DEFAULT 1,
+			enabled INTEGER NOT NULL DEFAULT 1,
+			calls INTEGER NOT NULL DEFAULT 0,
+			last_called_at DATETIME,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return fmt.Errorf("migrasi v14: %w", err)
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (14)`); err != nil {
+			return err
+		}
+	}
+	if version < 15 {
+		// Pengguna lain (tamu): tugas ditandai pemiliknya ("" = pemilik IDNBot).
+		for _, stmt := range []string{
+			`ALTER TABLE tasks ADD COLUMN user_id TEXT NOT NULL DEFAULT ''`,
+			`CREATE INDEX IF NOT EXISTS idx_tasks_user ON tasks(user_id)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v15: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (15)`); err != nil {
 			return err
 		}
 	}
@@ -445,12 +564,14 @@ type Message struct {
 	CreatedAt string `json:"created_at"`
 	// AgentID: agent yang menulis balasan ("" = agent utama / pesan lama).
 	AgentID string `json:"agent_id"`
+	// Seq adalah urutan penyimpanan (rowid), dipakai untuk ringkasan.
+	Seq int64 `json:"-"`
 }
 
 // Messages mengembalikan pesan-pesan sesi terurut waktu.
 func (s *Store) Messages(sessionID string) ([]Message, error) {
 	rows, err := s.DB.Query(
-		`SELECT id, session_id, role, content, created_at, agent_id FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
+		`SELECT rowid, id, session_id, role, content, created_at, agent_id FROM messages WHERE session_id = ? ORDER BY created_at, rowid`,
 		sessionID,
 	)
 	if err != nil {
@@ -460,7 +581,7 @@ func (s *Store) Messages(sessionID string) ([]Message, error) {
 	var out []Message
 	for rows.Next() {
 		var m Message
-		if err := rows.Scan(&m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt, &m.AgentID); err != nil {
+		if err := rows.Scan(&m.Seq, &m.ID, &m.SessionID, &m.Role, &m.Content, &m.CreatedAt, &m.AgentID); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

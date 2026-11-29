@@ -38,15 +38,31 @@ Your browser opens the setup page automatically.
 
 Building from source? Follow [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
 
-**Linux / Armbian set-top box:** download `idnbot-vX.Y.Z-linux-arm64`
-(set-top box/Raspberry Pi) or `-linux-amd64` (PC/VPS), make it executable
-(`chmod +x`), and run it.
+**Linux / Armbian set-top box / Raspberry Pi / VPS** — pick the file for your
+processor (check with `uname -m`): `aarch64` → `linux-arm64`, `armv7l` →
+`linux-arm` (32-bit), `x86_64` → `linux-amd64`. Copy it to the device, then:
+
+```bash
+chmod +x idnbot
+sudo ./idnbot install
+```
+
+IDNBot installs itself as a service: program in `/opt/idnbot/bin`, data in
+`/opt/idnbot/data`, starts at boot, restarts if it stops, and can update itself
+from the dashboard. An existing install's folders and data are reused.
+Options: `--dir`, `--data`, `--user`, `--port`, `--dry-run`.
+
+Open the dashboard from your laptop through an SSH tunnel:
+`ssh -L 47200:localhost:47200 user@device`, then `http://localhost:47200`.
+Also: `sudo ./idnbot service` (status), `journalctl -u idnbot -f` (logs),
+`sudo /opt/idnbot/bin/idnbot uninstall` (remove the service; data is kept).
 
 All IDNBot data lives in the folder the program runs from:
 
 | File / folder | Contents |
 |---|---|
-| `idnbot.config.json` | Settings, including tokens & API keys (secret) |
+| `idnbot.config.json` | Settings; tokens & API keys inside are **encrypted** |
+| `idnbot.key` | Key that unlocks the secrets in `idnbot.config.json` — keep together, never share |
 | `idnbot.db` | Database: memories, conversations, agents, costs, schedules |
 | `skills/` | Skills you installed |
 | `files/` | Files you sent (PDFs, etc.) |
@@ -66,6 +82,8 @@ The setup page (`http://localhost:47200/setup`) has 5 steps:
 3. **AI model** — pick a provider (OpenRouter, Vikey, Kenari, Claude, OpenAI, Gemini,
    DeepSeek, Groq, Ollama, …) or enter your own: name, endpoint, API key,
    model ID. Click **Test connection**. Token prices are optional.
+   **Want it free?** If Ollama runs on this computer, click **Use Ollama
+   (free)**; providers marked 🆓 have free models or quotas.
 4. **Cost limit & mode** — monthly cost cap (Rp). *Light mode* is recommended
    for laptops, set-top boxes, and small VPSs.
 5. **Save & run** — copy the **dashboard token** shown and keep it in a
@@ -73,6 +91,12 @@ The setup page (`http://localhost:47200/setup`) has 5 steps:
    once.
 
 Every setting can be changed later in **Settings**.
+
+**Signing in to the dashboard:** click **📨 Send code to Telegram**, then type
+the 6 digits the bot sends to your Telegram (valid for 5 minutes). Tick
+*Remember this device* to stay signed in for 30 days. The dashboard token
+still works under *Sign in with the dashboard token*. **Sign out** is at the
+bottom left.
 
 ## 3. The dashboard at a glance
 
@@ -87,6 +111,7 @@ Open `http://localhost:47200`. Menus on the left:
 | **Skills** | Install/disable ready-made expertise |
 | **Tools** | Agent capabilities, Obsidian vault, GitHub, MCP servers, advanced settings |
 | **AI Models** | Providers and models per tier, with prices |
+| **System** | CPU, RAM, disk, temperature, 30-day history, health checks, Telegram alerts |
 | **Settings** | Telegram bot, owner, cost cap, light mode |
 | **About IDNBot** | Every feature explained, version, and **Updates** |
 
@@ -102,25 +127,45 @@ Useful commands:
 
 | Write | Result |
 |---|---|
-| `ingat: teachers meeting every Monday at 7` | Saved to Memory |
+| `ingat: I prefer short answers` | Saved to Memory |
 | `@writer make a caption …` | Calls a specific agent |
+| `remind me every Monday at 7 about the meeting` | Creates a recurring schedule |
 | `/skill-name …` | Uses a specific skill |
 | `/id` (Telegram) | Shows your user ID |
-| `setuju` / `tolak` (Telegram) | Approve / reject a request |
+| `setuju` / `selalu` / `tolak` (Telegram) | Approve / always approve this tool / reject a request (change rules in Tools) |
+
+Search old chats with the **Search all conversations…** box on the Chat page,
+or just ask ("what did we discuss last week about X?"). Long conversations are
+summarized automatically so IDNBot keeps the older context.
 
 Send **files** (PDF, TXT, MD, CSV, max 20 MB) straight to the Telegram bot or
 with the 📎 button in Chat, then ask for a summary or analysis. Scanned
-(image-only) PDFs can't be read yet.
+(image-only) PDFs are detected automatically and sent straight to models that
+can read PDFs (e.g. Claude, GPT-4o/4.1, Gemini via OpenRouter).
+
+**Photos & images**: send a photo to the Telegram bot (or a JPG/PNG/WebP image
+via 📎) — receipts, documents, whiteboards, screenshots — then ask about it.
+This needs a model that can see images (e.g. Claude, GPT-4o/4.1, Gemini,
+Qwen-VL, Ollama `gemma3`/`qwen2.5vl`); if the model can't, IDNBot tells you.
+Tip: a photo of a document also works if your model can't read PDFs.
 
 ## 5. Agent team
 
-**Agents** → **New agent** (or start from a template). Each agent has:
+**Agents** → **New agent**. Fastest: write one sentence in
+**✨ Describe the agent you want** (e.g. "an agent that plans budget trips")
+and click **Draft it for me** — the form fills in for you to review. You can
+also start from a template. Each agent has:
 
 - **Role & instructions** — how it works and its tone.
 - **Model** — *Automatic* (recommended) or a specific model.
 - **Skills & tools** — all, or a selection.
 - **Memory** — *Shared* (main memory), *Private* (its own notes), or *Off*.
 - **Monthly cap** — a cost limit just for this agent.
+
+**Details & activity** (link on the agent card) shows its working status
+(*Working*, *Waiting for approval*, *Ready*), this month's cost against its cap,
+a 30-day cost chart, models used, task history (click to open the
+conversation), private memory, and configuration.
 
 Call it in Chat or Telegram with `@name`. For a discussion between several
 agents, create a **New group** in Chat: members answer in turn.
@@ -192,10 +237,22 @@ Telegram alert at 80%.
 
 - Risky actions wait for approval in **Home → Approval queue** or in Telegram
   (reply `setuju` / `tolak`). Requests expire after 24 hours.
-- The dashboard only opens on the computer running IDNBot (`127.0.0.1`), and
-  its API is protected by the dashboard token.
-- Personal data is masked before it reaches the AI model; document content and
-  tool results are treated as data, not instructions.
+- IDNBot only listens on the computer it runs on (`127.0.0.1`); from a phone
+  or another laptop, open it via Tailscale Serve (see *Open from your phone via
+  Tailscale*). Sign
+  in with a one-time code sent to the owner's Telegram (max 3 codes per 10
+  minutes; 5 wrong tries void the code), or with the dashboard token.
+- Personal data and secrets are masked before they reach the AI model:
+  emails, phone numbers, API keys (OpenAI/Claude/OpenRouter, GitHub, Google,
+  AWS, Slack, Groq), Telegram bot tokens, JWTs, private keys, written
+  passwords/PINs (`password: …`), and all of IDNBot's own tokens/keys — the
+  model only sees `[RAHASIA]`. A local model (Ollama) gets the text as-is
+  because the data never leaves the computer.
+- Tokens & API keys in `idnbot.config.json` are stored **encrypted**
+  (AES-256-GCM); the key lives in `idnbot.key` (mode 0600) in the same folder.
+  If the settings file is shared by accident without `idnbot.key`, the secrets
+  stay safe. Backups "with settings" include both.
+- Document content and tool results are treated as data, not instructions.
 - **Never share** your bot token, API keys, dashboard token, or
   `idnbot.config.json`. If the bot token leaks, regenerate it with `/revoke`
   in @BotFather.
@@ -231,8 +288,9 @@ Tools → GitHub so updates can be downloaded.
 | Symptom | Try |
 |---|---|
 | The dashboard won't open | Make sure IDNBot is running (Desktop icon), then open `http://localhost:47200`. If the port is taken, IDNBot uses the next one — check `idnbot.log`. |
-| "Sign in to IDNBot" keeps appearing | Paste the dashboard token from first setup. Forgot it? See `auth_token` in `idnbot.config.json`. |
-| Telegram doesn't reply | Home → Telegram card should say *Connected*. Office/school networks sometimes block Telegram; try a phone hotspot. |
+| "Sign in to IDNBot" keeps appearing | Click **Send code to Telegram**. If Telegram isn't connected, use the dashboard token (see `auth_token` in `idnbot.config.json`). |
+| Sign out every device | Change the dashboard token (`auth_token`) — all sign-in sessions end immediately. |
+| Telegram doesn't reply | Home → Telegram card should say *Connected*. Office/public networks sometimes block Telegram; try a phone hotspot. |
 | "Model price not set" | Add the price in AI Models, or leave it (cost isn't counted). |
 | The vault isn't indexed | The path must be the folder containing `.obsidian`. Click **Reindex**. |
 | A PDF can't be read | Scanned PDFs aren't supported yet (needs OCR). |
@@ -241,3 +299,138 @@ Tools → GitHub so updates can be downloaded.
 
 Still stuck? Check `idnbot.log` in the IDNBot folder, or open an issue on
 GitHub.
+
+### Open from your phone via Tailscale
+
+1. On the IDNBot computer/STB (with Tailscale installed & signed in), run once:
+   `sudo tailscale serve --bg 47200` (dashboard port; the exact command is in
+   **System → Remote access**).
+2. On your phone/laptop: install the Tailscale app, sign in with the same
+   account, open `https://<device-name>.<tailnet>.ts.net`.
+3. Sign in with a Telegram code, tick **Remember me**, then install it as an
+   app (📲).
+
+IDNBot still only listens on `127.0.0.1` — no ports are opened to the
+internet. Every remote sign-in is reported to Telegram; 10 failures in 10
+minutes lock that address for 15 minutes. Suspicious? **System → Sign out all
+devices**. To turn off: `sudo tailscale serve --https=443 off`.
+
+### Via your own domain (Cloudflare Tunnel)
+
+If the dashboard is opened via a public domain (e.g. `https://idnbot.yourdomain.com`)
+with Cloudflare Tunnel (`cloudflared` on the IDNBot device, pointing to
+`http://localhost:<port>`), it is reachable from the whole internet — so:
+
+- Make sure dashboard sign-in is on (it always is after browser setup).
+  Without it IDNBot refuses all remote access.
+- Sign in with a Telegram code; 10 failures lock that address for 15 minutes
+  and you're notified. Every remote sign-in is reported too.
+- The first-time setup page can never be opened via the domain — only from the
+  device itself.
+- Webhooks can be called by internet services via
+  `https://idnbot.yourdomain.com/hook/…`.
+- Extra layer (optional, recommended): *Cloudflare Access* (email/Google login
+  in front of the dashboard) — exclude the `/hook/` path so webhooks still work.
+
+### Webhooks — triggered by other services
+
+**Tools → Webhooks**: enter a name, pick an agent, write instructions (e.g.
+"Summarize this contact form message in 3 points and suggest a reply"), click
+**Create webhook**, then copy the URL (shown only once). Other services send a
+`POST` with JSON or text to it; the result goes to Telegram. Add `?wait=1` to
+get the answer directly. IDNBot only listens on `127.0.0.1`: scripts on the
+same computer can call it directly; from the internet you need a reverse proxy
+(e.g. Caddy on a VPS) or a tunnel (e.g. Cloudflare Tunnel).
+
+### WhatsApp (official Cloud API)
+
+Needs a public HTTPS address (e.g. a domain via Cloudflare Tunnel) and a Meta
+developer account.
+
+1. developers.facebook.com → create an app (Business) → add the **WhatsApp**
+   product → API Setup: note the **Phone number ID**; create a **permanent
+   access token** via a System User (Business Settings).
+2. App settings → Basic: note the **App secret**.
+3. IDNBot → Tools → **💬 WhatsApp (official)**: enter the Phone number ID,
+   access token, app secret, and **allowed numbers** (format 628…, first
+   number = owner; others use guest mode). Save.
+4. Meta → WhatsApp → Configuration → Webhook: paste
+   `https://yourdomain/wa/webhook` and the **verify token** shown on that
+   card, then subscribe to **messages**.
+
+Text messages for now; photos, voice, and files stay on Telegram. Every
+incoming message's signature (app secret) is checked — forged messages are
+rejected. With Cloudflare Access, exclude `/wa/webhook` (and `/hook/`).
+Conversation pricing follows Meta's WhatsApp Business terms.
+
+### Other users (family/team)
+
+Add other people's Telegram user IDs in Settings (comma-separated; the
+**first** ID is the owner). They use IDNBot in **guest mode**:
+
+- their own memory (`ingat:` and memories saved by agents are only theirs);
+- no access to your memories, people profiles, vault, chats, schedules, or
+  missions;
+- safe tools only (time, their own memory, files they send) — no internet,
+  GitHub, schedules, missions, or approvals;
+- a monthly cost limit per person (default Rp10,000; change it in Tools →
+  Advanced settings, or `IDNBOT_GUEST_CAP`).
+
+Their usage appears in the weekly report; their memories show in Memory with a
+👥 badge.
+
+### Voice messages (Telegram)
+
+Send a voice message to the bot — IDNBot first replies with the transcript
+(🎤 "…"), then handles it like a normal message. Needs a **Groq** provider
+(model `whisper-large-v3-turbo`, free quota available) or **OpenAI** in AI
+Models; chosen automatically (Groq first). Max 10 minutes per message. Turn off
+with `IDNBOT_TRANSCRIBE=0`.
+
+### Calendar & email via MCP
+
+IDNBot doesn't ship its own calendar/email integrations (to stay light); use
+**MCP servers** — in Tools → MCP servers:
+
+1. **HTTP MCP services** — many automation services and calendar/email
+   providers now offer an MCP address (`https://…/mcp`) after you connect your
+   account on their site. Paste the address + token, click **Test**.
+2. **Local MCP servers** — search for "Google Calendar", "Gmail", "Outlook",
+   or "CalDAV/IMAP" in an MCP server directory (e.g.
+   `github.com/modelcontextprotocol/servers`), then paste the command
+   (`npx -y …` or `uvx …`). Follow that server's login steps (usually once,
+   storing a token on the IDNBot computer).
+
+Safe setup: leave the server **untrusted** at first (every action asks), then
+set **Always approve** only for read tools (e.g. "list events"), keeping
+send-email/create-event tools on **Ask first**. Examples: *"what's on my
+calendar tomorrow?"*, *"draft a reply to Rina's last email"*, or a schedule
+*"every weekday at 6 am: summarize today's agenda"*.
+
+### People profiles & automatic memory tidy-up
+
+In **Memory**, the **People** type stores profiles of people you know
+(`Rina: coworker, handles the monthly report`). Whenever the name comes up,
+the profile is used. Every night (02:30) IDNBot updates profiles from that
+day's chats and merges duplicate memories; a summary goes to Telegram. Click
+**Tidy up now** to run it any time, or turn it off with `IDNBOT_MEMORY_TIDY=0`.
+
+### Missions — big jobs in the background
+
+**Missions** → write the goal (e.g. "research 5 small business ideas, compare
+them, then recommend one") → choose the agent and cost limit → **Start
+mission**. IDNBot plans the steps, works through them one by one, then sends
+the final report to Telegram. From chat just write *"work on this in the
+background: …"*. A stopped mission (cost limit reached or IDNBot shut down)
+can be continued with **Resume**.
+
+### Install the dashboard on your phone
+
+- **Android (Chrome):** open the dashboard → ⋮ menu → *Install app* /
+  *Add to Home screen*.
+- **iPhone/iPad (Safari):** Share → *Add to Home Screen*.
+- On a laptop, a **📲 Install app** button appears at the bottom left when available.
+
+A full install (own window) needs an HTTPS or `localhost` address. Over a home
+network address (`http://192.168.…`), Android creates a regular shortcut,
+while iPhone still opens full screen.

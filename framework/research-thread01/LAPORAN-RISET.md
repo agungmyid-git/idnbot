@@ -49,32 +49,32 @@ Pola yang muncul di semua runtime ringan: **satu proses, SQLite in-process, agen
 
 ## 3. Audit lima kandidat wajib Thread 01
 ### 3.1 Referensi A — benchmark arsitektur (REJECT sebagai basis kode)
-- Daemon satu biner (Bun, SQLite), lantai RAM **64 MB terukur** (dok resmi, 17 Okt 2026), idle 1 agen ~65–75 MB, tanpa Postgres/Redis/GPU. **Terverifikasi** ([tautan dihapus] + README repo, 23 Nov 2026).
+- Daemon satu biner (Bun, SQLite), lantai RAM **64 MB terukur** (dok resmi, 17 Okt 2026), idle 1 agen ~65–75 MB, tanpa Postgres/Redis/GPU. **Terverifikasi** ([tautan Referensi A dihapus] + README repo, 23 Nov 2026).
 - Fitur lengkap: multi-agen, scheduler + misi jangka panjang, memory nightly pass, approval gate, access gate, dashboard bawaan, kanal Telegram/Discord/WhatsApp. **Terverifikasi.**
 - Lisensi **FSL-1.1-ALv2** (terverifikasi, README 23 Nov 2026): boleh dipakai untuk apa pun kecuali produk pesaing; tiap versi menjadi Apache 2.0 dua tahun setelah rilis. Lisensi ini sudah berubah sekali (dari PolyForm Noncommercial sekitar awal November 2026 — parsial, tanggal pasti tidak terverifikasi). Proyek baru 2 bulan, 116 bintang, vendor tunggal.
 - **Rekomendasi: REJECT sebagai basis kode; jadikan benchmark arsitektur.** Komponen MIT-nya (wa-bridge, skill/template) bebas dipakai. **[Analisis]**
 
-### 3.2 Referensi B (Referensi B) — integrate pola
+### 3.2 Referensi B — integrate pola
 - Runtime asisten Python, MIT (terverifikasi, berkas LICENSE), 265.343 bintang (terverifikasi, GitHub API), rilis v0.23.3 (20 Nov 2026, belum terverifikasi).
 - Gateway idle **216–225 MiB**, disk 2,5 GB (belum terverifikasi, benchmark sekunder rscomputers-ks.com). Cron bawaan, memori SQLite FTS5 + Markdown, approval model kedua sebagai default.
 - Risiko: konteks model minimum 64k token; learning loop otonom berisiko injeksi persisten (bertentangan dengan D-003 tanpa gate review); anomali 54.243 isu terbuka yang belum dijelaskan.
 - **Rekomendasi: INTEGRATE pola** (gateway + cron + SQLite FTS5 + skill Markdown), bukan reuse runtime. **[Analisis]**
 
-### 3.3 Referensi E (dulu Referensi E/Referensi E) — reject reuse
+### 3.3 Referensi E (dulu Referensi E (nama lama)/Referensi E (nama lama)) — reject reuse
 - Runtime asisten TypeScript, MIT (terverifikasi), 395.036 bintang (terverifikasi, GitHub API), rilis 2026.11.6 (19 Nov 2026).
 - Gateway idle **913 MB–1.053 MB** (belum terverifikasi, benchmark sekunder) — 4× target. 722 advisory keamanan 2026 (belum terverifikasi, sekunder); sandbox/approval off default.
 - **Rekomendasi: REJECT reuse; INTEGRATE pola** (permission modes, format `SKILL.md`). **[Analisis]**
 
-### 3.4 Referensi C (Referensi C) — reject, pantau AG-UI
-- Template MIT (terverifikasi), 13.190 bintang, tetapi memori/threads bergantung pada Referensi C Intelligence berlisensi terpisah (gratis personal, berbayar produksi); arsitektur kelas enterprise (Kubernetes ~3,15 vCPU, Postgres, komputer Docker per bot).
+### 3.4 Referensi C — reject, pantau AG-UI
+- Template MIT (terverifikasi), 13.190 bintang, tetapi memori/threads bergantung pada pengembang Referensi C Intelligence berlisensi terpisah (gratis personal, berbayar produksi); arsitektur kelas enterprise (Kubernetes ~3,15 vCPU, Postgres, komputer Docker per bot).
 - Governansi fail-closed terbaik di daftar ini (gateway audit-first, kebijakan CEL). **Terverifikasi** (README repo).
 - **Rekomendasi: REJECT sebagai basis; pantau protokol AG-UI** untuk interop masa depan; adopsi pola keamanan sebagai prinsip. **[Analisis]**
 
-### 3.5 Referensi D (Referensi D) — kandidat reuse utama (INTEGRATE, bersyarat)
+### 3.5 Referensi D — kandidat reuse utama (INTEGRATE, bersyarat)
 - Runtime agen personal Python, **MIT** (terverifikasi, README repo), 50.270 bintang / 8.761 fork (terverifikasi, GitHub), v0.4.1, sangat aktif.
 - Satu gateway Python, WebUI+TUI, MCP, skills, memori Dream (Markdown + Git versioning), scheduler + goals, 15+ kanal chat, tanpa telemetri, dokumentasi berbahasa Indonesia. **Terverifikasi** (README repo).
 - Footprint: klaim "low" tanpa angka di sumber primer (**tidak tersedia** di README/doks); benchmark sekunder mengukur gateway idle **160–178 MB**, disk 359 MB (**belum terverifikasi**).
-- Ambiguitas nama: ada "Referensi D" kedua (obot-platform/refd, host MCP, maintenance mode/arsip) — yang diaudit di sini adalah Referensi D/refd.
+- Ambiguitas nama: ada "Referensi D" kedua (obot-platform/refd, host MCP, maintenance mode/arsip) — yang diaudit di sini adalah Referensi D.
 - **Rekomendasi: INTEGRATE — kandidat fork/adaptasi utama, dengan syarat pengukuran footprint langsung sebelum G1.** Bila Python melewati 256 MB secara material, bangun Core baru dengan pola yang sama dalam runtime lebih ringan dan jadikan Referensi D referensi perilaku. **[Analisis]**
 
 ## 4. Framework agen & orkestrasi (ringkasan trek a)

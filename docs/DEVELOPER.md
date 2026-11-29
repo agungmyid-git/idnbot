@@ -50,6 +50,15 @@ Konfigurasi lewat environment:
 | `IDNBOT_RATES` | — (kosong) | Tarif model JSON, mis. `{"gpt-5.6-luna":{"input_per_1m":1080,"output_per_1m":5400}}` |
 | `IDNBOT_TELEGRAM_TOKEN` | — (kosong) | Token bot dari @BotFather (RAHASIA); kosong = kanal Telegram nonaktif. Kanal utama |
 | `IDNBOT_TELEGRAM_ALLOW` | — (kosong) | User ID Telegram (angka, dipisah koma) yang boleh mengobrol; ID pertama = pemilik (tujuan laporan/alert). Kirim `/id` ke bot untuk melihat ID |
+| `IDNBOT_WA_TOKEN` / `IDNBOT_WA_PHONE_ID` / `IDNBOT_WA_APP_SECRET` / `IDNBOT_WA_VERIFY_TOKEN` / `IDNBOT_WA_ALLOW` | — | WhatsApp Cloud API (rahasia: token, app secret, verify token); webhook di `/wa/webhook` |
+| `IDNBOT_GUEST_CAP` | `10000` | Batas biaya bulanan (Rp) per pengguna lain (tamu) di allowlist Telegram |
+| `IDNBOT_TRANSCRIBE` | `1` | `0` = matikan transkripsi pesan suara Telegram (Groq/OpenAI dipilih otomatis dari penyedia terdaftar) |
+| `IDNBOT_WEB_SEARCH` | `1` | `0` = matikan tool web_search |
+| `IDNBOT_SEARCH_PROVIDER` | `duckduckgo` | `duckduckgo` (tanpa key) / `brave` / `tavily` / `searxng` |
+| `IDNBOT_SEARCH_KEY` | — | API key Brave/Tavily (rahasia) |
+| `IDNBOT_SEARCH_URL` | — | Alamat SearXNG milik sendiri |
+| `IDNBOT_WEEKLY_REPORT` | `1` | `0` = matikan laporan mingguan ke Telegram (Senin 07.13 zona jadwal, tanpa model) |
+| `IDNBOT_MEMORY_TIDY` | `1` | `0` = matikan perapian memori tiap malam (profil orang + gabung memori dobel, 02.30 zona jadwal) |
 | `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |
 | `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
 | `IDNBOT_MAX_STEPS` | `10` | Batas pemanggilan model per task (1–100), total lintas resume setelah approval |
@@ -64,6 +73,9 @@ Konfigurasi lewat environment:
 | `IDNBOT_WEB_FETCH` | `0` | `1` mendaftarkan tool `web_fetch` (GET halaman publik, pengaman SSRF); setiap fetch tetap wajib approval. Juga bisa lewat menu Tools |
 | `IDNBOT_VAULT_DIR` | kosong | Folder vault Obsidian sebagai memori terstruktur (indeks catatan, tautan, backlink, tag; tool `vault_*`). Juga bisa lewat menu Tools |
 | `IDNBOT_VAULT_WRITE_FOLDER` | `IDNBot` | Subfolder vault tempat IDNBot menulis catatan sendiri |
+| `IDNBOT_TELEGRAM_API` | `https://api.telegram.org` | Alamat Bot API Telegram (server Bot API sendiri / pengujian) |
+| `IDNBOT_TZ` | otomatis | Zona waktu jadwal (mis. `Asia/Jakarta`, `Asia/Makassar`). Bawaan: zona sistem, atau Asia/Jakarta bila sistem UTC |
+| `IDNBOT_MONITOR_ALERTS` | `1` | `0` mematikan peringatan kondisi komputer (disk/RAM/CPU/suhu) ke Telegram |
 | `IDNBOT_BACKUP_DAILY` | `1` | `0` mematikan cadangan otomatis harian (10 terakhir disimpan di `IDNBOT_BACKUP_DIR`) |
 | `IDNBOT_BACKUP_COPY_DIR` | kosong | Folder salinan cadangan tambahan (mis. folder Google Drive). Juga bisa lewat Beranda → Data & cadangan |
 | `IDNBOT_UPDATE_REPO` | `agungmyid-git/idnbot` | Repositori GitHub sumber pembaruan otomatis. Repo privat memakai token GitHub (menu Tools) dengan izin Contents: Read |

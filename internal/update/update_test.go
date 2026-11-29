@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -160,5 +161,21 @@ func TestAlreadyLatest(t *testing.T) {
 	}
 	if _, err := u.Apply(context.Background()); err == nil {
 		t.Fatal("apply harus menolak bila sudah terbaru")
+	}
+}
+
+func TestWriteHint(t *testing.T) {
+	ro := &os.PathError{Op: "open", Path: "/x/.probe", Err: syscall.EROFS}
+	t.Setenv("INVOCATION_ID", "abc")
+	if e := writeHint("/data/idnbot/bin", ro).Error(); !strings.Contains(e, "sudo /data/idnbot/bin/idnbot install") {
+		t.Fatalf("systemd: %s", e)
+	}
+	t.Setenv("INVOCATION_ID", "")
+	if e := writeHint("/x", ro).Error(); !strings.Contains(e, "hanya-baca") {
+		t.Fatalf("ro: %s", e)
+	}
+	perm := &os.PathError{Op: "open", Path: "/x/.probe", Err: os.ErrPermission}
+	if e := writeHint("/x", perm).Error(); !strings.Contains(e, "chown") {
+		t.Fatalf("izin: %s", e)
 	}
 }

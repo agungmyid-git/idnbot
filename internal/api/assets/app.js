@@ -15,6 +15,37 @@
   }
   if (!root.dataset.theme) root.dataset.theme = store.get('idnbot-theme') || 'light';
 
+  // PWA: dashboard bisa dipasang di layar utama HP/laptop.
+  (function pwa() {
+    const head = document.head;
+    if (!head.querySelector('link[rel="manifest"]')) head.append(Object.assign(document.createElement('link'), { rel: 'manifest', href: '/manifest.webmanifest' }));
+    if (!head.querySelector('meta[name="theme-color"]')) head.append(Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#2563eb' }));
+    if (!head.querySelector('meta[name="apple-mobile-web-app-capable"]')) head.append(Object.assign(document.createElement('meta'), { name: 'apple-mobile-web-app-capable', content: 'yes' }));
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__idnInstall = e; window.dispatchEvent(new Event('idn-installable')); });
+    window.addEventListener('appinstalled', () => { window.__idnInstall = null; const b = document.getElementById('install-btn'); if (b) b.classList.add('hidden'); });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  })();
+
+  // Sesi masuk lewat Telegram yang "diingat" (localStorage) dipakai ulang
+  // di tab baru; sesi kedaluwarsa dibuang.
+  function sessionExp(t) {
+    try {
+      if (!t || !t.startsWith('s1.')) return 0;
+      const b = atob(t.slice(3).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'));
+      let n = 0; for (let i = 0; i < 8; i++) n = n * 256 + b.charCodeAt(i);
+      return n * 1000;
+    } catch { return 0; }
+  }
+  try {
+    const saved = localStorage.getItem('idnbot-session');
+    if (saved && sessionExp(saved) < Date.now()) localStorage.removeItem('idnbot-session');
+    else if (saved && !sessionStorage.getItem('idnbot-token')) sessionStorage.setItem('idnbot-token', saved);
+    const cur = sessionStorage.getItem('idnbot-token');
+    if (cur && cur.startsWith('s1.') && sessionExp(cur) < Date.now()) sessionStorage.removeItem('idnbot-token');
+  } catch {}
+
   // Bahasa antarmuka: 'id' (bawaan) atau 'en'. Kamus EN dimuat hanya bila
   // dipilih; halaman disembunyikan sebentar sampai selesai diterjemahkan.
   const lang = store.get('idnbot-lang') === 'en' ? 'en' : 'id';
@@ -29,10 +60,12 @@
     { href: '/', ico: '🏠', label: 'Beranda' },
     { href: '/chat', ico: '💬', label: 'Chat' },
     { href: '/agents', ico: '🤖', label: 'Agent' },
+    { href: '/missions', ico: '🎯', label: 'Misi' },
     { href: '/memory', ico: '🗂️', label: 'Memori' },
     { href: '/skills', ico: '🧩', label: 'Skill' },
     { href: '/tools', ico: '🔧', label: 'Tools' },
     { href: '/models', ico: '🧠', label: 'Model AI' },
+    { href: '/system', ico: '🖥️', label: 'Sistem' },
     { href: '/setup', ico: '⚙️', label: 'Pengaturan' },
   ];
   const path = location.pathname.replace(/\/+$/, '') || '/';
@@ -51,13 +84,22 @@
       '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
       '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
-      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🇮🇩 ID' : '🇬🇧 EN') + '</button>' +
+      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🌐 ID' : '🌐 EN') + '</button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
-      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a>' +
+      '<div class="foot-links"><button class="linkish hidden" id="install-btn" title="Pasang dashboard sebagai aplikasi">📲 Pasang aplikasi</button>' +
+      '<button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
+      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a></div>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     setTheme(root.dataset.theme);
+    const ib = document.getElementById('install-btn');
+    const showInstall = () => { if (window.__idnInstall) ib.classList.remove('hidden'); };
+    showInstall(); window.addEventListener('idn-installable', showInstall);
+    ib.onclick = async () => { const p = window.__idnInstall; if (!p) return; window.__idnInstall = null; ib.classList.add('hidden'); try { await p.prompt(); } catch {} };
+    const lo = document.getElementById('logout-btn');
+    try { if (sessionStorage.getItem('idnbot-token') || localStorage.getItem('idnbot-session')) lo.classList.remove('hidden'); } catch {}
+    lo.onclick = () => { try { sessionStorage.removeItem('idnbot-token'); localStorage.removeItem('idnbot-session'); } catch {} location.reload(); };
     document.getElementById('lang-btn').onclick = () => { store.set('idnbot-lang', lang === 'en' ? 'id' : 'en'); location.reload(); };
   }
 
@@ -283,7 +325,74 @@
       }
     } catch { dot.className = 'dot bad'; txt.textContent = 'IDNBot tidak terjangkau'; }
   }
+  // ---- Masuk lewat Telegram (kode 6 angka) ----
+  async function setupTelegramLogin() {
+    const box = document.getElementById('login'), tokIn = document.getElementById('login-token'), tokBtn = document.getElementById('login-btn');
+    if (!box || !tokIn || !tokBtn || box.dataset.tg) return;
+    let m;
+    try { m = await (await fetch('/api/v1/auth/methods', { cache: 'no-store' })).json(); } catch { return; }
+    if (!m || !m.telegram) return;
+    box.dataset.tg = '1';
+    const card = box.querySelector('.card') || box;
+    // Pindahkan isian token ke bagian "Masuk dengan token dashboard".
+    let wrap = tokIn.parentElement;
+    if (wrap === card) { wrap = document.createElement('div'); wrap.className = 'login-token-row'; tokIn.before(wrap); wrap.append(tokIn, tokBtn); }
+    const alt = document.createElement('details'); alt.className = 'login-alt';
+    alt.innerHTML = '<summary>Masuk dengan token dashboard</summary>';
+    wrap.before(alt); alt.append(wrap);
+    const lead = card.querySelector('.lead');
+    if (lead) lead.textContent = 'Kami akan mengirim kode masuk ke Telegram pemilik.';
+    const tg = document.createElement('div'); tg.className = 'tg-login';
+    tg.innerHTML =
+      '<button type="button" class="tg-send">📨 Kirim kode ke Telegram</button>' +
+      '<div class="tg-step hidden">' +
+        '<div class="hint tg-where"></div>' +
+        '<input class="tg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" aria-label="Kode masuk">' +
+        '<label class="check"><input type="checkbox" class="tg-remember" checked> Ingat perangkat ini (30 hari)</label>' +
+        '<button type="button" class="tg-verify">Masuk</button>' +
+        '<button type="button" class="ghost small tg-resend">Kirim ulang kode</button>' +
+      '</div>' +
+      '<div class="msg bad hidden tg-msg"></div>';
+    alt.before(tg);
+    const $q = c => tg.querySelector(c);
+    const say = (t, kind) => { const e = $q('.tg-msg'); e.className = 'msg ' + (kind || 'bad') + ' tg-msg' + (t ? '' : ' hidden'); e.textContent = t || ''; };
+    const post = async (url, body) => {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
+      return j;
+    };
+    const send = async () => {
+      const b = $q('.tg-send'); b.disabled = true; say('');
+      try {
+        const r = await post('/api/v1/auth/code');
+        $q('.tg-step').classList.remove('hidden'); b.classList.add('hidden');
+        $q('.tg-where').textContent = 'Kode dikirim ke Telegram' + (r.bot ? ' lewat @' + r.bot.replace(/^@/, '') : '') + '. Berlaku 5 menit.';
+        $q('.tg-code').value = ''; $q('.tg-code').focus();
+      } catch (e) { say(e.message); }
+      b.disabled = false;
+    };
+    const verify = async () => {
+      const code = $q('.tg-code').value.replace(/\D/g, '');
+      if (code.length !== 6) { say('Masukkan 6 angka dari Telegram.'); return; }
+      const v = $q('.tg-verify'); v.disabled = true; say('');
+      try {
+        const remember = $q('.tg-remember').checked;
+        const r = await post('/api/v1/auth/verify', { code, remember });
+        try { sessionStorage.setItem('idnbot-token', r.token); if (remember) localStorage.setItem('idnbot-session', r.token); else localStorage.removeItem('idnbot-session'); } catch {}
+        const lo = document.getElementById('logout-btn'); if (lo) lo.classList.remove('hidden');
+        tokIn.value = r.token; tokBtn.click(); // lanjutkan alur masuk halaman ini
+      } catch (e) { say(e.message); v.disabled = false; }
+    };
+    $q('.tg-send').onclick = send;
+    $q('.tg-resend').onclick = send;
+    $q('.tg-verify').onclick = verify;
+    $q('.tg-code').addEventListener('input', e => { if (e.target.value.replace(/\D/g, '').length === 6) verify(); });
+    $q('.tg-code').addEventListener('keydown', e => { if (e.key === 'Enter') verify(); });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    setupTelegramLogin();
     health();
     setInterval(health, 20000);
     const quit = document.getElementById('quit-btn');

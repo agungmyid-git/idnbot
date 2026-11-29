@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/backup"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
@@ -30,9 +31,11 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/eval"
 	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/tidy"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
 
@@ -53,6 +56,9 @@ var toolsHTML []byte
 
 //go:embed about.html
 var aboutHTML []byte
+
+//go:embed agent.html
+var agentHTML []byte
 
 //go:embed agents.html
 var agentsHTML []byte
@@ -90,11 +96,20 @@ type Server struct {
 	skillMgr    *skillManager
 	vault       *vault.Vault
 	updater     *update.Updater
+	codes       *auth.Codes
+	sys         *systemState
 	backupPaths backup.Paths
 	backupVer   string
 	restart     func()
 	relaunch    func()
 	files       *files.Store
+	missions    *mission.Runner
+	tidier      *tidy.Tidier
+	hookNotify  func(ctx context.Context, text string) error
+	hookLimit   hookLimiter
+	remote      remoteState
+	waEnabled   bool
+	tidyBusy    atomic.Bool
 	mcp         []MCPStatus
 	evals       *eval.Runner
 	tg          TelegramStatusProvider
@@ -110,7 +125,7 @@ type Server struct {
 // New membuat server baru. authToken kosong berarti tanpa autentikasi
 // (hanya untuk pengembangan lokal).
 func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory.Service, authToken, backupDir string, log *slog.Logger) *Server {
-	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst)}
+	s := &Server{store: st, loop: loop, toolReg: toolReg, mem: mem, authToken: authToken, backupDir: backupDir, startedAt: time.Now(), log: log, mux: http.NewServeMux(), limiter: newRateLimiter(defaultRatePerSecond, defaultBurst), codes: auth.NewCodes()}
 	// Halaman dashboard sendiri tidak berisi data (semua data lewat API yang
 	// wajib token), jadi disajikan tanpa token agar layar login di dalamnya
 	// tampil — sebelumnya browser hanya menerima JSON 401.
@@ -120,6 +135,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /memory", s.limit(page(memoryHTML)))
 	s.mux.HandleFunc("GET /tools", s.limit(page(toolsHTML)))
 	s.mux.HandleFunc("GET /about", s.limit(page(aboutHTML)))
+	s.mux.HandleFunc("GET /system", s.limit(page(systemHTML)))
+	s.mux.HandleFunc("GET /api/v1/system", s.limit(s.auth(s.handleSystem)))
+	s.mux.HandleFunc("GET /api/v1/system/history", s.limit(s.auth(s.handleSystemHistory)))
 	s.mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.mux.Handle("GET /assets/", assetHandler())
 	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
@@ -127,6 +145,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 		r2.URL.Path = "/assets/favicon.ico"
 		assetHandler().ServeHTTP(w, r2)
 	})
+	// PWA: manifest & service worker di akar agar cakupannya seluruh dashboard.
+	s.mux.HandleFunc("GET /manifest.webmanifest", serveAsset("manifest.webmanifest", "application/manifest+json"))
+	s.mux.HandleFunc("GET /sw.js", serveAsset("sw.js", "text/javascript; charset=utf-8"))
 	s.mux.HandleFunc("POST /api/v1/shutdown", s.limit(s.auth(s.handleShutdown)))
 	s.mux.HandleFunc("GET /metrics", s.limit(s.auth(s.handleMetrics)))
 	s.mux.HandleFunc("POST /api/v1/chat", s.limit(s.auth(s.handleChat)))
@@ -137,9 +158,14 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/approvals/{id}/decide", s.limit(s.auth(s.handleDecideApproval)))
 	s.mux.HandleFunc("GET /api/v1/costs", s.limit(s.auth(s.handleCosts)))
 	s.mux.HandleFunc("GET /api/v1/tools", s.limit(s.auth(s.handleListTools)))
+	s.mux.HandleFunc("POST /api/v1/tools/{name}/rule", s.limit(s.auth(s.handleToolRule)))
 	s.mux.HandleFunc("GET /api/v1/skills", s.limit(s.auth(s.handleListSkills)))
 	s.registerSkillRoutes()
 	s.registerAgentRoutes()
+	s.registerMissionRoutes()
+	s.registerWebhookRoutes()
+	s.registerReportRoutes()
+	s.mux.HandleFunc("GET /api/v1/remote", s.limit(s.auth(s.handleRemoteStatus)))
 	s.mux.HandleFunc("GET /api/v1/mcp/status", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
 		list := s.mcp
 		if list == nil {
@@ -152,6 +178,10 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/vault/reindex", s.limit(s.auth(s.handleVaultReindex)))
 	s.mux.HandleFunc("GET /api/v1/vault/search", s.limit(s.auth(s.handleVaultSearch)))
 	s.mux.HandleFunc("POST /api/v1/vault/test-write", s.limit(s.auth(s.handleVaultTestWrite)))
+	s.mux.HandleFunc("GET /api/v1/auth/methods", s.limit(s.handleAuthMethods))
+	s.mux.HandleFunc("POST /api/v1/auth/code", s.limit(s.handleAuthCode))
+	s.mux.HandleFunc("POST /api/v1/auth/verify", s.limit(s.handleAuthVerify))
+	s.mux.HandleFunc("GET /api/v1/messages/search", s.limit(s.auth(s.handleSearchMessages)))
 	s.mux.HandleFunc("GET /api/v1/usage", s.limit(s.auth(s.handleUsage)))
 	s.mux.HandleFunc("GET /api/v1/update", s.limit(s.auth(s.handleUpdateStatus)))
 	s.mux.HandleFunc("POST /api/v1/update/check", s.limit(s.auth(s.handleUpdateCheck)))
@@ -166,6 +196,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/evals/{id}/decide", s.limit(s.auth(s.handleDecideEval)))
 	s.mux.HandleFunc("GET /api/v1/schedules", s.limit(s.auth(s.handleListSchedules)))
 	s.mux.HandleFunc("POST /api/v1/schedules", s.limit(s.auth(s.handleCreateSchedule)))
+	s.mux.HandleFunc("POST /api/v1/schedules/parse", s.limit(s.auth(s.handleParseSchedule)))
+	s.mux.HandleFunc("DELETE /api/v1/schedules/{id}", s.limit(s.auth(s.handleDeleteSchedule)))
+	s.mux.HandleFunc("POST /api/v1/schedules/{id}/enabled", s.limit(s.auth(s.handleToggleSchedule)))
 	s.mux.HandleFunc("GET /api/v1/sessions", s.limit(s.auth(s.handleListSessions)))
 	s.mux.HandleFunc("GET /api/v1/sessions/{id}/messages", s.limit(s.auth(s.handleSessionMessages)))
 	s.mux.HandleFunc("GET /api/v1/memory", s.limit(s.auth(s.handleListMemory)))
@@ -190,12 +223,30 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.authToken == "" {
+			// Tanpa token dashboard hanya boleh dari komputer ini sendiri.
+			if auth.IsRemote(r) {
+				writeError(w, http.StatusForbidden, "REMOTE_NEEDS_AUTH", "akses dari luar butuh token dashboard — selesaikan setup di komputer IDNBot dulu", "")
+				return
+			}
 			next(w, r)
 			return
 		}
-		if r.Header.Get("Authorization") != "Bearer "+s.authToken {
+		ip := auth.ClientIP(r)
+		if auth.Guard.Blocked(ip) {
+			writeError(w, http.StatusTooManyRequests, "LOCKED", "terlalu banyak percobaan masuk yang salah — coba lagi 15 menit lagi", "")
+			return
+		}
+		hdr := r.Header.Get("Authorization")
+		if !auth.Check(s.authToken, hdr) {
+			// Hanya token yang SALAH yang dihitung (halaman tanpa token = belum masuk).
+			if strings.TrimSpace(strings.TrimPrefix(hdr, "Bearer ")) != "" {
+				s.authFailed(r, "token")
+			}
 			writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "token autentikasi tidak valid", "")
 			return
+		}
+		if auth.IsRemote(r) {
+			s.seenRemote(r)
 		}
 		next(w, r)
 	}
@@ -214,6 +265,21 @@ func assetHandler() http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		fs.ServeHTTP(w, r)
 	})
+}
+
+// serveAsset menyajikan satu berkas aset di jalur lain (mis. /sw.js).
+func serveAsset(name, ctype string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		b, err := assetsFS.ReadFile("assets/" + name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		noCache(w)
+		w.Header().Set("Content-Type", ctype)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Write(b)
+	}
 }
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
@@ -473,6 +539,10 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
 		return
 	}
+	always := req.Decision == "always"
+	if always {
+		req.Decision = "approved"
+	}
 	if req.Decision != "approved" && req.Decision != "rejected" {
 		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "decision harus 'approved' atau 'rejected'", "")
 		return
@@ -482,6 +552,19 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusNotFound, "NOT_FOUND", "approval tidak ditemukan", "")
 		return
+	}
+	if always {
+		// "Setujui selalu": tool ini berikutnya jalan tanpa bertanya.
+		name, isTool := strings.CutPrefix(appr.Action, "tool:")
+		t, terr := s.toolReg.Get(name)
+		if !isTool || terr != nil || !tools.CanAutoApprove(t.Risk()) {
+			writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "persetujuan ini tidak bisa dijadikan otomatis", "")
+			return
+		}
+		if appr.Status == "pending" {
+			s.store.SetToolRule(name, store.ToolAuto)
+			s.store.AddAuditEntry("owner", "tool:rule", name, store.ToolAuto, appr.TaskID)
+		}
 	}
 	ok, err := s.store.DecideApproval(id, req.Decision, "owner")
 	if err != nil {
@@ -521,15 +604,51 @@ func (s *Server) handleCosts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"month_total_idr": monthTotal, "records": records, "unpriced_models": unpriced})
 }
 
+// handleToolRule mengatur persetujuan satu tool: "" (bawaan), ask, auto, off.
+func (s *Server) handleToolRule(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	t, err := s.toolReg.Get(name)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "tool tidak ditemukan", "")
+		return
+	}
+	var body struct {
+		Mode string `json:"mode"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
+		return
+	}
+	switch {
+	case tools.AlwaysAuto[name]:
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "tool internal ini selalu otomatis", "")
+		return
+	case body.Mode == store.ToolAuto && !tools.CanAutoApprove(t.Risk()):
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "tool berisiko tinggi selalu meminta persetujuan", "")
+		return
+	}
+	if err := s.store.SetToolRule(name, body.Mode); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "mode harus kosong, ask, auto, atau off", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "tool:rule", name, body.Mode, "")
+	writeJSON(w, http.StatusOK, map[string]string{"tool": name, "rule": body.Mode})
+}
+
 func (s *Server) handleListTools(w http.ResponseWriter, r *http.Request) {
 	type toolInfo struct {
 		Name        string `json:"name"`
 		Description string `json:"description"`
 		Risk        int    `json:"risk"`
+		// Rule: aturan pemilik ("" bawaan, ask, auto, off).
+		Rule string `json:"rule"`
+		// Locked: aturan tidak bisa diubah (tool internal).
+		Locked bool `json:"locked,omitempty"`
 	}
 	var out []toolInfo
+	rules := s.store.ToolRules()
 	for _, t := range s.toolReg.List() {
-		out = append(out, toolInfo{Name: t.Name(), Description: t.Description(), Risk: int(t.Risk())})
+		out = append(out, toolInfo{Name: t.Name(), Description: t.Description(), Risk: int(t.Risk()), Rule: rules[t.Name()], Locked: tools.AlwaysAuto[t.Name()]})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"tools": out})
 }
@@ -718,19 +837,75 @@ func (s *Server) handleDecideEval(w http.ResponseWriter, r *http.Request) {
 		"note": "usulan tidak diterapkan otomatis; ubah konfigurasi secara manual bila diterima"})
 }
 
+// scheduleView adalah jadwal beserta penjelasan yang mudah dibaca.
+type scheduleView struct {
+	store.ScheduledTask
+	Description string `json:"description"`
+	NextRun     string `json:"next_run"` // RFC3339 di zona jadwal
+}
+
+func langOf(r *http.Request) string {
+	if strings.HasPrefix(strings.ToLower(r.Header.Get(i18n.Header)), "en") {
+		return "en"
+	}
+	return "id"
+}
+
 func (s *Server) handleListSchedules(w http.ResponseWriter, r *http.Request) {
 	list, err := s.store.ListScheduledTasks()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca jadwal", "")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"schedules": list})
+	out := make([]scheduleView, 0, len(list))
+	for _, t := range list {
+		v := scheduleView{ScheduledTask: t, Description: scheduler.Describe(t.CronExpr, langOf(r))}
+		if nt, err := time.Parse(time.RFC3339, t.NextRunAt); err == nil {
+			v.NextRun = nt.In(scheduler.Location).Format(time.RFC3339)
+		}
+		out = append(out, v)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"schedules": out, "timezone": scheduler.Location.String()})
 }
 
 type createScheduleRequest struct {
 	Name     string `json:"name"`
 	CronExpr string `json:"cron_expr"`
+	When     string `json:"when"` // bahasa biasa, mis. "setiap Senin jam 7"
 	Prompt   string `json:"prompt"`
+}
+
+// maxSchedules membatasi jumlah jadwal (biaya & kerapian).
+const maxSchedules = 50
+
+// resolveCron mengubah "when" (bahasa biasa) atau cron_expr menjadi cron yang valid.
+func resolveCron(when, expr string) (string, time.Time, error) {
+	if strings.TrimSpace(when) != "" {
+		c, err := scheduler.ParseNatural(when)
+		if err != nil {
+			return "", time.Time{}, err
+		}
+		expr = c
+	}
+	expr = strings.Join(strings.Fields(expr), " ")
+	next, err := scheduler.NextRun(expr, scheduler.Now())
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("cron_expr tidak valid: %s", err.Error())
+	}
+	return expr, next, nil
+}
+
+// handleParseSchedule mengubah jadwal bahasa biasa menjadi cron + pratinjau.
+func (s *Server) handleParseSchedule(w http.ResponseWriter, r *http.Request) {
+	var req createScheduleRequest
+	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req)
+	expr, next, err := resolveCron(req.When, req.CronExpr)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"cron_expr": expr, "description": scheduler.Describe(expr, langOf(r)),
+		"next_run": next.Format(time.RFC3339), "timezone": scheduler.Location.String()})
 }
 
 func (s *Server) handleCreateSchedule(w http.ResponseWriter, r *http.Request) {
@@ -739,22 +914,70 @@ func (s *Server) handleCreateSchedule(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
 		return
 	}
-	if req.Name == "" || req.CronExpr == "" || req.Prompt == "" {
-		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "name, cron_expr, dan prompt wajib diisi", "")
+	req.Name, req.Prompt = strings.TrimSpace(req.Name), strings.TrimSpace(req.Prompt)
+	if req.Prompt == "" || (req.CronExpr == "" && req.When == "") {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "isi kapan jadwal berjalan dan perintahnya", "")
 		return
 	}
-	next, err := scheduler.NextRun(req.CronExpr, time.Now())
-	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "cron_expr tidak valid: "+err.Error(), "")
+	if s.store.CountScheduledTasks() >= maxSchedules {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "jumlah jadwal sudah maksimal (50) — hapus yang tidak dipakai", "")
 		return
+	}
+	expr, next, err := resolveCron(req.When, req.CronExpr)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", err.Error(), "")
+		return
+	}
+	if req.Name == "" {
+		req.Name = req.Prompt
+		if r := []rune(req.Name); len(r) > 40 {
+			req.Name = string(r[:40]) + "…"
+		}
 	}
 	id := "sched_" + newID()
-	if err := s.store.CreateScheduledTask(id, req.Name, req.CronExpr, req.Prompt, next); err != nil {
+	if err := s.store.CreateScheduledTask(id, req.Name, expr, req.Prompt, next); err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat jadwal", "")
 		return
 	}
-	s.store.AddAuditEntry("owner", "schedule:create", id, "created", "")
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "next_run_at": next.Format("2006-01-02 15:04:05")})
+	s.store.AddAuditEntry("owner", "schedule:create", id, expr, "")
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "cron_expr": expr, "description": scheduler.Describe(expr, langOf(r)),
+		"next_run": next.Format(time.RFC3339), "next_run_at": next.UTC().Format("2006-01-02 15:04:05")})
+}
+
+func (s *Server) handleDeleteSchedule(w http.ResponseWriter, r *http.Request) {
+	ok, err := s.store.DeleteScheduledTask(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menghapus jadwal", "")
+		return
+	}
+	if !ok {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "jadwal tidak ditemukan", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "schedule:delete", r.PathValue("id"), "deleted", "")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleToggleSchedule(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Enabled bool `json:"enabled"`
+	}
+	json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&in)
+	list, _ := s.store.ListScheduledTasks()
+	for _, t := range list {
+		if t.ID != r.PathValue("id") {
+			continue
+		}
+		next, err := scheduler.NextRun(t.CronExpr, scheduler.Now())
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "cron_expr tidak valid: "+err.Error(), "")
+			return
+		}
+		s.store.SetScheduledTaskEnabled(t.ID, in.Enabled, next)
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": in.Enabled})
+		return
+	}
+	writeError(w, http.StatusNotFound, "NOT_FOUND", "jadwal tidak ditemukan", "")
 }
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
@@ -1125,6 +1348,111 @@ func (s *Server) handleVaultTestWrite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// loginSender adalah kanal yang bisa mengirim kode masuk ke pemilik.
+type loginSender interface {
+	SelfID() string
+	Send(ctx context.Context, to, text string) error
+}
+
+func (s *Server) telegramLogin() (loginSender, string, bool) {
+	ls, ok := s.tg.(loginSender)
+	if !ok || s.authToken == "" {
+		return nil, "", false
+	}
+	st := s.tg.Status()
+	if st.Status != "connected" || ls.SelfID() == "" {
+		return nil, "", false
+	}
+	return ls, st.Bot, true
+}
+
+// handleAuthMethods memberi tahu halaman masuk cara masuk yang tersedia.
+func (s *Server) handleAuthMethods(w http.ResponseWriter, r *http.Request) {
+	_, bot, ok := s.telegramLogin()
+	writeJSON(w, http.StatusOK, map[string]any{"telegram": ok, "bot": bot, "auth": s.authToken != ""})
+}
+
+// handleAuthCode mengirim kode masuk 6 angka ke Telegram pemilik.
+func (s *Server) handleAuthCode(w http.ResponseWriter, r *http.Request) {
+	ls, bot, ok := s.telegramLogin()
+	if !ok {
+		writeError(w, http.StatusConflict, "TELEGRAM_UNAVAILABLE", "Telegram belum terhubung — masuk dengan token dashboard", "")
+		return
+	}
+	if auth.Guard.Blocked(auth.ClientIP(r)) {
+		writeError(w, http.StatusTooManyRequests, "LOCKED", "terlalu banyak percobaan masuk yang salah — coba lagi 15 menit lagi", "")
+		return
+	}
+	code, err := s.codes.Issue()
+	if err != nil {
+		writeError(w, http.StatusTooManyRequests, "RATE_LIMITED", err.Error(), "")
+		return
+	}
+	msg := fmt.Sprintf("🔐 Kode masuk dashboard IDNBot: **%s**\nBerlaku %d menit. Bila bukan kamu yang meminta, abaikan pesan ini.", code, int(auth.CodeTTL.Minutes()))
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	if err := ls.Send(ctx, ls.SelfID(), msg); err != nil {
+		writeError(w, http.StatusBadGateway, "SEND_FAILED", "gagal mengirim kode ke Telegram: "+err.Error(), "")
+		return
+	}
+	s.store.AddAuditEntry("dashboard", "auth:code_sent", "telegram", "ok", "")
+	writeJSON(w, http.StatusOK, map[string]any{"sent": true, "bot": bot, "ttl_seconds": int(auth.CodeTTL.Seconds())})
+}
+
+// handleAuthVerify menukar kode yang benar dengan sesi masuk.
+func (s *Server) handleAuthVerify(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Code     string `json:"code"`
+		Remember bool   `json:"remember"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID", "badan JSON tidak valid", "")
+		return
+	}
+	if s.authToken == "" {
+		writeError(w, http.StatusConflict, "AUTH_DISABLED", "autentikasi dashboard tidak aktif", "")
+		return
+	}
+	if auth.Guard.Blocked(auth.ClientIP(r)) {
+		writeError(w, http.StatusTooManyRequests, "LOCKED", "terlalu banyak percobaan masuk yang salah — coba lagi 15 menit lagi", "")
+		return
+	}
+	if err := s.codes.Verify(in.Code); err != nil {
+		s.store.AddAuditEntry("dashboard", "auth:login_failed", "telegram", err.Error(), auth.Who(r))
+		s.authFailed(r, "kode")
+		writeError(w, http.StatusUnauthorized, "INVALID_CODE", err.Error(), "")
+		return
+	}
+	ttl := 12 * time.Hour
+	if in.Remember {
+		ttl = 30 * 24 * time.Hour
+	}
+	tok, exp := auth.NewSession(s.authToken, ttl)
+	auth.Guard.Success(auth.ClientIP(r))
+	s.store.AddAuditEntry("dashboard", "auth:login", "telegram", auth.Device(r.UserAgent()), auth.Who(r))
+	if auth.IsRemote(r) {
+		s.seenRemote(r)
+		s.tellOwner(fmt.Sprintf("🔐 Dashboard IDNBot dibuka dari luar\n• Oleh: %s\n• Perangkat: %s\n• Waktu: %s\n\nBila bukan kamu: buka halaman Sistem → \"Keluarkan semua perangkat\" (semua sesi langsung batal).",
+			auth.Who(r), auth.Device(r.UserAgent()), time.Now().Format("02 Jan 2006 15:04")))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"token": tok, "expires_at": exp.UTC().Format(time.RFC3339), "remember": in.Remember})
+}
+
+// handleSearchMessages mencari di semua obrolan (?q=…).
+func (s *Server) handleSearchMessages(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"hits": []any{}})
+		return
+	}
+	hits, err := s.store.SearchMessages(q, 30)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca pesan", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hits": hits})
 }
 
 // handleUsage merinci pemakaian token & biaya untuk rentang tanggal

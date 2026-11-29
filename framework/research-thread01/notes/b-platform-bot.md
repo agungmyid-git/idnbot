@@ -22,21 +22,21 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 ## Ringkasan eksekutif
 
 - **Referensi A adalah bukti hidup bahwa target ultralight IDNBot dapat dicapai** — daemon satu biner, lantai RAM 64 MB terukur, tanpa Postgres/Redis/GPU — tetapi lisensinya (FSL-1.1-ALv2) melarang pemakaian untuk produk pesaing, dan IDNBot adalah produk pesaing. Jadi: **tolak sebagai basis kode, jadikan benchmark arsitektur**.
-- **Referensi D (Referensi D) adalah satu-satunya kandidat reuse yang kuat**: MIT, 50.270 bintang, sangat aktif, gateway Python satu proses, WebUI+TUI, MCP, skills, memori Dream, scheduler, 15+ kanal chat, tanpa telemetri. Satu-satunya yang belum terjawab: angka footprint RAM-nya (tidak dipublikasikan) — wajib diukur pada baseline sebelum G1.
-- **Referensi C (Referensi C)** tampak MIT, tetapi memori/threads-nya bergantung pada Referensi C Intelligence yang berlisensi terpisah (gratis untuk personal, berbayar untuk produksi), dan arsitekturnya kelas enterprise (Kubernetes, ~3,15 vCPU, Postgres, komputer Docker per bot) — bertolak belakang dengan ultralight.
+- **Referensi D adalah satu-satunya kandidat reuse yang kuat**: MIT, 50.270 bintang, sangat aktif, gateway Python satu proses, WebUI+TUI, MCP, skills, memori Dream, scheduler, 15+ kanal chat, tanpa telemetri. Satu-satunya yang belum terjawab: angka footprint RAM-nya (tidak dipublikasikan) — wajib diukur pada baseline sebelum G1.
+- **Referensi C** tampak MIT, tetapi memori/threads-nya bergantung pada pengembang Referensi C Intelligence yang berlisensi terpisah (gratis untuk personal, berbayar untuk produksi), dan arsitekturnya kelas enterprise (Kubernetes, ~3,15 vCPU, Postgres, komputer Docker per bot) — bertolak belakang dengan ultralight.
 - **Referensi Q, Referensi S, Referensi V, Referensi W, Referensi X** semuanya mematok minimum 1,5–4 GB RAM — 6–16× target IDNBot — dan berorientasi platform/workflow, bukan agen personal. Referensi S layak dipertimbangkan hanya sebagai backend workflow eksternal opsional (bukan tertanam).
 - **Referensi R sudah mati** (diarsipkan 13 Agustus 2026, EOL 31 Agustus 2026), **Referensi U Open Source dalam maintenance mode**, dan **Referensi T sudah cloud-first** (tidak ada lagi runtime self-hosted versi saat ini; v12 sunset, AGPL-3.0). Ketiganya ditolak.
 - **Rekomendasi teratas:** (1) bangun Core IDNBot mengikuti pola Referensi A (satu proses, satu biner, SQLite, bridge in-process) sebagai target arsitektur; (2) evaluasi Referensi D sebagai kandidat fork/adaptasi setelah pengukuran footprint; (3) siapkan integrasi opsional ke Referensi S (webhook/API) dan protokol AG-UI (Referensi C) untuk interoperabilitas masa depan.
 
 ---
 
-## 1. Referensi A — refa/refa ([tautan dihapus])
+## 1. Referensi A
 
-**Identifikasi:** Referensi A adalah mesin agen AI multi-agen ultralight dalam satu daemon biner tunggal, dibuat Referensi A Technologies. Relevansi khusus: Agung memakai Referensi A untuk portal keluarganya (cemari.agung.my.id / cuhama.my.id / kasiah.my.id di STB bekas modem IndiHome), sehingga Referensi A adalah pembanding yang sudah dikenal pengguna, bukan sekadar kandidat teoretis. **Terverifikasi** (README repo + [tautan dihapus]).
+**Identifikasi:** Referensi A adalah mesin agen AI multi-agen ultralight dalam satu daemon biner tunggal, dibuat pengembang Referensi A Technologies. Relevansi khusus: Agung memakai Referensi A untuk portal keluarganya (cemari.agung.my.id / cuhama.my.id / kasiah.my.id di STB bekas modem IndiHome), sehingga Referensi A adalah pembanding yang sudah dikenal pengguna, bukan sekadar kandidat teoretis. **Terverifikasi** (README repo + [tautan Referensi A dihapus]).
 
 ### Arsitektur & agent loop
 
-- Satu proses daemon yang menampung semuanya: agen, gateway chat, tool loop, scheduler, server HTTP, dan dashboard. Agen bukan container/subproses — agen adalah direktori berkas Markdown yang dirakit menjadi prompt saat pesan tiba. **Terverifikasi** ([tautan dihapus] diakses 23 Nov 2026).
+- Satu proses daemon yang menampung semuanya: agen, gateway chat, tool loop, scheduler, server HTTP, dan dashboard. Agen bukan container/subproses — agen adalah direktori berkas Markdown yang dirakit menjadi prompt saat pesan tiba. **Terverifikasi** ([tautan Referensi A dihapus], diakses 23 Nov 2026).
 - Alur pesan: Discord (WebSocket), Telegram (polling), WhatsApp (bridge in-process), dashboard/CLI → access gate (pesan dari orang asing tidak memulai turn dan tidak memakan panggilan model) → antrean per-chat (satu turn berjalan pada satu waktu per chat 1:1) → prompt → context → executor. Setiap langkah turn ditulis ke SQLite selagi berjalan, sehingga restart/mati listrik tidak menghilangkan progres. **Terverifikasi** (arsitektur overview).
 - Runtime: Bun (tertanam di biner; `.bun-version`, `bun.lock` di repo). Dependensi langsung daemon hanya empat paket pihak ketiga: Hono (HTTP), discord.js, grammY, dan satu lagi (disebut di halaman What is Referensi A). **Terverifikasi** (repo + docs).
 - External agent: Claude Code dan Codex dapat bergabung sebagai agen lewat CLI coding-nya, satu proses per agen, dimulai pada turn pertama dan dihentikan setelah 5 menit sepi. **Terverifikasi** (arsitektur overview + README).
@@ -71,15 +71,15 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 - Approval gate: perintah yang mengubah sistem, menyentuh kredensial, atau tidak dapat dibatalkan meminta persetujuan dulu — izinkan sekali, selalu, atau tidak sama sekali — dari chat atau dashboard. **Terverifikasi** (README).
 - Access gate berjalan sebelum antrean: pesan orang asing tidak memulai turn. Kredensial terenkripsi saat disimpan (at rest); percakapan, memori, dan kredensial adalah berkas di satu direktori mesin pengguna; "nothing phones home". Dashboard mendengarkan di loopback secara default. **Terverifikasi** (README + arsitektur overview).
-- Keamanan: laporan kerentanan ke security@refa.tech; tidak ditemukan SECURITY.md terpisah di root repo (dicari 23 Nov 2026). Riwayat insiden keamanan: **tidak tersedia**.
+- Keamanan: laporan kerentanan ke security@[tautan Referensi A dihapus]; tidak ditemukan SECURITY.md terpisah di root repo (dicari 23 Nov 2026). Riwayat insiden keamanan: **tidak tersedia**.
 - Peringatan: agen dapat menginstal paket sistem (di container via `refa pkg install`, atau agen meminta dan pengguna menyetujui tiap perubahan kecuali agen `trusted`). **Terverifikasi** (README).
 
 ### Lisensi & kompatibilitas dengan opsi lisensi IDNBot
 
-- **Lisensi saat ini (diakses 23 Nov 2026): Functional Source License 1.1, ALv2 Future License (FSL-1.1-ALv2).** Ringkasan README: boleh dipakai untuk apa pun kecuali produk pesaing (di rumah, homelab, kantor, perusahaan, dan disiapkan untuk klien); produk pesaing membutuhkan lisensi dari Referensi A Technologies; tiap versi menjadi Apache 2.0 dua tahun setelah dirilis; nama dan logo Referensi A adalah merek dagang (salinan yang diubah tidak boleh disebut Referensi A). Pengecualian: WhatsApp bridge (`packages/wa-bridge`) dan skill/template agen bawaan (`content/`) berlisensi MIT. Komponen Referensi A Pro tidak ada di repo. **Terverifikasi** (README repo, seksi Licence + badge FSL-1.1-ALv2).
+- **Lisensi saat ini (diakses 23 Nov 2026): Functional Source License 1.1, ALv2 Future License (FSL-1.1-ALv2).** Ringkasan README: boleh dipakai untuk apa pun kecuali produk pesaing (di rumah, homelab, kantor, perusahaan, dan disiapkan untuk klien); produk pesaing membutuhkan lisensi dari pengembang Referensi A Technologies; tiap versi menjadi Apache 2.0 dua tahun setelah dirilis; nama dan logo Referensi A adalah merek dagang (salinan yang diubah tidak boleh disebut Referensi A). Pengecualian: WhatsApp bridge (`packages/wa-bridge`) dan skill/template agen bawaan (`content/`) berlisensi MIT. Komponen Referensi A Pro tidak ada di repo. **Terverifikasi** (README repo, seksi Licence + badge FSL-1.1-ALv2).
 - **Perubahan lisensi (parsial):** cuplikan hasil pencarian yang di-crawl ~15 hari sebelum riset ini menampilkan lisensi "PolyForm Noncommercial License 1.0.0" ("free for personal and other noncommercial use"), sedangkan README saat diakses 23 Nov 2026 menampilkan FSL-1.1-ALv2. Tanggal pasti perubahan tidak terverifikasi — yang pasti, lisensi proyek berusia 2 bulan ini sudah berubah sekali.
-- **Kompatibilitas dengan IDNBot: TIDAK KOMPATIBEL untuk reuse/integrasi kode.** IDNBot adalah asisten/agen AI mandiri — yaitu produk yang "melakukan apa yang dilakukan Referensi A" — sehingga mendistribusikan IDNBot yang mengandung kode Referensi A (dalam bentuk apa pun: open source, tertutup, maupun freemium) memerlukan lisensi komersial dari Referensi A. Satu-satunya bagian yang bebas dipakai ulang adalah komponen MIT (wa-bridge, skill/template bawaan). Klausul konversi ke Apache 2.0 setelah 2 tahun belum membantu: Referensi A dibuat September 2026, sehingga versi paling awal baru menjadi Apache 2.0 pada September 2028.
-- Kontributor wajib menyetujui CLA (Referensi A boleh memakai kontribusi di semua edisi, dengan syarat apa pun). **Terverifikasi** (README).
+- **Kompatibilitas dengan IDNBot: TIDAK KOMPATIBEL untuk reuse/integrasi kode.** IDNBot adalah asisten/agen AI mandiri — yaitu produk yang "melakukan apa yang dilakukan Referensi A" — sehingga mendistribusikan IDNBot yang mengandung kode Referensi A (dalam bentuk apa pun: open source, tertutup, maupun freemium) memerlukan lisensi komersial dari pengembang Referensi A. Satu-satunya bagian yang bebas dipakai ulang adalah komponen MIT (wa-bridge, skill/template bawaan). Klausul konversi ke Apache 2.0 setelah 2 tahun belum membantu: Referensi A dibuat September 2026, sehingga versi paling awal baru menjadi Apache 2.0 pada September 2028.
+- Kontributor wajib menyetujui CLA (pengembang Referensi A boleh memakai kontribusi di semua edisi, dengan syarat apa pun). **Terverifikasi** (README).
 
 ### Komunitas & pemeliharaan
 
@@ -89,9 +89,9 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### Resource footprint
 
-- **Lantai 64 MB RAM** (first start termasuk, terukur 17 Okt 2026, linux-arm64, dari cold page cache; start memakan waktu puluhan detik pada batas itu). Idle 1 agen: ~65–75 MB resident (anonim 27,3–27,5 MB); live daemon 6 agen + 9 gateway: 117–128 MB resident. Boot peak kira-kira 2× angka istirahat. CPU idle 0,17–0,18% dari satu core (diukur ulang 8 Nov 2026). Disk: ~95 MB terinstal, unduhan 40 MB, `data/` segar 364 KB. Tiap agen tambahan ~0,4 MB. Tidak butuh Postgres, Redis, vector DB, GPU, atau model lokal. **Terverifikasi** ([tautan dihapus] + deployment/homelab/, diakses 23 Nov 2026).
+- **Lantai 64 MB RAM** (first start termasuk, terukur 17 Okt 2026, linux-arm64, dari cold page cache; start memakan waktu puluhan detik pada batas itu). Idle 1 agen: ~65–75 MB resident (anonim 27,3–27,5 MB); live daemon 6 agen + 9 gateway: 117–128 MB resident. Boot peak kira-kira 2× angka istirahat. CPU idle 0,17–0,18% dari satu core (diukur ulang 8 Nov 2026). Disk: ~95 MB terinstal, unduhan 40 MB, `data/` segar 364 KB. Tiap agen tambahan ~0,4 MB. Tidak butuh Postgres, Redis, vector DB, GPU, atau model lokal. **Terverifikasi** ([tautan Referensi A dihapus] + deployment/homelab/, diakses 23 Nov 2026).
 - Rekomendasi vendor sendiri: 512 MB nyaman; 1 GB bila agen bekerja lewat `exec`. External agent (coding CLI) menambah beban besar: Claude Code idle ~324–330 MB, Codex ~187–190 MB; butuh 512 MiB untuk perintah agen, sehingga perangkat 512 MB tidak mendapat external agent. Satu server MCP berbasis Node terukur 91,5 MB — lebih besar dari daemonnya sendiri (73,3 MB). **Terverifikasi** (halaman footprint + homelab).
-- Edisi Community: satu akun + password lokal, SQLite in-process, konfigurasi TOML. Pro (multi-user, Sign in with Referensi A, pairing Referensi A Box) tidak publik — tidak ada unduhan/citra publik. Harga Pro dan Cloud: **tidak tersedia** (dicari di [tautan dihapus] dan pencarian web 23 Nov 2026 — tidak ada halaman harga yang ditemukan).
+- Edisi Community: satu akun + password lokal, SQLite in-process, konfigurasi TOML. Pro (multi-user, Sign in with pengembang Referensi A, pairing Referensi A Box) tidak publik — tidak ada unduhan/citra publik. Harga Pro dan Cloud: **tidak tersedia** (dicari di [tautan Referensi A dihapus] dan pencarian web 23 Nov 2026 — tidak ada halaman harga yang ditemukan).
 
 ### Pola token / biaya
 
@@ -110,14 +110,14 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ---
 
-## 2. Referensi C — Referensi C/Referensi C (open.bot)
+## 2. Referensi C
 
-**Identifikasi & ambiguitas nama:** "Referensi C" dipakai beberapa proyek berbeda. Yang diaudit di sini adalah **Referensi C/Referensi C** — platform "AI coworker" self-hostable berbasis protokol AG-UI, diumumkan 19 Agustus 2026. Proyek lain bernama Referensi C (mis. robotika open-source dan alat scraping) tidak diaudit. **Terverifikasi** ([tautan dihapus]).
+**Identifikasi & ambiguitas nama:** "Referensi C" dipakai beberapa proyek berbeda. Yang diaudit di sini adalah **[tautan Referensi C dihapus] — platform "AI coworker" self-hostable berbasis protokol AG-UI, diumumkan 19 Agustus 2026. Proyek lain bernama Referensi C (mis. robotika open-source dan alat scraping) tidak diaudit. **Terverifikasi** ([tautan Referensi C dihapus]).
 
 ### Arsitektur & agent loop
 
 - Bukan satu runtime agen, melainkan **workspace + lapisan governansi** di atas agen yang dibawa pengguna: "A Bot is any endpoint speaking AG-UI". Repo menyertakan contoh bot untuk Referensi F, Referensi O, Referensi I, Referensi G, Google ADK, Claude Agent SDK, Referensi Y, AWS Strands, Referensi K, Referensi L, dan lain-lain. **Terverifikasi** (README).
-- Tiga bagian: (1) frontend Referensi C (Mac, Windows, web, iOS, Android, Slack, Teams); (2) backend Referensi C (API workspace, bot bawaan, komputer bot, identitas, permission, kebijakan aksi, audit; Postgres + persistent storage; deploy Kubernetes); (3) **Referensi C Intelligence** — percakapan durable, memori, Automatic Learning, layanan governansi enterprise — **berlisensi terpisah**, berjalan di Kubernetes berdampingan dengan Referensi C. **Terverifikasi** (README, seksi Architecture).
+- Tiga bagian: (1) frontend Referensi C (Mac, Windows, web, iOS, Android, Slack, Teams); (2) backend Referensi C (API workspace, bot bawaan, komputer bot, identitas, permission, kebijakan aksi, audit; Postgres + persistent storage; deploy Kubernetes); (3) **pengembang Referensi C Intelligence** — percakapan durable, memori, Automatic Learning, layanan governansi enterprise — **berlisensi terpisah**, berjalan di Kubernetes berdampingan dengan Referensi C. **Terverifikasi** (README, seksi Architecture).
 - Setiap bot mendapat "komputer" sendiri (container dengan folder + profil browser); bot dapat memakai browser, menjalankan shell di workspace-nya, dan menginstal yang dibutuhkannya. **Terverifikasi** (README, seksi Features).
 - Agent loop itu sendiri milik framework agen yang dipilih pengguna (bukan milik Referensi C); Referensi C mengatur percakapan, tools, dan governansi di sekelilingnya.
 
@@ -128,7 +128,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### Memory / context
 
-- Percakapan durable dan memori hidup di **Referensi C Intelligence** (bukan di kode MIT Referensi C). Tanpa lisensi Intelligence yang valid, deployment self-hosted "refuses memory" (log `intelligence-entitlement-not-ready` saat boot). Automatic Learning memakai model key pengguna juga. **Terverifikasi** (README, seksi Configuration + Architecture).
+- Percakapan durable dan memori hidup di **pengembang Referensi C Intelligence** (bukan di kode MIT Referensi C). Tanpa lisensi Intelligence yang valid, deployment self-hosted "refuses memory" (log `intelligence-entitlement-not-ready` saat boot). Automatic Learning memakai model key pengguna juga. **Terverifikasi** (README, seksi Configuration + Architecture).
 - Di node arm64, server embeddings Intelligence tidak berjalan (amd64 saja), sehingga Memory hanya recall berbasis keyword. **Terverifikasi** (README, seksi Deploy on Kubernetes).
 
 ### Scheduler
@@ -148,25 +148,25 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 ### Keamanan & permission model
 
 - Model keamanan adalah kekuatan utama proyek ini: **gateway adalah satu-satunya jalan masuk** — gateway me-resolve target dari snapshot server, mengevaluasi kebijakan, menulis baris audit, baru memanggil komputer; tidak ada jalur aksi tanpa rekaman. Kebijakan CEL, fail-closed: deny dievaluasi sebelum allow, kebijakan yang hilang tidak mengizinkan apa pun, rule rusak menolak alih-alih membuka. Kredensial terenkripsi at rest, tidak pernah dikembalikan API, disunting dari audit. Rahasia tidak pernah masuk transkrip (yang dicatat hanya bahwa rahasia diminta dan panjangnya). **Terverifikasi** (README, seksi Features).
-- Sign-in: Google/Referensi N/Okta dari environment, atau SAML/OIDC perusahaan yang didaftarkan saat berjalan, dirutekan per domain email. `.env.example` memakai `REFC_SINGLE_USER=true` (satu admin, tanpa sign-in) untuk percobaan lokal; tanpa identity provider yang dikonfigurasi, server menolak start daripada menerima semua orang sebagai admin. **Terverifikasi** (README, seksi Sign in).
+- Sign-in: Google/pengembang Referensi N/Okta dari environment, atau SAML/OIDC perusahaan yang didaftarkan saat berjalan, dirutekan per domain email. `.env.example` memakai `REFC_SINGLE_USER=true` (satu admin, tanpa sign-in) untuk percobaan lokal; tanpa identity provider yang dikonfigurasi, server menolak start daripada menerima semua orang sebagai admin. **Terverifikasi** (README, seksi Sign in).
 - Isolasi komputer: satu container per orang (opsional per bot bila "Isolated"); `COMPUTER_RUNTIME=runsc` menjalankan di bawah gVisor; mode "shared computers" pada evaluasi K8s secara eksplisit hanya untuk proof-of-concept (satu bot dapat membaca berkas orang lain). **Terverifikasi** (README).
-- Telemetri/manajemen: sejak rilis setelah v1.1.2, chart menginstal management agent ke namespace `refc-system`; dengan lisensi tim, server menghubungkan instalasi ke layanan manajemen Referensi C secara otomatis (heartbeat per menit via mutual TLS: versi, digest image, migrasi DB, kesiapan pod — tanpa percakapan/prompt/rahasia/log). Dapat dimatikan (`management.enabled=false`). Ada `docs/TELEMETRY.md`. **Terverifikasi** (README).
+- Telemetri/manajemen: sejak rilis setelah v1.1.2, chart menginstal management agent ke namespace `refc-system`; dengan lisensi tim, server menghubungkan instalasi ke layanan manajemen pengembang Referensi C secara otomatis (heartbeat per menit via mutual TLS: versi, digest image, migrasi DB, kesiapan pod — tanpa percakapan/prompt/rahasia/log). Dapat dimatikan (`management.enabled=false`). Ada `docs/TELEMETRY.md`. **Terverifikasi** (README).
 - Catatan keamanan awal (belum terverifikasi): ulasan sekunder Agustus 2026 menyebut status alpha, default tanpa auth, dan isu terbuka soal otorisasi — tetapi README saat ini (v1.1.x) menunjukkan banyak kontrol sudah dibangun; klaim sekunder lama itu tidak lagi dapat dipakai apa adanya.
 
 ### Lisensi & kompatibilitas dengan opsi lisensi IDNBot
 
-- **Template aplikasi Referensi C: MIT** (boleh di-fork, dimodifikasi, di-white-label). **Referensi C Intelligence: berlisensi terpisah.** Skema lisensi Intelligence (per README, diakses 23 Nov 2026): laptop/personal — lisensi lokal gratis (desktop mengurusnya; lisensi lokal berlaku 30 hari, dapat diperpanjang dengan `npx refc local renew`); evaluasi Kubernetes — lisensi trial gratis; Kubernetes/produksi — lisensi produksi (Referensi C for Business sudah mencakup Intelligence). **Terverifikasi** (README, seksi Open source, local operation, and licensing).
-- **Kompatibilitas: parsial dan menipu.** Kode MIT-nya kompatibel dengan ketiga opsi lisensi IDNBot, tetapi produk yang berfungsi penuh membutuhkan Intelligence — layanan berlisensi Referensi C yang menyimpan percakapan dan memori. IDNBot yang dibangun di atas Referensi C berarti IDNBot bergantung pada lisensi vendor lain untuk fungsi inti (memori), dan distribusi komersialnya terikat syarat Referensi C. Harga lisensi produksi Intelligence: **tidak tersedia** (dirujuk ke open.bot/plans — tidak dibuka dalam riset ini).
+- **Template aplikasi Referensi C: MIT** (boleh di-fork, dimodifikasi, di-white-label). **pengembang Referensi C Intelligence: berlisensi terpisah.** Skema lisensi Intelligence (per README, diakses 23 Nov 2026): laptop/personal — lisensi lokal gratis (desktop mengurusnya; lisensi lokal berlaku 30 hari, dapat diperpanjang dengan `(perintah CLI lisensi)`); evaluasi Kubernetes — lisensi trial gratis; Kubernetes/produksi — lisensi produksi (Referensi C for Business sudah mencakup Intelligence). **Terverifikasi** (README, seksi Open source, local operation, and licensing).
+- **Kompatibilitas: parsial dan menipu.** Kode MIT-nya kompatibel dengan ketiga opsi lisensi IDNBot, tetapi produk yang berfungsi penuh membutuhkan Intelligence — layanan berlisensi pengembang Referensi C yang menyimpan percakapan dan memori. IDNBot yang dibangun di atas Referensi C berarti IDNBot bergantung pada lisensi vendor lain untuk fungsi inti (memori), dan distribusi komersialnya terikat syarat pengembang Referensi C. Harga lisensi produksi Intelligence: **tidak tersedia** (dirujuk ke [tautan dihapus] — tidak dibuka dalam riset ini).
 
 ### Komunitas & pemeliharaan
 
 - Repo dibuat 17 Agustus 2026; per 23 Nov 2026: **13.190 bintang, 1.650 fork, 1.446 commit, 47 rilis**. Rilis berjalan sangat cepat (v0.0.1 Agustus → v0.2.0 12 Okt 2026 → v1.1.x pada November, dirujuk di README). **Terverifikasi** (halaman repo GitHub + README). Jumlah kontributor dan isu terbuka: **tidak tersedia** (tidak dibaca pada akses ini).
-- Proyek dari Referensi C (perusahaan di balik protokol AG-UI). Klaim README bahwa Referensi C "used in production by a majority of Fortune 500 companies" adalah klaim vendor, **belum terverifikasi** secara independen.
+- Proyek dari pengembang Referensi C (perusahaan di balik protokol AG-UI). Klaim README bahwa pengembang Referensi C "used in production by a majority of Fortune 500 companies" adalah klaim vendor, **belum terverifikasi** secara independen.
 
 ### Resource footprint
 
-- **Tidak ada angka RAM idle yang dipublikasikan di README.** Yang terverifikasi: instalasi evaluasi Kubernetes "requests about 3.15 vCPU" (+0,4 vCPU untuk install Jobs; di EKS butuh tiga node t3.large, bukan dua). Arsitektur membutuhkan Docker, PostgreSQL, dan komputer Docker per bot (Chromium + workspace + profil browser) — kelas beban gigabyte, jauh di atas target IDNBot ≤256 MB. Ada opsi satu container (`[tautan dihapus]` dengan `EMBEDDED_POSTGRES=on`), tetapi ukuran minimumnya dirujuk ke `docs/deployment.md` yang tidak dibuka di sini. **Parsial** — angka vCPU terverifikasi; angka RAM tidak tersedia di sumber yang dibuka.
-- Kebutuhan run-from-source: Docker, Bun 1.4+, akun Referensi C (untuk Intelligence), model key. Local Intelligence adalah preview untuk macOS + Docker Desktop, bukan instalasi produksi. **Terverifikasi** (README).
+- **Tidak ada angka RAM idle yang dipublikasikan di README.** Yang terverifikasi: instalasi evaluasi Kubernetes "requests about 3.15 vCPU" (+0,4 vCPU untuk install Jobs; di EKS butuh tiga node t3.large, bukan dua). Arsitektur membutuhkan Docker, PostgreSQL, dan komputer Docker per bot (Chromium + workspace + profil browser) — kelas beban gigabyte, jauh di atas target IDNBot ≤256 MB. Ada opsi satu container (`[tautan Referensi C dihapus]` dengan `EMBEDDED_POSTGRES=on`), tetapi ukuran minimumnya dirujuk ke `docs/deployment.md` yang tidak dibuka di sini. **Parsial** — angka vCPU terverifikasi; angka RAM tidak tersedia di sumber yang dibuka.
+- Kebutuhan run-from-source: Docker, Bun 1.4+, akun pengembang Referensi C (untuk Intelligence), model key. Local Intelligence adalah preview untuk macOS + Docker Desktop, bukan instalasi produksi. **Terverifikasi** (README).
 
 ### Pola token / biaya
 
@@ -174,21 +174,21 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### Kematangan & risiko
 
-- Usia 3 bulan, 47 rilis dalam ~3 bulan (kecepatan tinggi = API/perilaku bergerak cepat), arsitektur enterprise (K8s-first), dependensi lisensi pada satu vendor untuk memori, dan kebutuhan akun Referensi C bahkan untuk menjalankan dari source. Kelebihannya: desain governansi (fail-closed gateway, audit-first, CEL policy) adalah yang paling matang di antara semua kandidat — layak dijadikan referensi desain keamanan IDNBot.
+- Usia 3 bulan, 47 rilis dalam ~3 bulan (kecepatan tinggi = API/perilaku bergerak cepat), arsitektur enterprise (K8s-first), dependensi lisensi pada satu vendor untuk memori, dan kebutuhan akun pengembang Referensi C bahkan untuk menjalankan dari source. Kelebihannya: desain governansi (fail-closed gateway, audit-first, CEL policy) adalah yang paling matang di antara semua kandidat — layak dijadikan referensi desain keamanan IDNBot.
 
 ### Rekomendasi: REJECT (sebagai basis) — pantau AG-UI sebagai protokol interop
 
 **Alasan:** footprint kelas enterprise (K8s + Postgres + komputer Docker per bot) bertentangan langsung dengan target ultralight; fungsi inti (memori, threads) bergantung pada layanan berlisensi terpisah; usia 3 bulan dengan perubahan sangat cepat.
 
-**Trade-off & yang diadopsi:** adopsi pola governansinya sebagai referensi (gateway tunggal fail-closed, audit ditulis sebelum aksi, deny-sebelum-allow, rahasia tak masuk transkrip). Protokol **AG-UI** (terbuka; didukung Referensi F, Referensi I, Referensi G, Google, Referensi N, AWS) layak dipantau Thread 07 sebagai jalur interoperabilitas masa depan: bila IDNBot kelak mengekspos endpoint AG-UI, agen IDNBot dapat dipakai dari workspace Referensi C dan sebaliknya — tanpa mengadopsi Referensi C sebagai basis.
+**Trade-off & yang diadopsi:** adopsi pola governansinya sebagai referensi (gateway tunggal fail-closed, audit ditulis sebelum aksi, deny-sebelum-allow, rahasia tak masuk transkrip). Protokol **AG-UI** (terbuka; didukung Referensi F, Referensi I, Referensi G, Google, pengembang Referensi N, AWS) layak dipantau Thread 07 sebagai jalur interoperabilitas masa depan: bila IDNBot kelak mengekspos endpoint AG-UI, agen IDNBot dapat dipakai dari workspace Referensi C dan sebaliknya — tanpa mengadopsi Referensi C sebagai basis.
 
 ---
 
-## 3. Referensi D — Referensi D/refd ([tautan dihapus])
+## 3. Referensi D
 
 **Identifikasi & ambiguitas nama:** Nama "Referensi D" dipakai sedikitnya dua proyek agen AI yang berbeda:
 
-1. **Referensi D/refd** (yang diaudit di sini) — agen personal AI open-source ultralight berbahasa Python dari Data Intelligence Lab, University of Hong Kong (Referensi D). Dibuat 1 Februari 2026, 50.270 bintang.
+1. **Referensi D** (yang diaudit di sini) — agen personal AI open-source ultralight berbahasa Python dari Data Intelligence Lab, University of Hong Kong (pengembang Referensi D). Dibuat 1 Februari 2026, 50.270 bintang.
 2. **obot-platform/refd** — host MCP ("Build MCP Agents", Apache-2.0, dibuat 16 Mei 2025) yang kini berstatus **maintenance mode / arsip publik** — tidak ada pengembangan fitur lanjutan; fungsinya digantikan MCP Go SDK resmi + proyek "mmmcp". Tidak diaudit lebih jauh selain pencatatan ini. **Terverifikasi** (kedua halaman repo GitHub, diakses 23 Nov 2026).
 
 ### Arsitektur & agent loop
@@ -207,7 +207,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 - **Dream**: sistem memori dua tahap (sejak v0.1.5, 6 April 2026) yang memisahkan riwayat percakapan live dari pengetahuan jangka panjang yang dikonsolidasikan; berjalan sebagai proses latar ("agent sleeping on what it learned"), disimpan sebagai berkas Markdown biasa dengan versioning Git sehingga setiap state memori dapat dipulihkan. **Terverifikasi** (README menyebut "builds long-term memory with Dream"; detail dua tahap dari release notes v0.1.5 — sekunder via whatsnew.fyi, **belum terverifikasi** ke release notes GitHub langsung).
 - WebUI menampilkan pemakaian konteks per percakapan: token usage, cache reuse, dan file graph antar turn. **Terverifikasi** (README, seksi WebUI).
-- Sesi, memori, dan pengaturan tinggal di `~/.refd`. **Belum terverifikasi** (review [tautan dihapus], Nov 2026).
+- Sesi, memori, dan pengaturan tinggal di `~/.refd`. **Belum terverifikasi** (review [tautan direktori dihapus], Nov 2026).
 
 ### Scheduler
 
@@ -227,10 +227,10 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 ### Keamanan & permission model
 
 - Perintah `exec` kini di-sandbox via `bwrap` (sejak v0.1.5) dan container berjalan non-root secara default; API port bind ke localhost secara default; tool `exec` tidak lagi membocorkan environment variable host ke LLM. **Belum terverifikasi** (release notes v0.1.5 via whatsnew.fyi — sekunder).
-- Namun menurut review [tautan dihapus] (8 Nov 2026, mengutip docs konfigurasi — **belum terverifikasi** ke docs primer): secara default perintah shell **tidak** di-sandbox; sandbox bubblewrap (Linux) dan Seatbelt (macOS) harus diaktifkan manual; Windows tidak punya sandbox. Kontradiksi semu ini (sandbox "ada sejak v0.1.5" vs "tidak aktif secara default") perlu dicek ke docs keamanan primer sebelum G1.
+- Namun menurut review [tautan direktori dihapus] (8 Nov 2026, mengutip docs konfigurasi — **belum terverifikasi** ke docs primer): secara default perintah shell **tidak** di-sandbox; sandbox bubblewrap (Linux) dan Seatbelt (macOS) harus diaktifkan manual; Windows tidak punya sandbox. Kontradiksi semu ini (sandbox "ada sejak v0.1.5" vs "tidak aktif secara default") perlu dicek ke docs keamanan primer sebelum G1.
 - Repo memiliki `SECURITY.md`, `docker-compose.bwrap.yml`, dan CI test suite. Izin workspace per topik + mode akses (Restricted). **Terverifikasi** (daftar berkas root repo + README).
 - Audit keamanan Februari 2026 menemukan isu nyata yang lalu ditambal tim (review andrew.ooo — **belum terverifikasi**).
-- **Tidak ada telemetri pemakaian** (docs tidak menyebutkannya, kode tidak punya analytics client; Langfuse tracing hanya berjalan bila diaktifkan dengan key sendiri) — **belum terverifikasi** (review [tautan dihapus]).
+- **Tidak ada telemetri pemakaian** (docs tidak menyebutkannya, kode tidak punya analytics client; Langfuse tracing hanya berjalan bila diaktifkan dengan key sendiri) — **belum terverifikasi** (review [tautan direktori dihapus]).
 
 ### Lisensi & kompatibilitas dengan opsi lisensi IDNBot
 
@@ -240,7 +240,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 ### Komunitas & pemeliharaan
 
 - Repo dibuat 1 Februari 2026; per 23 Nov 2026: **50.270 bintang, 8.761 fork, 5.397 commit, 23 rilis**. Rilis terakhir **v0.4.1** (meningkatkan izin workspace, perintah ter-sandbox, pemulihan koneksi, pratinjau konteks berkas, navigasi); v0.4.0 dirilis 28 Oktober 2026. **Terverifikasi** (halaman repo + README). Jumlah kontributor dan isu terbuka: **tidak tersedia** (tidak dibaca pada akses ini; halaman kontributor menampilkan puluhan avatar).
-- Maintainer: Xubin Ren dan Yongru Cheng (Referensi D). Dokumentasi multibahasa di [tautan dihapus] termasuk **Bahasa Indonesia**. Komunitas: Discord, X, WeChat, Feishu. **Terverifikasi** (README).
+- Maintainer: Xubin Ren dan Yongru Cheng (pengembang Referensi D). Dokumentasi multibahasa di [tautan dihapus] termasuk **Bahasa Indonesia**. Komunitas: Discord, X, WeChat, Feishu. **Terverifikasi** (README).
 
 ### Resource footprint
 
@@ -263,9 +263,9 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ---
 
-## 4. Referensi Q — refq/refq ([tautan dihapus])
+## 4. Referensi Q
 
-**Identifikasi:** Platform pengembangan aplikasi LLM open-source (workflow visual, RAG, agen, manajemen model, LLMOps) dari Referensi Q, dibuat 2023. Berorientasi tim/platform, bukan agen personal. **Terverifikasi** ([tautan dihapus]).
+**Identifikasi:** Platform pengembangan aplikasi LLM open-source (workflow visual, RAG, agen, manajemen model, LLMOps) dari refq, dibuat 2023. Berorientasi tim/platform, bukan agen personal. **Terverifikasi** ([tautan dihapus]).
 
 ### Arsitektur & agent loop
 
@@ -328,9 +328,9 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ---
 
-## 5. Referensi R — Referensi R/Referensi R ([tautan dihapus])
+## 5. Referensi R
 
-**Identifikasi:** Visual builder low-code untuk aplikasi LLM dan agen (Chatflow untuk RAG single-agent, AgentFlow v2 untuk multi-agent), berbasis reff.js, TypeScript/Node.js. **Terverifikasi** ([tautan dihapus]).
+**Identifikasi:** Visual builder low-code untuk aplikasi LLM dan agen (Chatflow untuk RAG single-agent, AgentFlow v2 untuk multi-agent), berbasis Referensi F.js, TypeScript/Node.js. **Terverifikasi** ([tautan dihapus]).
 
 ### Status proyek — EOL (temuan terpenting)
 
@@ -355,17 +355,17 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 **Alasan:** proyek resmi berakhir (EOL 31 Agustus 2026), repo diarsipkan read-only, tanpa patch keamanan ke depan, paket deprecated. Mengadopsi kode yang tidak lagi dipelihara sebagai fondasi produk baru melanggar hard gate keamanan Thread 01.
 
-**Trade-off:** kode Apache 2.0 tetap dapat di-fork, tetapi IDNBot harus menanggung seluruh pemeliharaan sendiri (termasuk patch keamanan) untuk codebase Node/reff.js yang besar — biaya yang tidak sepadan bila Referensi D (aktif, MIT) tersedia. Satu-satunya nilai sisa: desain AgentFlow v2 sebagai referensi pola visual multi-agent, bila IDNBot kelak menambahkan perancang visual.
+**Trade-off:** kode Apache 2.0 tetap dapat di-fork, tetapi IDNBot harus menanggung seluruh pemeliharaan sendiri (termasuk patch keamanan) untuk codebase Node/Referensi F.js yang besar — biaya yang tidak sepadan bila Referensi D (aktif, MIT) tersedia. Satu-satunya nilai sisa: desain AgentFlow v2 sebagai referensi pola visual multi-agent, bila IDNBot kelak menambahkan perancang visual.
 
 ---
 
-## 6. Referensi S — Referensi S/refs ([tautan dihapus])
+## 6. Referensi S
 
 **Identifikasi:** Platform otomasi workflow fair-code (visual canvas + kode), dengan kapabilitas AI native (node AI berbasis Referensi F). Bukan agen personal — melainkan mesin workflow yang dapat meng-host node agen. **Terverifikasi** ([tautan dihapus]).
 
 ### Arsitektur & agent loop
 
-- Visual canvas: trigger → rantai node (fetch, transform, kirim). Node **AI Agent** (`@Referensi S/refs-nodes-reff.agent`) menjalankan loop ReAct internal: memanggil LLM, memeriksa apakah LLM ingin memakai tool, mengeksekusi tool, mengembalikan hasilnya, mengulang hingga jawaban final; `maxIterations` membatasi putaran (umumnya 5–10). **Belum terverifikasi** ke [tautan dihapus] primer (dari tutorial how2.sh + dokumentasi workflow komunitas — sekunder, tetapi konsisten).
+- Visual canvas: trigger → rantai node (fetch, transform, kirim). Node **AI Agent** (`@Referensi S/Referensi Referensi F`) menjalankan loop ReAct internal: memanggil LLM, memeriksa apakah LLM ingin memakai tool, mengeksekusi tool, mengembalikan hasilnya, mengulang hingga jawaban final; `maxIterations` membatasi putaran (umumnya 5–10). **Belum terverifikasi** ke [tautan dihapus] primer (dari tutorial how2.sh + dokumentasi workflow komunitas — sekunder, tetapi konsisten).
 - 1.500+ integrasi, 9.000+ template workflow. Mendukung MCP client dan MCP server (topik repo). **Terverifikasi** (README).
 - Mode eksekusi: regular dan queue (Redis + worker terpisah); queue mode gratis untuk self-host. **Belum terverifikasi** (findstack.com).
 
@@ -394,7 +394,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 - Community Edition tidak mencakup SSO (SAML/LDAP), environments, Git version control, log streaming, multi-main, projects, sharing workflow/kredensial, external secrets/storage (fitur Business/Enterprise dengan license key). **Belum terverifikasi** (13k.eu, berdasarkan docs resmi 23 Okt 2026).
 - Edisi self-hosted: Community (gratis), Registered Community (gratis, registrasi email membuka folder, debugging, custom execution data), Business, Enterprise. Semua edisi menjalankan perangkat lunak yang sama; lisensi membuka fitur. **Belum terverifikasi** (findstack.com).
-- Enkripsi kredensial memakai `N8N_ENCRYPTION_KEY` yang harus ditetapkan. **Belum terverifikasi** (mith.tech).
+- Enkripsi kredensial memakai `Referensi S` yang harus ditetapkan. **Belum terverifikasi** (mith.tech).
 
 ### Lisensi & kompatibilitas dengan opsi lisensi IDNBot
 
@@ -428,7 +428,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ---
 
-## 7. Referensi T — reft/reft ([tautan dihapus])
+## 7. Referensi T
 
 **Identifikasi:** Platform chatbot/AI agent yang bermula sebagai framework open-source (v12) lalu berpivot ke Referensi T Cloud (2023). **Poin kunci: repo saat ini bukan runtime self-hosted** — melainkan integrasi + devtools untuk Cloud. **Terverifikasi** ([tautan dihapus]).
 
@@ -482,7 +482,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ---
 
-## 8. Referensi U — Referensi U/refu ([tautan dihapus])
+## 8. Referensi U
 
 **Identifikasi:** Framework open-source Python untuk chatbot/voice assistant berbasis NLU + dialogue management (intents, stories/rules, custom actions). Paradigma pra-LLM; pendekatan LLM-native (CALM) hanya ada di produk komersial. **Terverifikasi** ([tautan dihapus]).
 
@@ -517,7 +517,7 @@ Semua sumber primer diakses pada **23 November 2026** (halaman GitHub di-crawl 2
 
 ### 9.1 Referensi V — refv-ai/refv (MIT, aktif)
 
-Visual builder Python untuk agen Referensi F/Referensi F dan pipeline RAG; dimiliki IBM sejak akuisisi DataStax (2025). **Belum terverifikasi** sebagian besarnya (sumber sekunder: SelfHostMap, promptquorum, primcast, Railway — semua diakses 23 Nov 2026).
+Visual builder Python untuk agen Referensi F dan pipeline RAG; dimiliki IBM sejak akuisisi DataStax (2025). **Belum terverifikasi** sebagian besarnya (sumber sekunder: SelfHostMap, promptquorum, primcast, Railway — semua diakses 23 Nov 2026).
 
 - **Lisensi:** MIT — kompatibel penuh dengan ketiga opsi IDNBot. **Belum terverifikasi** (konsisten di semua sumber sekunder).
 - **Arsitektur:** editor visual komponen (chat input, prompt, model, vector store, web search, custom Python); tiap flow diekspos sebagai API HTTP dan MCP server. Backend FastAPI + frontend React; Postgres 15+ (produksi; fallback SQLite), Redis untuk cache/queue multi-worker. **Belum terverifikasi**.
@@ -536,7 +536,7 @@ Platform otomasi workflow (alternatif Zapier/Make) dengan agen AI + MCP. **Belum
 - **Harga Cloud** (Okt 2026, sekunder): Free (5 user, 1.000 kredit/bln); Plus $20/bln; Team $200/bln. **Belum terverifikasi**.
 - **Rekomendasi: REJECT (sebagai core).** Alasan: mesin workflow (seperti Referensi S) bukan runtime agen; edisi MIT murni mematikan fitur agen; footprint 4 GB; riwayat keamanan 2026 bermasalah (perlu verifikasi). Nilai integrate (via MCP) lebih rendah daripada Referensi S karena ekosistemnya lebih kecil dan fitur agennya terkunci EE.
 
-### 9.3 Referensi X — refx/refx (AGPLv3, aktif)
+### 9.3 Referensi X — refx (AGPLv3, aktif)
 
 Platform developer code-first (Rust + Svelte + Postgres): skrip (Python/TS/Go/Bash/SQL/dll) menjadi API, job terjadwal, workflow, dan aplikasi internal; ada fitur AI agent. **Parsial** (docs resmi [tautan dihapus] untuk self-host + lisensi; sekunder SelfHostMap/exploreai untuk detail).
 
@@ -556,8 +556,8 @@ Legenda label: ✅ terverifikasi (primer) · ◐ parsial · ❓ belum terverifik
 | Kandidat | Jenis | Lisensi | Bintang | Rilis terakhir | RAM minimum / idle | Arsitektur | Scheduler | Multi-agent | Memory | Status | Rekomendasi |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **Referensi A** | Runtime agen personal | FSL-1.1-ALv2 ✅ (MIT utk wa-bridge/skill) | 116 ✅ | 0.8.x ✅ | **64 MB lantai terukur** ✅; ~65–75 MB idle 1 agen | 1 biner, 1 proses (Bun), SQLite ✅ | ✅ jobs, misi, webhook | ✅ mention + ask_agent | ✅ nightly pass + MEMORY.md | Aktif, umur 2 bln | **REJECT** (basis) / benchmark |
-| **Referensi C** (Referensi C) | Workspace coworker + governansi | MIT ✅ + Intelligence berlisensi terpisah ✅ | 13.190 ✅ | v1.1.x ✅ | — (K8s ~3,15 vCPU ✅) | K8s/Docker, Postgres, komputer/bot ✅ | ✅ Routines (lantai 15 mnt) | ◐ handoff bot | ✅ via Intelligence (berlisensi) | Aktif, umur 3 bln | **REJECT** / pantau AG-UI |
-| **Referensi D** (Referensi D) | Runtime agen personal | **MIT** ✅ | 50.270 ✅ | v0.4.1 ✅ | — (klaim "low", tanpa angka) | 1 gateway Python, WebUI+TUI ✅ | ✅ automasi, trigger, goals | ◐ subagent, @mention | ✅ Dream (Markdown + Git) | Sangat aktif | **INTEGRATE** (kandidat reuse utama) |
+| **Referensi C** (pengembang Referensi C) | Workspace coworker + governansi | MIT ✅ + Intelligence berlisensi terpisah ✅ | 13.190 ✅ | v1.1.x ✅ | — (K8s ~3,15 vCPU ✅) | K8s/Docker, Postgres, komputer/bot ✅ | ✅ Routines (lantai 15 mnt) | ◐ handoff bot | ✅ via Intelligence (berlisensi) | Aktif, umur 3 bln | **REJECT** / pantau AG-UI |
+| **Referensi D** (pengembang Referensi D) | Runtime agen personal | **MIT** ✅ | 50.270 ✅ | v0.4.1 ✅ | — (klaim "low", tanpa angka) | 1 gateway Python, WebUI+TUI ✅ | ✅ automasi, trigger, goals | ◐ subagent, @mention | ✅ Dream (Markdown + Git) | Sangat aktif | **INTEGRATE** (kandidat reuse utama) |
 | **Referensi Q** | Platform aplikasi LLM | Referensi Q OSL (Apache 2.0 + syarat) ◐ | 161.679 ✅ | v1.20.0 ❓ (18 Nov 2026) | **min 4 GiB** ✅; idle ~2,3–3 GB ❓ | 15–16 container ❓ | — | — | ✅ RAG + memori percakapan | Sangat aktif | **REJECT** |
 | **Referensi R** | Visual builder agen | Apache 2.0 ◐ (enterprise komersial) | 55.583 ✅ | 3.1.4 (29 Jul 2026) ❓ | — (~1 GB ❓) | Node.js, 1 container, SQLite | — | ✅ AgentFlow v2 ❓ | ◐ node memori Referensi F | **ARCHIVED / EOL 31 Agu 2026** ✅ | **REJECT** |
 | **Referensi S** | Otomasi workflow + node AI | Sustainable Use License ✅ (fair-code, bukan OSI) | 211.792 ✅ | mingguan ✅ | direk. 4 GB ❓; idle ~300–500 MB ❓ | Node.js, Docker, SQLite/Postgres | ✅ Schedule Trigger ❓ | — (rantai node) | ◐ Window Buffer ❓ | Sangat aktif | **REJECT** core / **INTEGRATE** eksternal |
@@ -582,7 +582,7 @@ Legenda label: ✅ terverifikasi (primer) · ◐ parsial · ❓ belum terverifik
 - [ ] **Ukur footprint Referensi D** (instalasi, idle, 1 agen, saat turn) di perangkat target — penentu keputusan fork vs bangun-baru.
 - [ ] Klarifikasi dari docs primer Referensi D: apakah sandbox `bwrap` aktif default atau opt-in; perilaku replay jadwal yang terlewat; mekanisme multi-agent formal.
 - [ ] Verifikasi teks LICENSE Referensi Q (kondisi multi-tenant + logo) dan teks LICENSE Referensi S (SUL) dari berkas primer sebelum keputusan integrasi final.
-- [ ] Pantau Thread 07: perubahan lisensi Referensi A (sudah berubah sekali dalam 2 bulan), harga lisensi produksi Referensi C Intelligence, nasib Referensi R Cloud, dan advisories keamanan Referensi W.
+- [ ] Pantau Thread 07: perubahan lisensi Referensi A (sudah berubah sekali dalam 2 bulan), harga lisensi produksi pengembang Referensi C Intelligence, nasib Referensi R Cloud, dan advisories keamanan Referensi W.
 - [ ] Referensi E & Referensi B (mandat Thread 01) tidak dicakup trek ini — pastikan trek lain menanganinya; keduanya adalah pembanding langsung terdekat IDNBot.
 - [ ] Harga-harga yang belum terverifikasi (Referensi Q Cloud, Referensi T Cloud, Referensi S Cloud, Intelligence) tidak dipakai sebagai dasar keputusan apa pun di laporan ini.
 
@@ -594,20 +594,20 @@ Format: ID | sumber | jenis | tanggal akses | klaim yang didukung | label
 
 | ID | Sumber | Jenis | Tgl akses | Klaim yang didukung | Label |
 |---|---|---|---|---|---|
-| S01 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
-| S02 | [tautan dihapus] | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
-| S03 | [tautan dihapus] | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
-| S04 | [tautan dihapus] | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
-| S05 | [tautan dihapus] | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
-| S06 | [tautan dihapus] | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
-| S07 | [tautan dihapus] | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
-| S08 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
-| S09 | [tautan dihapus] | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
-| S10 | [tautan dihapus] | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
+| S01 | [tautan Referensi A dihapus] (repo + README) | repo | 23 Nov 2026 | Lisensi FSL-1.1-ALv2 + pengecualian MIT; 116 bintang/13 fork/868 commit/31 rilis; dibuat 11 Sep 2026; fitur, instalasi, Nougate, Pro tertutup, CLA | Terverifikasi |
+| S02 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu biner, tanpa runtime tambahan; bukan model; bukan cloud; 64 MB; Pi 4 2 GB; tool & memori | Terverifikasi |
+| S03 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Satu proses; alur pesan; access gate; antrean per-chat; SQLite per langkah; mention_max_hops=5; ask_agent; approval gate; provider Anthropic/OpenAI-compatible | Terverifikasi |
+| S04 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Semua angka footprint (64 MB lantai 17 Okt 2026; idle; boot peak; disk 95 MB; CPU 0,17–0,18%; CLI eksternal 324/187 MB) | Terverifikasi |
+| S05 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Pi 4/5, VPS 512 MB; per agen 0,4 MB; daemon 73,3 MB vs MCP Node 91,5 MB | Terverifikasi |
+| S06 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Edisi Community; biner ~89 MB; Nougate off ~1,3 MB; Pro tidak publik | Terverifikasi |
+| S07 | [tautan Referensi A dihapus] | dok | 23 Nov 2026 | Biaya jalan; nightly pass off default; tidak phone home; larangan produk pesaing | Terverifikasi |
+| S08 | [tautan Referensi C dihapus] (repo + README) | repo | 23 Nov 2026 | MIT + Intelligence terpisah; 13.190 bintang/1.650 fork/47 rilis; dibuat 17 Agu 2026; arsitektur 3 bagian; K8s 3,15 vCPU; Routines; CEL fail-closed; gateway audit-first; API; sign-in; manajemen | Terverifikasi |
+| S09 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | Pengumuman 19 Agu 2026; status alpha awal; kebutuhan lisensi Intelligence | Belum terverifikasi |
+| S10 | [tautan Referensi C dihapus] | artikel | 23 Nov 2026 | v0.2.0 12 Okt 2026; 19 rilis/2 bulan; handoff bot v0.0.5; routines terjadwal | Belum terverifikasi |
 | S11 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | MIT; 50.270 bintang/8.761 fork/5.397 commit/23 rilis; dibuat 1 Feb 2026; v0.4.1; gateway Python; WebUI+TUI; 15+ kanal; MCP; Dream; Automations; instalasi | Terverifikasi |
 | S12 | [tautan dihapus] (repo) | repo | 23 Nov 2026 | Proyek "Referensi D" kedua: MCP host, Apache-2.0, maintenance mode/arsip, digantikan MCP Go SDK + mmmcp | Terverifikasi |
 | S13 | [tautan dihapus] | ulasan | 23 Nov 2026 | Inti ~4K baris; audit keamanan Feb 2026 + patch; 20 provider/14 kanal | Belum terverifikasi |
-| S14 | [tautan dihapus] | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.refd | Belum terverifikasi |
+| S14 | [tautan direktori dihapus] | ulasan | 23 Nov 2026 | Sandbox opt-in (bwrap/Seatbelt); tanpa telemetri; jadwal terlewat tak di-replay; Dream Markdown; ~/.refd | Belum terverifikasi |
 | S15 | [tautan dihapus] | catatan rilis | 23 Nov 2026 | v0.1.5 (6 Apr 2026): Dream dua tahap + Git versioning; sandbox bwrap; non-root; exec tak bocorkan env | Belum terverifikasi |
 | S16 | [tautan dihapus] (repo + README) | repo | 23 Nov 2026 | 161.679 bintang/25.536 fork/15.433 commit/173 rilis; dibuat 12 Apr 2023; min CPU 2 core/RAM 4 GiB; Referensi Q Open Source License (Apache 2.0 + syarat); fitur Workflow/RAG/Agent/LLMOps | Terverifikasi |
 | S17 | [tautan dihapus] | ulasan hands-on | 23 Nov 2026 | Pengujian 12 Nov 2026 (v1.19.0): 15 container, 11,4 GB image, idle ~3 GB; harga Cloud Professional $59/Team $159; larangan multi-tenant + logo | Belum terverifikasi |
@@ -635,8 +635,8 @@ Format: ID | sumber | jenis | tanggal akses | klaim yang didukung | label
 | S39 | [tautan dihapus] | direktori | 23 Nov 2026 | Community murni matikan agents/chat/SSO/audit; min 2 vCPU/4 GB; insiden keamanan musim panas 2026; harga Plus $20/Team $200 | Belum terverifikasi |
 | S40 | [tautan dihapus] | dok | 23 Nov 2026 | AGPLv3; min 2 CPU/4 GB/20 GB disk; server + worker + Postgres; tanpa phone-home/license server di OSS | Terverifikasi |
 | S41 | [tautan dihapus] | direktori | 23 Nov 2026 | v1.881.1 (21 Nov 2026); image CE mengandung proprietary (larang jual/wrap/modifikasi); LICENSE berubah 26 Okt 2026; telemetri harian | Belum terverifikasi |
-| S42 | [tautan dihapus] | direktori | 23 Nov 2026 | Referensi C sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
+| S42 | [tautan Referensi C dihapus] | direktori | 23 Nov 2026 | Referensi C sebagai template (bukan produk); Postgres; kredensial model terenkripsi | Belum terverifikasi |
 
-**Catatan registry:** pencarian harga Referensi A Pro/Cloud (23 Nov 2026, [tautan dihapus] + pencarian web) tidak menemukan harga yang dipublikasikan — dicatat "tidak tersedia" di seksi 1. Pencarian angka RAM resmi Referensi D, Referensi R, Referensi T, dan Referensi U di README/doks masing-masing juga tidak menemukan angka — dicatat "tidak tersedia" di seksi masing-masing.
+**Catatan registry:** pencarian harga Referensi A Pro/Cloud (23 Nov 2026, [tautan Referensi A dihapus] + pencarian web) tidak menemukan harga yang dipublikasikan — dicatat "tidak tersedia" di seksi 1. Pencarian angka RAM resmi Referensi D, Referensi R, Referensi T, dan Referensi U di README/doks masing-masing juga tidak menemukan angka — dicatat "tidak tersedia" di seksi masing-masing.
 
 *— Akhir laporan trek (b). Disusun 23 November 2026 untuk Thread 01 IDNBot v6. Berkas ini tidak mengubah apa pun di `~/workspace/idnbot-framework/v6/`.*

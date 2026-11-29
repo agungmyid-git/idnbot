@@ -58,7 +58,7 @@ var composed = map[string]string{
 	"Folder vault tidak ditemukan: ": "Folder vault tidak ditemukan: D:\\Vault — salin path folder vault dari File Explorer.",
 	"Token ditolak Telegram: ":       "Token ditolak Telegram: token sudah tidak berlaku (mungkin sudah di-/revoke) — pakai token terbaru dari @BotFather. (Unauthorized)",
 	"Komputer ini tidak bisa menghubungi server Telegram (api.telegram.org) — token belum diperiksa. ": "Komputer ini tidak bisa menghubungi server Telegram (api.telegram.org) — token belum diperiksa. " +
-		"Kemungkinan jaringan kantor/sekolah memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. " +
+		"Kemungkinan jaringan kantor/publik memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. " +
 		"Coba jaringan lain (mis. hotspot HP). (dial tcp: timeout)",
 }
 
@@ -114,5 +114,16 @@ func TestCoverage(t *testing.T) {
 	}
 	if len(missing) > 0 {
 		t.Fatalf("%d pesan belum diterjemahkan:\n%s", len(missing), strings.Join(missing, "\n"))
+	}
+}
+
+func TestUpdateHintsTranslated(t *testing.T) {
+	for _, s := range []string{
+		`folder program /data/idnbot/bin hanya-baca — layanan systemd IDNBot mengunci folder ini; jalankan "sudo /data/idnbot/bin/idnbot install" sekali untuk membukanya (data tetap)`,
+		`folder program /x ada di partisi hanya-baca — pasang ulang dengan izin tulis (mis. "sudo mount -o remount,rw" dan ubah ro→rw di /etc/fstab)`,
+	} {
+		if EN(s) == s {
+			t.Errorf("belum diterjemahkan: %s", s)
+		}
 	}
 }

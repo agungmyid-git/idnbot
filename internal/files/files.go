@@ -29,10 +29,14 @@ const MaxBytes = 20 << 20
 
 // Meta adalah keterangan berkas tersimpan.
 type Meta struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Size    int64  `json:"size"`
-	Kind    string `json:"kind"` // pdf | text
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	Kind string `json:"kind"` // pdf | text | image
+	MIME string `json:"mime,omitempty"`
+	// Scanned: PDF tanpa lapisan teks (hasil pindaian) — dikirim langsung ke
+	// model yang bisa membaca PDF.
+	Scanned bool   `json:"scanned,omitempty"`
 	Source  string `json:"source"`
 	Created string `json:"created"`
 }
@@ -50,6 +54,9 @@ func KindOf(name string, head []byte) string {
 	if bytes.HasPrefix(head, []byte("%PDF")) {
 		return "pdf"
 	}
+	if ImageMIME(head) != "" {
+		return "image"
+	}
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".txt", ".md", ".csv", ".json", ".log":
 		if utf8.Valid(head) {
@@ -57,6 +64,44 @@ func KindOf(name string, head []byte) string {
 		}
 	}
 	return ""
+}
+
+// ImageMIME mengenali gambar dari isinya (JPEG, PNG, WebP, GIF); "" bila bukan.
+func ImageMIME(head []byte) string {
+	switch {
+	case bytes.HasPrefix(head, []byte{0xFF, 0xD8, 0xFF}):
+		return "image/jpeg"
+	case bytes.HasPrefix(head, []byte("\x89PNG\r\n\x1a\n")):
+		return "image/png"
+	case len(head) >= 12 && string(head[:4]) == "RIFF" && string(head[8:12]) == "WEBP":
+		return "image/webp"
+	case bytes.HasPrefix(head, []byte("GIF8")):
+		return "image/gif"
+	}
+	return ""
+}
+
+// Image membaca lampiran yang dilihat langsung oleh model: gambar, atau PDF
+// hasil pindaian (tanpa teks). Dokumen biasa dibaca lewat Text.
+func (s *Store) Image(ref string) (string, []byte, error) {
+	m, err := s.Get(ref)
+	if err != nil {
+		return "", nil, err
+	}
+	switch {
+	case m.Kind == "image":
+	case m.Kind == "pdf" && m.Scanned:
+	default:
+		return "", nil, fmt.Errorf("berkas %s bukan gambar/PDF pindaian", m.ID)
+	}
+	data, err := os.ReadFile(s.dataPath(m.ID))
+	if err != nil {
+		return "", nil, err
+	}
+	if m.Kind == "pdf" {
+		return "application/pdf", data, nil
+	}
+	return ImageMIME(data), data, nil
 }
 
 // Save menyimpan isi berkas; jenis yang tidak didukung ditolak.
@@ -69,17 +114,24 @@ func (s *Store) Save(name string, data []byte, source string) (*Meta, error) {
 	}
 	kind := KindOf(name, data[:min(len(data), 4096)])
 	if kind == "" {
-		return nil, errors.New("jenis berkas belum didukung — kirim PDF, TXT, MD, atau CSV")
+		return nil, errors.New("jenis berkas belum didukung — kirim PDF, TXT, MD, CSV, atau gambar (JPG/PNG/WebP)")
 	}
 	b := make([]byte, 8)
 	rand.Read(b)
 	m := &Meta{ID: "f_" + hex.EncodeToString(b), Name: cleanName(name), Size: int64(len(data)), Kind: kind,
-		Source: source, Created: time.Now().UTC().Format(time.RFC3339)}
+		Source: source, Created: time.Now().UTC().Format(time.RFC3339), MIME: ImageMIME(data[:min(len(data), 16)])}
 	if err := os.MkdirAll(s.dir, 0o750); err != nil {
 		return nil, err
 	}
 	if err := os.WriteFile(s.dataPath(m.ID), data, 0o640); err != nil {
 		return nil, err
+	}
+	if kind == "pdf" {
+		if text, n, err := pdfText(s.dataPath(m.ID), ""); err == nil && n > 0 && len(strings.TrimSpace(pageHeadRe.ReplaceAllString(text, ""))) < 10*n {
+			m.Scanned = true // hampir tanpa teks per halaman
+		} else if err != nil {
+			m.Scanned = true // tidak terbaca sebagai teks
+		}
 	}
 	meta, _ := json.Marshal(m)
 	if err := os.WriteFile(filepath.Join(s.dir, m.ID+".json"), meta, 0o640); err != nil {
@@ -128,12 +180,18 @@ func (s *Store) Get(ref string) (*Meta, error) {
 // halaman (kosong = semua). Mengembalikan teks dan jumlah halaman.
 func (s *Store) Text(m *Meta, pages string) (string, int, error) {
 	path := s.dataPath(m.ID)
+	if m.Kind == "image" {
+		return "", 0, errors.New("ini gambar, bukan dokumen teks — isinya sudah terlampir untuk dilihat langsung (bila model mendukung gambar)")
+	}
 	if m.Kind == "text" {
 		data, err := os.ReadFile(path)
 		return string(data), 0, err
 	}
 	return pdfText(path, pages)
 }
+
+// pageHeadRe adalah judul halaman yang ditambahkan pdfText.
+var pageHeadRe = regexp.MustCompile(`(?m)^--- Halaman \d+ ---$`)
 
 var rangeRe = regexp.MustCompile(`^\s*(\d+)\s*(?:-\s*(\d+))?\s*$`)
 

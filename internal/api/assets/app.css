@@ -239,3 +239,24 @@ tr:last-child td { border-bottom: 0; }
 html.i18n-pending .main, html.i18n-pending .sidebar { visibility: hidden; }
 .upd-link { display: block; margin: -2px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--warn); text-decoration: none; }
 .upd-link:hover { text-decoration: underline; }
+.tg-login { display: grid; gap: 10px; margin: 6px 0 12px; text-align: left; }
+.tg-login .tg-send { width: 100%; }
+.tg-login .tg-step { display: grid; gap: 10px; }
+.tg-login .tg-code { width: 100%; font-size: 22px; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
+.tg-login .tg-resend { justify-self: center; }
+.login-alt { text-align: left; margin-top: 4px; }
+.login-alt summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.login-alt[open] summary { margin-bottom: 8px; }
+.login-alt .login-token-row, .login-alt .field, .login-alt .row { display: flex; gap: 8px; }
+.login-alt input { flex: 1; min-width: 0; margin: 0 !important; }
+.login-alt button { width: auto !important; }
+.linkish { background: none !important; border: 0 !important; padding: 0 0 0 6px !important; color: var(--muted) !important; font-size: 12px !important; font-weight: 500 !important; text-decoration: underline; cursor: pointer; }
+.linkish:hover { color: var(--text) !important; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; cursor: pointer; }
+.tg-login .check { justify-self: start; font-size: 13.5px; }
+.tg-login .check input { width: auto !important; margin: 0 !important; flex: none; }
+.tg-login .tg-resend { width: auto !important; background: none !important; border: 0 !important; color: var(--muted) !important; text-decoration: underline; font-weight: 500 !important; padding: 2px 6px !important; }
+.tg-login .tg-resend:hover { color: var(--text) !important; }
+.foot-links { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.foot-links .linkish { padding: 0 !important; }
+.foot-links .credit { margin-left: auto; }

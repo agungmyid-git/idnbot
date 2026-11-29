@@ -146,10 +146,11 @@ func historyMessages(hist []store.Message, prompt, me string, names map[string]s
 	if idx >= 0 {
 		before, after = hist[:idx], hist[idx+1:]
 	}
-	if len(before) > 10 {
-		before = before[len(before)-10:]
+	if len(before) > historyWindow {
+		before = before[len(before)-historyWindow:]
 	}
 	conv := func(m store.Message) gateway.Message {
+		m.Content = trimHistory(m.Content)
 		if m.Role != "assistant" {
 			return gateway.Message{Role: gateway.RoleUser, Content: m.Content}
 		}

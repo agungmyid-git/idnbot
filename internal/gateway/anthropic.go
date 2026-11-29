@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -205,10 +206,22 @@ func toAnthropicMessages(conv []Message) ([]anthropic.BetaMessageParam, error) {
 	for _, m := range conv {
 		switch m.Role {
 		case RoleUser:
-			if strings.TrimSpace(m.Content) == "" {
+			if strings.TrimSpace(m.Content) == "" && len(m.Images) == 0 {
 				continue
 			}
-			appendUser(anthropic.NewBetaTextBlock(m.Content))
+			var blocks []anthropic.BetaContentBlockParamUnion
+			for _, img := range m.Images {
+				if img.IsPDF() {
+					blocks = append(blocks, anthropic.NewBetaDocumentBlock(anthropic.BetaBase64PDFSourceParam{Data: base64.StdEncoding.EncodeToString(img.Data)}))
+					continue
+				}
+				blocks = append(blocks, anthropic.NewBetaImageBlock(anthropic.BetaBase64ImageSourceParam{
+					Data: base64.StdEncoding.EncodeToString(img.Data), MediaType: anthropic.BetaBase64ImageSourceMediaType(img.MIME)}))
+			}
+			if strings.TrimSpace(m.Content) != "" {
+				blocks = append(blocks, anthropic.NewBetaTextBlock(m.Content))
+			}
+			appendUser(blocks...)
 		case RoleTool:
 			content := m.Content
 			if strings.TrimSpace(content) == "" {

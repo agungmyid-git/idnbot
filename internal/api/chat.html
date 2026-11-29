@@ -16,6 +16,12 @@
   .threads-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 14px 10px; }
   .threads-head b { font-size: 14px; }
   .thread-list { overflow-y: auto; flex: 1; padding: 0 8px 10px; }
+  .search-row { padding: 0 12px 8px; }
+  .search-row input { width: 100%; padding: 7px 10px; font-size: 13.5px; }
+  .hit { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); border: 0; border-radius: var(--radius-sm); padding: 8px 10px; font-weight: 400; font-size: 13px; line-height: 1.45; white-space: normal; }
+  .hit:hover { background: var(--surface-2); }
+  .hit .m { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; display: flex; justify-content: space-between; gap: 8px; }
+  .hit mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
   .thread { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border-radius: var(--radius-sm); cursor: pointer; text-align: left; background: transparent; border: 0; color: var(--text); font-weight: 400; }
   .thread:hover { background: var(--surface-2); }
   .thread.active { background: var(--accent-soft); }
@@ -99,6 +105,8 @@
         <div class="threads">
           <div class="threads-head"><b>Percakapan</b><button class="small" id="new-btn">+ Chat baru</button></div>
           <div class="newmenu hidden" id="newmenu"></div>
+          <div class="search-row"><input type="search" id="chat-q" placeholder="🔎 Cari di semua percakapan…" aria-label="Cari di semua percakapan"></div>
+          <div class="thread-list hidden" id="hits"></div>
           <div class="thread-list" id="threads"><div class="empty" style="padding:10px">memuat…</div></div>
         </div>
         <div class="conv">
@@ -111,7 +119,7 @@
           <div class="log" id="log"></div>
           <div class="mentions" id="mentions"></div>
           <div class="composer" id="composer">
-            <input type="file" id="file-in" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain" class="hidden">
+            <input type="file" id="file-in" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,image/jpeg,image/png,image/webp,image/gif" class="hidden">
             <button class="ghost icon" id="attach" title="Lampirkan PDF / TXT / MD / CSV (maks 20 MB)" aria-label="Lampirkan berkas">📎</button>
             <textarea id="input" rows="1" placeholder="Tulis pesan…" title="Enter untuk kirim, Shift+Enter untuk baris baru"></textarea>
             <button id="send">Kirim</button>
@@ -319,6 +327,36 @@ async function openThread(t) {
   } catch (e) { if (e.message !== 'unauthorized') addRow('sys', 'Gagal memuat percakapan: ' + e.message); }
   if (!isTelegram(cur.id)) $('input').focus();
 }
+// ---------- Cari di semua percakapan ----------
+let searchTimer = null;
+const escHTML = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function runSearch() {
+  const q = $('chat-q').value.trim(), hitsBox = $('hits');
+  $('threads').classList.toggle('hidden', !!q); hitsBox.classList.toggle('hidden', !q);
+  if (!q) return;
+  hitsBox.innerHTML = '<div class="empty" style="padding:10px">' + (IDN.tr ? IDN.tr('Mencari…') : 'Mencari…') + '</div>';
+  let r; try { r = await api('/api/v1/messages/search?q=' + encodeURIComponent(q)); } catch (e) { hitsBox.innerHTML = ''; return; }
+  if ($('chat-q').value.trim() !== q) return;
+  hitsBox.innerHTML = '';
+  if (!r.hits.length) { hitsBox.innerHTML = '<div class="empty" style="padding:10px">' + (IDN.tr ? IDN.tr('Tidak ada percakapan yang cocok.') : 'Tidak ada percakapan yang cocok.') + '</div>'; return; }
+  r.hits.forEach(h => {
+    const who = h.role === 'assistant' ? displayName(agentOf(h.agent_id)) : (IDN.lang === 'en' ? 'You' : 'Kamu');
+    const b = el('button', { class: 'hit' });
+    b.append(el('div', { class: 'm' }, el('span', { text: who + (h.channel === 'telegram' ? ' · Telegram' : '') }), el('span', { text: shortTime(h.created_at) })));
+    const snip = el('div'); snip.innerHTML = escHTML(h.snippet).replace(/\[\[/g, '<mark>').replace(/\]\]/g, '</mark>');
+    b.append(snip);
+    b.onclick = async () => {
+      $('chat-q').value = ''; runSearch();
+      const t = threads.find(x => x.id === h.session_id) || { id: h.session_id, channel: h.channel, kind: 'direct', title: h.title };
+      await openThread(t);
+      if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open');
+    };
+    hitsBox.append(b);
+  });
+}
+$('chat-q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 250); });
+$('chat-q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('chat-q').value = ''; runSearch(); } });
+
 async function loadThreads() {
   try { threads = (await api('/api/v1/sessions')).sessions || []; renderThreads(); }
   catch (e) { if (e.message !== 'unauthorized') $('threads').innerHTML = '<div class="empty" style="padding:10px">Gagal memuat.</div>'; }
@@ -340,7 +378,7 @@ async function waitTask(taskId, row) {
 async function send() {
   let text = $('input').value.trim();
   if (!text || busy) return;
-  if (attached) { text += '\n\n[Berkas dari pemilik: ' + attached.name + ' — ' + attached.ref + '. Baca isinya dengan file_read.]'; attached = null; $('attach').textContent = '📎'; $('attach').title = 'Lampirkan berkas'; }
+  if (attached) { text += attached.image ? '\n\n[Gambar dari pemilik: ' + attached.name + ' — ' + attached.ref + ']' : '\n\n[Berkas dari pemilik: ' + attached.name + ' — ' + attached.ref + '. Baca isinya dengan file_read.]'; attached = null; $('attach').textContent = '📎'; $('attach').title = 'Lampirkan berkas'; }
   busy = true; $('send').disabled = true;
   $('input').value = ''; autosize();
   if ($('log').querySelector('.empty-conv')) $('log').innerHTML = '';
@@ -379,7 +417,7 @@ $('file-in').onchange = async () => {
     const r = await fetch('/api/v1/files', { method: 'POST', headers: IDN.headers(), body: fd });
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((body.error && (body.error.message || body.error)) || ('HTTP ' + r.status));
-    attached = { ref: body.ref, name: body.file.name };
+    attached = { ref: body.ref, name: body.file.name, image: body.file.kind === 'image' };
     $('attach').textContent = '📄'; $('attach').title = 'Terlampir: ' + attached.name + ' (klik untuk ganti)';
     if (!$('input').value.trim()) $('input').value = 'Tolong baca dan ringkas berkas ini.';
     addRow('sys', '📎 ' + attached.name + ' siap dikirim bersama pesan berikutnya.');
@@ -392,8 +430,13 @@ $('back-btn').onclick = () => $('shell').classList.remove('open');
 async function start() {
   await loadAgents();
   await loadThreads();
-  const want = new URLSearchParams(location.search).get('agent');
+  const qs = new URLSearchParams(location.search), want = qs.get('agent'), wantSession = qs.get('session');
   if (want && agents[want]) { startDirect(want); history.replaceState(null, '', '/chat'); return; }
+  if (wantSession) {
+    history.replaceState(null, '', '/chat');
+    const t = threads.find(x => x.id === wantSession);
+    if (t) { await openThread(t); if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open'); return; }
+  }
   const known = threads.find(t => t.id === cur.id);
   if (known) await openThread(known);
   else if (threads.length && !store.get('idnbot-session')) await openThread(threads[0]);

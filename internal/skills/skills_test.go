@@ -82,8 +82,8 @@ func TestLoadBuiltinAndDir(t *testing.T) {
 
 func TestLoadMissingDir(t *testing.T) {
 	set, _, err := Load(filepath.Join(t.TempDir(), "tidak-ada"), nil)
-	if err != nil || len(set.List()) != 4 {
-		t.Fatalf("seharusnya 4 skill bawaan: %v %v", set.List(), err)
+	if err != nil || len(set.List()) != 5 {
+		t.Fatalf("seharusnya 5 skill bawaan: %v %v", set.List(), err)
 	}
 }
 

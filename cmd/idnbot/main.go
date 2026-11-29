@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"github.com/agungmyid-git/idnbot"
+	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/backup"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/ghub"
@@ -41,16 +43,52 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/netx"
 	"github.com/agungmyid-git/idnbot/internal/observability"
+	"github.com/agungmyid-git/idnbot/internal/report"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
+	"github.com/agungmyid-git/idnbot/internal/service"
 	"github.com/agungmyid-git/idnbot/internal/setup"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/sysmon"
+	"github.com/agungmyid-git/idnbot/internal/tidy"
 	"github.com/agungmyid-git/idnbot/internal/tools"
 )
 
 func main() {
+	// `idnbot install | uninstall | service`: layanan systemd (Linux/STB).
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "install":
+			fs := flag.NewFlagSet("install", flag.ExitOnError)
+			o := service.Options{}
+			fs.StringVar(&o.Dir, "dir", "", "folder pemasangan (bawaan /opt/idnbot, atau folder pemasangan lama)")
+			fs.StringVar(&o.Data, "data", "", "folder data (bawaan <dir>/data, atau data pemasangan lama)")
+			fs.StringVar(&o.User, "user", "", "pengguna sistem yang menjalankan IDNBot (bawaan idnbot)")
+			fs.IntVar(&o.Port, "port", 0, "port dashboard (bawaan 47200)")
+			fs.BoolVar(&o.DryRun, "dry-run", false, "tampilkan langkah tanpa mengubah sistem")
+			fs.Parse(os.Args[2:])
+			if err := service.Install(o); err != nil {
+				fmt.Fprintln(os.Stderr, "idnbot install:", err)
+				os.Exit(1)
+			}
+			return
+		case "uninstall":
+			if err := service.Uninstall(os.Stdout, len(os.Args) > 2 && os.Args[2] == "--dry-run"); err != nil {
+				fmt.Fprintln(os.Stderr, "idnbot uninstall:", err)
+				os.Exit(1)
+			}
+			return
+		case "service":
+			service.Status(os.Stdout)
+			return
+		case "version", "--version", "-v":
+			fmt.Println("IDNBot", version.String(), version.Commit())
+			return
+		}
+	}
 	// `idnbot diag`: diagnosis koneksi ke Telegram dan API model.
 	if len(os.Args) > 1 && os.Args[1] == "diag" {
 		if os.Getenv("IDNBOT_IPV4") == "1" {
@@ -176,6 +214,15 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		return err
 	}
 	log := observability.NewLogger(cfg.LogLevel)
+	// Rahasia IDNBot sendiri selalu disamarkan sebelum teks dikirim ke model.
+	secrets := []string{cfg.TelegramToken, cfg.AnthropicAPIKey, cfg.VikeyAPIKey, cfg.DirectAPIKey, cfg.AuthToken, cfg.GitHubToken, cfg.SearchKey, cfg.WAToken, cfg.WAAppSecret, cfg.WAVerifyToken}
+	for _, p := range cfg.Providers {
+		secrets = append(secrets, p.APIKey)
+	}
+	for _, m := range cfg.MCPServers {
+		secrets = append(secrets, m.Token)
+	}
+	gateway.SetSecrets(secrets)
 
 	// Pemulihan cadangan yang disiapkan dari dashboard dipasang di sini,
 	// saat database belum dibuka (cadangan pengaman dibuat lebih dulu).
@@ -377,6 +424,26 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	// Berkas kiriman pemilik (PDF, TXT, MD, CSV) dan tool pembacanya.
 	fileStore := files.NewStore(cfg.FilesDir)
+	if err := tools.RegisterChatTools(toolReg, st); err != nil {
+		return err
+	}
+	if err := tools.RegisterScheduleTools(toolReg, st, tools.ScheduleFuncs{
+		Resolve: func(when, cron string) (string, time.Time, error) {
+			if strings.TrimSpace(when) != "" {
+				c, err := scheduler.ParseNatural(when)
+				if err != nil {
+					return "", time.Time{}, err
+				}
+				cron = c
+			}
+			next, err := scheduler.NextRun(cron, scheduler.Now())
+			return cron, next, err
+		},
+		Describe: func(c string) string { return scheduler.Describe(c, "id") },
+		Max:      50,
+	}); err != nil {
+		return err
+	}
 	if err := tools.RegisterFileTools(toolReg, fileStore); err != nil {
 		return err
 	}
@@ -387,7 +454,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 	}
 	// Server MCP: tool dari server didaftarkan saat mulai (paralel, maks 20 dtk).
-	mcpStatus := connectMCP(ctx, cfg.MCPServers, toolReg, log)
+	mcpStatus := connectMCP(ctx, cfg.MCPServers, mcpEnv(filepath.Dir(cfg.DBPath)), toolReg, log)
 	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
 	var vlt *vault.Vault
 	if cfg.VaultDir != "" {
@@ -424,6 +491,11 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			}()
 		}
 	}
+	if cfg.WebSearch {
+		if err := toolReg.Register(tools.NewWebSearchTool(tools.SearchConfig{Provider: cfg.SearchProvider, Key: cfg.SearchKey, URL: cfg.SearchURL})); err != nil {
+			return err
+		}
+	}
 	if cfg.WebFetchEnabled {
 		if err := toolReg.Register(tools.NewWebFetchTool()); err != nil {
 			return err
@@ -435,6 +507,18 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		loop.SetVault(vlt)
 	}
 	loop.SetMaxSteps(cfg.MaxSteps)
+	loop.SetGuestCap(cfg.GuestCapIDR)
+	loop.SetImages(fileStore.Image) // foto dari Telegram/dashboard dilihat model yang mendukung gambar
+	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
+		return err
+	}
+	// Misi: tujuan besar dikerjakan langkah demi langkah di latar.
+	missions := mission.New(st, loop, log)
+	// Perapian memori tiap malam (profil orang + gabung memori dobel).
+	tidier := tidy.New(st, mem, loop, log)
+	if err := mission.RegisterTool(toolReg, missions); err != nil {
+		return err
+	}
 	// Skill dimuat saat start dan dimuat ulang (tanpa restart) setelah
 	// pemilik menyetujui/menonaktifkan draf skill.
 	var (
@@ -543,6 +627,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		if err != nil {
 			return fmt.Errorf("kanal Telegram: %w", err)
 		}
+		if v := os.Getenv("IDNBOT_TELEGRAM_API"); v != "" { // server Bot API sendiri / pengujian
+			tg.SetAPIBase(strings.TrimRight(v, "/"))
+		}
 		tg.OnFile = func(name string, data []byte) (string, error) {
 			m, err := fileStore.Save(name, data, "telegram")
 			if err != nil {
@@ -550,8 +637,17 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			}
 			return "file:" + m.ID, nil
 		}
+		if tr := pickTranscriber(cfg); tr != nil && os.Getenv("IDNBOT_TRANSCRIBE") != "0" {
+			log.Info("pesan suara Telegram aktif", "penyedia", tr.Name, "model", tr.Model)
+			tg.OnVoice = func(ctx context.Context, audio []byte, name string) (string, error) {
+				cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+				defer cancel()
+				return tr.Transcribe(cctx, audio, name)
+			}
+		}
 		router := channel.NewRouter(st, loop, mem, nil, log)
 		router.Commands = drafter.HandleCommand
+		router.Tools = toolReg
 		notifyTargets = append(notifyTargets, tg)
 		go func() {
 			for {
@@ -592,6 +688,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 	}()
 
+	var hookNotify func(ctx context.Context, text string) error
 	if len(notifyTargets) > 0 {
 		notify := func(ctx context.Context, text string) error {
 			var errs []error
@@ -606,6 +703,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			return errors.Join(errs...)
 		}
 		sch.Notify = notify
+		missions.Notify = notify
+		tidier.Notify = notify
+		hookNotify = notify
 		evalRunner.Notify = notify
 		drafter.Notify = notify
 		gw.OnBudgetAlert = func(total, cap int) {
@@ -670,8 +770,61 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiServer.SetVault(vlt)
 	}
 	apiServer.SetUpdater(updater, requestRelaunch)
+	// Pemantauan sistem 24/7 (halaman Sistem + peringatan Telegram).
+	dataDir := filepath.Dir(cfg.DBPath)
+	mon := monitorFor(parent, dataDir)
+	var monNotify func(ctx context.Context, text string) error
+	if cfg.MonitorAlerts && len(notifyTargets) > 0 {
+		monNotify = func(ctx context.Context, text string) error {
+			var errs []error
+			for _, ch := range notifyTargets {
+				if ch.SelfID() != "" {
+					errs = append(errs, ch.Send(ctx, ch.SelfID(), text))
+				}
+			}
+			return errors.Join(errs...)
+		}
+	}
+	mon.Attach(st, monNotify)
+	defer mon.Attach(nil, nil)
+	logPath := os.Getenv("IDNBOT_LOG_FILE")
+	if logPath == "" {
+		logPath = "idnbot.log"
+	}
+	apiServer.SetMonitor(mon, dataDir, map[string][]string{
+		"Database":   {cfg.DBPath, cfg.DBPath + "-wal", cfg.DBPath + "-shm"},
+		"Cadangan":   {cfg.BackupDir},
+		"Berkas":     {cfg.FilesDir},
+		"Skill":      {cfg.SkillsDir},
+		"Log":        {logPath, logPath + ".1"},
+		"Pengaturan": {cfg.ConfigPath},
+	})
 	apiServer.SetBackup(bkPaths, version.Number, requestRestart)
 	apiServer.SetEvaluator(evalRunner)
+	apiServer.SetMissions(missions)
+	apiServer.SetTidier(tidier)
+	// WhatsApp resmi (Cloud API): webhook di /wa/webhook, butuh alamat HTTPS publik.
+	if cfg.WAToken != "" {
+		wa, err := channel.NewWhatsApp(channel.WhatsAppConfig{Token: cfg.WAToken, PhoneID: cfg.WAPhoneID, VerifyToken: cfg.WAVerifyToken,
+			AppSecret: cfg.WAAppSecret, Allow: strings.Split(cfg.WAAllow, ",")}, log)
+		if err != nil {
+			log.Warn("WhatsApp tidak aktif", "error", err)
+		} else {
+			waRouter := channel.NewRouter(st, loop, mem, nil, log)
+			waRouter.Commands = drafter.HandleCommand
+			waRouter.Tools = toolReg
+			wa.Handler = func(ctx context.Context, msg channel.Message) { waRouter.Handle(ctx, wa, msg) }
+			apiServer.SetWhatsApp(wa)
+			log.Info("kanal WhatsApp aktif", "nomor", len(strings.Split(cfg.WAAllow, ",")))
+		}
+	}
+	apiServer.SetHookNotify(hookNotify)
+	if cfg.WeeklyReport && hookNotify != nil { // Senin 07.13 (zona jadwal), tanpa model
+		report.Start(ctx, st, scheduler.Location, 7, 13, hookNotify, log)
+	}
+	if os.Getenv("IDNBOT_MEMORY_TIDY") != "0" { // tiap malam 02.30 (zona jadwal)
+		tidier.Start(ctx, scheduler.Location, 2, 30)
+	}
 	apiServer.SetShutdown(quit)
 	apiServer.SetUnpriced(unpriced)
 	if tg != nil {
@@ -691,7 +844,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiHandler.ServeHTTP(w, r)
 	}))
 	srv := &http.Server{
-		Handler:      i18n.Middleware(top),
+		Handler:      i18n.Middleware(auth.SecurityHeaders(top)),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
 	}
@@ -710,6 +863,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		log.Warn("autentikasi dashboard/API nonaktif (IDNBOT_AUTH_TOKEN kosong) — jangan ekspos ke internet")
 	}
 	ln, port, err := listen(cfg.Port, cfg.PortExplicit)
+	apiServer.SetListenPort(port)
 	if err != nil {
 		return err
 	}
@@ -787,12 +941,58 @@ func openBrowser(url string) {
 
 // connectMCP menghubungkan server MCP aktif dan mendaftarkan tool-nya.
 // Server yang gagal tidak menghentikan IDNBot — statusnya tampil di menu Tools.
-func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.Registry, log *slog.Logger) []api.MCPStatus {
+// pickTranscriber memilih penyedia transkripsi suara dari penyedia yang
+// sudah didaftarkan: Groq (Whisper, ada kuota gratis) lalu OpenAI.
+func pickTranscriber(cfg config.Config) *gateway.Transcriber {
+	type cand struct{ name, url, key string }
+	var cs []cand
+	for _, p := range cfg.Providers {
+		if p.Type == config.ProviderOpenAI && p.APIKey != "" {
+			cs = append(cs, cand{p.Name, p.BaseURL, p.APIKey})
+		}
+	}
+	if cfg.DirectAPIKey != "" {
+		cs = append(cs, cand{"API langsung", cfg.DirectBaseURL, cfg.DirectAPIKey})
+	}
+	for _, want := range []string{"api.groq.com", "api.openai.com"} {
+		for _, c := range cs {
+			if strings.Contains(c.url, want) {
+				return gateway.NewTranscriber(c.name, c.url, c.key, gateway.TranscribeFor(c.url))
+			}
+		}
+	}
+	return nil
+}
+
+// mcpEnv: lingkungan tambahan untuk server MCP lokal. Layanan systemd
+// berjalan sebagai pengguna tanpa folder rumah yang bisa ditulisi, padahal
+// npx/uvx butuh tempat cache — pakai folder data IDNBot.
+func mcpEnv(dataDir string) []string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		if f, err := os.CreateTemp(home, ".idnbot-probe-*"); err == nil {
+			f.Close()
+			os.Remove(f.Name())
+			return nil
+		}
+	}
+	h := filepath.Join(dataDir, "mcp-home")
+	if abs, err := filepath.Abs(h); err == nil {
+		h = abs
+	}
+	os.MkdirAll(h, 0o750)
+	return []string{"HOME=" + h, "npm_config_cache=" + filepath.Join(h, ".npm"), "XDG_CACHE_HOME=" + filepath.Join(h, ".cache")}
+}
+
+func connectMCP(ctx context.Context, servers []config.MCPServerConf, env []string, reg *tools.Registry, log *slog.Logger) []api.MCPStatus {
 	out := make([]api.MCPStatus, len(servers))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for i, sv := range servers {
-		out[i] = api.MCPStatus{ID: sv.ID, Name: sv.Name, URL: sv.URL, Trusted: sv.Trusted, Enabled: sv.Enabled, Tools: []string{}}
+		addr := sv.URL
+		if sv.Command != "" {
+			addr = sv.Command
+		}
+		out[i] = api.MCPStatus{ID: sv.ID, Name: sv.Name, URL: addr, Trusted: sv.Trusted, Enabled: sv.Enabled, Tools: []string{}}
 		if !sv.Enabled {
 			continue
 		}
@@ -800,7 +1000,19 @@ func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.
 		go func(i int, sv config.MCPServerConf) {
 			defer wg.Done()
 			c := mcp.New(sv.URL, sv.Token, version.String())
-			cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+			timeout := 20 * time.Second
+			if sv.Command != "" {
+				// Program lokal hidup selama IDNBot berjalan (ctx), dinyalakan ulang bila mati.
+				var err error
+				if c, err = mcp.NewStdio(ctx, sv.Command, env, version.String()); err != nil {
+					mu.Lock()
+					out[i].Error = err.Error()
+					mu.Unlock()
+					return
+				}
+				timeout = 90 * time.Second // npx/uvx bisa mengunduh paket dulu
+			}
+			cctx, cancel := context.WithTimeout(ctx, timeout)
 			defer cancel()
 			list, err := c.ListTools(cctx)
 			mu.Lock()
@@ -817,6 +1029,21 @@ func connectMCP(ctx context.Context, servers []config.MCPServerConf, reg *tools.
 	}
 	wg.Wait()
 	return out
+}
+
+// procMonitor memantau komputer sepanjang proses (tidak ikut dimuat ulang
+// saat pengaturan disimpan, agar riwayat & status peringatan tidak hilang).
+var (
+	procMonitorOnce sync.Once
+	procMonitor     *sysmon.Monitor
+)
+
+func monitorFor(ctx context.Context, dataDir string) *sysmon.Monitor {
+	procMonitorOnce.Do(func() {
+		procMonitor = sysmon.NewMonitor(dataDir, nil)
+		go procMonitor.Run(ctx)
+	})
+	return procMonitor
 }
 
 // errRelaunch menandai bahwa program baru sudah terpasang dan proses ini

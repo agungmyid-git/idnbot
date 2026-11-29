@@ -17,8 +17,8 @@ untuk seluruh seri 1.x.
 
 | Bagian | Versi format | Aturan |
 |---|---|---|
-| Database `idnbot.db` | `schema_version` (sekarang **9**) | Migrasi otomatis maju saat start. Database dari IDNBot yang **lebih baru** ditolak (tidak dibuka) agar tidak rusak. |
-| Pengaturan `idnbot.config.json` | `config_version` (sekarang **1**) | Berkas lama dimigrasikan otomatis; aslinya disimpan sebagai `idnbot.config.json.v<N>.bak`. Berkas dari versi lebih baru ditolak dan **tidak pernah ditimpa**. Kolom baru yang opsional tidak menaikkan versi. |
+| Database `idnbot.db` | `schema_version` (sekarang **15**) | Migrasi otomatis maju saat start. Database dari IDNBot yang **lebih baru** ditolak (tidak dibuka) agar tidak rusak. |
+| Pengaturan `idnbot.config.json` | `config_version` (sekarang **2**) | Berkas lama dimigrasikan otomatis (v2: token & API key dienkripsi dengan kunci di `idnbot.key`; salinan `.bak` tanpa enkripsi sengaja tidak dibuat — untuk kembali ke versi lama pakai cadangan `.zip`). Berkas dari versi lebih baru ditolak dan **tidak pernah ditimpa**. Kolom baru yang opsional tidak menaikkan versi. |
 | Cadangan `.zip` | `manifest.json` + skema database | Cadangan dari versi lama selalu bisa dipulihkan. Cadangan dari versi lebih baru ditolak saat diperiksa — sebelum ada data yang diganti. |
 | Environment variable `IDNBOT_*` | — | Nama dan arti tidak diubah dalam satu versi MAYOR; yang usang tetap dibaca minimal satu versi MINOR dengan peringatan di log. |
 | API `/api/v1` | — | Endpoint dan kolom JSON yang ada tidak dihapus atau diubah artinya dalam 1.x; kolom baru boleh ditambahkan. |

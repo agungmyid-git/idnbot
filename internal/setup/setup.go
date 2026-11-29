@@ -16,15 +16,14 @@ package setup
 import (
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"log/slog"
-	"net"
 	"net/http"
 	"regexp"
 	"slices"
@@ -95,6 +94,8 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/setup/telegram", s.guard(s.handleTelegram))
 	mux.HandleFunc("GET /api/v1/setup/telegram/senders", s.guard(s.handleSenders))
 	mux.HandleFunc("POST /api/v1/setup/test-model", s.guard(s.handleTestModel))
+	mux.HandleFunc("GET /api/v1/setup/detect", s.guard(s.handleDetect))
+	mux.HandleFunc("POST /api/v1/settings/rotate-token", s.guard(s.handleRotateToken))
 	mux.HandleFunc("POST /api/v1/setup/save", s.guard(s.handleSave))
 	s.registerModelRoutes(mux)
 	s.registerAdvancedRoutes(mux)
@@ -112,9 +113,16 @@ func (s *Service) guard(next http.HandlerFunc) http.HandlerFunc {
 				return
 			}
 		} else {
-			want := s.cfg.AuthToken
-			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+			ip := auth.ClientIP(r)
+			if auth.Guard.Blocked(ip) {
+				writeErr(w, http.StatusTooManyRequests, "Terlalu banyak percobaan masuk yang salah — coba lagi 15 menit lagi.")
+				return
+			}
+			hdr := r.Header.Get("Authorization")
+			if s.cfg.AuthToken == "" || !auth.Check(s.cfg.AuthToken, hdr) {
+				if strings.TrimSpace(strings.TrimPrefix(hdr, "Bearer ")) != "" {
+					auth.Guard.Fail(ip)
+				}
 				writeErr(w, http.StatusUnauthorized, "Masuk ke dashboard dulu (token tidak valid).")
 				return
 			}
@@ -125,15 +133,9 @@ func (s *Service) guard(next http.HandlerFunc) http.HandlerFunc {
 
 // isDirectLoopback: koneksi dari loopback dan tidak diteruskan proxy.
 func isDirectLoopback(r *http.Request) bool {
-	if r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Forwarded") != "" || r.Header.Get("X-Real-Ip") != "" {
-		return false
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return false
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
+	// Sama dengan deteksi dashboard: lewat proxy apa pun (Tailscale,
+	// Cloudflare Tunnel, Caddy/nginx) dianggap dari luar.
+	return !auth.IsRemote(r)
 }
 
 func (s *Service) handlePage(w http.ResponseWriter, r *http.Request) {
@@ -255,7 +257,7 @@ func (s *Service) handleTelegram(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusUnprocessableEntity, "Token ditolak Telegram: "+hint+". ("+apiErr.Description+")")
 		} else {
 			writeErr(w, http.StatusBadGateway, "Komputer ini tidak bisa menghubungi server Telegram (api.telegram.org) — token belum diperiksa. "+
-				"Kemungkinan jaringan kantor/sekolah memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. "+
+				"Kemungkinan jaringan kantor/publik memblokir Telegram, butuh proxy (jalankan dengan $env:HTTPS_PROXY), atau firewall/antivirus menahan idnbot. "+
 				"Coba jaringan lain (mis. hotspot HP). ("+err.Error()+")")
 		}
 		return
@@ -646,3 +648,48 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 
 // ErrRestart menandai bahwa IDNBot perlu dimuat ulang (konfigurasi baru).
 var ErrRestart = errors.New("konfigurasi berubah — memuat ulang")
+
+// handleRotateToken membuat token dashboard baru: semua sesi masuk (HP,
+// laptop lain) langsung batal karena ditandatangani token lama. Token baru
+// dikembalikan sekali agar browser yang meminta tetap masuk.
+func (s *Service) handleRotateToken(w http.ResponseWriter, r *http.Request) {
+	if locked(config.EnvLocked(), "auth_token") {
+		writeErr(w, http.StatusConflict, "Token dashboard diatur lewat environment (IDNBOT_AUTH_TOKEN) — ganti nilainya di sana.")
+		return
+	}
+	f, _, err := config.ReadFile(s.cfg.ConfigPath)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "Gagal membaca pengaturan: "+err.Error())
+		return
+	}
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		writeErr(w, http.StatusInternalServerError, "Gagal membuat token dashboard.")
+		return
+	}
+	f.AuthToken = hex.EncodeToString(b)
+	if err := config.WriteFile(s.cfg.ConfigPath, f); err != nil {
+		writeErr(w, http.StatusInternalServerError, "Gagal menyimpan konfigurasi: "+err.Error())
+		return
+	}
+	if s.log != nil {
+		s.log.Warn("token dashboard diganti: semua sesi dikeluarkan", "oleh", auth.Who(r))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "auth_token": f.AuthToken})
+	if fl, ok := w.(http.Flusher); ok {
+		fl.Flush()
+	}
+	go func() {
+		time.Sleep(700 * time.Millisecond)
+		s.restart()
+	}()
+}
+
+func locked(list []string, field string) bool {
+	for _, f := range list {
+		if f == field {
+			return true
+		}
+	}
+	return false
+}

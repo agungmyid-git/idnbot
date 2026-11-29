@@ -42,6 +42,12 @@
   .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
   .preset { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
   .preset:hover { border-color: var(--accent); background: var(--surface); }
+  .preset small { display: block; font-size: 11px; font-weight: 500; color: var(--ok); }
+  .detect { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin: 0 0 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 14px; }
+  .detect.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .detect code { font-size: 12.5px; }
+  .chip.free { border-color: var(--ok); }
+  .chip.free::after { content: ' · gratis'; color: var(--ok); }
   .preset.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .grid2 .full { grid-column: 1 / -1; }
@@ -142,6 +148,7 @@
       <h2>3 · Pilih otak AI-nya</h2>
       <div id="ai-new">
         <p class="lead">Pilih penyedia model AI — atau isi sendiri. Semua kolom boleh diubah. Model tambahan dan cadangan bisa diatur nanti di menu <b>Model AI</b>.</p>
+        <div class="detect hidden" id="detect"></div>
         <div class="presets" id="presets"></div>
         <div id="ai-fields" class="hidden">
           <div class="grid2">
@@ -156,6 +163,7 @@
             <div class="full" id="ai-key-wrap"><label for="ai-key">API key <span class="hint" id="ai-keylink"></span></label><input type="password" id="ai-key" autocomplete="off" placeholder="Tempel API key"></div>
             <div class="full"><label for="ai-model">ID model</label>
               <div class="field"><input type="text" id="ai-model" placeholder="persis seperti di dokumentasi penyedia"><button class="ghost" id="ai-list">Ambil daftar</button></div>
+              <label class="hint hidden" id="free-only-wrap" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="free-only" style="width:auto"> Tampilkan hanya model gratis</label>
               <div class="chips" id="ai-chips"></div></div>
             <details class="full price-box" id="ai-price">
               <summary>Harga (opsional) — untuk menghitung biaya &amp; plafon bulanan <span id="ai-price-state"></span></summary>
@@ -310,6 +318,7 @@ function renderPresets() {
   (st.presets || []).forEach((p, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'preset';
     b.textContent = p.name || 'Lainnya…';
+    if (p.free) { const sm = document.createElement('small'); sm.textContent = '🆓 ' + p.free; b.appendChild(sm); }
     b.onclick = () => selectPreset(i);
     box.appendChild(b);
   });
@@ -320,7 +329,7 @@ function selectPreset(i) {
   $('ai-fields').classList.remove('hidden');
   $('ai-name').value = p.name; $('ai-type').value = p.type; $('ai-url').value = p.base_url || '';
   $('ai-key').value = ''; $('ai-model').value = ''; $('ai-model').placeholder = p.model_hint ? 'mis. ' + p.model_hint : 'persis seperti di dokumentasi penyedia';
-  $('ai-in').value = ''; $('ai-out').value = ''; $('ai-cur').value = p.currency || 'USD'; $('ai-chips').innerHTML = ''; AI.prices = {};
+  $('ai-in').value = ''; $('ai-out').value = ''; $('ai-cur').value = p.currency || 'USD'; $('ai-chips').innerHTML = ''; AI.prices = {}; AI.models = []; AI.free = []; $('free-only').checked = false; $('free-only-wrap').classList.add('hidden');
   $('ai-keylink').innerHTML = '';
   if (p.key_url) { const a = document.createElement('a'); a.href = p.key_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '— buat API key ↗'; $('ai-keylink').appendChild(a); }
   aiTypeChanged(); aiChanged();
@@ -362,18 +371,24 @@ $('ai-list').onclick = async () => {
   $('ai-list').disabled = true; msg('model-msg', 'info', 'Mengambil daftar model…');
   try {
     const r = await api('/api/v1/models-config/list', { method: 'POST', body: JSON.stringify({ provider: aiProvider() }) });
-    AI.prices = r.prices || {};
-    const box = $('ai-chips'); box.innerHTML = '';
-    (r.models || []).slice(0, 300).forEach(id => {
-      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = id;
-      c.onclick = () => { $('ai-model').value = id; fillKnownPrice(); aiChanged(); $('model-test').focus(); };
-      if (AI.prices[id]) c.title = '$' + AI.prices[id][0] + ' / $' + AI.prices[id][1] + ' per 1 juta token';
-      box.appendChild(c);
-    });
+    AI.prices = r.prices || {}; AI.models = r.models || []; AI.free = r.free || [];
+    renderChips();
     msg('model-msg', 'ok', (r.models || []).length + ' model tersedia — klik salah satu untuk memakainya.');
   } catch (e) { msg('model-msg', 'bad', e.message); }
   $('ai-list').disabled = false;
 };
+function renderChips() {
+  const free = new Set(AI.free || []), only = $('free-only').checked && free.size > 0;
+  $('free-only-wrap').classList.toggle('hidden', !free.size || $('ai-type').value === 'ollama');
+  const box = $('ai-chips'); box.innerHTML = '';
+  (AI.models || []).filter(id => !only || free.has(id)).slice(0, 300).forEach(id => {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip' + (free.has(id) && $('ai-type').value !== 'ollama' ? ' free' : ''); c.textContent = id;
+      c.onclick = () => { $('ai-model').value = id; fillKnownPrice(); aiChanged(); $('model-test').focus(); };
+      if (AI.prices[id]) c.title = '$' + AI.prices[id][0] + ' / $' + AI.prices[id][1] + ' per 1 juta token';
+      box.appendChild(c);
+    });
+}
+$('free-only').addEventListener('change', renderChips);
 $('model-test').onclick = async () => {
   $('model-test').disabled = true; msg('model-msg', 'info', 'Mengirim pesan uji ke model…');
   try {
@@ -391,8 +406,35 @@ $('usd-idr').addEventListener('input', updateCapHint);
 $('next-3').onclick = () => {
   show(3);
 };
+// Deteksi Ollama di komputer ini: pilihan gratis tanpa API key.
+async function detectLocal() {
+  const box = $('detect');
+  let d; try { d = await api('/api/v1/setup/detect'); } catch { return; }
+  const oi = (st.presets || []).findIndex(p => p.type === 'ollama');
+  box.innerHTML = ''; box.classList.remove('hidden', 'ok');
+  const text = document.createElement('div');
+  if (d.ollama.found && d.ollama.models.length) {
+    box.classList.add('ok');
+    text.innerHTML = '<b>✓ Ollama terdeteksi di komputer ini</b> (' + d.ollama.models.length + ' model terpasang). Gratis, tanpa API key, dan datamu tidak keluar dari komputer.';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Pakai Ollama (gratis)';
+    b.onclick = () => {
+      if (oi < 0) return;
+      selectPreset(oi); $('ai-url').value = d.ollama.url;
+      AI.models = d.ollama.models; AI.free = d.ollama.models; AI.prices = {}; renderChips();
+      $('ai-model').value = [d.recommend, 'qwen3:8b', 'qwen3:4b', 'qwen3:1.7b'].find(m => d.ollama.models.includes(m)) || d.ollama.models[0];
+      aiChanged(); $('model-test').focus();
+    };
+    box.append(text, b);
+  } else if (d.ollama.found) {
+    text.innerHTML = '<b>Ollama terdeteksi</b>, tetapi belum ada model. Jalankan di terminal: <code>ollama pull ' + d.recommend + '</code> lalu muat ulang halaman ini.';
+    box.append(text);
+  } else {
+    text.innerHTML = '💡 <b>Ingin gratis?</b> Pasang <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a>, jalankan <code>ollama pull ' + d.recommend + '</code> (cocok untuk RAM komputer ini), lalu muat ulang halaman ini. Atau pilih penyedia berlabel 🆓 di bawah.';
+    box.append(text);
+  }
+}
 function initModelStep() {
-  if (st.setup_mode) { renderPresets(); return; }
+  if (st.setup_mode) { renderPresets(); detectLocal(); return; }
   $('ai-new').classList.add('hidden'); $('ai-current').classList.remove('hidden');
   const list = $('ai-current-list'); list.innerHTML = '';
   const rows = (st.models && st.models.length) ? st.models : [st.provider ? 'Bawaan: ' + (st.provider === 'anthropic' ? 'Claude' : st.provider === 'vikey' ? 'Vikey.ai' : st.provider) : 'Belum ada model'];

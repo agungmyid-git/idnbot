@@ -34,6 +34,8 @@ type Preset struct {
 	// Saran untuk setup awal.
 	Currency  string `json:"currency,omitempty"`
 	ModelHint string `json:"model_hint,omitempty"`
+	// Free: keterangan pilihan gratis penyedia ini (kosong = berbayar).
+	Free string `json:"free,omitempty"`
 }
 
 var presets = []Preset{
@@ -51,15 +53,15 @@ var presets = []Preset{
 // setupPresets adalah pilihan penyedia di langkah "Model AI" setup awal.
 // Semua kolom tetap bisa diubah pemilik.
 var setupPresets = []Preset{
-	{Name: "OpenRouter", ID: "openrouter", Type: config.ProviderOpenAI, BaseURL: "https://openrouter.ai/api/v1", KeyURL: "https://openrouter.ai/keys", Currency: "USD", ModelHint: "deepseek/deepseek-chat"},
+	{Name: "OpenRouter", ID: "openrouter", Type: config.ProviderOpenAI, BaseURL: "https://openrouter.ai/api/v1", KeyURL: "https://openrouter.ai/keys", Currency: "USD", ModelHint: "deepseek/deepseek-chat", Free: "ada model gratis (:free)"},
 	{Name: "Vikey.ai", ID: "vikey-ai", Type: config.ProviderOpenAI, BaseURL: "https://api.vikey.ai/v1", KeyURL: "https://vikey.ai/?ref=agung", Currency: "IDR", ModelHint: "deepseek-flash"},
 	{Name: "Kenari", ID: "kenari", Type: config.ProviderOpenAI, BaseURL: "https://kenari.id/v1", KeyURL: "https://kenari.id/code/KNR-YH9CE9", Currency: "IDR", ModelHint: "gpt-6-luna"},
 	{Name: "Claude", ID: "claude", Type: config.ProviderAnthropic, KeyURL: "https://platform.claude.com", Currency: "USD", ModelHint: "claude-sonnet-5-5"},
 	{Name: "OpenAI", ID: "openai", Type: config.ProviderOpenAI, BaseURL: "https://api.openai.com/v1", KeyURL: "https://platform.openai.com/api-keys", Currency: "USD"},
-	{Name: "Google Gemini", ID: "gemini", Type: config.ProviderOpenAI, BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", KeyURL: "https://aistudio.google.com/apikey", Currency: "USD"},
+	{Name: "Google Gemini", ID: "gemini", Type: config.ProviderOpenAI, BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", KeyURL: "https://aistudio.google.com/apikey", Currency: "USD", Free: "ada kuota gratis harian"},
 	{Name: "DeepSeek", ID: "deepseek", Type: config.ProviderOpenAI, BaseURL: "https://api.deepseek.com/v1", KeyURL: "https://platform.deepseek.com/api_keys", Currency: "USD", ModelHint: "deepseek-chat"},
-	{Name: "Groq", ID: "groq", Type: config.ProviderOpenAI, BaseURL: "https://api.groq.com/openai/v1", KeyURL: "https://console.groq.com/keys", Currency: "USD"},
-	{Name: "Ollama", ID: "ollama-2", Type: config.ProviderOllama, BaseURL: "http://localhost:11434", Currency: "IDR"},
+	{Name: "Groq", ID: "groq", Type: config.ProviderOpenAI, BaseURL: "https://api.groq.com/openai/v1", KeyURL: "https://console.groq.com/keys", Currency: "USD", Free: "kuota gratis harian · bisa pesan suara"},
+	{Name: "Ollama", ID: "ollama-2", Type: config.ProviderOllama, BaseURL: "http://localhost:11434", Currency: "IDR", Free: "gratis, di komputer sendiri"},
 	{Name: "", ID: "", Type: config.ProviderOpenAI, BaseURL: "https://", Currency: "USD"},
 }
 
@@ -270,7 +272,7 @@ func (s *Service) handleModelsList(w http.ResponseWriter, r *http.Request) {
 		ids = []string{}
 	}
 	// prices: USD per 1 juta token, bila penyedia mencantumkannya.
-	writeJSON(w, http.StatusOK, map[string]any{"models": ids, "prices": prices})
+	writeJSON(w, http.StatusOK, map[string]any{"models": ids, "prices": prices, "free": freeModels(ids, prices, p.Type == config.ProviderOllama)})
 }
 
 func (s *Service) handleModelsTest(w http.ResponseWriter, r *http.Request) {

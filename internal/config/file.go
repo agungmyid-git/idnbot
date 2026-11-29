@@ -34,6 +34,10 @@ type File struct {
 	// Pengaturan lanjutan dari menu Tools (nil = pakai bawaan).
 	MaxSteps       int     `json:"max_steps,omitempty"`
 	WebFetch       *bool   `json:"web_fetch,omitempty"`
+	WebSearch      *bool   `json:"web_search,omitempty"`
+	SearchProvider string  `json:"search_provider,omitempty"`
+	SearchKey      string  `json:"search_key,omitempty"` // rahasia
+	SearchURL      string  `json:"search_url,omitempty"`
 	Embed          *bool   `json:"embed,omitempty"`
 	EmbedModel     string  `json:"embed_model,omitempty"`
 	EvalCron       *string `json:"eval_cron,omitempty"`
@@ -51,6 +55,18 @@ type File struct {
 	BackupDaily      *bool   `json:"backup_daily,omitempty"`
 	BackupCopyDir    *string `json:"backup_copy_dir,omitempty"`
 	BackupWithConfig *bool   `json:"backup_with_config,omitempty"`
+	// Peringatan kondisi komputer ke Telegram (halaman Sistem).
+	MonitorAlerts *bool `json:"monitor_alerts,omitempty"`
+	// WhatsApp resmi (Cloud API). Token, verify token, app secret: rahasia.
+	WAToken       string `json:"wa_token,omitempty"`
+	WAPhoneID     string `json:"wa_phone_id,omitempty"`
+	WAVerifyToken string `json:"wa_verify_token,omitempty"`
+	WAAppSecret   string `json:"wa_app_secret,omitempty"`
+	WAAllow       string `json:"wa_allow,omitempty"`
+	// Batas biaya bulanan per pengguna lain (tamu), Rp.
+	GuestCapIDR int `json:"guest_cap_idr,omitempty"`
+	// Laporan mingguan ke Telegram (halaman Sistem).
+	WeeklyReport *bool `json:"weekly_report,omitempty"`
 }
 
 // Jenis penyedia model.
@@ -62,11 +78,15 @@ const (
 
 // MCPServerConf adalah satu server MCP (Streamable HTTP).
 type MCPServerConf struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	URL     string `json:"url"`
-	Token   string `json:"token,omitempty"` // rahasia: Authorization Bearer
-	Trusted bool   `json:"trusted"`         // true = tool jalan tanpa persetujuan
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	URL   string `json:"url"`
+	Token string `json:"token,omitempty"` // rahasia: Authorization Bearer
+	// Command: server dijalankan sebagai program lokal (stdio), mis.
+	// "npx -y @modelcontextprotocol/server-filesystem /home/saya/Dokumen".
+	// Bila diisi, URL diabaikan.
+	Command string `json:"command,omitempty"`
+	Trusted bool   `json:"trusted"` // true = tool jalan tanpa persetujuan
 	Enabled bool   `json:"enabled"`
 }
 
@@ -95,7 +115,7 @@ type ModelConf struct {
 // ConfigVersion adalah versi format berkas konfigurasi yang ditulis program
 // ini. Naikkan hanya bila arti/bentuk kolom berubah, lalu tambahkan langkah
 // di migrateFile. Kolom baru yang opsional TIDAK perlu menaikkan versi.
-const ConfigVersion = 1
+const ConfigVersion = 2
 
 // ErrNewerConfig berarti berkas konfigurasi dibuat oleh IDNBot yang lebih baru.
 var ErrNewerConfig = errors.New("berkas pengaturan dibuat oleh IDNBot yang lebih baru — perbarui IDNBot dulu")
@@ -107,15 +127,11 @@ func migrateFile(path string, f File) File {
 	if f.Version >= ConfigVersion {
 		return f
 	}
-	from := f.Version
 	// v0 → v1: belum ada perubahan bentuk; hanya penanda versi.
+	// v1 → v2: rahasia dienkripsi (lihat secret.go). Salinan .bak sengaja
+	// TIDAK dibuat karena akan berisi rahasia tanpa enkripsi; untuk kembali ke
+	// versi lama pakai cadangan .zip (dibuat sebelum setiap pembaruan).
 	f.Version = ConfigVersion
-	bak := fmt.Sprintf("%s.v%d.bak", path, from)
-	if _, err := os.Stat(bak); errors.Is(err, os.ErrNotExist) {
-		if data, err := os.ReadFile(path); err == nil {
-			os.WriteFile(bak, data, 0o600)
-		}
-	}
 	WriteFile(path, f)
 	return f
 }
@@ -143,6 +159,9 @@ func ReadFile(path string) (f File, exists bool, err error) {
 	if f.Version > ConfigVersion {
 		return f, true, fmt.Errorf("%w (format %d, program ini %d): %s", ErrNewerConfig, f.Version, ConfigVersion, path)
 	}
+	if err := decryptSecrets(path, &f); err != nil {
+		return File{}, true, fmt.Errorf("%s: %w", path, err)
+	}
 	return f, true, nil
 }
 
@@ -160,6 +179,10 @@ func WriteFile(path string, f File) error {
 		}
 	}
 	f.Version = ConfigVersion
+	f, err := encryptSecrets(path, f)
+	if err != nil {
+		return err
+	}
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return err
@@ -217,6 +240,12 @@ func (f File) apply(c *Config) {
 	if f.WebFetch != nil {
 		c.WebFetchEnabled = *f.WebFetch
 	}
+	if f.WebSearch != nil {
+		c.WebSearch = *f.WebSearch
+	}
+	setStr(&c.SearchProvider, f.SearchProvider)
+	setStr(&c.SearchKey, f.SearchKey)
+	setStr(&c.SearchURL, f.SearchURL)
 	if f.Embed != nil {
 		c.EmbedEnabled = *f.Embed
 	}
@@ -248,6 +277,20 @@ func (f File) apply(c *Config) {
 	if f.BackupWithConfig != nil {
 		c.BackupWithConfig = *f.BackupWithConfig
 	}
+	if f.MonitorAlerts != nil {
+		c.MonitorAlerts = *f.MonitorAlerts
+	}
+	setStr(&c.WAToken, f.WAToken)
+	setStr(&c.WAPhoneID, f.WAPhoneID)
+	setStr(&c.WAVerifyToken, f.WAVerifyToken)
+	setStr(&c.WAAppSecret, f.WAAppSecret)
+	setStr(&c.WAAllow, f.WAAllow)
+	if f.GuestCapIDR > 0 {
+		c.GuestCapIDR = f.GuestCapIDR
+	}
+	if f.WeeklyReport != nil {
+		c.WeeklyReport = *f.WeeklyReport
+	}
 }
 
 // EnvLocked mengembalikan nama kolom berkas konfigurasi yang nilainya
@@ -259,12 +302,12 @@ func EnvLocked() []string {
 		{"primary_provider", "IDNBOT_PRIMARY_PROVIDER"}, {"usd_idr", "IDNBOT_USD_IDR"},
 		{"local_model", "IDNBOT_LOCAL_MODEL"}, {"monthly_cap_idr", "IDNBOT_MONTHLY_CAP"},
 		{"auth_token", "IDNBOT_AUTH_TOKEN"},
-		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"embed", "IDNBOT_EMBED"},
+		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"web_search", "IDNBOT_WEB_SEARCH"}, {"search_provider", "IDNBOT_SEARCH_PROVIDER"}, {"search_key", "IDNBOT_SEARCH_KEY"}, {"search_url", "IDNBOT_SEARCH_URL"}, {"embed", "IDNBOT_EMBED"},
 		{"embed_model", "IDNBOT_EMBED_MODEL"}, {"eval_cron", "IDNBOT_EVAL_CRON"},
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
 		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},
 		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
-		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
+		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"monitor_alerts", "IDNBOT_MONITOR_ALERTS"}, {"weekly_report", "IDNBOT_WEEKLY_REPORT"}, {"guest_cap_idr", "IDNBOT_GUEST_CAP"}, {"wa_token", "IDNBOT_WA_TOKEN"}, {"wa_phone_id", "IDNBOT_WA_PHONE_ID"}, {"wa_verify_token", "IDNBOT_WA_VERIFY_TOKEN"}, {"wa_app_secret", "IDNBOT_WA_APP_SECRET"}, {"wa_allow", "IDNBOT_WA_ALLOW"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
 	}
 	var out []string
 	for _, p := range pairs {

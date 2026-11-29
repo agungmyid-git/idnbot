@@ -66,7 +66,16 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 	if skill != nil {
 		msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: skill.Instructions()})
 	}
-	if l.mem != nil {
+	guest := l.store.TaskUser(task.ID)
+	if guest != "" {
+		// Tamu: tanpa memori/vault/profil orang milik pemilik.
+		msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: guestNote})
+		if l.mem != nil {
+			if mems, err := l.mem.SearchIn(task.Prompt, 5, []string{store.GuestMemoryOwner(guest)}); err == nil && len(mems) > 0 {
+				msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: memory.FormatContext(mems)})
+			}
+		}
+	} else if l.mem != nil {
 		var mems []store.Memory
 		var err error
 		if prof == nil {
@@ -74,13 +83,26 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 		} else if read, _, off := prof.MemoryScope(); !off {
 			mems, err = l.mem.SearchIn(task.Prompt, 5, read)
 		}
+		// Profil orang yang disebut di pesan selalu ikut (mis. "jadwalkan
+		// rapat dengan Rina" → siapa Rina).
+		if err == nil && (prof == nil || prof.MemoryMode != store.MemoryOff) {
+			seen := map[string]bool{}
+			for _, m := range mems {
+				seen[m.ID] = true
+			}
+			for _, p := range l.mem.PeopleIn(task.Prompt, 3) {
+				if !seen[p.ID] {
+					mems = append(mems, p)
+				}
+			}
+		}
 		if err == nil && len(mems) > 0 {
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: memory.FormatContext(mems)})
 		}
 	}
 	// Vault Obsidian: catatan relevan + tautannya (dibatasi ±3 catatan /
 	// 2.500 karakter agar biaya tetap kecil). Ikut mati bila memori agent mati.
-	if l.vault != nil && (prof == nil || prof.MemoryMode != store.MemoryOff) {
+	if l.vault != nil && guest == "" && (prof == nil || prof.MemoryMode != store.MemoryOff) {
 		if vc := l.vault.Context(task.Prompt, 3, 2500); vc != "" {
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: vc})
 		}
@@ -89,7 +111,14 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 	if err != nil {
 		hist = nil
 	}
-	return append(msgs, historyMessages(hist, task.Prompt, me, names)...)
+	// Percakapan panjang: pesan lama diwakili ringkasannya (lihat summary.go).
+	if len(hist) > historyWindow+1 {
+		if sum, _ := l.store.SessionSummary(task.SessionID); sum != "" {
+			msgs = append(msgs, summaryMessage(sum))
+		}
+	}
+	msgs = append(msgs, historyMessages(hist, task.Prompt, me, names)...)
+	return l.attachImages(msgs, task.Prompt)
 }
 
 // closeDanglingToolCalls memastikan setiap tool call pada pesan assistant

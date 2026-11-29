@@ -1,7 +1,9 @@
 package gateway
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
 )
 
@@ -29,6 +31,48 @@ type Message struct {
 	// Provider lain memakai Content/ToolCalls dan mengabaikan Raw.
 	Raw         json.RawMessage `json:"raw,omitempty"`
 	RawProvider string          `json:"raw_provider,omitempty"`
+	// Images dilampirkan pada pesan user (foto dari Telegram/dashboard).
+	// Tidak disimpan ke riwayat — hanya untuk pesan yang sedang dijawab.
+	Images []Image `json:"-"`
+}
+
+// Image adalah lampiran yang dilihat langsung oleh model: gambar
+// (JPEG/PNG/WebP/GIF) atau PDF (MIME application/pdf, mis. hasil pindaian).
+type Image struct {
+	MIME string
+	Data []byte
+}
+
+// IsPDF: lampiran berupa dokumen PDF.
+func (i Image) IsPDF() bool { return i.MIME == "application/pdf" }
+
+// DataURL mengembalikan gambar sebagai data URL base64.
+func (i Image) DataURL() string {
+	return "data:" + i.MIME + ";base64," + base64.StdEncoding.EncodeToString(i.Data)
+}
+
+// HasImages: ada pesan yang membawa gambar.
+func HasImages(msgs []Message) bool {
+	for _, m := range msgs {
+		if len(m.Images) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// WithoutImages membuang gambar dan menambahkan catatan untuk model yang
+// tidak bisa membaca gambar.
+func WithoutImages(msgs []Message) []Message {
+	out := make([]Message, len(msgs))
+	for i, m := range msgs {
+		if len(m.Images) > 0 {
+			m.Content += fmt.Sprintf("\n\n[%d lampiran (gambar/PDF pindaian) tidak bisa dibaca model ini. Beri tahu pemilik untuk memilih model yang mendukung gambar/PDF (mis. Claude, GPT-4o/4.1, Gemini) di menu Model AI, atau mengirim foto halamannya.]", len(m.Images))
+			m.Images = nil
+		}
+		out[i] = m
+	}
+	return out
 }
 
 // Conversation mengembalikan percakapan request. Bila Messages kosong,

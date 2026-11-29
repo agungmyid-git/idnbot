@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.24.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.44.0** — semua P0 dan P1 selesai; tinggal pemakaian sehari-hari untuk memastikan stabil sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -12,36 +12,36 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | # | Fitur | Kenapa | Estimasi |
 |---|---|---|---|
 | 1 | ✅ **Pembaruan otomatis** (v0.21.0): rilis binary di GitHub Releases + tombol "Perbarui" di dashboard | Kini setiap pembaruan perlu `git pull` dan `go build` secara manual | 2 sesi |
-| 2 | **Pemasang untuk STB Armbian / Linux**: skrip satu baris + layanan systemd (menyala otomatis, restart bila crash) | Target utama: STB 2 GB sebagai server 24 jam | 1 sesi |
+| 2 | ✅ **Pemasang untuk STB Armbian / Linux** (v0.28.0: `sudo ./idnbot install`): skrip satu baris + layanan systemd (menyala otomatis, restart bila crash) | Target utama: STB 2 GB sebagai server 24 jam | 1 sesi |
 | 3 | ✅ **Backup & pulihkan dari dashboard** (v0.22.0): unduh/unggah cadangan, backup terjadwal ke folder lain (mis. Google Drive) | Saat ini backup bisa dibuat, tetapi belum bisa dipulihkan dari UI | 1 sesi |
-| 4 | **Akses dashboard dari luar dengan aman**: panduan Tailscale/Cloudflare Tunnel + halaman masuk yang lebih kuat | STB tidak punya layar; dashboard perlu dibuka dari laptop/HP | 1 sesi |
+| 4 | ✅ **Akses dashboard dari luar dengan aman** (v0.39.0: Tailscale Serve, kunci login berulang, kabar login dari luar, "Keluarkan semua perangkat"): panduan Tailscale/Cloudflare Tunnel + halaman masuk yang lebih kuat | STB tidak punya layar; dashboard perlu dibuka dari laptop/HP | 1 sesi |
 | 5 | ✅ **Pembekuan format** (v0.24.0): migrasi konfigurasi berversi, pesan error server dua bahasa, dokumentasi pengguna lengkap | Syarat "stabil" — pembaruan tidak merusak data lama | 1–2 sesi |
 
 ### P1 — sangat berguna
 
 | # | Fitur | Kenapa | Estimasi |
 |---|---|---|---|
-| 6 | **MCP lewat stdio** (menjalankan server MCP lokal, mis. `npx …`) | Sebagian besar server MCP populer memakai stdio, bukan HTTP | 1 sesi |
-| 7 | **Gambar & foto** dari Telegram (model vision) | Foto dokumen, papan tulis, struk | 1 sesi |
-| 8 | **Pencarian web** (tool `web_search`, mis. Brave/Tavily/SearXNG) | Saat ini hanya bisa membaca URL yang sudah diketahui | 1 sesi |
-| 9 | **Agent pengembang**: IDNBot mencatat ide/bug ke vault dan membuat issue GitHub untuk dikerjakan | Langkah pertama menuju "mengembangkan dirinya sendiri" yang tetap terkendali | 1 sesi |
-| 10 | **Laporan berkala**: ringkasan mingguan biaya, tugas, dan catatan baru ke Telegram | Pemantauan tanpa membuka dashboard | 0,5 sesi |
+| 6 | ✅ **MCP lewat stdio** (v0.43.0) (menjalankan server MCP lokal, mis. `npx …`) | Sebagian besar server MCP populer memakai stdio, bukan HTTP | 1 sesi |
+| 7 | ✅ **Gambar & foto** (v0.42.0) dari Telegram (model vision) | Foto dokumen, papan tulis, struk | 1 sesi |
+| 8 | ✅ **Pencarian web** (v0.41.0) (tool `web_search`, mis. Brave/Tavily/SearXNG) | Saat ini hanya bisa membaca URL yang sudah diketahui | 1 sesi |
+| 9 | ✅ **Agent pengembang** (v0.44.0): IDNBot mencatat ide/bug ke vault dan membuat issue GitHub untuk dikerjakan | Langkah pertama menuju "mengembangkan dirinya sendiri" yang tetap terkendali | 1 sesi |
+| 10 | ✅ **Laporan berkala** (v0.40.0): ringkasan mingguan biaya, tugas, dan catatan baru ke Telegram | Pemantauan tanpa membuka dashboard | 0,5 sesi |
 
 ### P2 — nanti
 
 | # | Fitur | Estimasi |
 |---|---|---|
-| 11 | Pesan suara Telegram → teks (transkripsi) | 1 sesi |
-| 12 | OCR untuk PDF hasil pindaian | 1 sesi |
-| 13 | Integrasi kalender & email (lewat MCP) | 1 sesi |
-| 14 | Multi-pengguna dengan memori terpisah per orang | 2 sesi |
-| 15 | Kanal tambahan (WhatsApp resmi / Discord) | 2 sesi |
+| 11 | ✅ Pesan suara Telegram → teks (v0.45.0) | 1 sesi |
+| 12 | ✅ PDF hasil pindaian — dibaca langsung model yang mendukung PDF (v0.46.0) | 1 sesi |
+| 13 | ✅ Integrasi kalender & email lewat MCP — panduan (v0.45.0) | 1 sesi |
+| 14 | ✅ Multi-pengguna dengan memori terpisah per orang — mode tamu (v0.47.0) | 2 sesi |
+| 15 | ✅ Kanal tambahan: WhatsApp resmi lewat Cloud API (v0.48.0); Discord ditunda (butuh websocket) | 2 sesi |
 
 ### Perkiraan total
 
-- **P0 (wajib v1.0): ±6–7 sesi** — tersisa no. 2 (STB) dan no. 4 (akses dari luar), dikerjakan bersama saat STB siap. Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
+- **P0 (wajib v1.0): ±6–7 sesi** — semua selesai. Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
   tercapai dalam **±3 minggu**.
-- P1 bisa dikerjakan sambil jalan, termasuk di v1.x.
+- P1 selesai (v0.40–v0.44). P2 dikerjakan di v1.x.
 
 ### Sudah selesai (dari daftar ide)
 
@@ -49,3 +49,26 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 - [x] Manajemen memori: menu **Memori** (lihat, tambah, ubah, hapus, uji ingatan)
 - [x] Log pengembangan per rilis: catatan otomatis di `IDNBot/Rilis/` pada vault (v0.20.0)
 - [x] Uji tulis ke vault: tombol **Uji tulis** → `IDNBot/tes-koneksi.md` (v0.20.0)
+
+### Fitur tambahan menuju v1.0 (disaring: ringan · pintar · mudah)
+
+| # | Fitur | Status |
+|---|---|---|
+| 1 | Pemasang satu perintah + layanan systemd | ✅ v0.28.0 |
+| 2 | Pencarian semua obrolan lama (FTS5) | ✅ v0.29.0 |
+| 3 | Ringkasan otomatis percakapan panjang (hemat token) | ✅ v0.29.0 |
+| 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | ✅ v0.30.0 |
+| 5 | Buat agent dengan satu kalimat | ✅ v0.31.0 |
+| 6 | Agent saling minta bantuan (`ask_agent`) | ✅ v0.32.0 |
+| 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | ✅ v0.33.0 |
+| 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | ✅ v0.34.0 |
+| 9 | Profil orang + rapikan memori tiap malam | ✅ v0.35.0 |
+| 10 | Dashboard bisa dipasang di HP (PWA) | ✅ v0.31.0 |
+| 11 | Deteksi Ollama + model gratis saat setup | ✅ v0.36.0 |
+| 12 | Webhook pemicu agent | ✅ v0.38.0 |
+| 13 | Rahasia terenkripsi + disamarkan sebelum ke model | ✅ v0.37.0 |
+
+Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent
+pemrograman berat (≥512 MB RAM), agent yang memasang paket sistem atau
+mengendalikan komputer (berisiko), aplikasi desktop terpisah (berat), dan
+banyak backend sandbox (terlalu kompleks untuk asisten pribadi).

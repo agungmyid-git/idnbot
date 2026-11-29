@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -78,6 +79,8 @@ type ollamaMessage struct {
 	// ToolName mengikat pesan tool ke tool yang dipanggil (Ollama tidak
 	// memakai ID tool call).
 	ToolName string `json:"tool_name,omitempty"`
+	// Images: gambar base64 (model vision seperti llava, qwen2.5vl, gemma3).
+	Images []string `json:"images,omitempty"`
 }
 
 type ollamaToolCall struct {
@@ -103,6 +106,13 @@ func (c *OllamaClient) Complete(ctx context.Context, req Request) (Completion, e
 	body.Messages = append(body.Messages, ollamaMessage{Role: "system", Content: SystemPrompt})
 	for _, m := range req.Conversation() {
 		om := ollamaMessage{Role: m.Role, Content: m.Content}
+		for _, img := range m.Images {
+			if img.IsPDF() {
+				om.Content += "\n\n[PDF hasil pindaian terlampir, tetapi model lokal tidak bisa membacanya — sarankan pemilik mengirim foto halamannya.]"
+				continue
+			}
+			om.Images = append(om.Images, base64.StdEncoding.EncodeToString(img.Data))
+		}
 		if m.Role == RoleTool {
 			om.ToolName = m.Name
 		}

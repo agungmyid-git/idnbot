@@ -25,7 +25,7 @@ ADR, dan dokumen rilis. Versi terbaru: **v19** (lihat
 ## Yang sengaja tidak ada di sini
 - Biner hasil build baseline (`baseline-go/*-bin`, ~21 MB) — artefak build,
   sumbernya ada.
-- Lingkungan virtual Referensi D (`baseline-refd/`) — artefak lingkungan
+- Lingkungan virtual Referensi D (`refd`) — artefak lingkungan
   uji, bukan materi proyek. Hasil baselinenya ada di
   `research-thread01/notes/baseline-refd-2026-11-23.md`.
 

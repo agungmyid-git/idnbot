@@ -2,16 +2,19 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/agent"
+	"github.com/agungmyid-git/idnbot/internal/channel"
 	"github.com/agungmyid-git/idnbot/internal/eval"
 	"github.com/agungmyid-git/idnbot/internal/evolve"
 	"github.com/agungmyid-git/idnbot/internal/gateway"
@@ -54,7 +57,9 @@ func doReq(t *testing.T, s *Server, method, path, body string) *httptest.Respons
 		buf = bytes.NewBuffer(nil)
 	}
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, httptest.NewRequest(method, path, buf))
+	req := httptest.NewRequest(method, path, buf)
+	req.RemoteAddr = "127.0.0.1:12345" // IDNBot hanya mendengarkan di loopback
+	s.Handler().ServeHTTP(rec, req)
 	return rec
 }
 
@@ -362,6 +367,7 @@ func TestAuth(t *testing.T) {
 	}
 	// Token salah → 401.
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/tasks", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Authorization", "Bearer salah")
 	rec = httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec, req)
@@ -370,6 +376,7 @@ func TestAuth(t *testing.T) {
 	}
 	// Token benar → 200.
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/tasks", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Authorization", "Bearer rahasia")
 	rec = httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec, req)
@@ -432,6 +439,7 @@ func TestBackup(t *testing.T) {
 	fw.Write(downloaded)
 	mw.Close()
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/backups/upload", &buf)
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	up := httptest.NewRecorder()
 	s.Handler().ServeHTTP(up, req)
@@ -592,5 +600,77 @@ func TestHealthIdentifiesAndShutdown(t *testing.T) {
 	case <-done:
 	case <-time.After(3 * time.Second):
 		t.Fatal("fungsi shutdown tidak dipanggil")
+	}
+}
+
+// fakeTG meniru kanal Telegram yang terhubung untuk uji masuk lewat kode.
+type fakeTG struct{ sent []string }
+
+func (f *fakeTG) Status() channel.TelegramStatus {
+	return channel.TelegramStatus{Status: "connected", Bot: "@uji_bot", Owner: "777"}
+}
+func (f *fakeTG) SelfID() string { return "777" }
+func (f *fakeTG) Send(_ context.Context, to, text string) error {
+	f.sent = append(f.sent, to+"|"+text)
+	return nil
+}
+
+func TestTelegramLogin(t *testing.T) {
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	reg := gateway.NewRegistry()
+	reg.Register(gateway.MockProvider{})
+	gw := gateway.NewGateway(reg, map[int]gateway.TierRoute{0: {Provider: "mock-local", Model: "mock"}}, gateway.RateTable{}, st, slog.Default())
+	toolReg := tools.NewRegistry()
+	ex := tools.NewExecutor(st, toolReg, slog.Default())
+	mem := memory.New(st)
+	loop := agent.NewLoop(st, gw, ex, toolReg, mem, 100000, 500, 1500, slog.Default())
+	s := New(st, loop, toolReg, mem, "rahasia", t.TempDir(), slog.Default())
+	do := func(method, path, body, bearer string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.RemoteAddr = "127.0.0.1:12345"
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, req)
+		return rec
+	}
+	// Tanpa Telegram: hanya token.
+	if rec := do("GET", "/api/v1/auth/methods", "", ""); !strings.Contains(rec.Body.String(), `"telegram":false`) {
+		t.Fatalf("methods tanpa telegram: %s", rec.Body.String())
+	}
+	if rec := do("POST", "/api/v1/auth/code", "", ""); rec.Code != http.StatusConflict {
+		t.Fatalf("kode tanpa telegram: %d", rec.Code)
+	}
+	tg := &fakeTG{}
+	s.SetTelegram(tg)
+	if rec := do("POST", "/api/v1/auth/code", "", ""); rec.Code != http.StatusOK || len(tg.sent) != 1 {
+		t.Fatalf("kirim kode: %d %s", rec.Code, rec.Body.String())
+	}
+	code := regexp.MustCompile(`\d{6}`).FindString(tg.sent[0])
+	if !strings.HasPrefix(tg.sent[0], "777|") || code == "" {
+		t.Fatalf("pesan kode: %q", tg.sent[0])
+	}
+	if rec := do("POST", "/api/v1/auth/verify", `{"code":"abc"}`, ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("kode salah diterima: %d", rec.Code)
+	}
+	rec := do("POST", "/api/v1/auth/verify", `{"code":"`+code+`","remember":true}`, "")
+	var out struct {
+		Token string `json:"token"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &out)
+	if rec.Code != http.StatusOK || !strings.HasPrefix(out.Token, "s1.") {
+		t.Fatalf("verifikasi: %d %s", rec.Code, rec.Body.String())
+	}
+	// Sesi membuka API yang dilindungi; kode tidak bisa dipakai ulang.
+	if rec := do("GET", "/api/v1/tasks", "", out.Token); rec.Code != http.StatusOK {
+		t.Fatalf("sesi ditolak: %d", rec.Code)
+	}
+	if rec := do("POST", "/api/v1/auth/verify", `{"code":"`+code+`"}`, ""); rec.Code != http.StatusUnauthorized {
+		t.Fatal("kode dipakai dua kali")
 	}
 }
