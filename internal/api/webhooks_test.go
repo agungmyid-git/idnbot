@@ -139,3 +139,23 @@ func TestRemoteAuth(t *testing.T) {
 		t.Fatalf("tanpa token tidak boleh mengunci: %d", c)
 	}
 }
+
+func TestWhatsAppRoutePublic(t *testing.T) {
+	s, _ := testServer(t)
+	s.authToken = "tok-dashboard"
+	hit := 0
+	s.SetWhatsApp(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hit++; w.WriteHeader(204) }))
+	for _, m := range []string{http.MethodGet, http.MethodPost} {
+		r := httptest.NewRequest(m, "/wa/webhook", strings.NewReader("{}"))
+		r.RemoteAddr = "127.0.0.1:1"
+		r.Header.Set("Cf-Connecting-Ip", "157.240.1.1") // dari Meta lewat Cloudflare Tunnel
+		rec := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rec, r)
+		if rec.Code != 204 {
+			t.Fatalf("%s /wa/webhook: %d", m, rec.Code)
+		}
+	}
+	if hit != 2 {
+		t.Fatal("handler WhatsApp tidak dipanggil")
+	}
+}

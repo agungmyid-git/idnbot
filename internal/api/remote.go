@@ -117,3 +117,11 @@ func (s *Server) handleRemoteStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, res)
 }
+
+// SetWhatsApp memasang webhook WhatsApp Cloud API di /wa/webhook (publik;
+// keabsahan dijaga tanda tangan HMAC Meta & verify token).
+func (s *Server) SetWhatsApp(h http.Handler) {
+	s.waEnabled = true
+	s.mux.Handle("GET /wa/webhook", s.limit(h.ServeHTTP))
+	s.mux.Handle("POST /wa/webhook", s.limit(h.ServeHTTP))
+}

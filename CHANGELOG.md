@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.0
+- **WhatsApp resmi (Cloud API Meta)**: mengobrol dengan IDNBot lewat
+  WhatsApp — cukup HTTP (webhook `/wa/webhook` + Graph API), tanpa pustaka
+  WhatsApp berat. Atur di Tools → 💬 WhatsApp (resmi): Phone number ID,
+  access token, app secret, nomor yang diizinkan (pertama = pemilik, lainnya
+  mode tamu); verify token dibuat otomatis. Butuh alamat HTTPS publik.
+- Aman: setiap pesan masuk wajib bertanda tangan HMAC (app secret), pesan
+  ulang dari Meta tidak diproses dua kali, rahasia disimpan terenkripsi.
+  Saat ini pesan teks; foto/suara/berkas tetap lewat Telegram.
+
 ## 0.47.0
 - **Pengguna lain (mode tamu)**: ID Telegram tambahan di allowlist (selain
   ID pertama = pemilik) kini dibantu tanpa akses ke data pemilik — memori

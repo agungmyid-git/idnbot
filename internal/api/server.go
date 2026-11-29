@@ -108,6 +108,7 @@ type Server struct {
 	hookNotify  func(ctx context.Context, text string) error
 	hookLimit   hookLimiter
 	remote      remoteState
+	waEnabled   bool
 	tidyBusy    atomic.Bool
 	mcp         []MCPStatus
 	evals       *eval.Runner

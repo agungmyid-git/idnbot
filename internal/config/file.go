@@ -57,6 +57,12 @@ type File struct {
 	BackupWithConfig *bool   `json:"backup_with_config,omitempty"`
 	// Peringatan kondisi komputer ke Telegram (halaman Sistem).
 	MonitorAlerts *bool `json:"monitor_alerts,omitempty"`
+	// WhatsApp resmi (Cloud API). Token, verify token, app secret: rahasia.
+	WAToken       string `json:"wa_token,omitempty"`
+	WAPhoneID     string `json:"wa_phone_id,omitempty"`
+	WAVerifyToken string `json:"wa_verify_token,omitempty"`
+	WAAppSecret   string `json:"wa_app_secret,omitempty"`
+	WAAllow       string `json:"wa_allow,omitempty"`
 	// Batas biaya bulanan per pengguna lain (tamu), Rp.
 	GuestCapIDR int `json:"guest_cap_idr,omitempty"`
 	// Laporan mingguan ke Telegram (halaman Sistem).
@@ -274,6 +280,11 @@ func (f File) apply(c *Config) {
 	if f.MonitorAlerts != nil {
 		c.MonitorAlerts = *f.MonitorAlerts
 	}
+	setStr(&c.WAToken, f.WAToken)
+	setStr(&c.WAPhoneID, f.WAPhoneID)
+	setStr(&c.WAVerifyToken, f.WAVerifyToken)
+	setStr(&c.WAAppSecret, f.WAAppSecret)
+	setStr(&c.WAAllow, f.WAAllow)
 	if f.GuestCapIDR > 0 {
 		c.GuestCapIDR = f.GuestCapIDR
 	}
@@ -296,7 +307,7 @@ func EnvLocked() []string {
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
 		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},
 		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
-		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"monitor_alerts", "IDNBOT_MONITOR_ALERTS"}, {"weekly_report", "IDNBOT_WEEKLY_REPORT"}, {"guest_cap_idr", "IDNBOT_GUEST_CAP"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
+		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"monitor_alerts", "IDNBOT_MONITOR_ALERTS"}, {"weekly_report", "IDNBOT_WEEKLY_REPORT"}, {"guest_cap_idr", "IDNBOT_GUEST_CAP"}, {"wa_token", "IDNBOT_WA_TOKEN"}, {"wa_phone_id", "IDNBOT_WA_PHONE_ID"}, {"wa_verify_token", "IDNBOT_WA_VERIFY_TOKEN"}, {"wa_app_secret", "IDNBOT_WA_APP_SECRET"}, {"wa_allow", "IDNBOT_WA_ALLOW"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
 	}
 	var out []string
 	for _, p := range pairs {

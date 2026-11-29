@@ -223,6 +223,27 @@ window.IDN_FEATURES = [
     },
   },
   {
+    id: 'whatsapp', ico: '💬', href: '/tools#wa-card', cat: 'tools',
+    title: { id: 'WhatsApp (resmi)', en: 'WhatsApp (official)' },
+    short: { id: 'Mengobrol lewat WhatsApp memakai Cloud API resmi Meta — tanpa aplikasi tambahan.', en: 'Chat via WhatsApp using Meta\'s official Cloud API — no extra app.' },
+    what: {
+      id: 'Selain Telegram, IDNBot bisa dihubungi lewat WhatsApp memakai jalur resmi Meta (WhatsApp Cloud API). Cukup HTTP: Meta meneruskan pesan ke alamat IDNBot-mu, balasan dikirim balik — tanpa pustaka WhatsApp yang berat. Nomor pertama yang diizinkan adalah pemilik; nomor lain memakai mode tamu.',
+      en: 'Besides Telegram, IDNBot can be reached on WhatsApp via Meta\'s official route (WhatsApp Cloud API). Plain HTTP: Meta forwards messages to your IDNBot address, replies go back — no heavy WhatsApp library. The first allowed number is the owner; other numbers use guest mode.',
+    },
+    steps: {
+      id: ['Pastikan IDNBot punya alamat HTTPS publik (mis. domain lewat Cloudflare Tunnel).', 'Di developers.facebook.com: buat aplikasi Business, tambahkan WhatsApp, catat Phone number ID, access token permanen, dan App secret.', 'Isi semuanya di Tools → WhatsApp (resmi) beserta nomor yang diizinkan, lalu simpan.', 'Di Meta → WhatsApp → Configuration: tempel alamat webhook & verify token dari kartu itu, langganan messages.'],
+      en: ['Make sure IDNBot has a public HTTPS address (e.g. a domain via Cloudflare Tunnel).', 'On developers.facebook.com: create a Business app, add WhatsApp, note the Phone number ID, a permanent access token, and the App secret.', 'Enter them in Tools → WhatsApp (official) with the allowed numbers, then save.', 'In Meta → WhatsApp → Configuration: paste the webhook address & verify token from that card, subscribe to messages.'],
+    },
+    tips: {
+      id: ['Saat ini pesan teks; foto, suara, dan berkas lewat Telegram.', 'Kabar otomatis (laporan, peringatan, hasil misi) tetap dikirim lewat Telegram.', 'Biaya percakapan mengikuti ketentuan WhatsApp Business dari Meta.'],
+      en: ['Text messages for now; photos, voice, and files via Telegram.', 'Automatic notices (reports, alerts, mission results) still go via Telegram.', 'Conversation pricing follows Meta\'s WhatsApp Business terms.'],
+    },
+    how: {
+      id: ['Setiap pesan masuk diperiksa tanda tangannya (HMAC dengan App secret) — pesan palsu yang mengaku dari nomormu ditolak. Pesan yang dikirim ulang oleh Meta tidak diproses dua kali.', 'Token, app secret, dan verify token disimpan terenkripsi seperti rahasia lain.'],
+      en: ['Every incoming message\'s signature is checked (HMAC with the App secret) — forged messages claiming to be from your number are rejected. Messages Meta re-sends aren\'t processed twice.', 'The token, app secret, and verify token are stored encrypted like other secrets.'],
+    },
+  },
+  {
     id: 'github', cat: 'tools', ico: '🐙', href: '/tools',
     title: { id: 'GitHub', en: 'GitHub' },
     short: { id: 'Baca issue, PR, dan berkas; buat issue & komentar dengan persetujuan.', en: 'Read issues, PRs, and files; create issues & comments with approval.' },

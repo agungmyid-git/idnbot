@@ -357,6 +357,27 @@ mendengarkan di `127.0.0.1`: skrip di komputer yang sama bisa langsung
 memanggilnya, sedangkan dari internet perlu reverse proxy (mis. Caddy di VPS)
 atau terowongan (mis. Cloudflare Tunnel).
 
+### WhatsApp (resmi, Cloud API)
+
+Butuh alamat HTTPS publik (mis. domain lewat Cloudflare Tunnel) dan akun
+developer Meta.
+
+1. developers.facebook.com → buat aplikasi (Business) → tambahkan produk
+   **WhatsApp** → API Setup: catat **Phone number ID**; buat **access token
+   permanen** lewat System User (Business Settings).
+2. App settings → Basic: catat **App secret**.
+3. IDNBot → Tools → **💬 WhatsApp (resmi)**: isi Phone number ID, access
+   token, app secret, dan **nomor yang diizinkan** (format 628…, nomor pertama
+   = pemilik; nomor lain mode tamu). Simpan.
+4. Meta → WhatsApp → Configuration → Webhook: tempel alamat
+   `https://domainmu/wa/webhook` dan **verify token** yang tampil di kartu
+   tadi, lalu langganan **messages**.
+
+Saat ini pesan teks; foto, suara, dan berkas tetap lewat Telegram. Setiap
+pesan masuk dicek tanda tangannya (app secret) — pesan palsu ditolak. Bila
+memakai Cloudflare Access, kecualikan jalur `/wa/webhook` (dan `/hook/`).
+Biaya percakapan mengikuti ketentuan WhatsApp Business dari Meta.
+
 ### Pengguna lain (keluarga/tim)
 
 Tambahkan user ID Telegram orang lain di Pengaturan (dipisah koma; ID
