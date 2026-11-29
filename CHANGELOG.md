@@ -8,6 +8,24 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.39.0
+- **Akses dari luar lewat Tailscale** (P0 terakhir sebelum v1.0): kartu baru
+  *🌐 Akses dari luar* di halaman Sistem — status Tailscale, alamat
+  `https://….ts.net`, dan perintah sekali jalan `sudo tailscale serve --bg
+  <port>`. IDNBot tetap hanya mendengarkan di 127.0.0.1; tidak ada port yang
+  dibuka ke internet.
+- **Login lebih kuat**: 10 token/kode salah dalam 10 menit → alamat itu
+  dikunci 15 menit dan kamu dikabari di Telegram; setiap login dari luar
+  dikabarkan (akun Tailscale, perangkat, waktu) dan diaudit; akses dari luar
+  ditolak bila login dashboard belum aktif; header keamanan (anti-iframe,
+  HSTS). Tombol **Keluarkan semua perangkat** mengganti token dashboard
+  sehingga semua sesi lain langsung batal.
+- **Halaman Tentang diperbarui menyeluruh**: fitur dikelompokkan (Bekerja
+  dengan AI · Ingatan · Tools & integrasi · Kendali, biaya & keamanan · Sistem
+  & perawatan); setiap fitur punya bagian **⚙️ Di balik layar** (cara kerja,
+  batasan, pengaman); fitur baru *Akses dari luar*, *Keamanan & rahasia*,
+  *Ingatan percakapan*, *Jalan 24 jam di STB/VPS*; bagian **✨ Baru-baru ini**.
+
 ## 0.38.0
 - **Webhook pemicu agent** (Tools → Webhook): buat URL rahasia, pilih agent,
   tulis instruksinya. Setiap kali layanan lain (formulir, skrip, Home

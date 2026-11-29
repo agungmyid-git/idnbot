@@ -57,7 +57,9 @@ func doReq(t *testing.T, s *Server, method, path, body string) *httptest.Respons
 		buf = bytes.NewBuffer(nil)
 	}
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, httptest.NewRequest(method, path, buf))
+	req := httptest.NewRequest(method, path, buf)
+	req.RemoteAddr = "127.0.0.1:12345" // IDNBot hanya mendengarkan di loopback
+	s.Handler().ServeHTTP(rec, req)
 	return rec
 }
 
@@ -365,6 +367,7 @@ func TestAuth(t *testing.T) {
 	}
 	// Token salah → 401.
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/tasks", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Authorization", "Bearer salah")
 	rec = httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec, req)
@@ -373,6 +376,7 @@ func TestAuth(t *testing.T) {
 	}
 	// Token benar → 200.
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/tasks", nil)
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Authorization", "Bearer rahasia")
 	rec = httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec, req)
@@ -435,6 +439,7 @@ func TestBackup(t *testing.T) {
 	fw.Write(downloaded)
 	mw.Close()
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/backups/upload", &buf)
+	req.RemoteAddr = "127.0.0.1:12345"
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	up := httptest.NewRecorder()
 	s.Handler().ServeHTTP(up, req)
@@ -626,6 +631,7 @@ func TestTelegramLogin(t *testing.T) {
 	s := New(st, loop, toolReg, mem, "rahasia", t.TempDir(), slog.Default())
 	do := func(method, path, body, bearer string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.RemoteAddr = "127.0.0.1:12345"
 		if bearer != "" {
 			req.Header.Set("Authorization", "Bearer "+bearer)
 		}

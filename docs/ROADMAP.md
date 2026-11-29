@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.38.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.39.0** — semua P0 selesai; tinggal pemakaian sehari-hari untuk memastikan stabil sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -14,7 +14,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 1 | ✅ **Pembaruan otomatis** (v0.21.0): rilis binary di GitHub Releases + tombol "Perbarui" di dashboard | Kini setiap pembaruan perlu `git pull` dan `go build` secara manual | 2 sesi |
 | 2 | ✅ **Pemasang untuk STB Armbian / Linux** (v0.28.0: `sudo ./idnbot install`): skrip satu baris + layanan systemd (menyala otomatis, restart bila crash) | Target utama: STB 2 GB sebagai server 24 jam | 1 sesi |
 | 3 | ✅ **Backup & pulihkan dari dashboard** (v0.22.0): unduh/unggah cadangan, backup terjadwal ke folder lain (mis. Google Drive) | Saat ini backup bisa dibuat, tetapi belum bisa dipulihkan dari UI | 1 sesi |
-| 4 | **Akses dashboard dari luar dengan aman**: panduan Tailscale/Cloudflare Tunnel + halaman masuk yang lebih kuat | STB tidak punya layar; dashboard perlu dibuka dari laptop/HP | 1 sesi |
+| 4 | ✅ **Akses dashboard dari luar dengan aman** (v0.39.0: Tailscale Serve, kunci login berulang, kabar login dari luar, "Keluarkan semua perangkat"): panduan Tailscale/Cloudflare Tunnel + halaman masuk yang lebih kuat | STB tidak punya layar; dashboard perlu dibuka dari laptop/HP | 1 sesi |
 | 5 | ✅ **Pembekuan format** (v0.24.0): migrasi konfigurasi berversi, pesan error server dua bahasa, dokumentasi pengguna lengkap | Syarat "stabil" — pembaruan tidak merusak data lama | 1–2 sesi |
 
 ### P1 — sangat berguna
@@ -39,7 +39,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 
 ### Perkiraan total
 
-- **P0 (wajib v1.0): ±6–7 sesi** — tersisa no. 4 (akses dari luar). Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
+- **P0 (wajib v1.0): ±6–7 sesi** — semua selesai. Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
   tercapai dalam **±3 minggu**.
 - P1 bisa dikerjakan sambil jalan, termasuk di v1.x.
 

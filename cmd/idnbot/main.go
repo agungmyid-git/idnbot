@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/agungmyid-git/idnbot"
+	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/backup"
 	"github.com/agungmyid-git/idnbot/internal/files"
 	"github.com/agungmyid-git/idnbot/internal/ghub"
@@ -809,7 +810,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiHandler.ServeHTTP(w, r)
 	}))
 	srv := &http.Server{
-		Handler:      i18n.Middleware(top),
+		Handler:      i18n.Middleware(auth.SecurityHeaders(top)),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
 	}
@@ -828,6 +829,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		log.Warn("autentikasi dashboard/API nonaktif (IDNBOT_AUTH_TOKEN kosong) — jangan ekspos ke internet")
 	}
 	ln, port, err := listen(cfg.Port, cfg.PortExplicit)
+	apiServer.SetListenPort(port)
 	if err != nil {
 		return err
 	}

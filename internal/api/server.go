@@ -107,6 +107,7 @@ type Server struct {
 	tidier      *tidy.Tidier
 	hookNotify  func(ctx context.Context, text string) error
 	hookLimit   hookLimiter
+	remote      remoteState
 	tidyBusy    atomic.Bool
 	mcp         []MCPStatus
 	evals       *eval.Runner
@@ -162,6 +163,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.registerAgentRoutes()
 	s.registerMissionRoutes()
 	s.registerWebhookRoutes()
+	s.mux.HandleFunc("GET /api/v1/remote", s.limit(s.auth(s.handleRemoteStatus)))
 	s.mux.HandleFunc("GET /api/v1/mcp/status", s.limit(s.auth(func(w http.ResponseWriter, r *http.Request) {
 		list := s.mcp
 		if list == nil {
@@ -219,12 +221,30 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 func (s *Server) auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.authToken == "" {
+			// Tanpa token dashboard hanya boleh dari komputer ini sendiri.
+			if auth.IsRemote(r) {
+				writeError(w, http.StatusForbidden, "REMOTE_NEEDS_AUTH", "akses dari luar butuh token dashboard — selesaikan setup di komputer IDNBot dulu", "")
+				return
+			}
 			next(w, r)
 			return
 		}
-		if !auth.Check(s.authToken, r.Header.Get("Authorization")) {
+		ip := auth.ClientIP(r)
+		if auth.Guard.Blocked(ip) {
+			writeError(w, http.StatusTooManyRequests, "LOCKED", "terlalu banyak percobaan masuk yang salah — coba lagi 15 menit lagi", "")
+			return
+		}
+		hdr := r.Header.Get("Authorization")
+		if !auth.Check(s.authToken, hdr) {
+			// Hanya token yang SALAH yang dihitung (halaman tanpa token = belum masuk).
+			if strings.TrimSpace(strings.TrimPrefix(hdr, "Bearer ")) != "" {
+				s.authFailed(r, "token")
+			}
 			writeError(w, http.StatusUnauthorized, "UNAUTHORIZED", "token autentikasi tidak valid", "")
 			return
+		}
+		if auth.IsRemote(r) {
+			s.seenRemote(r)
 		}
 		next(w, r)
 	}
@@ -1359,6 +1379,10 @@ func (s *Server) handleAuthCode(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "TELEGRAM_UNAVAILABLE", "Telegram belum terhubung — masuk dengan token dashboard", "")
 		return
 	}
+	if auth.Guard.Blocked(auth.ClientIP(r)) {
+		writeError(w, http.StatusTooManyRequests, "LOCKED", "terlalu banyak percobaan masuk yang salah — coba lagi 15 menit lagi", "")
+		return
+	}
 	code, err := s.codes.Issue()
 	if err != nil {
 		writeError(w, http.StatusTooManyRequests, "RATE_LIMITED", err.Error(), "")
@@ -1389,8 +1413,13 @@ func (s *Server) handleAuthVerify(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "AUTH_DISABLED", "autentikasi dashboard tidak aktif", "")
 		return
 	}
+	if auth.Guard.Blocked(auth.ClientIP(r)) {
+		writeError(w, http.StatusTooManyRequests, "LOCKED", "terlalu banyak percobaan masuk yang salah — coba lagi 15 menit lagi", "")
+		return
+	}
 	if err := s.codes.Verify(in.Code); err != nil {
-		s.store.AddAuditEntry("dashboard", "auth:login_failed", "telegram", err.Error(), "")
+		s.store.AddAuditEntry("dashboard", "auth:login_failed", "telegram", err.Error(), auth.Who(r))
+		s.authFailed(r, "kode")
 		writeError(w, http.StatusUnauthorized, "INVALID_CODE", err.Error(), "")
 		return
 	}
@@ -1399,7 +1428,13 @@ func (s *Server) handleAuthVerify(w http.ResponseWriter, r *http.Request) {
 		ttl = 30 * 24 * time.Hour
 	}
 	tok, exp := auth.NewSession(s.authToken, ttl)
-	s.store.AddAuditEntry("dashboard", "auth:login", "telegram", "ok", "")
+	auth.Guard.Success(auth.ClientIP(r))
+	s.store.AddAuditEntry("dashboard", "auth:login", "telegram", auth.Device(r.UserAgent()), auth.Who(r))
+	if auth.IsRemote(r) {
+		s.seenRemote(r)
+		s.tellOwner(fmt.Sprintf("🔐 Dashboard IDNBot dibuka dari luar\n• Oleh: %s\n• Perangkat: %s\n• Waktu: %s\n\nBila bukan kamu: buka halaman Sistem → \"Keluarkan semua perangkat\" (semua sesi langsung batal).",
+			auth.Who(r), auth.Device(r.UserAgent()), time.Now().Format("02 Jan 2006 15:04")))
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"token": tok, "expires_at": exp.UTC().Format(time.RFC3339), "remember": in.Remember})
 }
 

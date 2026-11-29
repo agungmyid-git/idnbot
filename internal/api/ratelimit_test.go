@@ -16,7 +16,7 @@ func TestRateLimit(t *testing.T) {
 	limited := false
 	for i := 0; i < 5; i++ {
 		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/tools", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/methods", nil)
 		req.RemoteAddr = "203.0.113.7:1234"
 		srv.Handler().ServeHTTP(rec, req)
 		switch rec.Code {
@@ -41,7 +41,7 @@ func TestRateLimit(t *testing.T) {
 	// Setelah 1 detik (isi ulang 10 token), request lolos lagi.
 	time.Sleep(1100 * time.Millisecond)
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/tools", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/methods", nil)
 	req.RemoteAddr = "203.0.113.7:1234"
 	srv.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -50,7 +50,7 @@ func TestRateLimit(t *testing.T) {
 
 	// IP lain punya bucket sendiri: langsung lolos.
 	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodGet, "/api/v1/tools", nil)
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/auth/methods", nil)
 	req.RemoteAddr = "198.51.100.9:4321"
 	srv.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {

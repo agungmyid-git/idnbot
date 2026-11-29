@@ -241,8 +241,9 @@ peringatan dikirim ke Telegram saat mencapai 80%.
 - Tindakan berisiko menunggu persetujuan di **Beranda → Antrean approval**
   atau di Telegram (balas `setuju` / `tolak`). Permintaan kedaluwarsa setelah
   24 jam.
-- Dashboard hanya bisa dibuka dari komputer tempat IDNBot berjalan
-  (`127.0.0.1`). Masuk dengan kode sekali pakai yang dikirim ke Telegram
+- IDNBot hanya mendengarkan di komputer tempat ia berjalan (`127.0.0.1`);
+  dari HP/laptop lain buka lewat Tailscale Serve (lihat *Buka dari HP lewat
+  Tailscale*). Masuk dengan kode sekali pakai yang dikirim ke Telegram
   pemilik (maks 3 kode per 10 menit, 5 kali salah → kode hangus), atau dengan
   token dashboard.
 - Data pribadi dan rahasia disamarkan sebelum dikirim ke model AI: email,
@@ -304,6 +305,21 @@ Tools → GitHub agar pembaruan bisa diunduh.
 
 Masih bermasalah? Lihat `idnbot.log` di folder IDNBot, atau buka issue di
 GitHub.
+
+### Buka dari HP lewat Tailscale
+
+1. Di komputer/STB IDNBot (Tailscale sudah terpasang & masuk), jalankan sekali:
+   `sudo tailscale serve --bg 47200` (port dashboard; perintah lengkapnya ada
+   di **Sistem → Akses dari luar**).
+2. Di HP/laptop: pasang aplikasi Tailscale, masuk dengan akun yang sama, buka
+   `https://<nama-perangkat>.<tailnet>.ts.net`.
+3. Masuk dengan kode Telegram, centang **Ingat saya**, lalu pasang sebagai
+   aplikasi (📲).
+
+IDNBot tetap hanya mendengarkan di `127.0.0.1` — tidak ada port yang dibuka ke
+internet. Setiap login dari luar dikabarkan ke Telegram; 10 kali salah dalam
+10 menit mengunci alamat itu 15 menit. Curiga? **Sistem → Keluarkan semua
+perangkat**. Mematikan: `sudo tailscale serve --https=443 off`.
 
 ### Webhook — dipicu dari layanan lain
 

@@ -22,6 +22,16 @@
   .point span { font-size: 13px; color: var(--muted); line-height: 1.5; }
   .uses { margin: 6px 0 0; padding-left: 20px; }
   .uses li { margin: 6px 0; line-height: 1.55; }
+  .fgroup { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .fgroup:first-child { margin-top: 4px; }
+  .news { display: grid; gap: 8px; }
+  .news button { justify-content: flex-start; width: 100%; min-width: 0; white-space: normal; text-align: left; display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--surface); color: var(--text); font-weight: 400; cursor: pointer; }
+  .news button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .news .v { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; margin-top: 2px; min-width: 52px; }
+  .news b { display: block; font-size: 14px; }
+  .news button > div { min-width: 0; overflow-wrap: anywhere; }
+  .news span.d { font-size: 13px; color: var(--muted); }
+  .fmodal .how { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 14px; }
   .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .feat { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; text-decoration: none; color: var(--text); transition: border-color .12s, background .12s; }
   a.feat:hover { border-color: var(--accent); background: var(--accent-soft); }
@@ -70,7 +80,7 @@
         <div>
           <h1>IDNBot — My Independent Bot</h1>
           <div class="tag">Ultralight · Supersmart · Effortless</div>
-          <p>IDNBot adalah asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop, STB, atau VPS. Kamu mengobrol dengannya lewat Telegram atau dashboard ini; IDNBot mengingat hal penting tentangmu, mengerjakan tugas dengan bantuan model AI pilihanmu, dan selalu meminta izin sebelum melakukan hal yang berisiko.</p>
+          <p>IDNBot adalah asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop, STB, atau VPS — 24 jam sehari. Kamu mengobrol dengannya lewat Telegram atau dashboard ini (juga dari HP); IDNBot mengingat hal penting tentangmu, mengerjakan tugas — sampai misi besar di latar — dengan bantuan tim agent dan model AI pilihanmu, dan selalu meminta izin sebelum melakukan hal yang berisiko.</p>
         </div>
       </section>
 
@@ -94,14 +104,21 @@
       <section class="card">
         <h2>Bagaimana IDNBot membantumu</h2>
         <ul class="uses">
-          <li><b>Tim kerja AI</b> — bentuk agent dengan keahlian berbeda (penulis, peneliti, analis, …), panggil dengan @nama, atau biarkan mereka berdiskusi dalam grup.</li>
-          <li><b>Asisten harian di Telegram</b> — tanya apa saja, minta ringkasan, susun draf pesan atau email, kapan pun dari HP.</li>
-          <li><b>Mengenalmu dari waktu ke waktu</b> — preferensi, fakta, dan aturan kerjamu disimpan di Memori dan dipakai otomatis saat menjawab.</li>
-          <li><b>Mengerjakan tugas berulang</b> — jadwalkan perintah (mis. ringkasan pagi setiap hari) dan pasang skill untuk pekerjaan yang sering kamu minta.</li>
-          <li><b>Biaya terkendali</b> — tugas ringan memakai model murah, tugas berat memakai model kuat; plafon bulanan dan peringatan 80% mencegah tagihan membengkak.</li>
-          <li><b>Aman dan pribadi</b> — data tersimpan di perangkatmu; tindakan berisiko (mis. membuka internet) menunggu persetujuanmu; data pribadi disamarkan sebelum dikirim ke model AI.</li>
+          <li><b>Tim kerja AI</b> — bentuk agent dengan keahlian berbeda cukup dengan satu kalimat, panggil dengan @nama, biarkan mereka berdiskusi dalam grup atau saling bertanya.</li>
+          <li><b>Pekerjaan besar di latar</b> — beri satu tujuan sebagai <i>Misi</i>; IDNBot menyusun langkah, mengerjakannya sampai selesai, lalu melapor ke Telegram.</li>
+          <li><b>Asisten harian di Telegram & HP</b> — tanya apa saja, minta ringkasan, susun draf; dashboard bisa dipasang sebagai aplikasi dan dibuka dari luar rumah lewat Tailscale.</li>
+          <li><b>Mengenalmu dari waktu ke waktu</b> — preferensi, fakta, dan orang-orang yang kamu sebut diingat; obrolan lama bisa dicari; memori dirapikan setiap malam.</li>
+          <li><b>Otomatis tanpa ribet</b> — jadwal ditulis dengan kalimat biasa ("setiap Senin jam 7"), dan layanan lain bisa memicu agent lewat webhook.</li>
+          <li><b>Biaya terkendali — bahkan gratis</b> — model murah untuk tugas ringan, kuat untuk tugas berat, Ollama lokal tanpa biaya; plafon bulanan, per agent, dan per misi.</li>
+          <li><b>Aman dan pribadi</b> — data di perangkatmu, rahasia terenkripsi dan disamarkan sebelum ke model AI, tindakan berisiko menunggu izinmu (atau "setujui selalu" untuk tool yang kamu percaya).</li>
           <li><b>Makin baik dengan sendirinya — tetap dalam kendalimu</b> — IDNBot mengevaluasi diri dan menyusun usulan skill baru, tetapi baru berlaku setelah kamu setujui.</li>
         </ul>
+      </section>
+
+      <section class="card">
+        <h2>✨ Baru-baru ini</h2>
+        <p class="lead">Fitur yang ditambahkan dalam beberapa rilis terakhir — klik untuk penjelasan lengkap.</p>
+        <div class="news" id="news"></div>
       </section>
 
       <section class="card">
@@ -126,16 +143,45 @@
 (() => {
   const L = (window.IDN && IDN.lang) === 'en' ? 'en' : 'id';
   const T = {
-    id: { what: 'Apa ini?', steps: 'Cara memakai', ex: 'Contoh', tips: 'Tips & catatan', open: 'Buka menu', prev: '← Sebelumnya', next: 'Berikutnya →', close: 'Tutup', more: 'Selengkapnya →' },
-    en: { what: 'What is it?', steps: 'How to use', ex: 'Examples', tips: 'Tips & notes', open: 'Open', prev: '← Previous', next: 'Next →', close: 'Close', more: 'Learn more →' },
+    id: { how: 'Di balik layar', what: 'Apa ini?', steps: 'Cara memakai', ex: 'Contoh', tips: 'Tips & catatan', open: 'Buka menu', prev: '← Sebelumnya', next: 'Berikutnya →', close: 'Tutup', more: 'Selengkapnya →' },
+    en: { how: 'Behind the scenes', what: 'What is it?', steps: 'How to use', ex: 'Examples', tips: 'Tips & notes', open: 'Open', prev: '← Previous', next: 'Next →', close: 'Close', more: 'Learn more →' },
   }[L];
   const F = window.IDN_FEATURES || [];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const grid = document.getElementById('features');
   grid.setAttribute('data-raw', '');
-  grid.innerHTML = F.map(f => '<button type="button" class="feat" data-id="' + f.id + '"><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) +
-    '</b><span>' + esc(f.short[L]) + '</span><span class="more">' + T.more + '</span></div></button>').join('');
+  const CATS = [
+    ['work', { id: 'Bekerja dengan AI', en: 'Working with AI' }],
+    ['memory', { id: 'Ingatan', en: 'Memory' }],
+    ['tools', { id: 'Tools & integrasi', en: 'Tools & integrations' }],
+    ['control', { id: 'Kendali, biaya & keamanan', en: 'Control, cost & security' }],
+    ['system', { id: 'Sistem & perawatan', en: 'System & upkeep' }],
+  ];
+  const card = f => '<button type="button" class="feat" data-id="' + f.id + '"><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) +
+    '</b><span>' + esc(f.short[L]) + '</span><span class="more">' + T.more + '</span></div></button>';
+  const grouped = CATS.map(([c, name]) => { const fs = F.filter(f => (f.cat || 'system') === c); return fs.length ? '<div class="fgroup">' + esc(name[L]) + '</div><div class="features">' + fs.map(card).join('') + '</div>' : ''; }).join('');
+  grid.classList.remove('features'); grid.innerHTML = grouped;
   grid.onclick = e => { const b = e.target.closest('.feat'); if (b) open(b.dataset.id); };
+  // Urutan jendela rincian mengikuti kelompok.
+  F.sort((a, b) => CATS.findIndex(c => c[0] === (a.cat || 'system')) - CATS.findIndex(c => c[0] === (b.cat || 'system')));
+  const NEWS = [
+    ['0.39', 'remote', { id: 'Buka dashboard dari HP lewat Tailscale, login terlindungi', en: 'Open the dashboard from your phone via Tailscale, protected sign-in' }],
+    ['0.38', 'webhooks', { id: 'Layanan lain memicu agent lewat URL rahasia', en: 'Other services trigger agents via a secret URL' }],
+    ['0.37', 'security', { id: 'Rahasia terenkripsi & disamarkan sebelum ke model', en: 'Secrets encrypted & masked before reaching the model' }],
+    ['0.36', 'models', { id: 'Deteksi Ollama & pilihan model gratis saat setup', en: 'Ollama detection & free model options during setup' }],
+    ['0.35', 'memory', { id: 'Profil orang & memori dirapikan tiap malam', en: 'People profiles & nightly memory tidy-up' }],
+    ['0.34', 'tools', { id: '"Setujui selalu" & aturan persetujuan per tool', en: '"Always approve" & per-tool approval rules' }],
+    ['0.33', 'missions', { id: 'Misi: satu tujuan dikerjakan sampai selesai', en: 'Missions: one goal worked on until done' }],
+    ['0.32', 'agents', { id: 'Agent saling meminta bantuan', en: 'Agents ask each other for help' }],
+    ['0.31', 'install', { id: 'Buat agent dari satu kalimat & pasang dashboard di HP', en: 'Create agents from one sentence & install the dashboard on your phone' }],
+    ['0.30', 'schedules', { id: 'Jadwal dengan kalimat biasa', en: 'Schedules in plain words' }],
+    ['0.29', 'recall', { id: 'Cari semua obrolan & ringkasan otomatis', en: 'Search all chats & automatic summaries' }],
+    ['0.28', 'server', { id: 'Pasang di STB/VPS dengan satu perintah', en: 'Install on an STB/VPS with one command' }],
+  ];
+  const news = document.getElementById('news');
+  news.setAttribute('data-raw', '');
+  news.innerHTML = NEWS.map(([v, id, d]) => { const f = F.find(x => x.id === id); return f ? '<button type="button" data-id="' + id + '"><span class="v">v' + v + '</span><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) + '</b><span class="d">' + esc(d[L]) + '</span></div></button>' : ''; }).join('');
+  news.onclick = e => { const b = e.target.closest('[data-id]'); if (b) open(b.dataset.id); };
   let modal = null;
   function list(items, cls, ordered, code) {
     if (!items || !items[L] || !items[L].length) return '';
@@ -154,6 +200,7 @@
       (f.steps ? '<h3>' + T.steps + '</h3>' + list(f.steps, '', true) : '') +
       (f.examples ? '<h3>' + T.ex + '</h3>' + list(f.examples, 'ex', false, true) : '') +
       (f.tips ? '<h3>' + T.tips + '</h3>' + list(f.tips) : '') +
+      (f.how ? '<h3>⚙️ ' + T.how + '</h3><div class="how">' + list(f.how) + '</div>' : '') +
       '<div class="foot"><div class="nav-btns"><button class="ghost small" data-go="' + prev.id + '">' + T.prev + '</button>' +
       '<button class="ghost small" data-go="' + next.id + '">' + T.next + '</button></div>' +
       (f.href ? '<a class="btn" href="' + f.href + '">' + T.open + ' ' + esc(f.title[L]) + ' →</a>' : '') + '</div></div>';

@@ -230,7 +230,9 @@ Telegram alert at 80%.
 
 - Risky actions wait for approval in **Home → Approval queue** or in Telegram
   (reply `setuju` / `tolak`). Requests expire after 24 hours.
-- The dashboard only opens on the computer running IDNBot (`127.0.0.1`). Sign
+- IDNBot only listens on the computer it runs on (`127.0.0.1`); from a phone
+  or another laptop, open it via Tailscale Serve (see *Open from your phone via
+  Tailscale*). Sign
   in with a one-time code sent to the owner's Telegram (max 3 codes per 10
   minutes; 5 wrong tries void the code), or with the dashboard token.
 - Personal data and secrets are masked before they reach the AI model:
@@ -290,6 +292,21 @@ Tools → GitHub so updates can be downloaded.
 
 Still stuck? Check `idnbot.log` in the IDNBot folder, or open an issue on
 GitHub.
+
+### Open from your phone via Tailscale
+
+1. On the IDNBot computer/STB (with Tailscale installed & signed in), run once:
+   `sudo tailscale serve --bg 47200` (dashboard port; the exact command is in
+   **System → Remote access**).
+2. On your phone/laptop: install the Tailscale app, sign in with the same
+   account, open `https://<device-name>.<tailnet>.ts.net`.
+3. Sign in with a Telegram code, tick **Remember me**, then install it as an
+   app (📲).
+
+IDNBot still only listens on `127.0.0.1` — no ports are opened to the
+internet. Every remote sign-in is reported to Telegram; 10 failures in 10
+minutes lock that address for 15 minutes. Suspicious? **System → Sign out all
+devices**. To turn off: `sudo tailscale serve --https=443 off`.
 
 ### Webhooks — triggered by other services
 
