@@ -71,9 +71,15 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		r.log.Info("pesan kanal diabaikan (pengirim tidak diizinkan)", "from", msg.From, "channel", msg.Channel)
 		return
 	}
+	isOwner := ch.SelfID() == "" || msg.From == ch.SelfID()
+	// guest: pengguna lain di allowlist — dibantu tanpa akses ke data pemilik.
+	guest := ""
+	if !isOwner {
+		guest = sessionPrefix(msg.Channel) + msg.From
+	}
 	if r.Commands != nil {
-		isOwner := ch.SelfID() != "" && msg.From == ch.SelfID()
-		if reply, handled := r.Commands(msg.Text, isOwner, "owner:"+msg.Channel+":"+msg.From); handled {
+		cmdOwner := ch.SelfID() != "" && msg.From == ch.SelfID()
+		if reply, handled := r.Commands(msg.Text, cmdOwner, "owner:"+msg.Channel+":"+msg.From); handled {
 			r.reply(ctx, ch, msg.From, reply)
 			return
 		}
@@ -85,15 +91,19 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 	}
 	r.store.AddMessage("msg_"+newID(), sessionID, "user", msg.Text)
 
-	// Balasan approval: "setuju"/"tolak" saat ada approval menunggu.
-	if decision, ok := parseDecision(msg.Text); ok {
+	// Balasan approval: "setuju"/"tolak" saat ada approval menunggu (hanya pemilik).
+	if decision, ok := parseDecision(msg.Text); ok && isOwner {
 		if r.handleDecision(ctx, ch, msg, sessionID, decision) {
 			return
 		}
 	}
 	// Perintah ingat.
 	if content, ok := memory.ParseRemember(msg.Text); ok {
-		if _, err := r.mem.Save("fact", content); err != nil {
+		save := func() (*store.Memory, error) { return r.mem.Save("fact", content) }
+		if guest != "" {
+			save = func() (*store.Memory, error) { return r.mem.SaveFor(store.GuestMemoryOwner(guest), "fact", content) }
+		}
+		if _, err := save(); err != nil {
 			r.reply(ctx, ch, msg.From, "Gagal menyimpan memori.")
 			return
 		}
@@ -119,6 +129,9 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 			return
 		}
 		r.store.SetTaskAgent(taskID, a.ID)
+		if guest != "" {
+			r.store.SetTaskUser(taskID, guest)
+		}
 		jobs = append(jobs, job{taskID, a})
 	}
 	go func() {

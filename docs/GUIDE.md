@@ -342,6 +342,22 @@ get the answer directly. IDNBot only listens on `127.0.0.1`: scripts on the
 same computer can call it directly; from the internet you need a reverse proxy
 (e.g. Caddy on a VPS) or a tunnel (e.g. Cloudflare Tunnel).
 
+### Other users (family/team)
+
+Add other people's Telegram user IDs in Settings (comma-separated; the
+**first** ID is the owner). They use IDNBot in **guest mode**:
+
+- their own memory (`ingat:` and memories saved by agents are only theirs);
+- no access to your memories, people profiles, vault, chats, schedules, or
+  missions;
+- safe tools only (time, their own memory, files they send) — no internet,
+  GitHub, schedules, missions, or approvals;
+- a monthly cost limit per person (default Rp10,000; change it in Tools →
+  Advanced settings, or `IDNBOT_GUEST_CAP`).
+
+Their usage appears in the weekly report; their memories show in Memory with a
+👥 badge.
+
 ### Voice messages (Telegram)
 
 Send a voice message to the bot — IDNBot first replies with the transcript

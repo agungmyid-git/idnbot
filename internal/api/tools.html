@@ -132,6 +132,10 @@
           <div class="ctl"><input type="number" id="max_steps" min="1" max="100"><span class="lock hidden" id="lock-max_steps">diatur lewat environment</span></div>
         </div>
         <div class="set">
+          <div><b>👥 Pengguna lain (tamu)</b><div class="d">Orang lain yang ID Telegram-nya kamu izinkan (selain pemilik) memakai IDNBot dalam <b>mode tamu</b>: memori terpisah, tanpa akses ke memori, vault, atau obrolanmu, hanya tool aman, dan batas biaya bulanan per orang di bawah ini.</div></div>
+          <div class="ctl"><input type="number" id="guest_cap_idr" min="0" max="1000000" step="1000"><span class="lock hidden" id="lock-guest_cap_idr">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
           <div><b>🔍 Pencarian web</b><div class="d">Mesin pencari untuk tool <code>web_search</code>. <b>DuckDuckGo</b> tanpa API key; <b>Brave</b> & <b>Tavily</b> butuh API key (ada kuota gratis); <b>SearXNG</b> untuk server pencari milikmu sendiri. Kata kunci dikirim ke mesin pencari, jadi pencarian meminta persetujuan — atur "Setujui selalu" di daftar tool bila kamu percaya.</div></div>
           <div class="ctl">
             <select id="search_provider"><option value="duckduckgo">DuckDuckGo (tanpa key)</option><option value="brave">Brave Search</option><option value="tavily">Tavily</option><option value="searxng">SearXNG (milik sendiri)</option></select>
@@ -239,7 +243,7 @@ const SOON = [
 const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
 
 let saved = null, locked = [], ghClear = false, ghInfo = {};
-const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'web_search', 'search_provider', 'search_key', 'search_url', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
+const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'web_search', 'search_provider', 'search_key', 'search_url', 'guest_cap_idr', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
 const PRESETS = {
   eval: [['', 'Mati'], ['0 2 * * 0', 'Setiap Minggu 02.00'], ['0 2 * * *', 'Setiap hari 02.00'], ['custom', 'Jadwal lain (cron)…']],
   draft: [['', 'Mati'], ['0 3 * * 1', 'Setiap Senin 03.00'], ['0 3 1 * *', 'Setiap tanggal 1, 03.00'], ['custom', 'Jadwal lain (cron)…']],
@@ -261,7 +265,7 @@ function current() {
     vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot',
     github: $('github').checked, github_token: ghClear ? '-' : $('github_token').value.trim(),
     web_search: !!(document.querySelector('[data-opt=web_search]') || {}).checked, search_provider: $('search_provider').value,
-    search_key: $('search_key').value.trim(), search_url: $('search_url').value.trim() };
+    search_key: $('search_key').value.trim(), search_url: $('search_url').value.trim(), guest_cap_idr: Number($('guest_cap_idr').value) || 0 };
 }
 function dirty() {
   if (!saved) return;
@@ -276,6 +280,7 @@ function fill(s) {
   $('vault_dir').value = s.vault_dir || ''; $('vault_write_folder').value = s.vault_write_folder || 'IDNBot';
   $('github').checked = !!s.github; $('github_token').value = ''; ghClear = false;
   const ws = document.querySelector('[data-opt=web_search]'); if (ws) ws.checked = s.web_search;
+  $('guest_cap_idr').value = s.guest_cap_idr || 10000; if (locked.includes('guest_cap_idr')) { $('guest_cap_idr').disabled = true; $('lock-guest_cap_idr').classList.remove('hidden'); }
   $('search_provider').value = s.search_provider || 'duckduckgo'; $('search_key').value = ''; $('search_url').value = s.search_url || ''; syncSearch();
   syncEval(); syncDraft();
 }
@@ -339,7 +344,7 @@ async function load() {
     $('savebar').classList.remove('show');
   } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
 }
-['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder', 'search_key', 'search_url'].forEach(id => $(id).addEventListener('input', dirty));
+['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder', 'search_key', 'search_url', 'guest_cap_idr'].forEach(id => $(id).addEventListener('input', dirty));
 function syncSearch() { const p = $('search_provider').value; $('search_key').classList.toggle('hidden', !(p === 'brave' || p === 'tavily')); $('search_url').classList.toggle('hidden', p !== 'searxng'); }
 $('search_provider').addEventListener('change', () => { syncSearch(); dirty(); });
 ['embed', 'skill_draft_tier', 'github'].forEach(id => $(id).addEventListener('change', dirty));

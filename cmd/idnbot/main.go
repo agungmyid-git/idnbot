@@ -507,6 +507,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		loop.SetVault(vlt)
 	}
 	loop.SetMaxSteps(cfg.MaxSteps)
+	loop.SetGuestCap(cfg.GuestCapIDR)
 	loop.SetImages(fileStore.Image) // foto dari Telegram/dashboard dilihat model yang mendukung gambar
 	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
 		return err

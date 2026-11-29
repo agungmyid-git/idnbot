@@ -62,6 +62,7 @@ var catalog = map[string]string{
 	"isi alamat https://… atau perintah program, mis. npx -y @modelcontextprotocol/server-filesystem /home/saya/Dokumen": "enter an https://… address or a program command, e.g. npx -y @modelcontextprotocol/server-filesystem /home/me/Documents",
 	"perintah server MCP kosong":                                          "the MCP server command is empty",
 	"tanda kutip pada perintah tidak ditutup":                             "a quote in the command is not closed",
+	"Batas biaya pengguna lain harus 0–1.000.000.":                        "The cost limit for other users must be 0–1,000,000.",
 	"Telegram belum terhubung":                                            "Telegram is not connected",
 	"gagal mengirim ke Telegram":                                          "failed to send to Telegram",
 	"perapian memori sedang berjalan":                                     "memory tidy-up is already running",

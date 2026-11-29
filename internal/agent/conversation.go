@@ -66,7 +66,16 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 	if skill != nil {
 		msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: skill.Instructions()})
 	}
-	if l.mem != nil {
+	guest := l.store.TaskUser(task.ID)
+	if guest != "" {
+		// Tamu: tanpa memori/vault/profil orang milik pemilik.
+		msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: guestNote})
+		if l.mem != nil {
+			if mems, err := l.mem.SearchIn(task.Prompt, 5, []string{store.GuestMemoryOwner(guest)}); err == nil && len(mems) > 0 {
+				msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: memory.FormatContext(mems)})
+			}
+		}
+	} else if l.mem != nil {
 		var mems []store.Memory
 		var err error
 		if prof == nil {
@@ -93,7 +102,7 @@ func (l *Loop) buildMessages(task *store.Task, skill *skills.Skill, prof *store.
 	}
 	// Vault Obsidian: catatan relevan + tautannya (dibatasi ±3 catatan /
 	// 2.500 karakter agar biaya tetap kecil). Ikut mati bila memori agent mati.
-	if l.vault != nil && (prof == nil || prof.MemoryMode != store.MemoryOff) {
+	if l.vault != nil && guest == "" && (prof == nil || prof.MemoryMode != store.MemoryOff) {
 		if vc := l.vault.Context(task.Prompt, 3, 2500); vc != "" {
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleSystem, Content: vc})
 		}

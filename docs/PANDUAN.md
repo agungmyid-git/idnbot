@@ -357,6 +357,23 @@ mendengarkan di `127.0.0.1`: skrip di komputer yang sama bisa langsung
 memanggilnya, sedangkan dari internet perlu reverse proxy (mis. Caddy di VPS)
 atau terowongan (mis. Cloudflare Tunnel).
 
+### Pengguna lain (keluarga/tim)
+
+Tambahkan user ID Telegram orang lain di Pengaturan (dipisah koma; ID
+**pertama** adalah pemilik). Mereka memakai IDNBot dalam **mode tamu**:
+
+- memori sendiri (perintah `ingat:` dan memori yang disimpan agent hanya
+  untuk orang itu);
+- tidak bisa melihat memori, profil orang, vault, obrolan, jadwal, atau misi
+  milikmu;
+- hanya tool aman (jam, memori miliknya, berkas yang ia kirim) — tidak ada
+  internet, GitHub, jadwal, misi, atau persetujuan;
+- batas biaya bulanan per orang (bawaan Rp10.000; ubah di Tools → Pengaturan
+  lanjutan, atau `IDNBOT_GUEST_CAP`).
+
+Pemakaian mereka tampil di laporan mingguan; memori mereka terlihat di menu
+Memori dengan tanda 👥.
+
 ### Pesan suara (Telegram)
 
 Kirim pesan suara ke bot — IDNBot membalas dulu dengan transkripnya

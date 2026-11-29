@@ -34,6 +34,7 @@ type advancedSettings struct {
 	SearchProvider string `json:"search_provider"`
 	SearchKey      string `json:"search_key"` // kosong = tetap; "-" = hapus
 	SearchURL      string `json:"search_url"`
+	GuestCap       int    `json:"guest_cap_idr"`
 }
 
 func (s *Service) registerAdvancedRoutes(mux *http.ServeMux) {
@@ -53,7 +54,7 @@ func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
 			MaxSteps: c.MaxSteps, WebFetch: c.WebFetchEnabled, Embed: c.EmbedEnabled, EmbedModel: c.EmbedModel,
 			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier,
 			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder, GitHub: c.GitHubEnabled,
-			WebSearch: c.WebSearch, SearchProvider: c.SearchProvider, SearchURL: c.SearchURL,
+			WebSearch: c.WebSearch, SearchProvider: c.SearchProvider, SearchURL: c.SearchURL, GuestCap: guestCapOr(c.GuestCapIDR),
 		},
 		"search_key": Mask(c.SearchKey), "search_has_key": c.SearchKey != "",
 		"github_token": Mask(c.GitHubToken), "github_has_token": c.GitHubToken != "",
@@ -81,6 +82,10 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 		return
 	case in.SkillDraftTier < 0 || in.SkillDraftTier > 3:
 		writeErr(w, http.StatusUnprocessableEntity, "Tier penyusun draf skill harus 0–3.")
+		return
+	}
+	if in.GuestCap < 0 || in.GuestCap > 1_000_000 {
+		writeErr(w, http.StatusUnprocessableEntity, "Batas biaya pengguna lain harus 0–1.000.000.")
 		return
 	}
 	in.SearchURL = strings.TrimRight(strings.TrimSpace(in.SearchURL), "/")
@@ -157,6 +162,7 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 			f.GitHubToken = t
 		}
 	})
+	set("guest_cap_idr", func() { f.GuestCapIDR = in.GuestCap })
 	set("web_search", func() { f.WebSearch = &in.WebSearch })
 	set("search_provider", func() { f.SearchProvider = in.SearchProvider })
 	set("search_url", func() { f.SearchURL = in.SearchURL })
@@ -209,4 +215,12 @@ func (s *Service) handleGitHubTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"login": login})
+}
+
+// guestCapOr menampilkan batas tamu bawaan (Rp10.000) bila belum diatur.
+func guestCapOr(n int) int {
+	if n <= 0 {
+		return 10000
+	}
+	return n
 }

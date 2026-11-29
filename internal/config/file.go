@@ -57,6 +57,8 @@ type File struct {
 	BackupWithConfig *bool   `json:"backup_with_config,omitempty"`
 	// Peringatan kondisi komputer ke Telegram (halaman Sistem).
 	MonitorAlerts *bool `json:"monitor_alerts,omitempty"`
+	// Batas biaya bulanan per pengguna lain (tamu), Rp.
+	GuestCapIDR int `json:"guest_cap_idr,omitempty"`
 	// Laporan mingguan ke Telegram (halaman Sistem).
 	WeeklyReport *bool `json:"weekly_report,omitempty"`
 }
@@ -272,6 +274,9 @@ func (f File) apply(c *Config) {
 	if f.MonitorAlerts != nil {
 		c.MonitorAlerts = *f.MonitorAlerts
 	}
+	if f.GuestCapIDR > 0 {
+		c.GuestCapIDR = f.GuestCapIDR
+	}
 	if f.WeeklyReport != nil {
 		c.WeeklyReport = *f.WeeklyReport
 	}
@@ -291,7 +296,7 @@ func EnvLocked() []string {
 		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"},
 		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},
 		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
-		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"monitor_alerts", "IDNBOT_MONITOR_ALERTS"}, {"weekly_report", "IDNBOT_WEEKLY_REPORT"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
+		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"monitor_alerts", "IDNBOT_MONITOR_ALERTS"}, {"weekly_report", "IDNBOT_WEEKLY_REPORT"}, {"guest_cap_idr", "IDNBOT_GUEST_CAP"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},
 	}
 	var out []string
 	for _, p := range pairs {
