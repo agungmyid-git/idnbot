@@ -79,3 +79,22 @@ func TestBrokenPDFNoPanic(t *testing.T) {
 		t.Fatal("PDF rusak harus mengembalikan error, bukan panic")
 	}
 }
+
+func TestImageFiles(t *testing.T) {
+	s := NewStore(t.TempDir())
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 20)...)
+	m, err := s.Save("layar.png", png, "dashboard")
+	if err != nil || m.Kind != "image" || m.MIME != "image/png" {
+		t.Fatalf("simpan gambar: %+v %v", m, err)
+	}
+	mime, data, err := s.Image("file:" + m.ID)
+	if err != nil || mime != "image/png" || len(data) != len(png) {
+		t.Fatalf("baca gambar: %v %s", err, mime)
+	}
+	if _, _, err := s.Text(m, ""); err == nil {
+		t.Fatal("gambar tidak boleh dibaca sebagai teks")
+	}
+	if ImageMIME([]byte{0xFF, 0xD8, 0xFF}) != "image/jpeg" || ImageMIME([]byte("RIFF0000WEBP")) != "image/webp" || ImageMIME([]byte("halo")) != "" {
+		t.Fatal("pengenalan jenis gambar")
+	}
+}

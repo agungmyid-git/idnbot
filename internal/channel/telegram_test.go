@@ -33,6 +33,10 @@ func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
 			w.Write([]byte("%PDF-1.4 isi"))
 			return
 		}
+		if r.URL.Path == "/file/bot"+testToken+"/photos/p.jpg" {
+			w.Write([]byte{0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3})
+			return
+		}
 		prefix := "/bot" + testToken + "/"
 		if !strings.HasPrefix(r.URL.Path, prefix) || f.badTok {
 			w.WriteHeader(401)
@@ -47,6 +51,10 @@ func (f *fakeBotAPI) handler(t *testing.T) http.HandlerFunc {
 		defer f.mu.Unlock()
 		switch method {
 		case "getFile":
+			if body["file_id"] == "foto-besar" {
+				w.Write([]byte(`{"ok":true,"result":{"file_path":"photos/p.jpg"}}`))
+				return
+			}
 			w.Write([]byte(`{"ok":true,"result":{"file_path":"documents/laporan.pdf"}}`))
 		case "getMe":
 			w.Write([]byte(`{"ok":true,"result":{"id":1,"is_bot":true,"username":"idnbot_test_bot"}}`))
@@ -311,5 +319,28 @@ func TestTelegramReceivesDocument(t *testing.T) {
 	<-done
 	if string(saved) != "%PDF-1.4 isi" || !strings.HasPrefix(got[0].Text, "ringkas ya") || !strings.Contains(got[0].Text, "file:f_0123456789abcdef") {
 		t.Fatalf("berkas: %q / %+v", saved, got)
+	}
+}
+
+func TestTelegramReceivesPhoto(t *testing.T) {
+	up := update(1, 111, "private", "", false)
+	m := up["message"].(map[string]any)
+	m["photo"] = []map[string]any{{"file_id": "foto-kecil", "file_size": 10, "width": 90}, {"file_id": "foto-besar", "file_size": 7, "width": 1280}}
+	api := &fakeBotAPI{updates: []map[string]any{up}}
+	tg := newTestTelegram(t, api, "111")
+	var saved []byte
+	tg.OnFile = func(name string, data []byte) (string, error) { saved = data; return "file:f_00000000000000aa", nil }
+	var mu sync.Mutex
+	var got []Message
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- tg.Start(ctx, func(ctx context.Context, m Message) { mu.Lock(); got = append(got, m); mu.Unlock() })
+	}()
+	waitFor(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(got) == 1 })
+	cancel()
+	<-done
+	if len(saved) != 7 || !strings.Contains(got[0].Text, "Tolong jelaskan gambar ini.") || !strings.Contains(got[0].Text, "[Gambar dari pemilik: foto.jpg — file:f_00000000000000aa]") {
+		t.Fatalf("foto: %d bita / %+v", len(saved), got)
 	}
 }

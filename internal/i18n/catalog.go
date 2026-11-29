@@ -210,7 +210,7 @@ var catalog = map[string]string{
 	"berkas %s tidak ditemukan":                                                              "file %s not found",
 	"berkas kosong":                                                                          "the file is empty",
 	"berkas terlalu besar (maks %d MB)":                                                      "the file is too large (max %d MB)",
-	"jenis berkas belum didukung — kirim PDF, TXT, MD, atau CSV":                             "file type not supported yet — send a PDF, TXT, MD, or CSV",
+	"jenis berkas belum didukung — kirim PDF, TXT, MD, CSV, atau gambar (JPG/PNG/WebP)":      "file type not supported yet — send a PDF, TXT, MD, CSV, or image (JPG/PNG/WebP)",
 	"tautan harus diawali https://":                                                          "the link must start with https://",
 	"terlalu banyak pengalihan":                                                              "too many redirects",
 

@@ -150,6 +150,12 @@ Kirim **berkas** (PDF, TXT, MD, CSV, maks 20 MB) langsung ke bot Telegram atau
 lewat tombol 📎 di Chat, lalu minta diringkas atau dianalisis. PDF hasil
 pindaian (gambar) belum bisa dibaca.
 
+**Foto & gambar**: kirim foto ke bot Telegram (atau gambar JPG/PNG/WebP lewat
+📎) — struk, dokumen, papan tulis, tangkapan layar — lalu tanyakan isinya.
+Butuh model yang bisa melihat gambar (mis. Claude, GPT-4o/4.1, Gemini,
+Qwen-VL, Ollama `gemma3`/`qwen2.5vl`); bila model tidak mendukung, IDNBot
+memberi tahu. Tip: foto dokumen bisa jadi pengganti PDF hasil pindaian.
+
 ## 5. Tim agent
 
 Menu **Agent** → **Agent baru**. Cara tercepat: tulis satu kalimat di kotak

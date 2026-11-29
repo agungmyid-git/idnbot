@@ -59,6 +59,8 @@ type Loop struct {
 	cancels map[string]context.CancelFunc
 	// asks menghitung pertanyaan ask_agent per tugas induk.
 	asks map[string]int
+	// images membaca gambar lampiran (nil = tanpa dukungan gambar).
+	images ImageLoader
 }
 
 // NewLoop membuat agent loop.

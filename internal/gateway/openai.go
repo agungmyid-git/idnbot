@@ -47,7 +47,7 @@ type openAIChatRequest struct {
 
 type openAIMessage struct {
 	Role       string              `json:"role"`
-	Content    string              `json:"content"`
+	Content    any                 `json:"content"` // string, atau bagian teks+gambar
 	ToolCalls  []openAIToolCallReq `json:"tool_calls,omitempty"`
 	ToolCallID string              `json:"tool_call_id,omitempty"`
 	Name       string              `json:"name,omitempty"`
@@ -101,6 +101,13 @@ func (c *OpenAICompatibleClient) Complete(ctx context.Context, req Request) (Com
 	}
 	for _, m := range req.Conversation() {
 		om := openAIMessage{Role: m.Role, Content: m.Content, ToolCallID: m.ToolCallID}
+		if len(m.Images) > 0 && m.Role == RoleUser {
+			parts := []map[string]any{{"type": "text", "text": m.Content}}
+			for _, img := range m.Images {
+				parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]any{"url": img.DataURL()}})
+			}
+			om.Content = parts
+		}
 		if m.Role == RoleTool {
 			om.Name = m.Name
 		}

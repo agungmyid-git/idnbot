@@ -145,8 +145,8 @@ window.IDN_FEATURES = [
   },
   {
     id: 'files', cat: 'work', ico: '📎', href: '/chat',
-    title: { id: 'Berkas & PDF', en: 'Files & PDF' },
-    short: { id: 'Baca PDF, TXT, MD, dan CSV dari Telegram, Chat, atau tautan.', en: 'Read PDF, TXT, MD, and CSV from Telegram, Chat, or a link.' },
+    title: { id: 'Berkas, PDF & foto', en: 'Files, PDF & photos' },
+    short: { id: 'Baca PDF, TXT, MD, CSV — dan lihat foto (struk, dokumen, papan tulis).', en: 'Read PDF, TXT, MD, CSV — and see photos (receipts, documents, whiteboards).' },
     what: {
       id: 'IDNBot bisa membaca berkas yang kamu kirim — dokumen, laporan, jadwal, atau data CSV — lalu meringkas, menjawab pertanyaan, atau mengolah isinya. PDF dari internet juga bisa diunduh dan dibaca setelah kamu setujui.',
       en: 'IDNBot can read files you send — documents, reports, schedules, or CSV data — then summarize them, answer questions, or work with the content. PDFs from the internet can also be downloaded and read after your approval.',
@@ -163,7 +163,7 @@ window.IDN_FEATURES = [
       id: ['PDF hasil pindaian (gambar) tidak punya teks, sehingga belum bisa dibaca.', 'Berkas disimpan di folder files di komputermu sendiri.'],
       en: ['Scanned (image-only) PDFs have no text and can\'t be read yet.', 'Files are stored in the files folder on your own computer.'],
     },
-    how: { id: ["Teks diambil dari PDF/TXT/MD/CSV di komputermu sendiri; hanya potongan yang relevan yang dikirim ke model.", "Mengunduh PDF dari internet selalu minta persetujuan (atau atur Setujui selalu di Tools)."], en: ["Text is extracted from PDF/TXT/MD/CSV on your own computer; only the relevant parts go to the model.", "Downloading a PDF from the internet always asks for approval (or set Always approve in Tools)."] },
+    how: { id: ['Foto dari Telegram (atau gambar JPG/PNG/WebP lewat 📎) dikirim langsung ke model yang bisa melihat gambar — mis. Claude, GPT-4o/4.1, Gemini, Qwen-VL, Llama 3.2 Vision, atau Ollama gemma3/qwen2.5vl.', 'Gambar hanya dikirim untuk pesan yang sedang dijawab (riwayat lama tidak dikirim ulang) — hemat token. Bila model tidak bisa membaca gambar, IDNBot mencoba lagi tanpa gambar dan memberi tahu cara menggantinya.', "Teks diambil dari PDF/TXT/MD/CSV di komputermu sendiri; hanya potongan yang relevan yang dikirim ke model.", "Mengunduh PDF dari internet selalu minta persetujuan (atau atur Setujui selalu di Tools)."], en: ['Telegram photos (or JPG/PNG/WebP images via 📎) go straight to models that can see images — e.g. Claude, GPT-4o/4.1, Gemini, Qwen-VL, Llama 3.2 Vision, or Ollama gemma3/qwen2.5vl.', 'Images are only sent for the message being answered (old history isn\'t re-sent) — saving tokens. If the model can\'t read images, IDNBot retries without them and explains how to switch.', "Text is extracted from PDF/TXT/MD/CSV on your own computer; only the relevant parts go to the model.", "Downloading a PDF from the internet always asks for approval (or set Always approve in Tools)."] },
   },
   {
     id: 'skills', cat: 'work', ico: '🧩', href: '/skills',
