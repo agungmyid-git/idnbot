@@ -19,6 +19,7 @@ import (
 
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 	"github.com/agungmyid-git/idnbot/internal/memory"
+	"github.com/agungmyid-git/idnbot/internal/policy"
 	"github.com/agungmyid-git/idnbot/internal/skills"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tee"
@@ -56,6 +57,8 @@ type Loop struct {
 
 	mu      sync.Mutex
 	cancels map[string]context.CancelFunc
+	// asks menghitung pertanyaan ask_agent per tugas induk.
+	asks map[string]int
 }
 
 // NewLoop membuat agent loop.
@@ -102,6 +105,9 @@ type RunOptions struct {
 	NoEscalate bool
 	// NoSkills mematikan pemilihan skill.
 	NoSkills bool
+	// Delegate: tugas ini menjawab pertanyaan agent lain (ask_agent) —
+	// hanya tool berisiko rendah, tanpa bertanya balik, tanpa persetujuan.
+	Delegate bool
 }
 
 // runOpts adalah opsi yang berlaku di dalam runLoop.
@@ -109,6 +115,7 @@ type runOpts struct {
 	skill      *skills.Skill
 	noEscalate bool
 	agent      *store.Agent
+	delegate   bool
 }
 
 // RunWith menjalankan task dengan opsi.
@@ -160,7 +167,10 @@ func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (str
 		}
 	}
 	noEsc := opts.NoEscalate || pinFor(prof) != nil
-	return l.runLoop(withAgentScope(ctx, prof), task, l.buildMessages(task, skill, prof), tier, 1, runOpts{skill: skill, noEscalate: noEsc, agent: prof})
+	if !opts.Delegate {
+		defer l.forgetAsks(taskID)
+	}
+	return l.runLoop(withAgentScope(ctx, prof), task, l.buildMessages(task, skill, prof), tier, 1, runOpts{skill: skill, noEscalate: noEsc, agent: prof, delegate: opts.Delegate})
 }
 
 // Resume melanjutkan task yang menunggu approval setelah keputusan dibuat.
@@ -279,8 +289,12 @@ func (l *Loop) Cancel(taskID string) bool {
 // sebagai pesan tool), ulangi sampai jawaban akhir atau batas langkah.
 func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Message, tier, startStep int, ro runOpts) (string, error) {
 	taskID := task.ID
+	ctx = withTask(ctx, taskID)
 	skill := ro.skill
 	toolDefs := l.toolDefs(skill, ro.agent)
+	if ro.delegate {
+		toolDefs = l.delegateTools(toolDefs)
+	}
 	pin := pinFor(ro.agent)
 	skillName := ""
 	if skill != nil {
@@ -398,6 +412,8 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 				err = fmt.Errorf("tool %q tidak diizinkan oleh skill %s", tc.Name, skill.Name)
 			case !agentAllowsTool(ro.agent, tc.Name):
 				err = fmt.Errorf("tool %q tidak diizinkan untuk agent %s", tc.Name, ro.agent.Name)
+			case ro.delegate && !l.delegateAllows(tc.Name):
+				err = fmt.Errorf("tool %q tidak tersedia saat menjawab agent lain — jawab dengan informasi yang ada", tc.Name)
 			default:
 				output, err = l.executor.Execute(ctx, taskID, tc.Name, args, taskID+":"+tc.ID)
 			}
@@ -506,6 +522,26 @@ func (l *Loop) toolDefs(skill *skills.Skill, a *store.Agent) []gateway.ToolDef {
 			continue
 		}
 		out = append(out, gateway.ToolDef{Name: t.Name(), Description: t.Description(), Parameters: tools.ParamsOf(t)})
+	}
+	return out
+}
+
+// delegateAllows: saat menjawab agent lain hanya tool berisiko rendah, dan
+// tidak boleh bertanya balik (mencegah putaran tanpa akhir).
+func (l *Loop) delegateAllows(name string) bool {
+	if name == AskAgentTool {
+		return false
+	}
+	t, err := l.toolReg.Get(name)
+	return err == nil && t.Risk() == policy.RiskLow
+}
+
+func (l *Loop) delegateTools(defs []gateway.ToolDef) []gateway.ToolDef {
+	out := defs[:0:0]
+	for _, d := range defs {
+		if l.delegateAllows(d.Name) {
+			out = append(out, d)
+		}
 	}
 	return out
 }

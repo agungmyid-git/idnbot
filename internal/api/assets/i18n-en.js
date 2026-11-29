@@ -257,6 +257,7 @@ window.IDN_EN = {
     'Bisa juga lewat chat atau Telegram: "ingatkan saya tiap Senin jam 7 untuk rapat".': 'You can also use chat or Telegram: "remind me every Monday at 7 about the meeting".',
     'Tulis kapan jadwal berjalan.': 'Write when the schedule runs.', 'Tulis apa yang dikerjakan.': 'Write what it should do.',
     'setiap hari jam 7': 'every day at 7', 'tiap Senin jam 8': 'every Monday at 8', 'hari kerja pukul 06.30': 'weekdays at 06:30', 'setiap 2 jam': 'every 2 hours', 'tanggal 1 setiap bulan jam 9': 'on the 1st of every month at 9',
+    'Tanya agent lain': 'Ask another agent', 'Agent meminta bantuan agent lain yang lebih ahli (mis. Penulis bertanya ke Peneliti), maks 3 kali per tugas. Agent yang ditanya hanya memakai tool aman.': 'An agent asks a more expert agent for help (e.g. Writer asks Researcher), up to 3 times per task. The agent being asked only uses safe tools.',
     'Buat jadwal': 'Create schedule', 'Membuat pengingat/laporan rutin dari bahasa biasa, mis. "ingatkan saya tiap Senin jam 7".': 'Creates reminders/regular reports from plain language, e.g. "remind me every Monday at 7".',
     'Lihat jadwal': 'List schedules', 'Melihat semua jadwal yang ada.': 'Lists all schedules.', 'Hapus jadwal': 'Delete schedule', 'Menghapus jadwal — minta persetujuan.': 'Deletes a schedule — asks for approval.',
     '🔎 Cari di semua percakapan…': '🔎 Search all conversations…', 'Cari di semua percakapan': 'Search all conversations', 'Mencari…': 'Searching…', 'Tidak ada percakapan yang cocok.': 'No matching conversations.',
