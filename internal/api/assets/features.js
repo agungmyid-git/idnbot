@@ -298,6 +298,23 @@ window.IDN_FEATURES = [
     },
   },
   {
+    id: 'system', ico: '🖥️', href: '/system',
+    title: { id: 'Pemantauan sistem 24/7', en: '24/7 system monitoring' },
+    short: { id: 'CPU, RAM, disk, suhu, dan kesehatan IDNBot — dengan riwayat & peringatan.', en: 'CPU, RAM, disk, temperature, and IDNBot health — with history & alerts.' },
+    what: {
+      id: 'Menu Sistem menunjukkan kondisi komputer tempat IDNBot berjalan: CPU, RAM, disk, suhu prosesor (di Linux/STB), dan berapa banyak yang dipakai IDNBot sendiri. IDNBot mengukur setiap menit dan menyimpan riwayatnya 30 hari, sehingga kamu bisa melihat pola 24 jam, 7 hari, atau 30 hari. Bila ada masalah, kabar dikirim ke Telegram — dan sekali lagi saat pulih.',
+      en: 'The System menu shows the computer IDNBot runs on: CPU, RAM, disk, CPU temperature (on Linux/set-top boxes), and how much IDNBot itself uses. IDNBot measures every minute and keeps 30 days of history, so you can see patterns over 24 hours, 7 days, or 30 days. If something goes wrong you get a Telegram message — and another when it recovers.',
+    },
+    steps: {
+      id: ['Buka menu Sistem; halaman diperbarui otomatis tiap 10 detik.', 'Lihat Riwayat: pilih CPU, RAM, Suhu, atau Memori IDNBot, lalu 24 jam / 7 hari / 30 hari.', 'Periksa bagian Pemeriksaan: database, Telegram, vault, server MCP, cadangan, pembaruan.', 'Nyalakan atau matikan Peringatan ke Telegram dengan sakelar.'],
+      en: ['Open System; the page refreshes itself every 10 seconds.', 'View History: choose CPU, RAM, Temperature, or IDNBot memory, then 24 hours / 7 days / 30 days.', 'Look at Checks: database, Telegram, vault, MCP servers, backups, updates.', 'Turn Telegram alerts on or off with the switch.'],
+    },
+    tips: {
+      id: ['Peringatan: disk > 90%, RAM > 92% selama 10 menit, CPU > 90% selama 15 menit, suhu > 80°C selama 5 menit.', 'Celah pada grafik berarti IDNBot atau komputernya sedang mati.', 'Pemantauan memakai sangat sedikit sumber daya (sekali ukur per menit).'],
+      en: ['Alerts: disk > 90%, RAM > 92% for 10 minutes, CPU > 90% for 15 minutes, temperature > 80°C for 5 minutes.', 'Gaps in the chart mean IDNBot or the computer was off.', 'Monitoring uses very few resources (one measurement per minute).'],
+    },
+  },
+  {
     id: 'backup', ico: '💾', href: '/#data-card',
     title: { id: 'Cadangan & pulihkan', en: 'Backup & restore' },
     short: { id: 'Cadangan harian otomatis; pulihkan atau pindah komputer dengan sekali klik.', en: 'Automatic daily backups; restore or move computers in one click.' },

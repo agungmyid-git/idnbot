@@ -22,6 +22,46 @@ type backupSettings struct {
 func (s *Service) registerBackupRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/settings/backup", s.guard(s.handleBackupGet))
 	mux.HandleFunc("POST /api/v1/settings/backup", s.guard(s.handleBackupSave))
+	mux.HandleFunc("GET /api/v1/settings/monitor", s.guard(s.handleMonitorGet))
+	mux.HandleFunc("POST /api/v1/settings/monitor", s.guard(s.handleMonitorSave))
+}
+
+func (s *Service) handleMonitorGet(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"alerts": s.cfg.MonitorAlerts,
+		"locked": slices.Contains(config.EnvLocked(), "monitor_alerts"), "telegram": s.cfg.TelegramToken != ""})
+}
+
+// handleMonitorSave menyalakan/mematikan peringatan Telegram dari halaman Sistem.
+func (s *Service) handleMonitorSave(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Alerts bool `json:"alerts"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeErr(w, http.StatusBadRequest, "Permintaan tidak valid.")
+		return
+	}
+	if slices.Contains(config.EnvLocked(), "monitor_alerts") {
+		writeErr(w, http.StatusConflict, "Diatur lewat environment (IDNBOT_MONITOR_ALERTS).")
+		return
+	}
+	f, _, err := config.ReadFile(s.cfg.ConfigPath)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	f.MonitorAlerts = &in.Alerts
+	if err := config.WriteFile(s.cfg.ConfigPath, f); err != nil {
+		writeErr(w, http.StatusInternalServerError, "Gagal menyimpan: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	if fl, ok := w.(http.Flusher); ok {
+		fl.Flush()
+	}
+	go func() {
+		time.Sleep(500 * time.Millisecond)
+		s.restart()
+	}()
 }
 
 func (s *Service) handleBackupGet(w http.ResponseWriter, r *http.Request) {

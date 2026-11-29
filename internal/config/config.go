@@ -139,6 +139,9 @@ type Config struct {
 	// BackupWithConfig: cadangan otomatis ikut menyimpan pengaturan (berisi
 	// kunci API). Bawaan mati.
 	BackupWithConfig bool
+	// MonitorAlerts mengirim peringatan kondisi komputer (disk, RAM, CPU,
+	// suhu) ke Telegram. Bawaan aktif.
+	MonitorAlerts bool
 }
 
 // DefaultPort adalah port bawaan dashboard/API IDNBot.
@@ -165,6 +168,7 @@ func Default() Config {
 		FilesDir:          "files",
 		UpdateCheck:       true,
 		BackupDaily:       true,
+		MonitorAlerts:     true,
 		EmbedModel:        "qwen3-embedding:0.6b",
 		EmbedMinSim:       0.5,
 		EvalTiers:         []int{0, 1, 2, 3},
@@ -288,6 +292,9 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
 		cfg.GitHubEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_MONITOR_ALERTS"); v != "" {
+		cfg.MonitorAlerts = v != "0"
 	}
 	if v := os.Getenv("IDNBOT_BACKUP_DAILY"); v != "" {
 		cfg.BackupDaily = v != "0"

@@ -8,6 +8,19 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.26.0
+- **Menu Sistem — pemantauan 24/7** komputer tempat IDNBot berjalan:
+  - CPU, RAM (+ swap), disk, suhu prosesor (Linux/STB), dan memori yang dipakai
+    IDNBot sendiri; diperbarui tiap 10 detik.
+  - Riwayat diukur tiap menit, diringkas tiap 5 menit, disimpan 30 hari;
+    grafik 24 jam / 7 hari / 30 hari untuk CPU, RAM, suhu, dan memori IDNBot.
+  - **Peringatan Telegram**: disk > 90%, RAM > 92% (10 menit), CPU > 90%
+    (15 menit), suhu > 80°C (5 menit) — dan kabar saat pulih. Bisa dimatikan.
+  - Pemeriksaan kesehatan: database, Telegram, vault, server MCP, cadangan,
+    pembaruan; rincian ukuran berkas IDNBot.
+  - Tanpa pustaka tambahan (Linux `/proc`/`/sys`, API Windows).
+- Skema database v10 (tabel `system_samples`).
+
 ## 0.25.1
 - Contoh di dashboard dan panduan kini umum (tidak menyerupai data pengguna
   tertentu): contoh path vault di Tools, contoh memori, contoh perintah di

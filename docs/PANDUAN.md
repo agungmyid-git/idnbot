@@ -92,6 +92,7 @@ Buka `http://localhost:47200`. Menu di kiri:
 | **Skill** | Memasang/mematikan keahlian siap pakai |
 | **Tools** | Kemampuan agen, vault Obsidian, GitHub, server MCP, pengaturan lanjutan |
 | **Model AI** | Penyedia dan model per tier, beserta harga |
+| **Sistem** | CPU, RAM, disk, suhu, riwayat 30 hari, pemeriksaan kesehatan, peringatan Telegram |
 | **Pengaturan** | Bot Telegram, pemilik, plafon biaya, mode ringan |
 | **Tentang IDNBot** | Penjelasan setiap fitur, versi, dan **Pembaruan** |
 

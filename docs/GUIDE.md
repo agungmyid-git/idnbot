@@ -93,6 +93,7 @@ Open `http://localhost:47200`. Menus on the left:
 | **Skills** | Install/disable ready-made expertise |
 | **Tools** | Agent capabilities, Obsidian vault, GitHub, MCP servers, advanced settings |
 | **AI Models** | Providers and models per tier, with prices |
+| **System** | CPU, RAM, disk, temperature, 30-day history, health checks, Telegram alerts |
 | **Settings** | Telegram bot, owner, cost cap, light mode |
 | **About IDNBot** | Every feature explained, version, and **Updates** |
 

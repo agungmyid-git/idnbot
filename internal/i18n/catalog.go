@@ -74,6 +74,25 @@ var catalog = map[string]string{
 	"kode salah — periksa lagi angka di Telegram":             "wrong code — check the digits in Telegram again",
 	"terlalu banyak percobaan salah — minta kode baru":        "too many wrong attempts — request a new code",
 
+	// Sistem
+	"pemantauan sistem tidak aktif":                     "system monitoring is not active",
+	"Diatur lewat environment (IDNBOT_MONITOR_ALERTS).": "Set via environment (IDNBOT_MONITOR_ALERTS).",
+
+	"dapat dibaca & ditulis": "readable & writable",
+	"belum diatur":           "not configured",
+	"tidak terhubung":        "not connected",
+	"terhubung · %s":         "connected · %s",
+	"%d catatan terindeks":   "%d notes indexed",
+	"%d dari %d terhubung":   "%d of %d connected",
+	"belum ada cadangan":     "no backups yet",
+	"terakhir %s":            "last %s",
+	"%d menit lalu":          "%d min ago",
+	"%d jam lalu":            "%d h ago",
+	"%d hari lalu":           "%d days ago",
+	"v%s tersedia":           "v%s available",
+	"belum bisa diperiksa":   "cannot be checked yet",
+	"versi terbaru":          "latest version",
+
 	// Cadangan
 	"cadangan tidak ditemukan":                      "backup not found",
 	"nama cadangan tidak valid":                     "invalid backup name",
