@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.44.0
+- **Agent pengembang**: skill bawaan `catat-ide-bug` + templat agent
+  **🛠️ Pengembang**. Ucapkan "catat ide: …" atau "ada bug: …" — IDNBot
+  merumuskannya (apa, kenapa, langkah, harapan), mencatatnya ke vault
+  `IDNBot/Ide & Bug.md` (atau ke memori bila vault belum diatur), dan
+  menjadikannya issue GitHub **hanya bila diminta**. Tidak pernah mengubah
+  kode atau pengaturan sendiri; menulis ke vault dan membuat issue tetap
+  meminta persetujuan.
+- Dengan ini semua fitur P1 roadmap selesai.
+
 ## 0.43.0
 - **Server MCP lewat stdio**: selain alamat HTTP, kolom alamat di Tools →
   Server MCP kini menerima **perintah program**, mis.
