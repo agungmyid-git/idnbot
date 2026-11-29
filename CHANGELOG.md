@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.27.1
+- Pembaruan otomatis: bila folder program tidak bisa ditulisi, pesannya kini
+  menjelaskan penyebab dan perbaikannya — layanan systemd yang mengunci folder
+  (tambahkan `ReadWritePaths=`), partisi hanya-baca (`remount,rw`), container
+  (tarik image baru), atau izin folder (`chown`).
+
 ## 0.27.0
 - **Detail agent** (`/agents/<id>`, tautan *Detail & aktivitas* di setiap kartu):
   - Status kerja langsung: *Sedang bekerja*, *Menunggu persetujuan*, *Siap*,

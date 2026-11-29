@@ -116,3 +116,14 @@ func TestCoverage(t *testing.T) {
 		t.Fatalf("%d pesan belum diterjemahkan:\n%s", len(missing), strings.Join(missing, "\n"))
 	}
 }
+
+func TestUpdateHintsTranslated(t *testing.T) {
+	for _, s := range []string{
+		`folder program /data/idnbot/bin hanya-baca — layanan systemd IDNBot mengunci folder ini (ProtectSystem/ReadOnlyPaths); tambahkan ReadWritePaths=/data/idnbot/bin lewat "sudo systemctl edit idnbot", lalu restart layanan`,
+		`folder program /x ada di partisi hanya-baca — pasang ulang dengan izin tulis (mis. "sudo mount -o remount,rw" dan ubah ro→rw di /etc/fstab)`,
+	} {
+		if EN(s) == s {
+			t.Errorf("belum diterjemahkan: %s", s)
+		}
+	}
+}
