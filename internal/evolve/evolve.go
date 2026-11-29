@@ -439,12 +439,12 @@ func (d *Drafter) HandleCommand(text string, isOwner bool, by string) (reply str
 
 // StartSchedule menyusun draf sesuai jadwal cron sampai ctx dibatalkan.
 func (d *Drafter) StartSchedule(ctx context.Context, cronExpr string) error {
-	if _, err := scheduler.NextRun(cronExpr, time.Now()); err != nil {
+	if _, err := scheduler.NextRun(cronExpr, scheduler.Now()); err != nil {
 		return err
 	}
 	go func() {
 		for {
-			next, err := scheduler.NextRun(cronExpr, time.Now())
+			next, err := scheduler.NextRun(cronExpr, scheduler.Now())
 			if err != nil {
 				return
 			}

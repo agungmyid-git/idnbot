@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.29.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.30.0**. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -61,7 +61,7 @@ Python/Node).
 | 1 | Pemasang satu perintah + layanan systemd | Nouride | ✅ v0.28.0 |
 | 2 | Pencarian semua obrolan lama (FTS5) | Hermes | ✅ v0.29.0 |
 | 3 | Ringkasan otomatis percakapan panjang (hemat token) | Nouride, Hermes, OpenBot | ✅ v0.29.0 |
-| 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | Hermes | rencana |
+| 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | Hermes | ✅ v0.30.0 |
 | 5 | Buat agent dengan satu kalimat | OpenBot | rencana |
 | 6 | Agent saling minta bantuan (`tanya_agent`) | Nouride | rencana |
 | 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | Nouride | rencana |

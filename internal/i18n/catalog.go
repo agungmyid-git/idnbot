@@ -74,6 +74,17 @@ var catalog = map[string]string{
 	"kode salah — periksa lagi angka di Telegram":             "wrong code — check the digits in Telegram again",
 	"terlalu banyak percobaan salah — minta kode baru":        "too many wrong attempts — request a new code",
 
+	// Jadwal
+	"isi kapan jadwal berjalan dan perintahnya":                    "fill in when the schedule runs and its prompt",
+	"jumlah jadwal sudah maksimal (50) — hapus yang tidak dipakai": "the schedule limit (50) is reached — delete unused ones",
+	"gagal menghapus jadwal":                                       "failed to delete schedule",
+	"jadwal tidak ditemukan":                                       "schedule not found",
+	"tulis kapan jadwal berjalan, mis. \"setiap Senin jam 7\"":     "write when the schedule runs, e.g. \"every Monday at 7\"",
+	"selang menit harus 1–59":                                      "the minute interval must be 1–59",
+	"selang jam harus 1–23":                                        "the hour interval must be 1–23",
+	"tanggal harus 1–31":                                           "the day of month must be 1–31",
+	"tidak mengerti kapan — contoh: \"setiap hari jam 7\", \"tiap Senin pukul 08.30\", \"setiap 15 menit\", \"tanggal 1 setiap bulan jam 9\"": "could not understand when — examples: \"every day at 7\", \"every Monday at 08:30\", \"every 15 minutes\", \"on the 1st of every month at 9\"",
+
 	// Sistem
 	"pemantauan sistem tidak aktif":                     "system monitoring is not active",
 	"Diatur lewat environment (IDNBOT_MONITOR_ALERTS).": "Set via environment (IDNBOT_MONITOR_ALERTS).",

@@ -179,6 +179,9 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("POST /api/v1/evals/{id}/decide", s.limit(s.auth(s.handleDecideEval)))
 	s.mux.HandleFunc("GET /api/v1/schedules", s.limit(s.auth(s.handleListSchedules)))
 	s.mux.HandleFunc("POST /api/v1/schedules", s.limit(s.auth(s.handleCreateSchedule)))
+	s.mux.HandleFunc("POST /api/v1/schedules/parse", s.limit(s.auth(s.handleParseSchedule)))
+	s.mux.HandleFunc("DELETE /api/v1/schedules/{id}", s.limit(s.auth(s.handleDeleteSchedule)))
+	s.mux.HandleFunc("POST /api/v1/schedules/{id}/enabled", s.limit(s.auth(s.handleToggleSchedule)))
 	s.mux.HandleFunc("GET /api/v1/sessions", s.limit(s.auth(s.handleListSessions)))
 	s.mux.HandleFunc("GET /api/v1/sessions/{id}/messages", s.limit(s.auth(s.handleSessionMessages)))
 	s.mux.HandleFunc("GET /api/v1/memory", s.limit(s.auth(s.handleListMemory)))
@@ -731,19 +734,75 @@ func (s *Server) handleDecideEval(w http.ResponseWriter, r *http.Request) {
 		"note": "usulan tidak diterapkan otomatis; ubah konfigurasi secara manual bila diterima"})
 }
 
+// scheduleView adalah jadwal beserta penjelasan yang mudah dibaca.
+type scheduleView struct {
+	store.ScheduledTask
+	Description string `json:"description"`
+	NextRun     string `json:"next_run"` // RFC3339 di zona jadwal
+}
+
+func langOf(r *http.Request) string {
+	if strings.HasPrefix(strings.ToLower(r.Header.Get(i18n.Header)), "en") {
+		return "en"
+	}
+	return "id"
+}
+
 func (s *Server) handleListSchedules(w http.ResponseWriter, r *http.Request) {
 	list, err := s.store.ListScheduledTasks()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca jadwal", "")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"schedules": list})
+	out := make([]scheduleView, 0, len(list))
+	for _, t := range list {
+		v := scheduleView{ScheduledTask: t, Description: scheduler.Describe(t.CronExpr, langOf(r))}
+		if nt, err := time.Parse(time.RFC3339, t.NextRunAt); err == nil {
+			v.NextRun = nt.In(scheduler.Location).Format(time.RFC3339)
+		}
+		out = append(out, v)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"schedules": out, "timezone": scheduler.Location.String()})
 }
 
 type createScheduleRequest struct {
 	Name     string `json:"name"`
 	CronExpr string `json:"cron_expr"`
+	When     string `json:"when"` // bahasa biasa, mis. "setiap Senin jam 7"
 	Prompt   string `json:"prompt"`
+}
+
+// maxSchedules membatasi jumlah jadwal (biaya & kerapian).
+const maxSchedules = 50
+
+// resolveCron mengubah "when" (bahasa biasa) atau cron_expr menjadi cron yang valid.
+func resolveCron(when, expr string) (string, time.Time, error) {
+	if strings.TrimSpace(when) != "" {
+		c, err := scheduler.ParseNatural(when)
+		if err != nil {
+			return "", time.Time{}, err
+		}
+		expr = c
+	}
+	expr = strings.Join(strings.Fields(expr), " ")
+	next, err := scheduler.NextRun(expr, scheduler.Now())
+	if err != nil {
+		return "", time.Time{}, fmt.Errorf("cron_expr tidak valid: %s", err.Error())
+	}
+	return expr, next, nil
+}
+
+// handleParseSchedule mengubah jadwal bahasa biasa menjadi cron + pratinjau.
+func (s *Server) handleParseSchedule(w http.ResponseWriter, r *http.Request) {
+	var req createScheduleRequest
+	json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req)
+	expr, next, err := resolveCron(req.When, req.CronExpr)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", err.Error(), "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"cron_expr": expr, "description": scheduler.Describe(expr, langOf(r)),
+		"next_run": next.Format(time.RFC3339), "timezone": scheduler.Location.String()})
 }
 
 func (s *Server) handleCreateSchedule(w http.ResponseWriter, r *http.Request) {
@@ -752,22 +811,70 @@ func (s *Server) handleCreateSchedule(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
 		return
 	}
-	if req.Name == "" || req.CronExpr == "" || req.Prompt == "" {
-		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "name, cron_expr, dan prompt wajib diisi", "")
+	req.Name, req.Prompt = strings.TrimSpace(req.Name), strings.TrimSpace(req.Prompt)
+	if req.Prompt == "" || (req.CronExpr == "" && req.When == "") {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "isi kapan jadwal berjalan dan perintahnya", "")
 		return
 	}
-	next, err := scheduler.NextRun(req.CronExpr, time.Now())
-	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "cron_expr tidak valid: "+err.Error(), "")
+	if s.store.CountScheduledTasks() >= maxSchedules {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "jumlah jadwal sudah maksimal (50) — hapus yang tidak dipakai", "")
 		return
+	}
+	expr, next, err := resolveCron(req.When, req.CronExpr)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", err.Error(), "")
+		return
+	}
+	if req.Name == "" {
+		req.Name = req.Prompt
+		if r := []rune(req.Name); len(r) > 40 {
+			req.Name = string(r[:40]) + "…"
+		}
 	}
 	id := "sched_" + newID()
-	if err := s.store.CreateScheduledTask(id, req.Name, req.CronExpr, req.Prompt, next); err != nil {
+	if err := s.store.CreateScheduledTask(id, req.Name, expr, req.Prompt, next); err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membuat jadwal", "")
 		return
 	}
-	s.store.AddAuditEntry("owner", "schedule:create", id, "created", "")
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "next_run_at": next.Format("2006-01-02 15:04:05")})
+	s.store.AddAuditEntry("owner", "schedule:create", id, expr, "")
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "cron_expr": expr, "description": scheduler.Describe(expr, langOf(r)),
+		"next_run": next.Format(time.RFC3339), "next_run_at": next.UTC().Format("2006-01-02 15:04:05")})
+}
+
+func (s *Server) handleDeleteSchedule(w http.ResponseWriter, r *http.Request) {
+	ok, err := s.store.DeleteScheduledTask(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menghapus jadwal", "")
+		return
+	}
+	if !ok {
+		writeError(w, http.StatusNotFound, "NOT_FOUND", "jadwal tidak ditemukan", "")
+		return
+	}
+	s.store.AddAuditEntry("owner", "schedule:delete", r.PathValue("id"), "deleted", "")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleToggleSchedule(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Enabled bool `json:"enabled"`
+	}
+	json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&in)
+	list, _ := s.store.ListScheduledTasks()
+	for _, t := range list {
+		if t.ID != r.PathValue("id") {
+			continue
+		}
+		next, err := scheduler.NextRun(t.CronExpr, scheduler.Now())
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "cron_expr tidak valid: "+err.Error(), "")
+			return
+		}
+		s.store.SetScheduledTaskEnabled(t.ID, in.Enabled, next)
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": in.Enabled})
+		return
+	}
+	writeError(w, http.StatusNotFound, "NOT_FOUND", "jadwal tidak ditemukan", "")
 }
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
