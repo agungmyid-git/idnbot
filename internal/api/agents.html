@@ -69,6 +69,8 @@
   .g2 label.switchrow, .switchrow { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; margin-top: 10px; }
   .switchrow input { width: 18px; height: 18px; accent-color: var(--accent); }
   @media (max-width: 760px) { .g2, .opts, .usage { grid-template-columns: 1fr 1fr; } .g2 > div { grid-column: 1 / -1; } }
+  .draft-box { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 4px; }
+  .draft-box label { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -90,7 +92,16 @@
           <h2 style="margin:0" id="ed-title">Agent baru</h2>
           <span class="muted" id="ed-id"></span>
         </div>
-        <div id="tpl-wrap"><div class="hint" style="margin:0">Mulai dari templat (bisa diubah):</div><div class="tpls" id="tpls"></div></div>
+        <div id="tpl-wrap">
+          <div class="draft-box">
+            <label for="f-desc">✨ Jelaskan agent yang kamu mau</label>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <input type="text" id="f-desc" maxlength="1000" placeholder="mis. agent yang membantu merencanakan perjalanan hemat dan membuat daftar bawaan" style="flex:1;min-width:200px">
+              <button class="btn" id="draft-btn" type="button">Susun otomatis</button>
+            </div>
+            <div class="hint" id="draft-msg" style="margin:4px 0 0">IDNBot menyusun nama, ikon, peran, dan instruksi. Tinjau dulu sebelum menyimpan.</div>
+          </div>
+          <div class="hint" style="margin:10px 0 0">Atau mulai dari templat (bisa diubah):</div><div class="tpls" id="tpls"></div></div>
 
         <div class="sec">
           <h3>Identitas &amp; peran</h3>
@@ -247,6 +258,22 @@ EMOJIS.forEach(e => $('emojis').append(el('button', { type: 'button', text: e, o
 TEMPLATES.forEach(t => $('tpls').append(el('button', { class: 'tpl', text: t.emoji + ' ' + t.name, onclick: () => {
   $('f-name').value = t.name; $('f-emoji').value = t.emoji; $('f-role').value = t.role; $('f-instr').value = t.instructions; } })));
 
+async function draftAgent() {
+  const desc = $('f-desc').value.trim(), msg = $('draft-msg'), btn = $('draft-btn');
+  if (desc.length < 5) { msg.textContent = 'Tulis dulu satu kalimat tentang tugas agent-nya.'; $('f-desc').focus(); return; }
+  btn.disabled = true; msg.textContent = 'Menyusun… (biasanya beberapa detik)';
+  try {
+    const j = await api('/api/v1/agents/draft', { method: 'POST', body: JSON.stringify({ description: desc }) });
+    $('f-name').value = j.name || ''; $('f-emoji').value = j.emoji || ''; $('f-role').value = j.role || ''; $('f-instr').value = j.instructions || '';
+    if (j.memory_mode) setMem(j.memory_mode);
+    msg.textContent = '✓ Sudah diisi di bawah. Periksa, ubah bila perlu, lalu simpan.';
+    $('f-name').focus();
+  } catch (e) { msg.textContent = '⚠ ' + e.message; }
+  finally { btn.disabled = false; }
+}
+$('draft-btn').onclick = draftAgent;
+$('f-desc').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); draftAgent(); } });
+
 function open(a) {
   cur = a;
   const isNew = !a;
@@ -254,6 +281,7 @@ function open(a) {
   $('ed-title').textContent = isNew ? 'Agent baru' : 'Pengaturan ' + a.name;
   $('ed-id').textContent = isNew ? '' : 'Panggil dengan @' + a.id;
   $('tpl-wrap').classList.toggle('hidden', !isNew);
+  if (isNew) { $('f-desc').value = ''; $('draft-msg').textContent = 'IDNBot menyusun nama, ikon, peran, dan instruksi. Tinjau dulu sebelum menyimpan.'; }
   $('f-name').value = a.name; $('f-emoji').value = a.emoji; $('f-role').value = a.role; $('f-instr').value = a.instructions;
   const sel = $('f-model'); sel.innerHTML = '';
   sel.append(el('option', { value: '', text: 'Otomatis — mengikuti tier di menu Model AI (disarankan)' }));

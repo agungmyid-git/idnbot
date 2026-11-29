@@ -31,8 +31,8 @@ window.IDN_FEATURES = [
       en: 'Agents are IDNBot "team members" with their own expertise — for example Writer, Researcher, or Analyst. Each agent has its own instructions, AI model, skills, tools, memory mode, and monthly budget, so you can split work like a real team.',
     },
     steps: {
-      id: ['Buka menu Agent → "Agent baru", atau mulai dari templat.', 'Isi nama, ikon, peran singkat, dan instruksi khusus (gaya bahasa, hal yang boleh/tidak).', 'Pilih model (Otomatis disarankan), skill, dan tool yang boleh dipakai.', 'Atur memori: Bersama, Pribadi, atau Mati — lalu plafon bulanan bila perlu.', 'Simpan, lalu panggil di Chat dengan @nama.'],
-      en: ['Open Agents → "New agent", or start from a template.', 'Fill in name, icon, short role, and custom instructions (tone, dos and don\'ts).', 'Choose the model (Automatic recommended), skills, and allowed tools.', 'Set memory: Shared, Private, or Off — and a monthly cap if needed.', 'Save, then call it in Chat with @name.'],
+      id: ['Buka menu Agent → "Agent baru". Cara tercepat: tulis satu kalimat di kotak "Jelaskan agent yang kamu mau" lalu klik Susun otomatis — atau mulai dari templat.', 'Isi nama, ikon, peran singkat, dan instruksi khusus (gaya bahasa, hal yang boleh/tidak).', 'Pilih model (Otomatis disarankan), skill, dan tool yang boleh dipakai.', 'Atur memori: Bersama, Pribadi, atau Mati — lalu plafon bulanan bila perlu.', 'Simpan, lalu panggil di Chat dengan @nama.'],
+      en: ['Open Agents → "New agent". Fastest: write one sentence in "Describe the agent you want" and click Draft it for me — or start from a template.', 'Fill in name, icon, short role, and custom instructions (tone, dos and don\'ts).', 'Choose the model (Automatic recommended), skills, and allowed tools.', 'Set memory: Shared, Private, or Off — and a monthly cap if needed.', 'Save, then call it in Chat with @name.'],
     },
     tips: {
       id: ['Klik "Detail & aktivitas" pada kartu agent untuk melihat status kerjanya, riwayat tugas, biaya 30 hari per model, memori pribadi, dan percakapannya.', 'Memori "Pribadi" cocok untuk agent yang mengurus hal rahasia (mis. data pribadi).', 'Biaya per agent tercatat terpisah, terlihat di kartu agent.', 'Matikan agent yang jarang dipakai agar daftar tetap rapi.'],
@@ -245,22 +245,22 @@ window.IDN_FEATURES = [
   {
     id: 'schedules', ico: '⏰', href: '/',
     title: { id: 'Jadwal', en: 'Schedules' },
-    short: { id: 'Perintah otomatis dengan jadwal cron.', en: 'Automatic prompts on a cron schedule.' },
+    short: { id: 'Perintah otomatis — tulis waktunya dengan kalimat biasa.', en: 'Automatic prompts — write the time in plain words.' },
     what: {
       id: 'Jadwal menjalankan perintah secara otomatis pada waktu tertentu — misalnya ringkasan pagi setiap hari, pengingat mingguan, atau laporan bulanan — dan hasilnya dikirim ke Telegram.',
       en: 'Schedules run prompts automatically at set times — such as a daily morning briefing, a weekly reminder, or a monthly report — and send the result to Telegram.',
     },
     steps: {
-      id: ['Di Beranda, bagian Jadwal, isi nama dan pola cron.', 'Tulis perintah untuk agen, lalu klik Tambah.', 'Hapus jadwal yang sudah tidak diperlukan.'],
-      en: ['On Home, in the Schedules section, enter a name and cron pattern.', 'Write the prompt for the agent, then click Add.', 'Delete schedules you no longer need.'],
+      id: ['Di Beranda, bagian Jadwal, tulis kapan jadwal berjalan dengan kalimat biasa — pratinjaunya langsung muncul.', 'Tulis perintah untuk agen, lalu klik Tambah.', 'Matikan sementara dengan sakelar, atau hapus jadwal yang tidak diperlukan.', 'Bisa juga lewat chat: "ingatkan saya setiap Jumat jam 4 sore untuk …".'],
+      en: ['On Home, in the Schedules section, write when it should run in plain words — a preview appears right away.', 'Write the prompt for the agent, then click Add.', 'Pause it with the switch, or delete schedules you no longer need.', 'Or just ask in chat: "remind me every Friday at 4 pm to …".'],
     },
     examples: {
-      id: ['0 6 * * 1-5 — setiap hari kerja jam 06.00', '0 9 * * 1 — setiap Senin jam 09.00', '0 8 1 * * — tanggal 1 setiap bulan jam 08.00'],
-      en: ['0 6 * * 1-5 — every weekday at 06:00', '0 9 * * 1 — every Monday at 09:00', '0 8 1 * * — the 1st of every month at 08:00'],
+      id: ['setiap hari kerja jam 6 pagi', 'tiap Senin dan Kamis pukul 08.30', 'tanggal 1 setiap bulan jam 8', 'setiap 2 jam'],
+      en: ['weekdays at 6 am', 'every Monday and Thursday at 8:30', 'on the 1st every month at 8', 'every 2 hours'],
     },
     tips: {
-      id: ['Waktu jadwal mengikuti jam komputer tempat IDNBot berjalan.', 'Permintaan persetujuan dari jadwal tetap dikirim ke Telegram.'],
-      en: ['Schedule times follow the clock of the computer IDNBot runs on.', 'Approval requests from schedules are still sent to Telegram.'],
+      id: ['Waktu jadwal mengikuti zona waktu yang tampil di kartu Jadwal (bawaan WIB bila komputer memakai UTC; ubah dengan IDNBOT_TZ).', 'Permintaan persetujuan dari jadwal tetap dikirim ke Telegram.'],
+      en: ['Times follow the time zone shown on the Schedules card (WIB by default when the computer uses UTC; change it with IDNBOT_TZ).', 'Approval requests from schedules are still sent to Telegram.'],
     },
   },
   {
@@ -346,6 +346,23 @@ window.IDN_FEATURES = [
     tips: {
       id: ['Bila repositori IDNBot dibuat privat, isi token GitHub (izin Contents: Read) di menu Tools → GitHub.', 'Unduhan yang checksum-nya tidak cocok selalu ditolak — program lama tetap dipakai.', 'Program lama disimpan sementara sebagai .old dan dihapus otomatis saat start berikutnya.'],
       en: ['If the IDNBot repository is made private, add a GitHub token (Contents: Read) in Tools → GitHub.', 'Downloads with a mismatching checksum are always rejected — the old program keeps running.', 'The old program is kept briefly as .old and removed automatically on the next start.'],
+    },
+  },
+  {
+    id: 'install', ico: '📲', href: '',
+    title: { id: 'Pasang di HP', en: 'Install on your phone' },
+    short: { id: 'Dashboard jadi ikon aplikasi di layar utama HP atau laptop.', en: 'The dashboard as an app icon on your phone or laptop home screen.' },
+    what: {
+      id: 'Dashboard IDNBot bisa dipasang seperti aplikasi: ikonnya muncul di layar utama, terbuka dalam jendela sendiri tanpa bilah alamat, dan punya pintasan ke Chat dan Sistem. Tidak perlu toko aplikasi dan tidak memakan ruang — isinya tetap diambil langsung dari IDNBot. Bila IDNBot tidak terjangkau, muncul halaman pemberitahuan yang jelas.',
+      en: 'The IDNBot dashboard can be installed like an app: its icon sits on your home screen, it opens in its own window without an address bar, and it has shortcuts to Chat and System. No app store, no storage used — content still comes straight from IDNBot. If IDNBot can\'t be reached, a clear notice is shown.',
+    },
+    steps: {
+      id: ['Android (Chrome): buka dashboard → menu ⋮ → "Instal aplikasi" atau "Tambahkan ke layar utama". Di laptop, tombol 📲 Pasang aplikasi muncul di kiri bawah bila tersedia.', 'iPhone/iPad (Safari): buka dashboard → tombol Bagikan → "Tambah ke Layar Utama".', 'Masuk sekali dengan kode Telegram dan centang "Ingat saya" agar tidak perlu masuk lagi.'],
+      en: ['Android (Chrome): open the dashboard → ⋮ menu → "Install app" or "Add to Home screen". On a laptop, a 📲 Install app button appears at the bottom left when available.', 'iPhone/iPad (Safari): open the dashboard → Share → "Add to Home Screen".', 'Sign in once with a Telegram code and tick "Remember me" so you don\'t have to sign in again.'],
+    },
+    tips: {
+      id: ['Pemasangan penuh (jendela sendiri) butuh alamat HTTPS atau localhost. Lewat alamat jaringan rumah (http://192.168.…), Android membuat pintasan biasa; iPhone tetap membuka layar penuh.', 'HP harus berada di jaringan yang sama dengan IDNBot, kecuali kamu menyiapkan akses jarak jauh yang aman.'],
+      en: ['A full install (own window) needs an HTTPS or localhost address. Over a home network address (http://192.168.…), Android creates a regular shortcut; iPhone still opens full screen.', 'Your phone must be on the same network as IDNBot, unless you set up secure remote access.'],
     },
   },
   {

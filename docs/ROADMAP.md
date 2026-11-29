@@ -62,12 +62,12 @@ Python/Node).
 | 2 | Pencarian semua obrolan lama (FTS5) | Hermes | ✅ v0.29.0 |
 | 3 | Ringkasan otomatis percakapan panjang (hemat token) | Nouride, Hermes, OpenBot | ✅ v0.29.0 |
 | 4 | Jadwal dengan bahasa biasa ("tiap Senin jam 7") | Hermes | ✅ v0.30.0 |
-| 5 | Buat agent dengan satu kalimat | OpenBot | rencana |
+| 5 | Buat agent dengan satu kalimat | OpenBot | ✅ v0.31.0 |
 | 6 | Agent saling minta bantuan (`tanya_agent`) | Nouride | rencana |
 | 7 | Misi: satu tujuan, dikerjakan sampai selesai di latar | Nouride | rencana |
 | 8 | Tingkat persetujuan + "setujui selalu untuk tool ini" | Nouride | rencana |
 | 9 | Profil orang + rapikan memori tiap malam | Nouride, Hermes | rencana |
-| 10 | Dashboard bisa dipasang di HP (PWA) | OpenBot | rencana |
+| 10 | Dashboard bisa dipasang di HP (PWA) | OpenBot | ✅ v0.31.0 |
 | 11 | Deteksi Ollama + model gratis saat setup | OpenBot | rencana |
 | 12 | Webhook pemicu agent | Nouride | rencana |
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | Nouride | rencana |
