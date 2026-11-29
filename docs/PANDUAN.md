@@ -148,13 +148,14 @@ panjang diringkas otomatis sehingga IDNBot tetap ingat konteks lama.
 
 Kirim **berkas** (PDF, TXT, MD, CSV, maks 20 MB) langsung ke bot Telegram atau
 lewat tombol 📎 di Chat, lalu minta diringkas atau dianalisis. PDF hasil
-pindaian (gambar) belum bisa dibaca.
+pindaian (tanpa teks) dikenali otomatis dan dikirim langsung ke model yang bisa
+membaca PDF (mis. Claude, GPT-4o/4.1, Gemini lewat OpenRouter).
 
 **Foto & gambar**: kirim foto ke bot Telegram (atau gambar JPG/PNG/WebP lewat
 📎) — struk, dokumen, papan tulis, tangkapan layar — lalu tanyakan isinya.
 Butuh model yang bisa melihat gambar (mis. Claude, GPT-4o/4.1, Gemini,
 Qwen-VL, Ollama `gemma3`/`qwen2.5vl`); bila model tidak mendukung, IDNBot
-memberi tahu. Tip: foto dokumen bisa jadi pengganti PDF hasil pindaian.
+memberi tahu. Tip: foto dokumen juga bisa dipakai bila modelmu tidak membaca PDF.
 
 ## 5. Tim agent
 
@@ -305,7 +306,7 @@ Tools → GitHub agar pembaruan bisa diunduh.
 | Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/publik kadang memblokir Telegram; coba hotspot HP. |
 | "Harga model belum diisi" | Isi harga di Model AI, atau biarkan (biaya tidak dihitung). |
 | Vault tidak terindeks | Path harus folder yang berisi `.obsidian`. Klik **Indeks ulang**. |
-| PDF tidak terbaca | PDF hasil pindaian belum didukung (butuh OCR). |
+| PDF tidak terbaca | PDF hasil pindaian butuh model yang bisa membaca PDF (Claude, GPT-4o/4.1, Gemini) — atau kirim foto halamannya. |
 | Pembaruan gagal: repositori tidak ditemukan | Repositori privat → isi token GitHub di Tools. |
 | IDNBot menolak menyala: "dibuat oleh IDNBot yang lebih baru" | Data/pengaturan berasal dari versi yang lebih baru. Pasang versi terbaru, atau pulihkan cadangan lama. |
 

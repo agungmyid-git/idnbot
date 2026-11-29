@@ -36,11 +36,15 @@ type Message struct {
 	Images []Image `json:"-"`
 }
 
-// Image adalah gambar yang dilihat model (JPEG/PNG/WebP/GIF).
+// Image adalah lampiran yang dilihat langsung oleh model: gambar
+// (JPEG/PNG/WebP/GIF) atau PDF (MIME application/pdf, mis. hasil pindaian).
 type Image struct {
 	MIME string
 	Data []byte
 }
+
+// IsPDF: lampiran berupa dokumen PDF.
+func (i Image) IsPDF() bool { return i.MIME == "application/pdf" }
 
 // DataURL mengembalikan gambar sebagai data URL base64.
 func (i Image) DataURL() string {
@@ -63,7 +67,7 @@ func WithoutImages(msgs []Message) []Message {
 	out := make([]Message, len(msgs))
 	for i, m := range msgs {
 		if len(m.Images) > 0 {
-			m.Content += fmt.Sprintf("\n\n[%d gambar terlampir, tetapi model ini tidak bisa membaca gambar. Beri tahu pemilik untuk memilih model yang mendukung gambar (mis. Claude, GPT-4o/4.1, Gemini, Qwen-VL, Llama 3.2 Vision) di menu Model AI.]", len(m.Images))
+			m.Content += fmt.Sprintf("\n\n[%d lampiran (gambar/PDF pindaian) tidak bisa dibaca model ini. Beri tahu pemilik untuk memilih model yang mendukung gambar/PDF (mis. Claude, GPT-4o/4.1, Gemini) di menu Model AI, atau mengirim foto halamannya.]", len(m.Images))
 			m.Images = nil
 		}
 		out[i] = m

@@ -14,12 +14,14 @@ type ImageLoader func(ref string) (mime string, data []byte, err error)
 // dilihat model yang mendukung gambar.
 func (l *Loop) SetImages(fn ImageLoader) { l.images = fn }
 
-// ImageMarker adalah penanda gambar di teks pesan: "[Gambar dari pemilik: nama — f_…]".
-var imageMarkRe = regexp.MustCompile(`\[Gambar dari pemilik: [^\]\n]*?(f_[0-9a-f]{16})`)
+// Penanda lampiran di teks pesan: "[Gambar dari pemilik: nama — f_…]" atau
+// "[Berkas dari pemilik: …]". Pembaca hanya mengembalikan gambar dan PDF hasil
+// pindaian; dokumen biasa tetap dibaca lewat file_read.
+var imageMarkRe = regexp.MustCompile(`\[(?:Gambar|Berkas) dari pemilik: [^\]\n]*?(f_[0-9a-f]{16})`)
 
 const (
 	maxImagesPerMessage = 4
-	maxImageBytes       = 5 << 20
+	maxImageBytes       = 10 << 20
 )
 
 // ImageRefs mengembalikan ID berkas gambar yang ditandai di teks.

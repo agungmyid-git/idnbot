@@ -107,6 +107,10 @@ func (c *OllamaClient) Complete(ctx context.Context, req Request) (Completion, e
 	for _, m := range req.Conversation() {
 		om := ollamaMessage{Role: m.Role, Content: m.Content}
 		for _, img := range m.Images {
+			if img.IsPDF() {
+				om.Content += "\n\n[PDF hasil pindaian terlampir, tetapi model lokal tidak bisa membacanya — sarankan pemilik mengirim foto halamannya.]"
+				continue
+			}
 			om.Images = append(om.Images, base64.StdEncoding.EncodeToString(img.Data))
 		}
 		if m.Role == RoleTool {

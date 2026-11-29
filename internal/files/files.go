@@ -29,11 +29,14 @@ const MaxBytes = 20 << 20
 
 // Meta adalah keterangan berkas tersimpan.
 type Meta struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Size    int64  `json:"size"`
-	Kind    string `json:"kind"` // pdf | text | image
-	MIME    string `json:"mime,omitempty"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	Kind string `json:"kind"` // pdf | text | image
+	MIME string `json:"mime,omitempty"`
+	// Scanned: PDF tanpa lapisan teks (hasil pindaian) — dikirim langsung ke
+	// model yang bisa membaca PDF.
+	Scanned bool   `json:"scanned,omitempty"`
 	Source  string `json:"source"`
 	Created string `json:"created"`
 }
@@ -78,18 +81,25 @@ func ImageMIME(head []byte) string {
 	return ""
 }
 
-// Image membaca berkas gambar (untuk model yang bisa melihat gambar).
+// Image membaca lampiran yang dilihat langsung oleh model: gambar, atau PDF
+// hasil pindaian (tanpa teks). Dokumen biasa dibaca lewat Text.
 func (s *Store) Image(ref string) (string, []byte, error) {
 	m, err := s.Get(ref)
 	if err != nil {
 		return "", nil, err
 	}
-	if m.Kind != "image" {
-		return "", nil, fmt.Errorf("berkas %s bukan gambar", m.ID)
+	switch {
+	case m.Kind == "image":
+	case m.Kind == "pdf" && m.Scanned:
+	default:
+		return "", nil, fmt.Errorf("berkas %s bukan gambar/PDF pindaian", m.ID)
 	}
 	data, err := os.ReadFile(s.dataPath(m.ID))
 	if err != nil {
 		return "", nil, err
+	}
+	if m.Kind == "pdf" {
+		return "application/pdf", data, nil
 	}
 	return ImageMIME(data), data, nil
 }
@@ -115,6 +125,13 @@ func (s *Store) Save(name string, data []byte, source string) (*Meta, error) {
 	}
 	if err := os.WriteFile(s.dataPath(m.ID), data, 0o640); err != nil {
 		return nil, err
+	}
+	if kind == "pdf" {
+		if text, n, err := pdfText(s.dataPath(m.ID), ""); err == nil && n > 0 && len(strings.TrimSpace(pageHeadRe.ReplaceAllString(text, ""))) < 10*n {
+			m.Scanned = true // hampir tanpa teks per halaman
+		} else if err != nil {
+			m.Scanned = true // tidak terbaca sebagai teks
+		}
 	}
 	meta, _ := json.Marshal(m)
 	if err := os.WriteFile(filepath.Join(s.dir, m.ID+".json"), meta, 0o640); err != nil {
@@ -172,6 +189,9 @@ func (s *Store) Text(m *Meta, pages string) (string, int, error) {
 	}
 	return pdfText(path, pages)
 }
+
+// pageHeadRe adalah judul halaman yang ditambahkan pdfText.
+var pageHeadRe = regexp.MustCompile(`(?m)^--- Halaman \d+ ---$`)
 
 var rangeRe = regexp.MustCompile(`^\s*(\d+)\s*(?:-\s*(\d+))?\s*$`)
 

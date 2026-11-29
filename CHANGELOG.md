@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.46.0
+- **PDF hasil pindaian**: PDF tanpa teks dikenali saat disimpan dan dikirim
+  langsung ke model yang bisa membaca PDF — Claude (blok dokumen), OpenAI/
+  OpenRouter (bagian `file`) — tanpa OCR berat di perangkat. Model yang tidak
+  mendukung PDF dicoba ulang tanpa lampiran dengan saran yang jelas; Ollama
+  diberi catatan untuk meminta foto halamannya.
+- Preset penyedia **Kenari** dan tautan Vikey terbaru di setup & menu Model.
+
 ## 0.45.0
 - **Pesan suara Telegram → teks**: kirim pesan suara (atau berkas audio),
   IDNBot membalas transkripnya dulu (🎤 "…") lalu mengerjakannya seperti
