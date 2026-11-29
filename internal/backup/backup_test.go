@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/agungmyid-git/idnbot/internal/config"
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/store"
 )
@@ -172,5 +173,32 @@ func TestCopyDir(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(p.CopyDir, info.Name)); err != nil {
 		t.Fatal("salinan tidak dibuat:", err)
+	}
+}
+
+// Pengaturan terenkripsi + kuncinya ikut cadangan dan terbaca di komputer lain.
+func TestEncryptedConfigMovesWithKey(t *testing.T) {
+	p, st := setup(t)
+	if err := config.WriteFile(p.Config, config.File{SetupDone: true, TelegramToken: "999:rahasia"}); err != nil {
+		t.Fatal(err)
+	}
+	info, err := Create(st, p, "0.37.0", true, "manual")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	// "Komputer lain": folder kosong tanpa berkas kunci.
+	q, st2 := setup(t)
+	st2.Close()
+	os.Remove(q.Config)
+	if _, err := Stage(filepath.Join(p.Backups, info.Name), q, true); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := ApplyPending(q, "0.37.0"); err != nil || !res.Config {
+		t.Fatalf("apply: %+v %v", res, err)
+	}
+	f, _, err := config.ReadFile(q.Config)
+	if err != nil || f.TelegramToken != "999:rahasia" {
+		t.Fatalf("pengaturan di komputer baru: %v %q", err, f.TelegramToken)
 	}
 }

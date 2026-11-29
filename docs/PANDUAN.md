@@ -69,7 +69,8 @@ Semua data IDNBot tersimpan di folder tempat program dijalankan:
 
 | Berkas / folder | Isi |
 |---|---|
-| `idnbot.config.json` | Pengaturan, termasuk token & kunci API (rahasia) |
+| `idnbot.config.json` | Pengaturan; token & kunci API di dalamnya **terenkripsi** |
+| `idnbot.key` | Kunci pembuka rahasia di `idnbot.config.json` — simpan bersama, jangan dibagikan |
 | `idnbot.db` | Database: memori, percakapan, agent, biaya, jadwal |
 | `skills/` | Skill yang kamu pasang |
 | `files/` | Berkas yang kamu kirim (PDF, dll.) |
@@ -244,8 +245,17 @@ peringatan dikirim ke Telegram saat mencapai 80%.
   (`127.0.0.1`). Masuk dengan kode sekali pakai yang dikirim ke Telegram
   pemilik (maks 3 kode per 10 menit, 5 kali salah → kode hangus), atau dengan
   token dashboard.
-- Data pribadi disamarkan sebelum dikirim ke model AI; isi dokumen dan hasil
-  tool diperlakukan sebagai data, bukan perintah.
+- Data pribadi dan rahasia disamarkan sebelum dikirim ke model AI: email,
+  nomor HP, API key (OpenAI/Claude/OpenRouter, GitHub, Google, AWS, Slack, Groq),
+  token bot Telegram, JWT, kunci privat, kata sandi/PIN yang ditulis
+  (`password: …`, `kata sandi … adalah …`), dan semua token/kunci milik IDNBot
+  sendiri — model hanya melihat `[RAHASIA]`. Model lokal (Ollama) menerima
+  teks apa adanya karena data tidak keluar dari komputer.
+- Token & API key di `idnbot.config.json` disimpan **terenkripsi**
+  (AES-256-GCM); kuncinya ada di `idnbot.key` (izin 0600) di folder yang sama.
+  Bila berkas pengaturan tak sengaja terbagi tanpa `idnbot.key`, rahasianya
+  tetap aman. Cadangan "dengan pengaturan" menyertakan keduanya.
+- Isi dokumen dan hasil tool diperlakukan sebagai data, bukan perintah.
 - **Jangan pernah membagikan** token bot, API key, token dashboard, atau
   `idnbot.config.json`. Bila token bot bocor, buat ulang lewat `/revoke` di
   @BotFather.
