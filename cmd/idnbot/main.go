@@ -14,6 +14,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"github.com/agungmyid-git/idnbot/internal/mcp"
+	"github.com/agungmyid-git/idnbot/internal/memx"
 	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
@@ -139,6 +140,8 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// RAM tetap kecil: batas lunak + kembalikan memori kerja yang menganggur.
+	memx.Setup(30 * time.Second)
 	// IDNBot memuat ulang dirinya sendiri (tanpa restart proses) setelah
 	// konfigurasi disimpan lewat halaman Setup/Pengaturan.
 	for first := true; ; first = false {

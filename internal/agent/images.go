@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/agungmyid-git/idnbot/internal/gateway"
+	"github.com/agungmyid-git/idnbot/internal/memx"
 )
 
 // ImageLoader membaca lampiran visual tersimpan (berkas dari Telegram/
@@ -52,6 +53,7 @@ func (l *Loop) attachImages(msgs []gateway.Message, prompt string) []gateway.Mes
 	if idx < 0 {
 		return msgs
 	}
+	defer memx.Soon() // salinan gambar sementara dilepas setelah dipakai
 	for _, ref := range refs {
 		imgs, err := l.images(ref)
 		if err != nil {

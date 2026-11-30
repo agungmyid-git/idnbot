@@ -8,6 +8,15 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.10
+- **RAM lebih hemat**: memori kerja sementara (sisa pemrosesan foto, PDF,
+  dan pesan suara) kini dikembalikan ke sistem beberapa detik setelah
+  dipakai, dan diperiksa ringan tiap 30 detik saat menganggur. Ada juga
+  batas memori lunak 64 MB (bisa diganti dengan `GOMEMLIMIT`). Memori,
+  riwayat, berkas, dan semua hasil kerja tetap utuh karena tersimpan di
+  database dan disk. Uji: setelah memproses PDF 6 halaman, RAM turun dari
+  ±28,7 MB menjadi ±13 MB dalam 5 detik (sebelumnya tetap tertahan).
+
 ## 0.48.9
 - Perbaikan uji **server MCP** di menu Tools:
   - Tombol **Uji** kini menjalankan program (mis. `npx …`) dengan folder

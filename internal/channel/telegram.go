@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/agungmyid-git/idnbot/internal/files"
 	"io"
 	"log/slog"
 	"net/http"
@@ -15,6 +14,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/agungmyid-git/idnbot/internal/files"
+	"github.com/agungmyid-git/idnbot/internal/memx"
 )
 
 // Telegram adalah adaptor kanal Telegram (FR-025) memakai Bot API resmi
@@ -248,6 +250,7 @@ func (t *Telegram) receive(ctx context.Context, fileID, name string, size int64)
 		return "", false, err
 	}
 	ref, err := t.OnFile(name, data)
+	defer memx.Soon() // isi berkas sudah tersimpan di disk
 	return ref, files.ImageMIME(data[:min(len(data), 16)]) != "", err
 }
 
@@ -452,6 +455,8 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 			return
 		}
 		heard, err := t.OnVoice(ctx, audio, name)
+		audio = nil
+		memx.Soon() // berkas audio tidak dibutuhkan lagi
 		if err != nil || strings.TrimSpace(heard) == "" {
 			msg := "tidak ada suara yang dikenali"
 			if err != nil {
