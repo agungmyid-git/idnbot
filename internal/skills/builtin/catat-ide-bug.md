@@ -23,8 +23,8 @@ dikerjakan nanti — **jangan pernah mengubah kode atau pengaturan sendiri**.
   dengan awalan "[ide IDNBot]" atau "[bug IDNBot]".
 
 ## 3. Jadikan issue GitHub (hanya bila pemilik meminta)
-- Repositori: yang disebut pemilik; bila tidak, repositori IDNBot yang dipakai
-  untuk pembaruan (halaman Tentang → Pembaruan). Cek duplikat dengan `github_list`.
+- Repositori: yang disebut pemilik; bila tidak, kosongkan parameter `repo` —
+  tool GitHub otomatis memakai repositori IDNBot sendiri. Cek duplikat dengan `github_list`.
 - `github_create_issue` dengan judul ringkas dan isi berbagian:
   **Ringkasan**, **Langkah/Contoh**, **Yang diharapkan**, **Info** (versi, perangkat).
   Jangan menyertakan token, kunci API, atau data pribadi.

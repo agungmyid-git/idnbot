@@ -231,3 +231,24 @@ func (c *Client) Whoami(ctx context.Context) (string, error) {
 	}
 	return u.Login, c.do(ctx, "GET", "/user", nil, &u)
 }
+
+// RepoAccess memeriksa apakah token bisa membuka repositori (mis. repo
+// privat IDNBot sendiri) dan izin apa yang dimilikinya. ok=false berarti
+// repositori tidak terlihat oleh token (404) — token fine-grained bawaan
+// hanya membuka repositori publik.
+func (c *Client) RepoAccess(ctx context.Context, repo string) (ok, private, push bool, err error) {
+	var r struct {
+		Private     bool `json:"private"`
+		Permissions struct {
+			Push bool `json:"push"`
+			Pull bool `json:"pull"`
+		} `json:"permissions"`
+	}
+	if err := c.do(ctx, "GET", "/repos/"+repo, nil, &r); err != nil {
+		if strings.Contains(err.Error(), "(404)") {
+			return false, false, false, nil
+		}
+		return false, false, false, err
+	}
+	return true, r.Private, r.Permissions.Push, nil
+}

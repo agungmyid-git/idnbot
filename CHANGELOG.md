@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.49.2
+- **Uji token GitHub** kini juga memeriksa akses ke repositori IDNBot
+  sendiri. Sebelumnya hanya memeriksa pemilik token, sehingga token
+  fine-grained yang hanya membuka repositori publik tampak "valid" padahal
+  repositori privat IDNBot tetap 404. Bila tidak terlihat, ditunjukkan cara
+  memperbaikinya (Repository access → pilih repo, Contents: Read).
+- Tool GitHub kini **tahu repositori IDNBot sendiri**: disebut di deskripsi
+  parameter dan dipakai bila model tidak menyebut repositori — model tidak
+  lagi menebak nama repo (tebakan salah juga berujung 404).
+
 ## 0.49.1
 - Bila tool gagal **setelah disetujui** (mis. GitHub 404 karena repositori
   privat), tugas tidak lagi berhenti dengan pesan teknis "Task failed …":

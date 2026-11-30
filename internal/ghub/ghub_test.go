@@ -63,3 +63,24 @@ func TestClient(t *testing.T) {
 		t.Fatalf("404: %v", err)
 	}
 }
+
+func TestRepoAccess(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/saya/rahasia":
+			w.Write([]byte(`{"private":true,"permissions":{"pull":true,"push":true}}`))
+		default:
+			w.WriteHeader(404)
+			w.Write([]byte(`{"message":"Not Found"}`))
+		}
+	}))
+	defer srv.Close()
+	c := New("tok")
+	c.Base = srv.URL
+	if ok, private, push, err := c.RepoAccess(context.Background(), "saya/rahasia"); err != nil || !ok || !private || !push {
+		t.Fatalf("akses: %v %v %v %v", ok, private, push, err)
+	}
+	if ok, _, _, err := c.RepoAccess(context.Background(), "saya/tak-terlihat"); err != nil || ok {
+		t.Fatalf("repo tak terlihat harus ok=false tanpa galat: %v %v", ok, err)
+	}
+}

@@ -452,6 +452,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	// GitHub: baca issue/PR/berkas; tulis issue/komentar dengan persetujuan.
 	if cfg.GitHubEnabled {
+		tools.SetGitHubHomeRepo(cfg.UpdateRepo)
 		if err := tools.RegisterGitHubTools(toolReg, ghub.New(cfg.GitHubToken)); err != nil {
 			return err
 		}

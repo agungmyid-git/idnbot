@@ -20,6 +20,37 @@ type ghIssueTool struct{ c *ghub.Client }
 type ghCommentTool struct{ c *ghub.Client }
 
 // RegisterGitHubTools mendaftarkan tool GitHub.
+// homeRepo adalah repositori IDNBot sendiri (sumber pembaruan): dipakai
+// bila model tidak menyebut repositori, dan disebut di deskripsi parameter
+// agar model tidak menebak namanya.
+var homeRepo string
+
+// SetGitHubHomeRepo memasang repositori IDNBot sendiri (pemilik/repo).
+func SetGitHubHomeRepo(repo string) {
+	homeRepo = strings.TrimSpace(repo)
+	if homeRepo != "" {
+		repoParam = [2]string{"string", "Repositori pemilik/nama. Repositori IDNBot sendiri (kode & issue IDNBot): " + homeRepo + " — dipakai bila dikosongkan."}
+	}
+}
+
+// req menyusun daftar parameter wajib: repo wajib bila repositori IDNBot
+// sendiri tidak diketahui.
+func req(more ...string) []string {
+	if homeRepo == "" {
+		return append([]string{"repo"}, more...)
+	}
+	return more
+}
+
+// repoArg mengambil argumen repo, atau repositori IDNBot sendiri bila kosong.
+func repoArg(args map[string]any) (string, error) {
+	r := argStr(args, "repo")
+	if r == "" && homeRepo != "" {
+		r = homeRepo
+	}
+	return ghub.Repo(r)
+}
+
 func RegisterGitHubTools(reg *Registry, c *ghub.Client) error {
 	for _, t := range []Tool{ghListTool{c}, ghGetTool{c}, ghFileTool{c}, ghIssueTool{c}, ghCommentTool{c}} {
 		if err := reg.Register(t); err != nil {
@@ -64,14 +95,14 @@ func (ghListTool) Risk() policy.Risk      { return policy.RiskLow }
 func (ghListTool) Timeout() time.Duration { return 30 * time.Second }
 func (ghListTool) MaxOutputBytes() int    { return 6000 }
 func (ghListTool) Parameters() map[string]any {
-	s := ObjectSchema(map[string][2]string{"repo": repoParam, "kind": {"string", "issues (bawaan) atau pulls"}, "state": {"string", "open (bawaan), closed, atau all"}}, "repo")
+	s := ObjectSchema(map[string][2]string{"repo": repoParam, "kind": {"string", "issues (bawaan) atau pulls"}, "state": {"string", "open (bawaan), closed, atau all"}}, req()...)
 	p := s["properties"].(map[string]any)
 	p["kind"].(map[string]any)["enum"] = []string{"issues", "pulls"}
 	p["state"].(map[string]any)["enum"] = []string{"open", "closed", "all"}
 	return s
 }
 func (t ghListTool) Execute(ctx context.Context, args map[string]any) (string, error) {
-	repo, err := ghub.Repo(argStr(args, "repo"))
+	repo, err := repoArg(args)
 	if err != nil {
 		return "", err
 	}
@@ -106,10 +137,10 @@ func (ghGetTool) Risk() policy.Risk      { return policy.RiskLow }
 func (ghGetTool) Timeout() time.Duration { return 30 * time.Second }
 func (ghGetTool) MaxOutputBytes() int    { return 12000 }
 func (ghGetTool) Parameters() map[string]any {
-	return ObjectSchema(map[string][2]string{"repo": repoParam, "number": {"integer", "Nomor issue/PR"}}, "repo", "number")
+	return ObjectSchema(map[string][2]string{"repo": repoParam, "number": {"integer", "Nomor issue/PR"}}, req("number")...)
 }
 func (t ghGetTool) Execute(ctx context.Context, args map[string]any) (string, error) {
-	repo, err := ghub.Repo(argStr(args, "repo"))
+	repo, err := repoArg(args)
 	if err != nil {
 		return "", err
 	}
@@ -137,10 +168,10 @@ func (ghFileTool) Risk() policy.Risk      { return policy.RiskLow }
 func (ghFileTool) Timeout() time.Duration { return 30 * time.Second }
 func (ghFileTool) MaxOutputBytes() int    { return 14000 }
 func (ghFileTool) Parameters() map[string]any {
-	return ObjectSchema(map[string][2]string{"repo": repoParam, "path": {"string", "Path berkas/folder, mis. README.md"}, "ref": {"string", "Cabang/tag (opsional)"}}, "repo")
+	return ObjectSchema(map[string][2]string{"repo": repoParam, "path": {"string", "Path berkas/folder, mis. README.md"}, "ref": {"string", "Cabang/tag (opsional)"}}, req()...)
 }
 func (t ghFileTool) Execute(ctx context.Context, args map[string]any) (string, error) {
-	repo, err := ghub.Repo(argStr(args, "repo"))
+	repo, err := repoArg(args)
 	if err != nil {
 		return "", err
 	}
@@ -159,10 +190,10 @@ func (ghIssueTool) Risk() policy.Risk      { return policy.RiskMedium }
 func (ghIssueTool) Timeout() time.Duration { return 30 * time.Second }
 func (ghIssueTool) MaxOutputBytes() int    { return 512 }
 func (ghIssueTool) Parameters() map[string]any {
-	return ObjectSchema(map[string][2]string{"repo": repoParam, "title": {"string", "Judul issue"}, "body": {"string", "Isi issue (Markdown)"}}, "repo", "title")
+	return ObjectSchema(map[string][2]string{"repo": repoParam, "title": {"string", "Judul issue"}, "body": {"string", "Isi issue (Markdown)"}}, req("title")...)
 }
 func (t ghIssueTool) Execute(ctx context.Context, args map[string]any) (string, error) {
-	repo, err := ghub.Repo(argStr(args, "repo"))
+	repo, err := repoArg(args)
 	if err != nil {
 		return "", err
 	}
@@ -185,10 +216,10 @@ func (ghCommentTool) Risk() policy.Risk      { return policy.RiskMedium }
 func (ghCommentTool) Timeout() time.Duration { return 30 * time.Second }
 func (ghCommentTool) MaxOutputBytes() int    { return 512 }
 func (ghCommentTool) Parameters() map[string]any {
-	return ObjectSchema(map[string][2]string{"repo": repoParam, "number": {"integer", "Nomor issue/PR"}, "body": {"string", "Isi komentar (Markdown)"}}, "repo", "number", "body")
+	return ObjectSchema(map[string][2]string{"repo": repoParam, "number": {"integer", "Nomor issue/PR"}, "body": {"string", "Isi komentar (Markdown)"}}, req("number", "body")...)
 }
 func (t ghCommentTool) Execute(ctx context.Context, args map[string]any) (string, error) {
-	repo, err := ghub.Repo(argStr(args, "repo"))
+	repo, err := repoArg(args)
 	if err != nil {
 		return "", err
 	}

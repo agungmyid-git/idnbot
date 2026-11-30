@@ -250,12 +250,26 @@ func (s *Service) handleGitHubTest(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	login, err := ghub.New(tok).Whoami(ctx)
+	c := ghub.New(tok)
+	login, err := c.Whoami(ctx)
 	if err != nil {
 		writeErr(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"login": login})
+	// Periksa juga akses ke repositori IDNBot sendiri: token fine-grained
+	// bawaan hanya membuka repositori publik, sehingga repo privat 404.
+	out := map[string]any{"login": login}
+	if repo := s.cfg.UpdateRepo; repo != "" {
+		ok, private, push, err := c.RepoAccess(ctx, repo)
+		out["repo"] = repo
+		out["repo_ok"] = ok
+		out["repo_private"] = private
+		out["repo_push"] = push
+		if err != nil {
+			out["repo_error"] = err.Error()
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // guestCapOr menampilkan batas tamu bawaan (Rp10.000) bila belum diatur.
