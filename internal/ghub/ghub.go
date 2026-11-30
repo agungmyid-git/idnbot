@@ -86,7 +86,10 @@ func (c *Client) do(ctx context.Context, method, path string, body any, out any)
 		case 403, 429:
 			return fmt.Errorf("ditolak GitHub (%d): %s — mungkin batas permintaan atau izin token kurang", resp.StatusCode, e.Message)
 		case 404:
-			return errors.New("tidak ditemukan (404) — periksa nama repositori/nomor; repositori privat butuh token")
+			if c.Token == "" {
+				return errors.New("tidak ditemukan (404) — periksa nama repositori/nomor; repositori privat butuh token: isi token GitHub di menu Tools → GitHub")
+			}
+			return errors.New("tidak ditemukan (404) — periksa nama repositori/nomor; bila repositori privat, pastikan token GitHub diberi akses ke repositori itu (Repository access) dengan izin Contents: Read")
 		}
 		return fmt.Errorf("GitHub HTTP %d: %s", resp.StatusCode, e.Message)
 	}

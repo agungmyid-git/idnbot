@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.49.1
+- Bila tool gagal **setelah disetujui** (mis. GitHub 404 karena repositori
+  privat), tugas tidak lagi berhenti dengan pesan teknis "Task failed …":
+  galatnya diserahkan ke model, yang menjelaskannya dengan bahasa biasa atau
+  mencoba cara lain — sama seperti kegagalan tool tanpa persetujuan.
+- Pesan 404 GitHub kini menyebut langkah perbaikannya: isi token di
+  Tools → GitHub, atau beri token akses ke repositori itu (Contents: Read).
+
 ## 0.49.0
 - **Belajar dari pengalaman**: setelah tugas yang tidak sepele (memakai tool
   berkali-kali, sempat gagal lalu berhasil, naik ke model lebih kuat, atau

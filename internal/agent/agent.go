@@ -233,8 +233,15 @@ func (l *Loop) Resume(ctx context.Context, taskID string) (string, error) {
 		}
 		output, err := l.executor.ExecuteApproved(ctx, taskID, toolName, args, "approval:"+appr.ID, appr.ID)
 		if err != nil {
-			l.store.FinishTask(taskID, store.StateFailed, "", "tool gagal setelah approval: "+err.Error())
-			return "", err
+			if saved.PendingCallID == "" {
+				l.store.FinishTask(taskID, store.StateFailed, "", "tool gagal setelah approval: "+err.Error())
+				return "", err
+			}
+			// Seperti kegagalan tool biasa: galat diserahkan ke model agar ia
+			// menjelaskan ke pemilik (mis. "repositori privat butuh token")
+			// atau mencoba cara lain, bukan tugas berhenti dengan pesan mentah.
+			l.store.AddStep(taskID, l.nextStep(taskID), "tool_error", toolName+": "+truncate(err.Error(), 200))
+			output = "GAGAL: " + err.Error()
 		}
 		if saved.PendingCallID != "" {
 			msgs = append(msgs, gateway.Message{Role: gateway.RoleTool, ToolCallID: saved.PendingCallID, Name: toolName, Content: output})
