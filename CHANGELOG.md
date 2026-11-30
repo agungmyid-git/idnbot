@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.4
+- Perbaikan: setelah pembaruan, halaman Tools/Sistem bisa menampilkan
+  "IDN.pageTabs is not a function" karena browser atau proxy (mis.
+  Cloudflare) masih memakai `app.js` lama. Kini alamat CSS/JS diberi nomor
+  versi (`app.js?v=…`), jadi setiap pembaruan otomatis memakai berkas baru.
+
 ## 0.48.3
 - Menu **Tools** dan **Sistem** memakai tab agar tidak perlu menggulir jauh:
   Tools (Tools · Vault · GitHub · MCP · Webhook · WhatsApp · Lanjutan) dan

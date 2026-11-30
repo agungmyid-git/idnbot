@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"github.com/agungmyid-git/idnbot/internal/version"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -149,7 +150,7 @@ func (s *Service) handleModelsPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Frame-Options", "DENY")
-	w.Write(modelsHTML)
+	w.Write(version.BustAssets(modelsHTML))
 }
 
 func (s *Service) handleModelsGet(w http.ResponseWriter, r *http.Request) {

@@ -52,7 +52,7 @@
   root.lang = lang;
   if (lang === 'en') {
     root.classList.add('i18n-pending');
-    document.write('<script src="/assets/i18n-en.js"><\/script>');
+    document.write('<script src="/assets/i18n-en.js' + ((document.currentScript && document.currentScript.src.match(/\?v=[^&]*/)) || [''])[0] + '"><\/script>');
     setTimeout(() => root.classList.remove('i18n-pending'), 1500); // pengaman
   }
 

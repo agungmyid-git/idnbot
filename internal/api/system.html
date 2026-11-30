@@ -432,6 +432,6 @@ $('weekly-send').onclick = async () => {
   try { await api('/api/v1/report/weekly/send', { method: 'POST', body: '{}' }); wMsg('ok', tt('✓ Terkirim ke Telegram.')); } catch (e) { wMsg('bad', e.message); }
 };
 </script>
-<script>IDN.pageTabs([['📈 Ringkasan', 'sys-overview', 'banner'], ['🩺 Pemeriksaan', 'sys-detail'], ['🔔 Berkas & peringatan', 'sys-alerts'], ['🌐 Akses dari luar', 'remote-card']]);</script>
+<script>window.IDN && IDN.pageTabs && IDN.pageTabs([['📈 Ringkasan', 'sys-overview', 'banner'], ['🩺 Pemeriksaan', 'sys-detail'], ['🔔 Berkas & peringatan', 'sys-alerts'], ['🌐 Akses dari luar', 'remote-card']]);</script>
 </body>
 </html>

@@ -42,6 +42,8 @@ import (
 //go:embed dashboard.html
 var dashboardHTML []byte
 
+var dashboardPage = version.BustAssets(dashboardHTML)
+
 //go:embed chat.html
 var chatHTML []byte
 
@@ -65,6 +67,7 @@ var agentsHTML []byte
 
 // page menyajikan halaman HTML statis (tanpa data; data lewat API ber-token).
 func page(html []byte) http.HandlerFunc {
+	html = version.BustAssets(html)
 	return func(w http.ResponseWriter, r *http.Request) {
 		noCache(w)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -285,7 +288,7 @@ func serveAsset(name, ctype string) http.HandlerFunc {
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	noCache(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write(dashboardHTML)
+	w.Write(dashboardPage)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"github.com/agungmyid-git/idnbot/internal/auth"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
+	"github.com/agungmyid-git/idnbot/internal/version"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -143,7 +144,7 @@ func (s *Service) handlePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Frame-Options", "DENY")
-	w.Write(setupHTML)
+	w.Write(version.BustAssets(setupHTML))
 }
 
 // botTokenRe adalah format token bot Telegram: <id bot>:<35 karakter>.
