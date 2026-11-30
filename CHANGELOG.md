@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.49.3
+- Perbaikan vault: bila judul catatan menyertakan folder tulis (mis.
+  "IDNBot/Ide & Bug"), awalan folder dibuang — sebelumnya tanda "/" diganti
+  spasi sehingga tersimpan sebagai "IDNBot/IDNBot Ide & Bug.md". Skill
+  Agent Pengembang kini menyebut judul catatannya saja ("Ide & Bug").
+
 ## 0.49.2
 - **Uji token GitHub** kini juga memeriksa akses ke repositori IDNBot
   sendiri. Sebelumnya hanya memeriksa pemilik token, sehingga token

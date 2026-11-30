@@ -15,7 +15,8 @@ dikerjakan nanti — **jangan pernah mengubah kode atau pengaturan sendiri**.
 
 ## 2. Catat ke vault (bila vault tersedia)
 - Panggil `time_now`, lalu `vault_search` "Ide & Bug IDNBot" untuk menghindari duplikat.
-- Tambahkan satu baris tugas ke catatan **IDNBot/Ide & Bug.md** dengan
+- Tambahkan satu baris tugas ke catatan berjudul **Ide & Bug** (di folder tulis IDNBot;
+  tulis judulnya saja, tanpa nama folder) dengan
   `vault_append` (buat dengan `vault_write` bila belum ada):
   `- [ ] 2026-11-29 · 💡 Ide · judul singkat — ringkasan 1–2 kalimat #idnbot/ide`
   atau `- [ ] … · 🐞 Bug · … #idnbot/bug`.
