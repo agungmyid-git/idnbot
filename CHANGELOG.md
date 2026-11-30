@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.5
+- Perbaikan: bila satu tugas butuh **dua persetujuan berturut-turut** (mis.
+  `web_search` lalu `web_fetch` untuk membuka halaman hasil pencarian),
+  persetujuan kedua kini ditanyakan lagi di Telegram/WhatsApp. Sebelumnya
+  hanya muncul di dashboard dan Telegram menerima pesan mentah
+  "Task waiting_approval".
+
 ## 0.48.4
 - Perbaikan: setelah pembaruan, halaman Tools/Sistem bisa menampilkan
   "IDN.pageTabs is not a function" karena browser atau proxy (mis.
