@@ -207,3 +207,22 @@ func readBuiltin(name string) (string, error) {
 	set, _, _ := skills.Load("", nil)
 	return skills.Raw(set.Lookup(name))
 }
+
+// Mode Otomatis juga berlaku untuk draf dari pola permintaan.
+func TestDraftAutoMode(t *testing.T) {
+	f := newFixture(t, goodDraft, 10)
+	f.d.cfg.Learn = LearnAuto
+	p, err := f.d.Draft(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Status != "approved" {
+		t.Fatalf("draf pola harus langsung dipakai di mode otomatis: %+v", p)
+	}
+	if len(f.notes) != 1 || !strings.Contains(f.notes[0], "/skill_off_") || !strings.Contains(f.notes[0], "pola permintaanmu") {
+		t.Fatalf("notifikasi: %v", f.notes)
+	}
+	if _, err := os.Stat(filepath.Join(f.dir, "jadwal-sholat.md")); err != nil {
+		t.Fatal("berkas skill harus ditulis")
+	}
+}

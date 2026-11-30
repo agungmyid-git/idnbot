@@ -459,7 +459,8 @@ Atur modenya di **Tools → Lanjutan → 🧠 Belajar dari pengalaman**:
 - **Tanya dulu** (bawaan): pelajaran dikirim ke Telegram, lalu dipakai setelah
   kamu ketuk `/skill_ok_…` (atau tolak dengan `/skill_no_…`).
 - **Otomatis**: langsung dipakai; IDNBot memberi kabar beserta
-  `/skill_off_…` untuk membatalkan (perbaikan kembali ke versi lama).
+  `/skill_off_…` untuk membatalkan (perbaikan kembali ke versi lama). Mode
+  ini juga berlaku untuk draf skill terjadwal dari pola permintaan.
 - **Mati**.
 
 Semua pelajaran tampil di **Skill → 🧠 Pelajaran & usulan skill**, lengkap

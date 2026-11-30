@@ -440,7 +440,8 @@ Choose the mode in **Tools → Advanced → 🧠 Learn from experience**:
 - **Ask first** (default): the lesson is sent to Telegram and used after you
   tap `/skill_ok_…` (or reject with `/skill_no_…`).
 - **Automatic**: used right away; IDNBot tells you and offers `/skill_off_…`
-  to undo (improvements go back to the previous version).
+  to undo (improvements go back to the previous version). This mode also
+  applies to scheduled skill drafts from recurring requests.
 - **Off**.
 
 All lessons appear under **Skills → 🧠 Lessons & skill proposals**, with Use,

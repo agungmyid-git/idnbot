@@ -401,10 +401,14 @@ func LearnText(p *store.SkillProposal) string {
 	if p.Kind != "new" {
 		verb = "perbaikan skill"
 	}
+	from := "dari tugas tadi"
+	if p.SourceTask == "" {
+		from = "dari pola permintaanmu"
+	}
 	if p.Status == "approved" {
-		fmt.Fprintf(&b, "🧠 IDNBot belajar dari tugas tadi — %s %s sudah dipakai.\n", verb, p.Name)
+		fmt.Fprintf(&b, "🧠 IDNBot belajar %s — %s %s sudah dipakai.\n", from, verb, p.Name)
 	} else {
-		fmt.Fprintf(&b, "🧠 IDNBot belajar dari tugas tadi — usulan %s: %s\n", verb, p.Name)
+		fmt.Fprintf(&b, "🧠 IDNBot belajar %s — usulan %s: %s\n", from, verb, p.Name)
 	}
 	if p.Rationale != "" {
 		fmt.Fprintf(&b, "Pelajaran: %s\n", p.Rationale)

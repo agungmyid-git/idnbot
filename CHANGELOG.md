@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.49.4
+- Mode **Otomatis** di *Belajar dari pengalaman* kini juga berlaku untuk
+  **draf skill terjadwal dari pola permintaan**: langsung dipakai, dengan
+  kabar di Telegram dan `/skill_off_…` untuk membatalkan. Semua skill
+  buatan IDNBot tetap tercatat di Skill → Pelajaran & usulan skill.
+
 ## 0.49.3
 - Perbaikan vault: bila judul catatan menyertakan folder tulis (mis.
   "IDNBot/Ide & Bug"), awalan folder dibuang — sebelumnya tanda "/" diganti

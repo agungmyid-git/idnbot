@@ -128,12 +128,23 @@ func (d *Drafter) Draft(ctx context.Context) (*store.SkillProposal, error) {
 		return nil, err
 	}
 	d.store.AddAuditEntry("agent", "skill:draft", id, sk.Name, "")
+	// Mode Otomatis (Tools → Lanjutan → Belajar dari pengalaman) juga
+	// berlaku untuk draf dari pola: langsung dipakai, bisa dibatalkan.
+	if d.cfg.Learn == LearnAuto {
+		if _, err := d.approveLocked(id, "auto:pola"); err != nil {
+			return nil, err
+		}
+	}
 	p, err := d.store.GetSkillProposal(id)
 	if err != nil {
 		return nil, err
 	}
+	text := NotificationText(p)
+	if p.Status == "approved" {
+		text = LearnText(p)
+	}
 	if d.Notify != nil {
-		if err := d.Notify(ctx, NotificationText(p)); err != nil && d.log != nil {
+		if err := d.Notify(ctx, text); err != nil && d.log != nil {
 			d.log.Warn("gagal mengirim draf skill ke pemilik", "error", err)
 		}
 	}
