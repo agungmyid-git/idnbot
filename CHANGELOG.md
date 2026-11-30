@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.9
+- Perbaikan uji **server MCP** di menu Tools:
+  - Tombol **Uji** kini menjalankan program (mis. `npx …`) dengan folder
+    cache yang sama seperti saat IDNBot berjalan — di STB (layanan
+    pengguna `idnbot`) unduhan `npx` sebelumnya bisa macet.
+  - Batas waktu uji 170 detik (unduhan pertama di STB bisa lama), dengan
+    penghitung detik selama menunggu.
+  - Tulisan "null" yang muncul di bawah pesan dihapus; kotak centang
+    "Dipercaya" kini sejajar dengan labelnya.
+
 ## 0.48.8
 - **Pesan suara lebih pintar** di Telegram:
   - Voice note pendek (≤ 1 menit) yang direkam langsung ke bot = perintah,

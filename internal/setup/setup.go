@@ -56,6 +56,10 @@ type Service struct {
 	log     *slog.Logger
 	ctx     context.Context
 
+	// MCPEnv: lingkungan tambahan untuk menguji server MCP lokal (sama
+	// dengan saat berjalan, mis. folder cache npx yang bisa ditulisi).
+	MCPEnv []string
+
 	// TestModel menguji API key dengan satu panggilan kecil. Dapat diganti
 	// untuk pengujian.
 	TestModel func(ctx context.Context, provider, apiKey string) (string, error)

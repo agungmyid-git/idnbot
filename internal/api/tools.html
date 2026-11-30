@@ -105,7 +105,7 @@
             <input type="text" id="mcp-name" placeholder="Nama, mis. Kalender Kantor" maxlength="60">
             <input type="text" id="mcp-url" placeholder="https://…/mcp  atau  npx -y …">
             <input type="password" id="mcp-token" placeholder="Token (opsional)" autocomplete="off">
-            <label class="row" style="font-weight:500;font-size:13px"><input type="checkbox" id="mcp-trusted"> Dipercaya (tool jalan tanpa persetujuan)</label>
+            <label class="row" style="font-weight:500;font-size:13px"><input type="checkbox" id="mcp-trusted" style="width:auto"> Dipercaya (tool jalan tanpa persetujuan)</label>
             <div class="row"><button class="ghost small" id="mcp-test">Uji</button><button class="small" id="mcp-add">Tambah ke daftar</button></div>
           </div>
         </div>
@@ -438,7 +438,7 @@ async function loadVault() {
 }
 // ---------- Server MCP ----------
 let mcpServers = [], mcpStatus = {};
-function mcpMsg(kind, text, extra) { const m = $('mcp-msg'); m.innerHTML = ''; if (!text) return; m.append(el('div', { class: 'msg ' + kind, text }), extra || null); }
+function mcpMsg(kind, text, extra) { const m = $('mcp-msg'); m.innerHTML = ''; if (!text) return; m.append(el('div', { class: 'msg ' + kind, text })); if (extra) m.append(extra); }
 function mcpDirty() { $('mcp-save-row').classList.remove('hidden'); }
 async function loadMCP() {
   try {
@@ -470,12 +470,19 @@ function renderMCP() {
   });
 }
 $('mcp-test').onclick = async () => {
-  mcpMsg('info', 'Menghubungi server…');
+  const btn = $('mcp-test'), t0 = Date.now();
+  const prog = () => mcpMsg('info', 'Menghubungi server… ' + Math.round((Date.now() - t0) / 1000) + ' dtk' +
+    (/^\s*(npx|uvx)\b/.test($('mcp-url').value) ? ' (pertama kali, paket sedang diunduh — bisa 1–2 menit)' : ''));
+  prog(); const tick = setInterval(prog, 1000); btn.disabled = true;
   try {
     const r = await api('/api/v1/mcp-config/test', { method: 'POST', body: JSON.stringify({ url: $('mcp-url').value, token: $('mcp-token').value }) });
-    const ul = el('ul', { style: 'margin:6px 0 0;padding-left:20px;font-size:13px' }, r.tools.slice(0, 30).map(t => el('li', {}, el('code', { text: t.name }), ' — ' + (t.description || ''))));
+    clearInterval(tick);
+    const ul = el('ul', { style: 'margin:6px 0 0;padding-left:20px;font-size:13px' }, ...r.tools.slice(0, 30).map(t => el('li', {}, el('code', { text: t.name }), ' — ' + (t.description || ''))));
     mcpMsg('ok', '✓ Terhubung ke ' + (r.server || 'server') + ': ' + r.tools.length + ' tool.', ul);
-  } catch (e) { mcpMsg('bad', e.message); }
+  } catch (e) {
+    clearInterval(tick);
+    mcpMsg('bad', /Failed to fetch|NetworkError|HTTP 52\d/.test(e.message) ? 'Koneksi terputus sebelum server selesai disiapkan (biasanya karena unduhan pertama npx lama). Klik Uji sekali lagi — unduhan yang sudah ada dipakai ulang.' : e.message);
+  } finally { btn.disabled = false; }
 };
 $('mcp-add').onclick = () => {
   const name = $('mcp-name').value.trim(), url = $('mcp-url').value.trim();

@@ -454,7 +454,8 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 	}
 	// Server MCP: tool dari server didaftarkan saat mulai (paralel, maks 20 dtk).
-	mcpStatus := connectMCP(ctx, cfg.MCPServers, mcpEnv(filepath.Dir(cfg.DBPath)), toolReg, log)
+	mcpEnvVars := mcpEnv(filepath.Dir(cfg.DBPath))
+	mcpStatus := connectMCP(ctx, cfg.MCPServers, mcpEnvVars, toolReg, log)
 	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
 	var vlt *vault.Vault
 	if cfg.VaultDir != "" {
@@ -841,6 +842,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	// Halaman Setup/Pengaturan. Saat belum dikonfigurasi, "/" diarahkan ke
 	// /setup (hanya dari komputer lokal).
 	setupSvc := setup.New(ctx, cfg, requestRestart, log)
+	setupSvc.MCPEnv = mcpEnvVars
 	top := http.NewServeMux()
 	setupSvc.Register(top)
 	apiHandler := apiServer.Handler()
