@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.6
+- Perbaikan: **PDF hasil pindaian** kini dikirim ke model sebagai foto per
+  halaman (maks 8), bukan berkas PDF. Banyak penyedia kompatibel OpenAI
+  (mis. Vikey, OpenRouter) menolak lampiran PDF sehingga model "tidak
+  melihat" isinya; foto didukung hampir semua model vision. Foto diambil
+  langsung dari dalam PDF tanpa pustaka tambahan; bila tidak bisa (format
+  pindaian lain), PDF tetap dikirim seperti sebelumnya.
+
 ## 0.48.5
 - Perbaikan: bila satu tugas butuh **dua persetujuan berturut-turut** (mis.
   `web_search` lalu `web_fetch` untuk membuka halaman hasil pencarian),

@@ -508,7 +508,15 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	loop.SetMaxSteps(cfg.MaxSteps)
 	loop.SetGuestCap(cfg.GuestCapIDR)
-	loop.SetImages(fileStore.Image) // foto dari Telegram/dashboard dilihat model yang mendukung gambar
+	// Foto & PDF pindaian dari Telegram/dashboard dilihat model yang mendukung gambar.
+	loop.SetImages(func(ref string) ([]gateway.Image, error) {
+		blobs, err := fileStore.Visual(ref)
+		out := make([]gateway.Image, len(blobs))
+		for i, b := range blobs {
+			out[i] = gateway.Image{MIME: b.MIME, Data: b.Data}
+		}
+		return out, err
+	})
 	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
 		return err
 	}

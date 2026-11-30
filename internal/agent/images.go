@@ -7,8 +7,10 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/gateway"
 )
 
-// ImageLoader membaca gambar tersimpan (berkas dari Telegram/dashboard).
-type ImageLoader func(ref string) (mime string, data []byte, err error)
+// ImageLoader membaca lampiran visual tersimpan (berkas dari Telegram/
+// dashboard). Satu berkas bisa menghasilkan beberapa gambar (mis. halaman
+// PDF hasil pindaian).
+type ImageLoader func(ref string) ([]gateway.Image, error)
 
 // SetImages memasang pembaca gambar agar foto yang dikirim pemilik bisa
 // dilihat model yang mendukung gambar.
@@ -20,7 +22,7 @@ func (l *Loop) SetImages(fn ImageLoader) { l.images = fn }
 var imageMarkRe = regexp.MustCompile(`\[(?:Gambar|Berkas) dari pemilik: [^\]\n]*?(f_[0-9a-f]{16})`)
 
 const (
-	maxImagesPerMessage = 4
+	maxImagesPerMessage = 8 // gambar per pesan (termasuk halaman pindaian)
 	maxImageBytes       = 10 << 20
 )
 
@@ -50,15 +52,20 @@ func (l *Loop) attachImages(msgs []gateway.Message, prompt string) []gateway.Mes
 	if idx < 0 {
 		return msgs
 	}
-	for i, ref := range refs {
-		if i >= maxImagesPerMessage {
-			break
-		}
-		mime, data, err := l.images(ref)
-		if err != nil || len(data) == 0 || len(data) > maxImageBytes {
+	for _, ref := range refs {
+		imgs, err := l.images(ref)
+		if err != nil {
 			continue
 		}
-		msgs[idx].Images = append(msgs[idx].Images, gateway.Image{MIME: mime, Data: data})
+		for _, img := range imgs {
+			if len(msgs[idx].Images) >= maxImagesPerMessage {
+				return msgs
+			}
+			if len(img.Data) == 0 || len(img.Data) > maxImageBytes {
+				continue
+			}
+			msgs[idx].Images = append(msgs[idx].Images, img)
+		}
 	}
 	return msgs
 }

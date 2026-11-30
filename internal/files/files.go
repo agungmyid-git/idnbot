@@ -104,6 +104,26 @@ func (s *Store) Image(ref string) (string, []byte, error) {
 	return ImageMIME(data), data, nil
 }
 
+// Visual mengembalikan lampiran yang dilihat langsung oleh model: gambar
+// apa adanya; PDF hasil pindaian sebagai foto JPEG per halaman (didukung
+// hampir semua model vision), atau PDF utuh bila fotonya tidak bisa diambil.
+func (s *Store) Visual(ref string) ([]Blob, error) {
+	mime, data, err := s.Image(ref)
+	if err != nil {
+		return nil, err
+	}
+	if mime == "application/pdf" {
+		if pages := scanJPEGs(data); len(pages) > 0 {
+			out := make([]Blob, len(pages))
+			for i, p := range pages {
+				out[i] = Blob{MIME: "image/jpeg", Data: p}
+			}
+			return out, nil
+		}
+	}
+	return []Blob{{MIME: mime, Data: data}}, nil
+}
+
 // Save menyimpan isi berkas; jenis yang tidak didukung ditolak.
 func (s *Store) Save(name string, data []byte, source string) (*Meta, error) {
 	if len(data) == 0 {

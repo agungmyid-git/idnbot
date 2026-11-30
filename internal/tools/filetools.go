@@ -63,9 +63,9 @@ func (t fileReadTool) Execute(ctx context.Context, args map[string]any) (string,
 		return "", err
 	}
 	if m.Kind == "pdf" && m.Scanned {
-		return fmt.Sprintf("Berkas %s adalah PDF hasil pindaian (gambar, tanpa teks yang bisa diambil). Isinya sudah dilampirkan langsung ke model "+
-			"bila model mendukung PDF — baca dari lampiran itu. Bila lampirannya tidak terlihat, minta pemilik memilih model yang bisa membaca PDF "+
-			"(mis. Claude, GPT-4o/4.1, Gemini) atau mengirim foto halamannya.", m.Name), nil
+		return fmt.Sprintf("Berkas %s adalah PDF hasil pindaian (tanpa teks yang bisa diambil). Halaman-halamannya sudah dilampirkan langsung "+
+			"ke pesan pemilik sebagai gambar (maks 8 halaman) — baca dari gambar itu. Bila gambarnya tidak terlihat, model yang dipakai belum "+
+			"bisa melihat gambar: minta pemilik memilih model vision (mis. GPT-4o-mini, Gemini Flash, Claude) di menu Model AI.", m.Name), nil
 	}
 	pages, _ := args["pages"].(string)
 	offset := 0
