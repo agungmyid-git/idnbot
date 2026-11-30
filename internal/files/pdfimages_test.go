@@ -2,6 +2,7 @@ package files
 
 import (
 	"bytes"
+	"compress/zlib"
 	"fmt"
 	"image"
 	"image/color"
@@ -71,5 +72,57 @@ func TestVisualScannedPDF(t *testing.T) {
 		if b2, err := s.Visual(m2.ID); err != nil || len(b2) != 1 || b2[0].MIME != "application/pdf" {
 			t.Fatalf("cadangan PDF: %v %+v", err, b2)
 		}
+	}
+}
+
+// flatePDF meniru PDF dari foto berformat FlateDecode (mis. "Microsoft
+// Print to PDF"), dengan prediktor PNG dan masker transparansi.
+func flatePDF(t *testing.T) []byte {
+	t.Helper()
+	const w, h = 400, 400
+	var rows bytes.Buffer
+	for y := 0; y < h; y++ {
+		rows.WriteByte(2) // filter PNG "Up"
+		for x := 0; x < w*3; x++ {
+			if y == 0 {
+				rows.WriteByte(byte(x % 251))
+			} else {
+				rows.WriteByte(1)
+			}
+		}
+	}
+	var z bytes.Buffer
+	zw := zlib.NewWriter(&z)
+	zw.Write(rows.Bytes())
+	zw.Close()
+	mask := bytes.Repeat([]byte{255}, w*h)
+	var zm bytes.Buffer
+	zw = zlib.NewWriter(&zm)
+	zw.Write(mask)
+	zw.Close()
+	var b bytes.Buffer
+	b.WriteString("%PDF-1.7\n")
+	fmt.Fprintf(&b, "5 0 obj\n<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 6 0 R /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /Columns %d >> /Length %d >>\nstream\n", w, h, w, z.Len())
+	b.Write(z.Bytes())
+	b.WriteString("\nendstream\nendobj\n")
+	fmt.Fprintf(&b, "6 0 obj\n<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\nstream\n", w, h, zm.Len())
+	b.Write(zm.Bytes())
+	b.WriteString("\nendstream\nendobj\n%%EOF\n")
+	return b.Bytes()
+}
+
+func TestScanFlateImage(t *testing.T) {
+	got := scanJPEGs(flatePDF(t))
+	if len(got) != 1 {
+		t.Fatalf("halaman: %d (masker harus dilewati)", len(got))
+	}
+	img, err := jpeg.Decode(bytes.NewReader(got[0]))
+	if err != nil || img.Bounds().Dx() != 400 {
+		t.Fatalf("jpeg: %v", err)
+	}
+	// Baris ke-10 = baris pertama + 9 (filter "Up" menambah 1 per baris).
+	r, _, _, _ := img.At(0, 10).RGBA()
+	if v := int(r >> 8); v < 5 || v > 13 {
+		t.Fatalf("piksel hasil prediktor salah: %d", v)
 	}
 }

@@ -8,6 +8,14 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.7
+- **PDF yang dibuat dari foto** (mis. lewat "Microsoft Print to PDF",
+  aplikasi galeri, atau konverter gambar → PDF) kini juga terbaca: selain
+  foto JPEG, gambar halaman berformat FlateDecode (termasuk prediktor PNG
+  dan ASCII85) diubah menjadi JPEG sebelum dikirim ke model. Masker
+  transparansi dan gambar kecil (ikon, logo) dilewati; halaman besar
+  diperkecil ke sisi terpanjang 2.400 px agar hemat token.
+
 ## 0.48.6
 - Perbaikan: **PDF hasil pindaian** kini dikirim ke model sebagai foto per
   halaman (maks 8), bukan berkas PDF. Banyak penyedia kompatibel OpenAI
