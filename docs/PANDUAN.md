@@ -398,7 +398,18 @@ Memori dengan tanda 👥.
 ### Pesan suara (Telegram)
 
 Kirim pesan suara ke bot — IDNBot membalas dulu dengan transkripnya
-(🎤 "…"), lalu mengerjakannya seperti pesan biasa. Butuh penyedia **Groq**
+(🎤 "…"), lalu:
+
+- **Voice note pendek (≤ 1 menit) yang kamu rekam langsung** → dianggap
+  perintah dan dikerjakan seperti pesan biasa.
+- **Pesan suara yang diteruskan** dari chat lain, **berkas audio**, atau
+  **rekaman > 1 menit** → dianggap isi rekaman: IDNBot hanya mengirim
+  transkripnya lalu bertanya mau diapakan. Balas mis. "ringkas" atau "apa
+  tindak lanjutnya?".
+- **Pesan suara dengan keterangan (caption)** → caption menjadi perintah
+  atas transkripnya, mis. caption "ringkas jadi 3 poin".
+
+Butuh penyedia **Groq**
 (model `whisper-large-v3-turbo`, ada kuota gratis) atau **OpenAI** di menu
 Model AI; dipilih otomatis (Groq diutamakan). Maks 10 menit per pesan.
 Matikan dengan `IDNBOT_TRANSCRIBE=0`.

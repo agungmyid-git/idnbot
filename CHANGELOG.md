@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.8
+- **Pesan suara lebih pintar** di Telegram:
+  - Voice note pendek (≤ 1 menit) yang direkam langsung ke bot = perintah,
+    dijawab seperti biasa.
+  - Pesan suara yang **diteruskan** dari chat lain, **berkas audio**, atau
+    rekaman **> 1 menit** = isi rekaman: bot hanya mengirim transkripnya
+    lalu bertanya mau diapakan ("ringkas", "buat poin-poin", …). Transkrip
+    tersimpan di percakapan, jadi perintah berikutnya langsung memakainya.
+  - **Caption** pada pesan suara selalu dianggap perintah atas transkripnya.
+
 ## 0.48.7
 - **PDF yang dibuat dari foto** (mis. lewat "Microsoft Print to PDF",
   aplikasi galeri, atau konverter gambar → PDF) kini juga terbaca: selain

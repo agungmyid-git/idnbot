@@ -14,7 +14,7 @@ import (
 )
 
 // Number adalah versi IDNBot saat ini.
-const Number = "0.48.7"
+const Number = "0.48.8"
 
 // String mengembalikan versi untuk ditampilkan, mis. "v0.10.0".
 func String() string { return "v" + Number }

@@ -382,7 +382,17 @@ Their usage appears in the weekly report; their memories show in Memory with a
 ### Voice messages (Telegram)
 
 Send a voice message to the bot — IDNBot first replies with the transcript
-(🎤 "…"), then handles it like a normal message. Needs a **Groq** provider
+(🎤 "…"), then:
+
+- **A short voice note (≤ 1 minute) you record directly** → treated as a
+  command and handled like a normal message.
+- **A forwarded voice message**, an **audio file**, or a **recording over 1
+  minute** → treated as content: IDNBot only sends the transcript and asks
+  what to do. Reply e.g. "summarize" or "what are the action items?".
+- **A voice message with a caption** → the caption is the command for its
+  transcript, e.g. caption "summarize in 3 points".
+
+Needs a **Groq** provider
 (model `whisper-large-v3-turbo`, free quota available) or **OpenAI** in AI
 Models; chosen automatically (Groq first). Max 10 minutes per message. Turn off
 with `IDNBOT_TRANSCRIBE=0`.

@@ -24,6 +24,9 @@ type Message struct {
 	From    string // pengirim (user ID Telegram)
 	Text    string
 	IsSelf  bool // dikirim dari akun bot sendiri (self-chat)
+	// NoTask: simpan ke riwayat percakapan saja tanpa menjalankan agent —
+	// mis. transkrip pesan suara yang diteruskan; perintahnya menyusul.
+	NoTask bool
 }
 
 // Channel adalah antarmuka kanal chat.
@@ -72,6 +75,13 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		return
 	}
 	isOwner := ch.SelfID() == "" || msg.From == ch.SelfID()
+	if msg.NoTask {
+		sessionID := sessionPrefix(msg.Channel) + msg.From
+		if err := r.store.EnsureSession(sessionID, msg.Channel); err == nil {
+			r.store.AddMessage("msg_"+newID(), sessionID, "user", msg.Text)
+		}
+		return
+	}
 	// guest: pengguna lain di allowlist — dibantu tanpa akses ke data pemilik.
 	guest := ""
 	if !isOwner {
