@@ -3,8 +3,8 @@ package files
 import (
 	"bytes"
 	"compress/zlib"
-	"encoding/ascii85"
 	"crypto/sha256"
+	"encoding/ascii85"
 	"image"
 	"image/color"
 	"image/jpeg"
