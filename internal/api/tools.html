@@ -188,6 +188,10 @@
           <div class="ctl"><select id="eval_preset"></select><input type="text" id="eval_cron" placeholder="cron, mis. 0 2 * * 0"><span class="lock hidden" id="lock-eval_cron">diatur lewat environment</span></div>
         </div>
         <div class="set">
+          <div><b>🧠 Belajar dari pengalaman</b><div class="d">Setelah tugas yang tidak sepele (banyak langkah, sempat gagal lalu berhasil, atau kamu mengoreksi), IDNBot menulis pelajarannya sebagai skill baru atau perbaikan skill yang ada. Tanya dulu: dikirim ke Telegram untuk disetujui. Otomatis: langsung dipakai, dengan perintah untuk membatalkan. Skill tidak menambah izin tool; data rahasia ditolak. Tugas sederhana tidak memakai biaya tambahan; maks 4 pelajaran per hari.</div></div>
+          <div class="ctl"><select id="skill_learn"><option value="ask">Tanya dulu (bawaan)</option><option value="auto">Otomatis — bisa dibatalkan</option><option value="off">Mati</option></select><span class="lock hidden" id="lock-skill_learn">diatur lewat environment</span></div>
+        </div>
+        <div class="set">
           <div><b>Draf skill otomatis</b><div class="d">IDNBot menyusun draf skill dari pola permintaanmu dan mengirimnya ke Telegram untuk disetujui (<code>/skill_ok_…</code>).</div></div>
           <div class="ctl">
             <select id="draft_preset"></select><input type="text" id="skill_draft_cron" placeholder="cron, mis. 0 3 * * 1">
@@ -274,7 +278,7 @@ const SOON = [
 const RISK = ['Otomatis', 'Butuh persetujuan', 'Butuh persetujuan'];
 
 let saved = null, locked = [], ghClear = false, ghInfo = {};
-const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'web_fetch', 'web_search', 'search_provider', 'search_key', 'search_url', 'guest_cap_idr', 'wa_phone_id', 'wa_token', 'wa_app_secret', 'wa_allow', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
+const FIELDS = ['max_steps', 'embed', 'embed_model', 'eval_cron', 'skill_draft_cron', 'skill_draft_tier', 'skill_learn', 'web_fetch', 'web_search', 'search_provider', 'search_key', 'search_url', 'guest_cap_idr', 'wa_phone_id', 'wa_token', 'wa_app_secret', 'wa_allow', 'vault_dir', 'vault_write_folder', 'github', 'github_token'];
 const PRESETS = {
   eval: [['', 'Mati'], ['0 2 * * 0', 'Setiap Minggu 02.00'], ['0 2 * * *', 'Setiap hari 02.00'], ['custom', 'Jadwal lain (cron)…']],
   draft: [['', 'Mati'], ['0 3 * * 1', 'Setiap Senin 03.00'], ['0 3 1 * *', 'Setiap tanggal 1, 03.00'], ['custom', 'Jadwal lain (cron)…']],
@@ -292,7 +296,7 @@ const syncDraft = presetSetup('draft_preset', 'skill_draft_cron', PRESETS.draft)
 function current() {
   return { max_steps: Number($('max_steps').value) || 0, embed: $('embed').checked, embed_model: $('embed_model').value.trim(),
     eval_cron: $('eval_cron').value.trim(), skill_draft_cron: $('skill_draft_cron').value.trim(),
-    skill_draft_tier: Number($('skill_draft_tier').value), web_fetch: !!(document.querySelector('[data-opt=web_fetch]') || {}).checked,
+    skill_draft_tier: Number($('skill_draft_tier').value), skill_learn: $('skill_learn').value, web_fetch: !!(document.querySelector('[data-opt=web_fetch]') || {}).checked,
     vault_dir: $('vault_dir').value.trim(), vault_write_folder: $('vault_write_folder').value.trim() || 'IDNBot',
     github: $('github').checked, github_token: ghClear ? '-' : $('github_token').value.trim(),
     web_search: !!(document.querySelector('[data-opt=web_search]') || {}).checked, search_provider: $('search_provider').value,
@@ -308,6 +312,7 @@ function dirty() {
 function fill(s) {
   $('max_steps').value = s.max_steps; $('embed').checked = s.embed; $('embed_model').value = s.embed_model;
   $('eval_cron').value = s.eval_cron; $('skill_draft_cron').value = s.skill_draft_cron; $('skill_draft_tier').value = String(s.skill_draft_tier || 2);
+  $('skill_learn').value = s.skill_learn || 'ask'; if (locked.includes('skill_learn')) { $('skill_learn').disabled = true; $('lock-skill_learn').classList.remove('hidden'); }
   const wf = document.querySelector('[data-opt=web_fetch]'); if (wf) wf.checked = s.web_fetch;
   $('vault_dir').value = s.vault_dir || ''; $('vault_write_folder').value = s.vault_write_folder || 'IDNBot';
   $('github').checked = !!s.github; $('github_token').value = ''; ghClear = false;
@@ -384,7 +389,7 @@ async function load() {
 ['max_steps', 'embed_model', 'vault_dir', 'vault_write_folder', 'search_key', 'search_url', 'guest_cap_idr', 'wa_phone_id', 'wa_token', 'wa_app_secret', 'wa_allow'].forEach(id => $(id).addEventListener('input', dirty));
 function syncSearch() { const p = $('search_provider').value; $('search_key').classList.toggle('hidden', !(p === 'brave' || p === 'tavily')); $('search_url').classList.toggle('hidden', p !== 'searxng'); }
 $('search_provider').addEventListener('change', () => { syncSearch(); dirty(); });
-['embed', 'skill_draft_tier', 'github'].forEach(id => $(id).addEventListener('change', dirty));
+['embed', 'skill_draft_tier', 'skill_learn', 'github'].forEach(id => $(id).addEventListener('change', dirty));
 $('github_token').addEventListener('input', () => { ghClear = false; dirty(); });
 $('gh-clear').onclick = () => { if (confirm('Hapus token GitHub tersimpan?')) { ghClear = true; $('github_token').value = ''; $('gh-msg').textContent = 'Token akan dihapus saat disimpan.'; dirty(); } };
 $('gh-test').onclick = async () => {

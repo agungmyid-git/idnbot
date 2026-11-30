@@ -39,3 +39,23 @@ func (s *Store) AddToolCall(id, taskID, tool, key, input, output, status string)
 
 // ErrToolCallExists dipakai executor untuk membedakan konflik idempotency.
 var ErrToolCallExists = errors.New("tool call dengan idempotency key ini sudah ada")
+
+// ListToolCalls mengembalikan tool call satu task, urut waktu.
+func (s *Store) ListToolCalls(taskID string) ([]ToolCallRecord, error) {
+	rows, err := s.DB.Query(
+		`SELECT id, task_id, tool, idempotency_key, input, output, status FROM tool_calls WHERE task_id = ? ORDER BY created_at, rowid`, taskID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ToolCallRecord
+	for rows.Next() {
+		var r ToolCallRecord
+		if err := rows.Scan(&r.ID, &r.TaskID, &r.Tool, &r.IdempotencyKey, &r.Input, &r.Output, &r.Status); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

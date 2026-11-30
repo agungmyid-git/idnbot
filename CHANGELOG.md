@@ -8,6 +8,26 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.49.0
+- **Belajar dari pengalaman**: setelah tugas yang tidak sepele (memakai tool
+  berkali-kali, sempat gagal lalu berhasil, naik ke model lebih kuat, atau
+  berisi koreksi dari pemilik), IDNBot menulis pelajarannya sebagai **skill
+  baru** atau **perbaikan skill** yang dipakai tugas itu.
+  - Mode di Tools → Lanjutan: **Tanya dulu** (bawaan — usulan ke Telegram,
+    `/skill_ok_…`), **Otomatis** (langsung dipakai, `/skill_off_…` untuk
+    membatalkan), atau **Mati**. Env: `IDNBOT_SKILL_LEARN=off|ask|auto`.
+  - Perbaikan menyimpan versi lama; membatalkan mengembalikannya. Skill
+    bawaan diperbaiki lewat berkas penimpa yang bisa dihapus lagi.
+  - Pagar: skill tidak menambah izin tool; pelajaran yang memuat password,
+    token, kunci, atau alamat IP ditolak; hanya bagian baru yang diperiksa
+    dari instruksi berbahaya; tugas tamu, terjadwal, webhook, misi, dan
+    evaluasi tidak dipelajari; maks 4 pelajaran per hari; tugas sederhana
+    tidak memanggil model.
+  - Menu Skill: bagian baru **🧠 Pelajaran & usulan skill** (Pakai, Tolak,
+    Kembalikan versi lama).
+- Skema database 16 (kolom jenis/isi lama/tugas asal pada usulan skill) —
+  migrasi otomatis.
+
 ## 0.48.10
 - **RAM lebih hemat**: memori kerja sementara (sisa pemrosesan foto, PDF,
   dan pesan suara) kini dikembalikan ke sistem beberapa detik setelah

@@ -63,6 +63,9 @@ type Loop struct {
 	images ImageLoader
 	// guestCap adalah batas biaya bulanan per tamu (Rp).
 	guestCap int
+	// OnComplete (opsional) dipanggil di latar setelah tugas selesai
+	// dengan sukses — mis. untuk belajar dari pengalaman.
+	OnComplete func(taskID string)
 }
 
 // NewLoop membuat agent loop.
@@ -408,6 +411,9 @@ func (l *Loop) runLoop(ctx context.Context, task *store.Task, msgs []gateway.Mes
 			l.store.AddAuditEntry("agent", "task:complete", taskID, "completed", taskID)
 			if t, err := l.store.GetTask(taskID); err == nil && t != nil {
 				l.scheduleSummary(t.SessionID)
+			}
+			if l.OnComplete != nil {
+				go l.OnComplete(taskID)
 			}
 			return comp.Reply, nil
 		}

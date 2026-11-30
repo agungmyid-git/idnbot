@@ -67,6 +67,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 11 | Deteksi Ollama + model gratis saat setup | ✅ v0.36.0 |
 | 12 | Webhook pemicu agent | ✅ v0.38.0 |
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | ✅ v0.37.0 |
+| 14 | Belajar dari pengalaman: skill baru & perbaikan skill setelah tugas | ✅ v0.49.0 |
 
 Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent
 pemrograman berat (≥512 MB RAM), agent yang memasang paket sistem atau

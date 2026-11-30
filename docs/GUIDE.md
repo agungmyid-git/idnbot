@@ -425,6 +425,30 @@ the profile is used. Every night (02:30) IDNBot updates profiles from that
 day's chats and merges duplicate memories; a summary goes to Telegram. Click
 **Tidy up now** to run it any time, or turn it off with `IDNBOT_MEMORY_TIDY=0`.
 
+### Learning from experience (skills that grow)
+
+After a **non-trivial** task finishes (several tool uses, a failure that was
+overcome, or a correction from you such as "no, it should be…"), IDNBot
+writes down the lesson as:
+
+- a **new skill**, when no skill covers that kind of task yet, or
+- an **improvement** to the skill the task used, e.g. a missing step. The
+  previous version is kept.
+
+Choose the mode in **Tools → Advanced → 🧠 Learn from experience**:
+
+- **Ask first** (default): the lesson is sent to Telegram and used after you
+  tap `/skill_ok_…` (or reject with `/skill_no_…`).
+- **Automatic**: used right away; IDNBot tells you and offers `/skill_off_…`
+  to undo (improvements go back to the previous version).
+- **Off**.
+
+All lessons appear under **Skills → 🧠 Lessons & skill proposals**, with Use,
+Reject, or Restore previous version buttons. The same safety rules apply:
+skills never add tool permissions, and lessons containing passwords, tokens,
+or IP addresses are rejected. Simple tasks never call the model, and lessons
+are capped at 4 per day.
+
 ### Missions — big jobs in the background
 
 **Missions** → write the goal (e.g. "research 5 small business ideas, compare

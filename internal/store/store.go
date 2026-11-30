@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 15
+const LatestSchema = 16
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -261,6 +261,23 @@ func migrate(db *sql.DB) error {
 			}
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (15)`); err != nil {
+			return err
+		}
+	}
+	if version < 16 {
+		// Belajar dari pengalaman: usulan skill bisa berupa perbaikan skill
+		// yang ada (kind update/override, isi lama disimpan untuk dibatalkan)
+		// dan mencatat tugas asalnya.
+		for _, stmt := range []string{
+			`ALTER TABLE skill_proposals ADD COLUMN kind TEXT NOT NULL DEFAULT 'new'`,
+			`ALTER TABLE skill_proposals ADD COLUMN previous TEXT NOT NULL DEFAULT ''`,
+			`ALTER TABLE skill_proposals ADD COLUMN source_task TEXT NOT NULL DEFAULT ''`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v16: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (16)`); err != nil {
 			return err
 		}
 	}

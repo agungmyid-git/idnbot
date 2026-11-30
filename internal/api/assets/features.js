@@ -178,8 +178,8 @@ window.IDN_FEATURES = [
       en: ['Open Skills → Add skill.', 'Paste a GitHub link (repository, folder, or SKILL.md), then click Fetch — or write your own.', 'Review the preview, then click Install skill.', 'Enable, disable, or remove skills anytime without restarting.'],
     },
     tips: {
-      id: ['Pasang skill hanya dari sumber yang kamu percaya — isinya dibaca sebagai perintah.', 'Skill panjang dibaca bertahap, jadi tetap hemat token.', 'Riwayat pemasangan mencatat semua percobaan, termasuk yang gagal.'],
-      en: ['Only install skills from sources you trust — their content is read as instructions.', 'Long skills are read in parts, so they stay token-efficient.', 'The install history records every attempt, including failures.'],
+      id: ['Pasang skill hanya dari sumber yang kamu percaya — isinya dibaca sebagai perintah.', 'Skill panjang dibaca bertahap, jadi tetap hemat token.', 'Riwayat pemasangan mencatat semua percobaan, termasuk yang gagal.', 'IDNBot juga belajar sendiri: setelah tugas yang tidak sepele, pelajarannya menjadi skill baru atau perbaikan skill (lihat bagian Pelajaran & usulan skill). Atur di Tools → Lanjutan.'],
+      en: ['Only install skills from sources you trust — their content is read as instructions.', 'Long skills are read in parts, so they stay token-efficient.', 'The install history records every attempt, including failures.', 'IDNBot also learns on its own: after non-trivial tasks, the lesson becomes a new skill or a skill improvement (see Lessons & skill proposals). Configure it in Tools → Advanced.'],
     },
     how: { id: ["Skill adalah berkas SKILL.md: IDNBot memilihnya bila pesanmu memuat kata pemicu, lalu memuat instruksinya sebelum menjawab.", "Skill bisa membatasi tool yang boleh dipakai saat ia aktif."], en: ["A skill is a SKILL.md file: IDNBot picks it when your message contains a trigger word and loads its instructions before answering.", "A skill can restrict which tools may be used while it is active."] },
   },

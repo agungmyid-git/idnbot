@@ -444,6 +444,30 @@ chat hari itu dan menggabungkan memori yang dobel; ringkasannya dikirim ke
 Telegram. Klik **Rapikan sekarang** untuk menjalankannya kapan saja, atau
 matikan dengan `IDNBOT_MEMORY_TIDY=0`.
 
+### Belajar dari pengalaman (skill tumbuh sendiri)
+
+Setelah tugas yang **tidak sepele** selesai, yaitu memakai tool berkali-kali,
+sempat gagal lalu berhasil, atau berisi koreksi darimu ("bukan begitu,
+harusnya…"), IDNBot menulis pelajarannya:
+
+- **Skill baru**, bila belum ada skill untuk jenis tugas itu, atau
+- **Perbaikan skill** yang dipakai tugas itu, misalnya menambah langkah yang
+  ternyata perlu. Versi lamanya disimpan.
+
+Atur modenya di **Tools → Lanjutan → 🧠 Belajar dari pengalaman**:
+
+- **Tanya dulu** (bawaan): pelajaran dikirim ke Telegram, lalu dipakai setelah
+  kamu ketuk `/skill_ok_…` (atau tolak dengan `/skill_no_…`).
+- **Otomatis**: langsung dipakai; IDNBot memberi kabar beserta
+  `/skill_off_…` untuk membatalkan (perbaikan kembali ke versi lama).
+- **Mati**.
+
+Semua pelajaran tampil di **Skill → 🧠 Pelajaran & usulan skill**, lengkap
+dengan tombol Pakai, Tolak, atau Kembalikan versi lama. Pagar pengamannya sama
+dengan skill lain: skill tidak menambah izin tool, dan pelajaran yang memuat
+password, token, atau alamat IP ditolak. Tugas sederhana tidak memanggil model
+sama sekali, dan pelajaran dibatasi 4 per hari.
+
 ### Misi — pekerjaan besar di latar
 
 Menu **Misi** → tulis tujuan (mis. "riset 5 ide usaha modal kecil, bandingkan,

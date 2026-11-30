@@ -577,7 +577,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	// Penyusun draf skill (evolusi terkendali): draf dari pola permintaan,
 	// aktif hanya setelah pemilik menyetujui.
 	drafter := evolve.New(st, gw, evolve.Config{
-		SkillsDir: cfg.SkillsDir, Tier: cfg.SkillDraftTier, MonthlyCapIDR: cfg.MonthlyCapIDR,
+		SkillsDir: cfg.SkillsDir, Tier: cfg.SkillDraftTier, MonthlyCapIDR: cfg.MonthlyCapIDR, Learn: cfg.SkillLearn,
 	}, log)
 	drafter.Tools = func() []string {
 		var names []string
@@ -588,6 +588,23 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	drafter.Current = currentSkills
 	drafter.Reload = reloadSkills
+	// Belajar dari pengalaman: setelah tugas yang tidak sepele, pelajarannya
+	// menjadi skill baru atau perbaikan skill (usulan atau langsung, sesuai
+	// pengaturan). Tugas sederhana tidak memanggil model sama sekali.
+	if cfg.SkillLearn == evolve.LearnAsk || cfg.SkillLearn == evolve.LearnAuto {
+		loop.OnComplete = func(taskID string) {
+			lctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+			defer cancel()
+			p, err := drafter.LearnFromTask(lctx, taskID)
+			switch {
+			case err == nil:
+				log.Info("belajar dari tugas", "tugas", taskID, "skill", p.Name, "jenis", p.Kind, "status", p.Status)
+			case errors.Is(err, evolve.ErrNotNotable), errors.Is(err, evolve.ErrNoPattern), errors.Is(err, evolve.ErrBusy):
+			default:
+				log.Info("belajar dari tugas: dilewati", "tugas", taskID, "alasan", err)
+			}
+		}
+	}
 
 	// Evaluator REA (M3): loop terpisah dengan tool bawaan risiko rendah
 	// saja dan tanpa memori pengguna — evaluasi tidak bisa memicu approval
