@@ -260,3 +260,11 @@ html.i18n-pending .main, html.i18n-pending .sidebar { visibility: hidden; }
 .foot-links { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .foot-links .linkish { padding: 0 !important; }
 .foot-links .credit { margin-left: auto; }
+
+/* Tab halaman (IDN.pageTabs) */
+.ptabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; }
+.ptabs button { font-size: 13.5px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; }
+.ptabs button:hover { border-color: var(--accent); }
+.ptabs button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+[hidden] { display: none !important; }
+@media (max-width: 600px) { .ptabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -4px; margin-right: -4px; padding: 0 4px 4px; } .ptabs button { flex: none; } }

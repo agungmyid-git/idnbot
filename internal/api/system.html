@@ -89,6 +89,7 @@
         <div><h1>Sistem</h1><p>Kondisi komputer tempat IDNBot berjalan — dipantau terus, siang dan malam.</p></div>
       </div>
 
+      <div id="sys-overview">
       <section class="card banner ok" id="banner">
         <div class="big" id="banner-ico">⏳</div>
         <div><h2 id="banner-title">memuat…</h2><div class="sub" id="banner-sub"></div><ul id="banner-list"></ul></div>
@@ -111,8 +112,9 @@
         </div>
         <div class="chart" id="chart"><div class="tip hidden" id="tip"></div></div>
       </section>
+      </div>
 
-      <div class="grid-2" style="margin-bottom:16px">
+      <div class="grid-2" style="margin-bottom:16px" id="sys-detail">
         <section class="card">
           <h2>Pemeriksaan</h2>
           <div id="health"><div class="empty">memuat…</div></div>
@@ -123,7 +125,7 @@
         </section>
       </div>
 
-      <div class="grid-2">
+      <div class="grid-2" id="sys-alerts">
         <section class="card">
           <div class="hist-head"><h2 style="margin:0">Berkas IDNBot</h2><button class="ghost small" id="recount">Hitung ulang</button></div>
           <div class="muted" style="font-size:13px;margin-bottom:6px" id="use-sub"></div>
@@ -151,7 +153,7 @@
         </section>
       </div>
 
-      <section class="card" id="remote-card" style="margin-top:16px">
+      <section class="card" id="remote-card">
         <h2 style="margin:0 0 4px">🌐 Akses dari luar</h2>
         <div class="muted" style="font-size:13px;margin-bottom:10px">Buka dashboard dari HP atau laptop lain dengan aman lewat <b>Tailscale</b> atau domain sendiri (Cloudflare Tunnel) — tanpa membuka port di router.</div>
         <div id="remote-body"><div class="empty">memeriksa…</div></div>
@@ -430,5 +432,6 @@ $('weekly-send').onclick = async () => {
   try { await api('/api/v1/report/weekly/send', { method: 'POST', body: '{}' }); wMsg('ok', tt('✓ Terkirim ke Telegram.')); } catch (e) { wMsg('bad', e.message); }
 };
 </script>
+<script>IDN.pageTabs([['📈 Ringkasan', 'sys-overview', 'banner'], ['🩺 Pemeriksaan', 'sys-detail'], ['🔔 Berkas & peringatan', 'sys-alerts'], ['🌐 Akses dari luar', 'remote-card']]);</script>
 </body>
 </html>

@@ -300,6 +300,28 @@
     setToken(t) { try { sessionStorage.setItem('idnbot-token', t); } catch {} },
     headers(extra) { const t = IDN.token(); return Object.assign({}, extra || {}, t ? { Authorization: 'Bearer ' + t } : {}); },
     showSidebar() { document.body.removeAttribute('data-shell'); },
+    // Tab halaman: hanya satu kelompok kartu tampil sekaligus agar halaman
+    // tidak memanjang. defs = [[label, id, id…], …]; tautan #id membuka tab-nya.
+    pageTabs(defs, before) {
+      const groups = defs.map(([label, ...ids]) => ({ label, ids, els: ids.map(i => document.getElementById(i)).filter(Boolean) })).filter(g => g.els.length);
+      if (!groups.length) return;
+      const bar = document.createElement('nav'); bar.className = 'ptabs'; bar.setAttribute('role', 'tablist');
+      groups.forEach((g, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = g.label; b.dataset.i = i; bar.append(b); });
+      (before || groups[0].els[0]).before(bar);
+      const key = 'idn-tab:' + location.pathname;
+      const find = id => groups.findIndex(g => g.ids.includes(id));
+      const show = (i, scroll) => {
+        groups.forEach((g, j) => g.els.forEach(e => { e.hidden = j !== i; }));
+        bar.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
+        try { sessionStorage.setItem(key, i); } catch {}
+        window.dispatchEvent(new Event('resize'));
+        if (scroll) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView({ block: 'start' }); }
+      };
+      bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; show(+b.dataset.i); history.replaceState(null, '', location.pathname); };
+      const fromHash = () => { const i = location.hash ? find(location.hash.slice(1)) : -1; if (i >= 0) show(i, true); return i >= 0; };
+      window.addEventListener('hashchange', fromHash);
+      if (!fromHash()) { let i = 0; try { i = +sessionStorage.getItem(key) || 0; } catch {} show(i < groups.length ? i : 0); }
+    },
   };
 
   async function health() {

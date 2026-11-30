@@ -246,6 +246,8 @@ window.IDN_EN = {
     'Memakai model AI mana pun (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), mengingat konteks, memakai skill dan tool, serta naik ke model yang lebih kuat bila tugas sulit.': 'Uses any AI model (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), remembers context, uses skills and tools, and steps up to a stronger model for hard tasks.',
     'Diatur sepenuhnya dari browser: setup beberapa menit, tanpa menyunting berkas. Berjalan di latar dan menyala otomatis.': 'Configured entirely from the browser: setup takes minutes, no file editing. Runs in the background and starts automatically.',
     'Lihat semua': 'Show all',
+    '🧰 Tools': '🧰 Tools', '🗂️ Vault': '🗂️ Vault', '🐙 GitHub': '🐙 GitHub', '🔌 MCP': '🔌 MCP', '🔔 Webhook': '🔔 Webhooks', '💬 WhatsApp': '💬 WhatsApp', '⚙️ Lanjutan': '⚙️ Advanced',
+    '📈 Ringkasan': '📈 Overview', '🩺 Pemeriksaan': '🩺 Checks', '🔔 Berkas & peringatan': '🔔 Files & alerts', '🌐 Akses dari luar': '🌐 Remote access',
     "Fitur yang ditambahkan dalam beberapa rilis terakhir — klik untuk penjelasan lengkap.": "Features added in the last few releases — click for the full explanation.",
     'Tiga prinsip IDNBot': 'IDNBot\'s three principles', '🪶 Ultralight': '🪶 Ultralight', '🧠 Supersmart': '🧠 Supersmart', '✨ Effortless': '✨ Effortless',
     'Satu program kecil (±20 MB) yang memakai sekitar 20 MB RAM. Tidak perlu Docker, Python, atau database terpisah — cukup dijalankan.': 'One small program (±20 MB) using about 20 MB of RAM. No Docker, Python, or separate database — just run it.',

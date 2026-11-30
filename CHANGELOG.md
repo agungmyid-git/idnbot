@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.48.3
+- Menu **Tools** dan **Sistem** memakai tab agar tidak perlu menggulir jauh:
+  Tools (Tools · Vault · GitHub · MCP · Webhook · WhatsApp · Lanjutan) dan
+  Sistem (Ringkasan · Pemeriksaan · Berkas & peringatan · Akses dari luar).
+  Tab terakhir diingat; tautan seperti `/tools#webhook-card` langsung membuka
+  tab yang tepat. Di desktop, halaman Tools ±4.350 px → ±1.430 px dan Sistem
+  ±2.050 px → satu layar.
+- Di HP, daftar tool lebih padat: pilihan persetujuan di samping nama,
+  keterangan dua baris.
+
 ## 0.48.2
 - Halaman Tentang IDNBot dibuat ringkas: prinsip jadi label kecil di atas,
   Pembaruan & informasi versi digabung, "Baru-baru ini" menampilkan 6 terbaru
