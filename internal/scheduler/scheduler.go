@@ -91,6 +91,9 @@ func (s *Scheduler) runOne(ctx context.Context, t store.ScheduledTask, now time.
 	// Laporan hasil (FR-015): kegagalan dilaporkan, bukan disembunyikan.
 	if s.Notify != nil {
 		task, _ := s.store.GetTask(taskID)
+		if !shouldNotify(status, task.Result) {
+			return
+		}
 		var text string
 		if status == "completed" {
 			text = "✅ [" + t.Name + "] selesai:\n" + truncate(task.Result, 1000)
@@ -101,6 +104,16 @@ func (s *Scheduler) runOne(ctx context.Context, t store.ScheduledTask, now time.
 			s.log.Error("gagal mengirim laporan tugas terjadwal", "error", err)
 		}
 	}
+}
+
+// SilentToken: bila hasil sebuah tugas yang SELESAI persis sama dengan kata
+// kode ini, laporan ke pemilik tidak dikirim (run tetap tercatat). Dipakai
+// tugas rutin yang hanya perlu melapor saat ada perubahan. Kegagalan tetap
+// selalu dilaporkan.
+const SilentToken = "[SENYAP]"
+
+func shouldNotify(status, result string) bool {
+	return !(status == "completed" && strings.TrimSpace(result) == SilentToken)
 }
 
 func truncate(s string, n int) string {

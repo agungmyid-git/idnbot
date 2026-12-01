@@ -17,7 +17,32 @@ type syraLPReadTool struct{ c *syralp.Client }
 
 // RegisterSyraLPTools mendaftarkan tool baca Syra LP.
 func RegisterSyraLPTools(reg *Registry, c *syralp.Client) error {
-	return reg.Register(syraLPReadTool{c})
+	if err := reg.Register(syraLPReadTool{c}); err != nil {
+		return err
+	}
+	return reg.Register(syraLPScanTool{c})
+}
+
+// syraLPScanTool memindai kolam panas dan menerapkan filter strategi di
+// KODE (bukan oleh model): mode bayangan, hanya menilai dan melaporkan.
+type syraLPScanTool struct{ c *syralp.Client }
+
+func (syraLPScanTool) Name() string { return "syra_lp_scan" }
+func (syraLPScanTool) Description() string {
+	return "Pindai kolam panas Syra LP (jendela 1 jam) dan terapkan filter strategi: TVL, fee/TVL 24 jam (gerbang Syra), APR efektif, transaksi, volume, " +
+		"hard skip, dan jumlah bin. MODE BAYANGAN: hanya menilai dan melaporkan kandidat, tidak membuka posisi apa pun. " +
+		"Sampaikan hasilnya apa adanya; jangan mengarang angka."
+}
+func (syraLPScanTool) Risk() policy.Risk          { return policy.RiskLow }
+func (syraLPScanTool) Timeout() time.Duration     { return 120 * time.Second }
+func (syraLPScanTool) MaxOutputBytes() int        { return 8000 }
+func (syraLPScanTool) Parameters() map[string]any { return ObjectSchema(map[string][2]string{}) }
+func (t syraLPScanTool) Execute(ctx context.Context, _ map[string]any) (string, error) {
+	vs, notes, err := syralp.Scan(ctx, t.c, syralp.DefaultConfig())
+	if err != nil {
+		return "", err
+	}
+	return clipText(syralp.Report(vs, notes, 8), 7800), nil
 }
 
 func (syraLPReadTool) Name() string { return "syra_lp_read" }

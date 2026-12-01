@@ -8,6 +8,17 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.52.0
+- **Syra LP — pemindai mode bayangan**: tool `syra_lp_scan` memindai kolam panas
+  (jendela 1 jam, dua pindaian: volume dan tvl_fee) lalu menerapkan filter di
+  kode — TVL, gerbang fee24j/TVL ≥ 1% (gerbang Syra), APR efektif 1 jam,
+  transaksi/5 menit, volume/menit, hard skip (tiruan saham, binStep ≤ 2, turun
+  1 jam, lonjakan), dan jumlah bin untuk rentang ≈ -18,8%. Hanya menilai dan
+  melaporkan; tidak membuka posisi.
+- **Tugas terjadwal senyap**: bila hasil tugas yang selesai persis `[SENYAP]`,
+  laporan ke Telegram tidak dikirim (kegagalan tetap selalu dilaporkan).
+  Berguna untuk tugas rutin yang hanya perlu melapor saat ada perubahan.
+
 ## 0.51.0
 - **Syra LP (baca-saja)**: tool `syra_lp_read` untuk memantau wallet LP Syra di
   Solana — saldo & alamat, posisi, pindai kolam panas, ringkasan PnL. Aktif

@@ -10,6 +10,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/policy"
 	"github.com/agungmyid-git/idnbot/internal/store"
+	"github.com/agungmyid-git/idnbot/internal/syralp"
 )
 
 func TestParamsOf(t *testing.T) {
@@ -116,5 +117,21 @@ func TestWebFetchRequiresApproval(t *testing.T) {
 	ex := NewExecutor(st, reg, nil)
 	if _, err := ex.Execute(context.Background(), "t1", "web_fetch", map[string]any{"url": "https://example.com"}, "k1"); err != ErrApprovalRequired {
 		t.Fatalf("web_fetch harus butuh approval: %v", err)
+	}
+}
+
+func TestSyraLPToolsRegistered(t *testing.T) {
+	reg := NewRegistry()
+	if err := RegisterSyraLPTools(reg, syralp.New("", "")); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"syra_lp_read", "syra_lp_scan"} {
+		tl, err := reg.Get(name)
+		if err != nil {
+			t.Fatalf("tool %s tidak terdaftar: %v", name, err)
+		}
+		if tl.Risk() != policy.RiskLow {
+			t.Errorf("%s harus berisiko rendah (baca-saja)", name)
+		}
 	}
 }
