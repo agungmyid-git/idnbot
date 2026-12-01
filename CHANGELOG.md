@@ -8,7 +8,7 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
-## 0.49.0
+## 0.51.0
 - **Syra LP (baca-saja)**: tool `syra_lp_read` untuk memantau wallet LP Syra di
   Solana — saldo & alamat, posisi, pindai kolam panas, ringkasan PnL. Aktif
   hanya bila `IDNBOT_SYRA_LP=1`; token dibaca dari
@@ -17,6 +17,157 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 - Aman: daftar tool dikunci di kode dan hanya berisi tool baca; tidak ada
   buka/tutup posisi, swap, penarikan, atau payout. Parameter divalidasi,
   token tidak pernah diterima dari model dan disamarkan dari keluaran.
+
+## 0.50.2
+- Bagian bawah menu samping dirapikan: **Tentang** kini menu biasa tepat di
+  bawah Pengaturan; status "IDNBot berjalan" di tengah; **Keluar** menjadi
+  tombol di samping **Hentikan**; "dikembangkan oleh" paling bawah dengan
+  huruf lebih kecil. Saat menu diringkas, bagian bawah disembunyikan dan
+  Tentang tetap terlihat sebagai ikon.
+
+## 0.50.1
+- Menu samping kini **diringkas menjadi jalur ikon** (lebar 68 px) alih-alih
+  disembunyikan total: logo dan ikon menu tetap terlihat, nama menu muncul
+  sebagai tooltip, tombol « / » di tepi menu untuk meringkas atau
+  melebarkan. Pilihan tetap diingat per browser; tampilan HP tidak berubah.
+
+## 0.50.0
+- **Beranda baru — halaman sambutan**: sapaan sesuai waktu, status IDNBot &
+  Telegram, tombol cepat (Chat, Misi, Jadwal, Pemakaian), fitur unggulan
+  (dari materi Tentang IDNBot), yang baru di setiap rilis, dan angka "IDNBot
+  milikmu" (memori, skill & yang dipelajari sendiri, agent, jadwal aktif).
+- Pita **🔔 Perlu perhatianmu** di Beranda — hanya muncul bila ada:
+  persetujuan menunggu (Setujui / Setujui selalu / Tolak langsung di situ),
+  versi baru, atau peringatan sistem.
+- Menu baru **📊 Pemakaian** (di bawah Chat): grafik biaya/token per hari,
+  rincian per model/agent/penyedia, tugas & biaya terbaru.
+- **Jadwal** pindah ke menu **Misi** (tab Misi · Jadwal); **Data & cadangan**
+  pindah ke menu **Sistem** (tab baru). Tautan lama (`/#usage-card`,
+  `/#data-card`, `/#schedules`) diarahkan otomatis.
+- **Menu samping bisa disembunyikan** untuk halaman lebih lebar (tombol «,
+  tampilkan lagi dengan ☰); pilihan diingat per browser.
+- Beranda hemat: antrean persetujuan diperbarui tiap 20 detik, data lain
+  tiap 2 menit, dan berhenti saat tab tidak dilihat.
+- Daftar "Baru di IDNBot" kini satu sumber untuk Beranda & Tentang IDNBot;
+  materi fitur, panduan ID/EN diperbarui sesuai menu baru.
+
+## 0.49.4
+- Mode **Otomatis** di *Belajar dari pengalaman* kini juga berlaku untuk
+  **draf skill terjadwal dari pola permintaan**: langsung dipakai, dengan
+  kabar di Telegram dan `/skill_off_…` untuk membatalkan. Semua skill
+  buatan IDNBot tetap tercatat di Skill → Pelajaran & usulan skill.
+
+## 0.49.3
+- Perbaikan vault: bila judul catatan menyertakan folder tulis (mis.
+  "IDNBot/Ide & Bug"), awalan folder dibuang — sebelumnya tanda "/" diganti
+  spasi sehingga tersimpan sebagai "IDNBot/IDNBot Ide & Bug.md". Skill
+  Agent Pengembang kini menyebut judul catatannya saja ("Ide & Bug").
+
+## 0.49.2
+- **Uji token GitHub** kini juga memeriksa akses ke repositori IDNBot
+  sendiri. Sebelumnya hanya memeriksa pemilik token, sehingga token
+  fine-grained yang hanya membuka repositori publik tampak "valid" padahal
+  repositori privat IDNBot tetap 404. Bila tidak terlihat, ditunjukkan cara
+  memperbaikinya (Repository access → pilih repo, Contents: Read).
+- Tool GitHub kini **tahu repositori IDNBot sendiri**: disebut di deskripsi
+  parameter dan dipakai bila model tidak menyebut repositori — model tidak
+  lagi menebak nama repo (tebakan salah juga berujung 404).
+
+## 0.49.1
+- Bila tool gagal **setelah disetujui** (mis. GitHub 404 karena repositori
+  privat), tugas tidak lagi berhenti dengan pesan teknis "Task failed …":
+  galatnya diserahkan ke model, yang menjelaskannya dengan bahasa biasa atau
+  mencoba cara lain — sama seperti kegagalan tool tanpa persetujuan.
+- Pesan 404 GitHub kini menyebut langkah perbaikannya: isi token di
+  Tools → GitHub, atau beri token akses ke repositori itu (Contents: Read).
+
+## 0.49.0
+- **Belajar dari pengalaman**: setelah tugas yang tidak sepele (memakai tool
+  berkali-kali, sempat gagal lalu berhasil, naik ke model lebih kuat, atau
+  berisi koreksi dari pemilik), IDNBot menulis pelajarannya sebagai **skill
+  baru** atau **perbaikan skill** yang dipakai tugas itu.
+  - Mode di Tools → Lanjutan: **Tanya dulu** (bawaan — usulan ke Telegram,
+    `/skill_ok_…`), **Otomatis** (langsung dipakai, `/skill_off_…` untuk
+    membatalkan), atau **Mati**. Env: `IDNBOT_SKILL_LEARN=off|ask|auto`.
+  - Perbaikan menyimpan versi lama; membatalkan mengembalikannya. Skill
+    bawaan diperbaiki lewat berkas penimpa yang bisa dihapus lagi.
+  - Pagar: skill tidak menambah izin tool; pelajaran yang memuat password,
+    token, kunci, atau alamat IP ditolak; hanya bagian baru yang diperiksa
+    dari instruksi berbahaya; tugas tamu, terjadwal, webhook, misi, dan
+    evaluasi tidak dipelajari; maks 4 pelajaran per hari; tugas sederhana
+    tidak memanggil model.
+  - Menu Skill: bagian baru **🧠 Pelajaran & usulan skill** (Pakai, Tolak,
+    Kembalikan versi lama).
+- Skema database 16 (kolom jenis/isi lama/tugas asal pada usulan skill) —
+  migrasi otomatis.
+
+## 0.48.10
+- **RAM lebih hemat**: memori kerja sementara (sisa pemrosesan foto, PDF,
+  dan pesan suara) kini dikembalikan ke sistem beberapa detik setelah
+  dipakai, dan diperiksa ringan tiap 30 detik saat menganggur. Ada juga
+  batas memori lunak 64 MB (bisa diganti dengan `GOMEMLIMIT`). Memori,
+  riwayat, berkas, dan semua hasil kerja tetap utuh karena tersimpan di
+  database dan disk. Uji: setelah memproses PDF 6 halaman, RAM turun dari
+  ±28,7 MB menjadi ±13 MB dalam 5 detik (sebelumnya tetap tertahan).
+
+## 0.48.9
+- Perbaikan uji **server MCP** di menu Tools:
+  - Tombol **Uji** kini menjalankan program (mis. `npx …`) dengan folder
+    cache yang sama seperti saat IDNBot berjalan — di STB (layanan
+    pengguna `idnbot`) unduhan `npx` sebelumnya bisa macet.
+  - Batas waktu uji 170 detik (unduhan pertama di STB bisa lama), dengan
+    penghitung detik selama menunggu.
+  - Tulisan "null" yang muncul di bawah pesan dihapus; kotak centang
+    "Dipercaya" kini sejajar dengan labelnya.
+
+## 0.48.8
+- **Pesan suara lebih pintar** di Telegram:
+  - Voice note pendek (≤ 1 menit) yang direkam langsung ke bot = perintah,
+    dijawab seperti biasa.
+  - Pesan suara yang **diteruskan** dari chat lain, **berkas audio**, atau
+    rekaman **> 1 menit** = isi rekaman: bot hanya mengirim transkripnya
+    lalu bertanya mau diapakan ("ringkas", "buat poin-poin", …). Transkrip
+    tersimpan di percakapan, jadi perintah berikutnya langsung memakainya.
+  - **Caption** pada pesan suara selalu dianggap perintah atas transkripnya.
+
+## 0.48.7
+- **PDF yang dibuat dari foto** (mis. lewat "Microsoft Print to PDF",
+  aplikasi galeri, atau konverter gambar → PDF) kini juga terbaca: selain
+  foto JPEG, gambar halaman berformat FlateDecode (termasuk prediktor PNG
+  dan ASCII85) diubah menjadi JPEG sebelum dikirim ke model. Masker
+  transparansi dan gambar kecil (ikon, logo) dilewati; halaman besar
+  diperkecil ke sisi terpanjang 2.400 px agar hemat token.
+
+## 0.48.6
+- Perbaikan: **PDF hasil pindaian** kini dikirim ke model sebagai foto per
+  halaman (maks 8), bukan berkas PDF. Banyak penyedia kompatibel OpenAI
+  (mis. Vikey, OpenRouter) menolak lampiran PDF sehingga model "tidak
+  melihat" isinya; foto didukung hampir semua model vision. Foto diambil
+  langsung dari dalam PDF tanpa pustaka tambahan; bila tidak bisa (format
+  pindaian lain), PDF tetap dikirim seperti sebelumnya.
+
+## 0.48.5
+- Perbaikan: bila satu tugas butuh **dua persetujuan berturut-turut** (mis.
+  `web_search` lalu `web_fetch` untuk membuka halaman hasil pencarian),
+  persetujuan kedua kini ditanyakan lagi di Telegram/WhatsApp. Sebelumnya
+  hanya muncul di dashboard dan Telegram menerima pesan mentah
+  "Task waiting_approval".
+
+## 0.48.4
+- Perbaikan: setelah pembaruan, halaman Tools/Sistem bisa menampilkan
+  "IDN.pageTabs is not a function" karena browser atau proxy (mis.
+  Cloudflare) masih memakai `app.js` lama. Kini alamat CSS/JS diberi nomor
+  versi (`app.js?v=…`), jadi setiap pembaruan otomatis memakai berkas baru.
+
+## 0.48.3
+- Menu **Tools** dan **Sistem** memakai tab agar tidak perlu menggulir jauh:
+  Tools (Tools · Vault · GitHub · MCP · Webhook · WhatsApp · Lanjutan) dan
+  Sistem (Ringkasan · Pemeriksaan · Berkas & peringatan · Akses dari luar).
+  Tab terakhir diingat; tautan seperti `/tools#webhook-card` langsung membuka
+  tab yang tepat. Di desktop, halaman Tools ±4.350 px → ±1.430 px dan Sistem
+  ±2.050 px → satu layar.
+- Di HP, daftar tool lebih padat: pilihan persetujuan di samping nama,
+  keterangan dua baris.
 
 ## 0.48.2
 - Halaman Tentang IDNBot dibuat ringkas: prinsip jadi label kecil di atas,

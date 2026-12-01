@@ -55,6 +55,10 @@ type Config struct {
 	MinPrompts int
 	// Lookback adalah rentang riwayat yang dianalisis.
 	Lookback time.Duration
+	// Learn: belajar dari pengalaman setelah tugas — "off", "ask"
+	// (usulan, perlu persetujuan), atau "auto" (langsung dipakai, bisa
+	// dibatalkan).
+	Learn string
 }
 
 // Drafter menyusun, menerapkan, menolak, dan membatalkan draf skill.
@@ -124,12 +128,23 @@ func (d *Drafter) Draft(ctx context.Context) (*store.SkillProposal, error) {
 		return nil, err
 	}
 	d.store.AddAuditEntry("agent", "skill:draft", id, sk.Name, "")
+	// Mode Otomatis (Tools → Lanjutan → Belajar dari pengalaman) juga
+	// berlaku untuk draf dari pola: langsung dipakai, bisa dibatalkan.
+	if d.cfg.Learn == LearnAuto {
+		if _, err := d.approveLocked(id, "auto:pola"); err != nil {
+			return nil, err
+		}
+	}
 	p, err := d.store.GetSkillProposal(id)
 	if err != nil {
 		return nil, err
 	}
+	text := NotificationText(p)
+	if p.Status == "approved" {
+		text = LearnText(p)
+	}
 	if d.Notify != nil {
-		if err := d.Notify(ctx, NotificationText(p)); err != nil && d.log != nil {
+		if err := d.Notify(ctx, text); err != nil && d.log != nil {
 			d.log.Warn("gagal mengirim draf skill ke pemilik", "error", err)
 		}
 	}
@@ -278,12 +293,30 @@ func (d *Drafter) validate(content string) (*skills.Skill, error) {
 func (d *Drafter) Approve(id, by string) (*store.SkillProposal, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	return d.approveLocked(id, by)
+}
+
+func (d *Drafter) approveLocked(id, by string) (*store.SkillProposal, error) {
 	p, err := d.store.GetSkillProposal(id)
 	if err != nil {
 		return nil, fmt.Errorf("draf %s tidak ditemukan", id)
 	}
 	if p.Status != "pending" {
 		return nil, fmt.Errorf("draf %s berstatus %s, bukan pending", id, p.Status)
+	}
+	if p.Kind == "update" || p.Kind == "override" {
+		path, err := d.applyUpdate(p)
+		if err != nil {
+			return nil, err
+		}
+		if ok, err := d.store.TransitionSkillProposal(id, "pending", "approved", by, path); err != nil || !ok {
+			return nil, fmt.Errorf("draf %s sudah diputuskan", id)
+		}
+		d.store.AddAuditEntry(by, "skill:approve", id, p.Kind+" "+p.Name+" → "+path, "")
+		if err := d.reload(); err != nil {
+			return nil, err
+		}
+		return d.store.GetSkillProposal(id)
 	}
 	sk, err := skills.Parse("draf", p.Content)
 	if err != nil {
@@ -346,6 +379,19 @@ func (d *Drafter) Revert(id, by string) (*store.SkillProposal, error) {
 	}
 	if p.Status != "approved" {
 		return nil, fmt.Errorf("draf %s berstatus %s, bukan approved", id, p.Status)
+	}
+	if p.Kind == "update" || p.Kind == "override" {
+		if err := d.revertUpdate(p); err != nil {
+			return nil, err
+		}
+		if ok, err := d.store.TransitionSkillProposal(id, "approved", "reverted", by, p.Path); err != nil || !ok {
+			return nil, fmt.Errorf("gagal mengubah status draf %s", id)
+		}
+		d.store.AddAuditEntry(by, "skill:revert", id, p.Kind+" "+p.Name, "")
+		if err := d.reload(); err != nil {
+			return nil, err
+		}
+		return d.store.GetSkillProposal(id)
 	}
 	data, err := os.ReadFile(p.Path)
 	switch {
@@ -421,6 +467,9 @@ func (d *Drafter) HandleCommand(text string, isOwner bool, by string) (reply str
 	case "ok":
 		p, err = d.Approve(id, by)
 		if err == nil {
+			if p.Kind == "update" || p.Kind == "override" {
+				return fmt.Sprintf("✅ Perbaikan skill %s dipakai (tanpa restart). Batalkan: /skill_off_%s", p.Name, m[2]), true
+			}
 			return fmt.Sprintf("✅ Skill %s aktif (tanpa restart). Nonaktifkan: /skill_off_%s", p.Name, m[2]), true
 		}
 	case "no":
@@ -431,6 +480,9 @@ func (d *Drafter) HandleCommand(text string, isOwner bool, by string) (reply str
 	case "off":
 		p, err = d.Revert(id, by)
 		if err == nil {
+			if p.Kind == "update" || p.Kind == "override" {
+				return fmt.Sprintf("Perbaikan skill %s dibatalkan — kembali ke versi sebelumnya.", p.Name), true
+			}
 			return fmt.Sprintf("Skill %s dinonaktifkan.", p.Name), true
 		}
 	}

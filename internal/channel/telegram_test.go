@@ -386,3 +386,37 @@ func TestTelegramVoice(t *testing.T) {
 		t.Fatalf("transkrip tidak dikirim balik: %+v", api.messages())
 	}
 }
+
+func TestTelegramForwardedVoiceIsContent(t *testing.T) {
+	up := update(1, 111, "private", "", false)
+	m := up["message"].(map[string]any)
+	m["voice"] = map[string]any{"file_id": "suara-1", "duration": 4, "file_size": 10}
+	m["forward_origin"] = map[string]any{"type": "user", "date": 1}
+	api := &fakeBotAPI{updates: []map[string]any{up}}
+	tg := newTestTelegram(t, api, "111")
+	tg.OnVoice = func(ctx context.Context, audio []byte, name string) (string, error) {
+		return "tolong kirim laporan bulanan sebelum jumat", nil
+	}
+	var mu sync.Mutex
+	var got []Message
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- tg.Start(ctx, func(ctx context.Context, m Message) { mu.Lock(); got = append(got, m); mu.Unlock() })
+	}()
+	waitFor(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(got) == 1 })
+	cancel()
+	<-done
+	if !got[0].NoTask || !strings.Contains(got[0].Text, "laporan bulanan") {
+		t.Fatalf("pesan suara diteruskan harus jadi isi, bukan perintah: %+v", got[0])
+	}
+	asked := false
+	for _, m := range api.messages() {
+		if s, _ := m["text"].(string); strings.Contains(s, "Mau diapakan") {
+			asked = true
+		}
+	}
+	if !asked {
+		t.Fatalf("bot harus menanyakan perintah: %+v", api.messages())
+	}
+}

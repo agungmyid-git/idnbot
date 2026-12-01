@@ -28,6 +28,7 @@ type advancedSettings struct {
 	EvalCron       string `json:"eval_cron"`
 	SkillDraftCron string `json:"skill_draft_cron"`
 	SkillDraftTier int    `json:"skill_draft_tier"`
+	SkillLearn     string `json:"skill_learn"`
 	GitHub         bool   `json:"github"`
 	GitHubToken    string `json:"github_token"` // kosong = tetap; "-" = hapus
 	VaultDir       string `json:"vault_dir"`
@@ -58,7 +59,7 @@ func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"settings": advancedSettings{
 			MaxSteps: c.MaxSteps, WebFetch: c.WebFetchEnabled, Embed: c.EmbedEnabled, EmbedModel: c.EmbedModel,
-			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier,
+			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier, SkillLearn: c.SkillLearn,
 			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder, GitHub: c.GitHubEnabled,
 			WebSearch: c.WebSearch, SearchProvider: c.SearchProvider, SearchURL: c.SearchURL, GuestCap: guestCapOr(c.GuestCapIDR), WAPhoneID: c.WAPhoneID, WAAllow: c.WAAllow,
 		},
@@ -90,6 +91,13 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 		return
 	case in.SkillDraftTier < 0 || in.SkillDraftTier > 3:
 		writeErr(w, http.StatusUnprocessableEntity, "Tier penyusun draf skill harus 0–3.")
+		return
+	}
+	if in.SkillLearn == "" {
+		in.SkillLearn = "ask"
+	}
+	if in.SkillLearn != "off" && in.SkillLearn != "ask" && in.SkillLearn != "auto" {
+		writeErr(w, http.StatusUnprocessableEntity, "Mode belajar dari pengalaman harus Mati, Tanya dulu, atau Otomatis.")
 		return
 	}
 	in.WAPhoneID = strings.TrimSpace(in.WAPhoneID)
@@ -166,6 +174,7 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 	set("eval_cron", func() { f.EvalCron = &in.EvalCron })
 	set("skill_draft_cron", func() { f.SkillDraftCron = &in.SkillDraftCron })
 	set("skill_draft_tier", func() { f.SkillDraftTier = &in.SkillDraftTier })
+	set("skill_learn", func() { f.SkillLearn = in.SkillLearn })
 	set("github", func() { f.GitHub = &in.GitHub })
 	set("github_token", func() {
 		switch t := strings.TrimSpace(in.GitHubToken); t {
@@ -241,12 +250,26 @@ func (s *Service) handleGitHubTest(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	login, err := ghub.New(tok).Whoami(ctx)
+	c := ghub.New(tok)
+	login, err := c.Whoami(ctx)
 	if err != nil {
 		writeErr(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"login": login})
+	// Periksa juga akses ke repositori IDNBot sendiri: token fine-grained
+	// bawaan hanya membuka repositori publik, sehingga repo privat 404.
+	out := map[string]any{"login": login}
+	if repo := s.cfg.UpdateRepo; repo != "" {
+		ok, private, push, err := c.RepoAccess(ctx, repo)
+		out["repo"] = repo
+		out["repo_ok"] = ok
+		out["repo_private"] = private
+		out["repo_push"] = push
+		if err != nil {
+			out["repo_error"] = err.Error()
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // guestCapOr menampilkan batas tamu bawaan (Rp10.000) bila belum diatur.

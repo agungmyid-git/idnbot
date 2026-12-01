@@ -42,6 +42,11 @@ import (
 //go:embed dashboard.html
 var dashboardHTML []byte
 
+var dashboardPage = version.BustAssets(dashboardHTML)
+
+//go:embed usage.html
+var usageHTML []byte
+
 //go:embed chat.html
 var chatHTML []byte
 
@@ -65,6 +70,7 @@ var agentsHTML []byte
 
 // page menyajikan halaman HTML statis (tanpa data; data lewat API ber-token).
 func page(html []byte) http.HandlerFunc {
+	html = version.BustAssets(html)
 	return func(w http.ResponseWriter, r *http.Request) {
 		noCache(w)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -132,6 +138,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
 	// Halaman Chat (tanpa data; data diambil lewat API ber-token).
 	s.mux.HandleFunc("GET /chat", s.limit(page(chatHTML)))
+	s.mux.HandleFunc("GET /usage", s.limit(page(usageHTML)))
 	s.mux.HandleFunc("GET /memory", s.limit(page(memoryHTML)))
 	s.mux.HandleFunc("GET /tools", s.limit(page(toolsHTML)))
 	s.mux.HandleFunc("GET /about", s.limit(page(aboutHTML)))
@@ -285,7 +292,7 @@ func serveAsset(name, ctype string) http.HandlerFunc {
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	noCache(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write(dashboardHTML)
+	w.Write(dashboardPage)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

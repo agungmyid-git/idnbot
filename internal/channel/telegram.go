@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/agungmyid-git/idnbot/internal/files"
 	"io"
 	"log/slog"
 	"net/http"
@@ -15,6 +14,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/agungmyid-git/idnbot/internal/files"
+	"github.com/agungmyid-git/idnbot/internal/memx"
 )
 
 // Telegram adalah adaptor kanal Telegram (FR-025) memakai Bot API resmi
@@ -195,7 +197,10 @@ type tgUpdate struct {
 type tgMessage struct {
 	Text    string `json:"text"`
 	Caption string `json:"caption"`
-	Voice   *struct {
+	// Penanda pesan yang diteruskan dari chat lain (Bot API 7+ dan lama).
+	ForwardOrigin json.RawMessage `json:"forward_origin"`
+	ForwardDate   int64           `json:"forward_date"`
+	Voice         *struct {
 		FileID   string `json:"file_id"`
 		Duration int    `json:"duration"`
 		FileSize int64  `json:"file_size"`
@@ -245,6 +250,7 @@ func (t *Telegram) receive(ctx context.Context, fileID, name string, size int64)
 		return "", false, err
 	}
 	ref, err := t.OnFile(name, data)
+	defer memx.Soon() // isi berkas sudah tersimpan di disk
 	return ref, files.ImageMIME(data[:min(len(data), 16)]) != "", err
 }
 
@@ -449,6 +455,8 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 			return
 		}
 		heard, err := t.OnVoice(ctx, audio, name)
+		audio = nil
+		memx.Soon() // berkas audio tidak dibutuhkan lagi
 		if err != nil || strings.TrimSpace(heard) == "" {
 			msg := "tidak ada suara yang dikenali"
 			if err != nil {
@@ -457,11 +465,24 @@ func (t *Telegram) dispatch(ctx context.Context, u tgUpdate, handler func(ctx co
 			t.Send(ctx, from, "🎤 Gagal mengubah suara ke teks: "+msg)
 			return
 		}
-		t.Send(ctx, from, "🎤 \u201c"+heard+"\u201d")
-		if text != "" { // keterangan (caption) ikut sebagai konteks
-			heard = text + "\n\n" + heard
+		forwarded := len(m.ForwardOrigin) > 0 || m.ForwardDate != 0
+		switch voiceMode(forwarded, m.Audio != nil, dur, text) {
+		case voiceContent:
+			// Isi rekaman (diteruskan, berkas audio, atau panjang): jangan
+			// dianggap perintah — tampilkan transkrip lalu tunggu perintah.
+			t.Send(ctx, from, "🎤 Transkrip:\n\n"+heard)
+			t.Send(ctx, from, "Mau diapakan? Balas mis. \"ringkas\", \"buat poin-poin\", \"apa tindak lanjutnya?\", atau \"terjemahkan ke Inggris\".")
+			handler(ctx, Message{Channel: "telegram", From: from, IsSelf: true, NoTask: true,
+				Text: "[Transkrip pesan suara — isi rekaman, belum ada perintah]\n" + heard})
+			return
+		case voiceWithCaption:
+			// Keterangan (caption) = perintah, transkrip = bahannya.
+			t.Send(ctx, from, "🎤 \u201c"+heard+"\u201d")
+			text = text + "\n\n[Transkrip pesan suara]\n" + heard
+		default:
+			t.Send(ctx, from, "🎤 \u201c"+heard+"\u201d")
+			text = heard
 		}
-		text = heard
 	}
 	if len(m.Photo) > 0 && m.Document == nil {
 		if t.OnFile == nil {
@@ -552,6 +573,32 @@ func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
 // maxVoiceSeconds membatasi panjang pesan suara (biaya & waktu tunggu).
 const maxVoiceSeconds = 10 * 60
+
+// commandVoiceSeconds: voice note sampai sepanjang ini dianggap perintah;
+// lebih panjang dianggap rekaman (rapat, kuliah) yang ditranskrip saja.
+const commandVoiceSeconds = 60
+
+type voiceKind int
+
+const (
+	voiceCommand     voiceKind = iota // dijawab sebagai perintah
+	voiceWithCaption                  // caption = perintah, transkrip = bahan
+	voiceContent                      // transkrip saja, tunggu perintah
+)
+
+// voiceMode menentukan perlakuan pesan suara: voice note pendek yang
+// direkam langsung = perintah; pesan suara yang diteruskan, berkas audio,
+// atau rekaman panjang = isi yang ditranskrip saja; caption selalu menjadi
+// perintah atas transkripnya.
+func voiceMode(forwarded, audioFile bool, seconds int, caption string) voiceKind {
+	switch {
+	case strings.TrimSpace(caption) != "":
+		return voiceWithCaption
+	case forwarded || audioFile || seconds > commandVoiceSeconds:
+		return voiceContent
+	}
+	return voiceCommand
+}
 
 // withAttachment menambahkan penanda lampiran ke pesan: gambar dilihat
 // langsung oleh model (bila mendukung), dokumen dibaca dengan file_read.

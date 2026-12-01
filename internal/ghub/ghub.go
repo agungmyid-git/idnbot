@@ -86,7 +86,10 @@ func (c *Client) do(ctx context.Context, method, path string, body any, out any)
 		case 403, 429:
 			return fmt.Errorf("ditolak GitHub (%d): %s — mungkin batas permintaan atau izin token kurang", resp.StatusCode, e.Message)
 		case 404:
-			return errors.New("tidak ditemukan (404) — periksa nama repositori/nomor; repositori privat butuh token")
+			if c.Token == "" {
+				return errors.New("tidak ditemukan (404) — periksa nama repositori/nomor; repositori privat butuh token: isi token GitHub di menu Tools → GitHub")
+			}
+			return errors.New("tidak ditemukan (404) — periksa nama repositori/nomor; bila repositori privat, pastikan token GitHub diberi akses ke repositori itu (Repository access) dengan izin Contents: Read")
 		}
 		return fmt.Errorf("GitHub HTTP %d: %s", resp.StatusCode, e.Message)
 	}
@@ -227,4 +230,25 @@ func (c *Client) Whoami(ctx context.Context) (string, error) {
 		Login string `json:"login"`
 	}
 	return u.Login, c.do(ctx, "GET", "/user", nil, &u)
+}
+
+// RepoAccess memeriksa apakah token bisa membuka repositori (mis. repo
+// privat IDNBot sendiri) dan izin apa yang dimilikinya. ok=false berarti
+// repositori tidak terlihat oleh token (404) — token fine-grained bawaan
+// hanya membuka repositori publik.
+func (c *Client) RepoAccess(ctx context.Context, repo string) (ok, private, push bool, err error) {
+	var r struct {
+		Private     bool `json:"private"`
+		Permissions struct {
+			Push bool `json:"push"`
+			Pull bool `json:"pull"`
+		} `json:"permissions"`
+	}
+	if err := c.do(ctx, "GET", "/repos/"+repo, nil, &r); err != nil {
+		if strings.Contains(err.Error(), "(404)") {
+			return false, false, false, nil
+		}
+		return false, false, false, err
+	}
+	return true, r.Private, r.Permissions.Push, nil
 }

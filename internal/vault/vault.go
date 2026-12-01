@@ -474,7 +474,13 @@ var (
 // sudah ada), "append" (tambah di akhir; dibuat bila belum ada), atau
 // "overwrite" (hanya catatan di folder tulis IDNBot).
 func (v *Vault) Write(title, content, mode string) (string, error) {
-	title = badName.ReplaceAllString(strings.TrimSuffix(strings.TrimSpace(title), ".md"), " ")
+	title = strings.TrimSuffix(strings.TrimSpace(title), ".md")
+	// Model kadang menyertakan folder tulis di judul ("IDNBot/Ide & Bug"):
+	// buang awalan itu agar tidak menjadi "IDNBot/IDNBot Ide & Bug.md".
+	if p := strings.TrimRight(v.writeFolder, "/") + "/"; strings.HasPrefix(strings.ToLower(strings.ReplaceAll(title, "\\", "/")), strings.ToLower(p)) {
+		title = title[len(p):]
+	}
+	title = badName.ReplaceAllString(title, " ")
 	title = strings.Trim(strings.Join(strings.Fields(dots.ReplaceAllString(title, ".")), " "), ". ")
 	if title == "" || len(title) > 150 {
 		return "", errors.New("judul catatan wajib diisi (maks 150 karakter)")

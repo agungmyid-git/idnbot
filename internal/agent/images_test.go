@@ -18,9 +18,9 @@ func TestAttachImages(t *testing.T) {
 		t.Fatal("tanpa pembaca gambar tidak boleh melampirkan")
 	}
 	var asked []string
-	l.SetImages(func(ref string) (string, []byte, error) {
+	l.SetImages(func(ref string) ([]gateway.Image, error) {
 		asked = append(asked, ref)
-		return "image/jpeg", []byte{1, 2}, nil
+		return []gateway.Image{{MIME: "image/jpeg", Data: []byte{1, 2}}}, nil
 	})
 	out := l.attachImages(msgs, prompt)
 	if len(out[2].Images) != 1 || len(out[0].Images) != 0 || len(asked) != 1 || asked[0] != "f_00000000000000aa" {
