@@ -59,6 +59,7 @@
   const NAV = [
     { href: '/', ico: '🏠', label: 'Beranda' },
     { href: '/chat', ico: '💬', label: 'Chat' },
+    { href: '/usage', ico: '📊', label: 'Pemakaian' },
     { href: '/agents', ico: '🤖', label: 'Agent' },
     { href: '/missions', ico: '🎯', label: 'Misi' },
     { href: '/memory', ico: '🗂️', label: 'Memori' },
@@ -70,6 +71,10 @@
   ];
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const el = document.getElementById('sidebar');
+  // Menu samping bisa disembunyikan di layar lebar (halaman lebih luas);
+  // pilihan diingat per browser.
+  const setNav = hidden => { root.classList.toggle('nav-hidden', hidden); store.set('idnbot-nav', hidden ? 'hidden' : 'shown'); };
+  if (store.get('idnbot-nav') === 'hidden') root.classList.add('nav-hidden');
   if (el) {
     el.className = 'sidebar';
     const nav = NAV.map(n => {
@@ -79,6 +84,7 @@
     el.innerHTML =
       '<a class="brand" href="/"><img class="logo" src="/assets/logo.png" alt=""><div><b>IDNBot</b><span class="tagline">Ultralight · Supersmart · Effortless</span></div></a>' +
       '<button class="icon menu-btn" id="menu-btn" aria-label="Menu">☰</button>' +
+      '<button class="icon nav-hide" id="nav-hide" title="Sembunyikan menu" aria-label="Sembunyikan menu">«</button>' +
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="sidebar-foot">' +
       '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
@@ -91,6 +97,12 @@
       '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a></div>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
+    document.getElementById('nav-hide').onclick = () => setNav(true);
+    const show = document.createElement('button');
+    show.className = 'icon nav-show'; show.id = 'nav-show'; show.textContent = '☰';
+    show.title = 'Tampilkan menu'; show.setAttribute('aria-label', 'Tampilkan menu');
+    show.onclick = () => setNav(false);
+    el.after(show);
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     setTheme(root.dataset.theme);
     const ib = document.getElementById('install-btn');

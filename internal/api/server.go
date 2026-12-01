@@ -44,6 +44,9 @@ var dashboardHTML []byte
 
 var dashboardPage = version.BustAssets(dashboardHTML)
 
+//go:embed usage.html
+var usageHTML []byte
+
 //go:embed chat.html
 var chatHTML []byte
 
@@ -135,6 +138,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /{$}", s.limit(s.handleDashboard))
 	// Halaman Chat (tanpa data; data diambil lewat API ber-token).
 	s.mux.HandleFunc("GET /chat", s.limit(page(chatHTML)))
+	s.mux.HandleFunc("GET /usage", s.limit(page(usageHTML)))
 	s.mux.HandleFunc("GET /memory", s.limit(page(memoryHTML)))
 	s.mux.HandleFunc("GET /tools", s.limit(page(toolsHTML)))
 	s.mux.HandleFunc("GET /about", s.limit(page(aboutHTML)))

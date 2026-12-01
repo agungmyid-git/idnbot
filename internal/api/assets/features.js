@@ -304,14 +304,14 @@ window.IDN_FEATURES = [
   {
     id: 'approvals', cat: 'control', ico: '✅', href: '/',
     title: { id: 'Persetujuan', en: 'Approvals' },
-    short: { id: 'Tindakan berisiko menunggu izinmu di Beranda atau Telegram.', en: 'Risky actions wait for your OK on Home or Telegram.' },
+    short: { id: 'Tindakan berisiko menunggu izinmu di Beranda (pita Perlu perhatianmu) atau Telegram.', en: 'Risky actions wait for your OK on Home (the Needs your attention bar) or Telegram.' },
     what: {
       id: 'Sebelum melakukan hal yang berisiko — membuka internet, mengunduh berkas, menulis ke catatanmu, membuat issue GitHub, atau memakai tool MCP yang belum dipercaya — IDNBot berhenti dan meminta izinmu. Kamu tetap memegang kendali penuh.',
       en: 'Before doing anything risky — going online, downloading files, writing to your notes, creating GitHub issues, or using untrusted MCP tools — IDNBot stops and asks for your permission. You stay fully in control.',
     },
     steps: {
-      id: ['Permintaan muncul di Antrean approval (Beranda) dan dikirim ke Telegram.', 'Periksa rinciannya: tool apa, dengan data apa.', 'Klik Setujui/Tolak, atau balas "setuju"/"tolak" di Telegram.'],
-      en: ['Requests appear in the Approval queue (Home) and are sent to Telegram.', 'Check the details: which tool, with what data.', 'Click Approve/Reject, or reply "setuju"/"tolak" on Telegram.'],
+      id: ['Permintaan muncul di pita Perlu perhatianmu di Beranda dan dikirim ke Telegram.', 'Periksa rinciannya: tool apa, dengan data apa.', 'Klik Setujui/Tolak, atau balas "setuju"/"tolak" di Telegram.'],
+      en: ['Requests appear in the Needs your attention bar on Home and are sent to Telegram.', 'Check the details: which tool, with what data.', 'Click Approve/Reject, or reply "setuju"/"tolak" on Telegram.'],
     },
     tips: {
       id: ['Bosan menyetujui tool yang sama berulang kali? Klik "Setujui selalu" (atau balas "selalu" di Telegram) — atau atur tiap tool di menu Tools: Setujui selalu, Tanya dulu, atau Matikan.', 'Permintaan yang tidak dijawab dalam 24 jam akan kedaluwarsa.'],
@@ -320,7 +320,7 @@ window.IDN_FEATURES = [
     how: { id: ["Tugas yang butuh izin berhenti dan menyimpan seluruh percakapannya; setelah kamu setujui, ia lanjut tepat dari titik itu.", "Permintaan kedaluwarsa setelah 24 jam."], en: ["A task needing approval stops and saves its whole conversation; once approved, it resumes exactly from there.", "Requests expire after 24 hours."] },
   },
   {
-    id: 'costs', cat: 'control', ico: '💰', href: '/',
+    id: 'costs', cat: 'control', ico: '💰', href: '/usage',
     title: { id: 'Biaya & plafon', en: 'Costs & caps' },
     short: { id: 'Biaya setiap jawaban dalam rupiah dan batas bulanan.', en: 'The cost of each answer in rupiah, and monthly limits.' },
     what: {
@@ -328,8 +328,8 @@ window.IDN_FEATURES = [
       en: 'IDNBot calculates the cost of every answer in rupiah based on tokens and model prices. A monthly cap prevents bill shock: you get an alert at 80%, and paid models stop being used when the cap runs out.',
     },
     steps: {
-      id: ['Atur plafon bulanan di Pengaturan (langkah 4).', 'Di Beranda → Pemakaian token, pilih rentang (Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu, atau tanggal sendiri).', 'Lihat grafik harian (biaya, token, atau permintaan); klik batang untuk rincian hari itu.', 'Kelompokkan tabel per tanggal, model, agent, atau penyedia untuk tahu ke mana biaya terpakai.', 'Atur plafon khusus per agent di menu Agent bila perlu.'],
-      en: ['Set the monthly cap in Settings (step 4).', 'On Home → Token usage, pick a range (Today, 7 days, 30 days, This month, Last month, or custom dates).', 'View the daily chart (cost, tokens, or requests); click a bar for that day in detail.', 'Group the table by date, model, agent, or provider to see where the money goes.', 'Set a per-agent cap in the Agents menu if needed.'],
+      id: ['Atur plafon bulanan di Pengaturan (langkah 4).', 'Buka menu Pemakaian, pilih rentang (Hari ini, 7 hari, 30 hari, Bulan ini, Bulan lalu, atau tanggal sendiri).', 'Lihat grafik harian (biaya, token, atau permintaan); klik batang untuk rincian hari itu.', 'Kelompokkan tabel per tanggal, model, agent, atau penyedia untuk tahu ke mana biaya terpakai.', 'Atur plafon khusus per agent di menu Agent bila perlu.'],
+      en: ['Set the monthly cap in Settings (step 4).', 'Open Usage, pick a range (Today, 7 days, 30 days, This month, Last month, or custom dates).', 'View the daily chart (cost, tokens, or requests); click a bar for that day in detail.', 'Group the table by date, model, agent, or provider to see where the money goes.', 'Set a per-agent cap in the Agents menu if needed.'],
     },
     tips: {
       id: ['Isi harga model di menu Model AI agar biayanya ikut dihitung.', 'Routing per tier membuat pesan ringan tetap murah.'],
@@ -338,7 +338,7 @@ window.IDN_FEATURES = [
     how: { id: ["Biaya dihitung dari token × harga model yang kamu isi, dibulatkan ke atas ke rupiah penuh agar plafon tidak terlewati.", "Ada tiga lapis batas: plafon bulanan IDNBot, plafon per agent, dan batas per tugas/misi."], en: ["Cost = tokens × the model price you entered, rounded up to whole rupiah so caps are never exceeded.", "Three layers of limits: IDNBot's monthly cap, per-agent caps, and per-task/mission limits."] },
   },
   {
-    id: 'schedules', cat: 'work', ico: '⏰', href: '/',
+    id: 'schedules', cat: 'work', ico: '⏰', href: '/missions#sched-card',
     title: { id: 'Jadwal', en: 'Schedules' },
     short: { id: 'Perintah otomatis — tulis waktunya dengan kalimat biasa.', en: 'Automatic prompts — write the time in plain words.' },
     what: {
@@ -346,8 +346,8 @@ window.IDN_FEATURES = [
       en: 'Schedules run prompts automatically at set times — such as a daily morning briefing, a weekly reminder, or a monthly report — and send the result to Telegram.',
     },
     steps: {
-      id: ['Di Beranda, bagian Jadwal, tulis kapan jadwal berjalan dengan kalimat biasa — pratinjaunya langsung muncul.', 'Tulis perintah untuk agen, lalu klik Tambah.', 'Matikan sementara dengan sakelar, atau hapus jadwal yang tidak diperlukan.', 'Bisa juga lewat chat: "ingatkan saya setiap Jumat jam 4 sore untuk …".'],
-      en: ['On Home, in the Schedules section, write when it should run in plain words — a preview appears right away.', 'Write the prompt for the agent, then click Add.', 'Pause it with the switch, or delete schedules you no longer need.', 'Or just ask in chat: "remind me every Friday at 4 pm to …".'],
+      id: ['Buka Misi → tab Jadwal, tulis kapan jadwal berjalan dengan kalimat biasa — pratinjaunya langsung muncul.', 'Tulis perintah untuk agen, lalu klik Tambah.', 'Matikan sementara dengan sakelar, atau hapus jadwal yang tidak diperlukan.', 'Bisa juga lewat chat: "ingatkan saya setiap Jumat jam 4 sore untuk …".'],
+      en: ['Open Missions → Schedules tab, write when it should run in plain words — a preview appears right away.', 'Write the prompt for the agent, then click Add.', 'Pause it with the switch, or delete schedules you no longer need.', 'Or just ask in chat: "remind me every Friday at 4 pm to …".'],
     },
     examples: {
       id: ['setiap hari kerja jam 6 pagi', 'tiap Senin dan Kamis pukul 08.30', 'tanggal 1 setiap bulan jam 8', 'setiap 2 jam'],
@@ -435,7 +435,7 @@ window.IDN_FEATURES = [
     how: { id: ["Diukur setiap menit dari /proc dan /sys (Linux) atau API Windows — tanpa agen tambahan; disimpan ringkas tiap 5 menit selama 30 hari.", "Peringatan Telegram hanya bila masalah bertahan (mis. RAM > 92% selama 10 menit), dan sekali lagi saat pulih."], en: ["Measured every minute from /proc and /sys (Linux) or the Windows API — no extra agent; stored compactly every 5 minutes for 30 days.", "Telegram alerts only when a problem persists (e.g. RAM > 92% for 10 minutes), and once more on recovery."] },
   },
   {
-    id: 'backup', cat: 'system', ico: '💾', href: '/#data-card',
+    id: 'backup', cat: 'system', ico: '💾', href: '/system#data-card',
     title: { id: 'Cadangan & pulihkan', en: 'Backup & restore' },
     short: { id: 'Cadangan harian otomatis; pulihkan atau pindah komputer dengan sekali klik.', en: 'Automatic daily backups; restore or move computers in one click.' },
     what: {
@@ -443,8 +443,8 @@ window.IDN_FEATURES = [
       en: 'An IDNBot backup is a single .zip file with the database (memories, conversations, agents, costs, schedules), your own skills, and — if chosen — settings with API keys. Backups are made automatically every day and can be copied to Google Drive/OneDrive. The same file can restore your data or move IDNBot to another computer, such as a set-top box.',
     },
     steps: {
-      id: ['Beranda → Data & cadangan → Buat cadangan sekarang (centang "Sertakan pengaturan" untuk pindah komputer).', 'Untuk memulihkan: klik Pulihkan pada cadangan di daftar, atau Unggah cadangan… dari komputer lain.', 'Periksa ringkasan isinya (jumlah memori, pesan, agent), lalu klik Pulihkan sekarang.', 'Atur cadangan otomatis dan folder salinan di bagian "Cadangan otomatis".'],
-      en: ['Home → Data & backups → Back up now (tick "Include settings" to move computers).', 'To restore: click Restore on a backup in the list, or Upload backup… from another computer.', 'Check the summary (number of memories, messages, agents), then click Restore now.', 'Set up automatic backups and a copy folder under "Automatic backups".'],
+      id: ['Sistem → tab Data & cadangan → Buat cadangan sekarang (centang "Sertakan pengaturan" untuk pindah komputer).', 'Untuk memulihkan: klik Pulihkan pada cadangan di daftar, atau Unggah cadangan… dari komputer lain.', 'Periksa ringkasan isinya (jumlah memori, pesan, agent), lalu klik Pulihkan sekarang.', 'Atur cadangan otomatis dan folder salinan di bagian "Cadangan otomatis".'],
+      en: ['System → Data & backups tab → Back up now (tick "Include settings" to move computers).', 'To restore: click Restore on a backup in the list, or Upload backup… from another computer.', 'Check the summary (number of memories, messages, agents), then click Restore now.', 'Set up automatic backups and a copy folder under "Automatic backups".'],
     },
     tips: {
       id: ['Sebelum memulihkan, IDNBot selalu membuat cadangan "Pengaman" dari keadaan sekarang — jadi pemulihan bisa dibatalkan.', 'Cadangan yang berisi pengaturan memuat kunci API: simpan di tempat aman.', 'Cadangan dari IDNBot versi lebih baru ditolak — perbarui IDNBot dulu.'],
@@ -560,4 +560,31 @@ window.IDN_FEATURES = [
     },
     how: { id: ["Pengaturan disimpan di idnbot.config.json (rahasia terenkripsi) dengan nomor format; versi lama dimigrasikan otomatis, versi lebih baru tidak pernah ditimpa.", "Environment variable (IDNBOT_*) selalu menang atas nilai di berkas — kolom yang dikunci environment ditandai di dashboard."], en: ["Settings live in idnbot.config.json (secrets encrypted) with a format number; older versions are migrated automatically, newer ones are never overwritten.", "Environment variables (IDNBOT_*) always win over the file — fields locked by the environment are marked in the dashboard."] },
   },
+];
+
+// Fitur baru per rilis (terbaru dulu) — dipakai Beranda & Tentang IDNBot.
+window.IDN_NEWS = [
+  ['0.50', 'costs', { id: 'Beranda baru, menu Pemakaian, dan menu samping yang bisa disembunyikan', en: 'New Home, a Usage menu, and a sidebar you can hide' }],
+  ['0.49', 'skills', { id: 'Belajar dari pengalaman: skill baru & perbaikan skill setelah tugas', en: 'Learning from experience: new skills & skill fixes after tasks' }],
+  ['0.48', 'whatsapp', { id: 'Mengobrol lewat WhatsApp resmi (Cloud API)', en: 'Chat via official WhatsApp (Cloud API)' }],
+  ['0.47', 'security', { id: 'Pengguna lain (keluarga/tim) dengan mode tamu yang terpisah', en: 'Other users (family/team) with separate guest mode' }],
+  ['0.46', 'files', { id: 'PDF hasil pindaian dibaca langsung oleh model', en: 'Scanned PDFs read directly by the model' }],
+  ['0.45', 'telegram', { id: 'Pesan suara jadi teks', en: 'Voice messages to text' }],
+  ['0.44', 'github', { id: 'Agent Pengembang: catat ide & bug, jadikan issue', en: 'Developer agent: log ideas & bugs, turn them into issues' }],
+  ['0.43', 'mcp', { id: 'Server MCP sebagai program lokal (npx/uvx)', en: 'MCP servers as local programs (npx/uvx)' }],
+  ['0.42', 'files', { id: 'Kirim foto: struk, dokumen, papan tulis', en: 'Send photos: receipts, documents, whiteboards' }],
+  ['0.41', 'websearch', { id: 'Cari di internet tanpa API key', en: 'Search the internet without an API key' }],
+  ['0.40', 'system', { id: 'Laporan mingguan ke Telegram', en: 'Weekly report to Telegram' }],
+  ['0.39', 'remote', { id: 'Buka dashboard dari HP lewat Tailscale, login terlindungi', en: 'Open the dashboard from your phone via Tailscale, protected sign-in' }],
+  ['0.38', 'webhooks', { id: 'Layanan lain memicu agent lewat URL rahasia', en: 'Other services trigger agents via a secret URL' }],
+  ['0.37', 'security', { id: 'Rahasia terenkripsi & disamarkan sebelum ke model', en: 'Secrets encrypted & masked before reaching the model' }],
+  ['0.36', 'models', { id: 'Deteksi Ollama & pilihan model gratis saat setup', en: 'Ollama detection & free model options during setup' }],
+  ['0.35', 'memory', { id: 'Profil orang & memori dirapikan tiap malam', en: 'People profiles & nightly memory tidy-up' }],
+  ['0.34', 'tools', { id: '"Setujui selalu" & aturan persetujuan per tool', en: '"Always approve" & per-tool approval rules' }],
+  ['0.33', 'missions', { id: 'Misi: satu tujuan dikerjakan sampai selesai', en: 'Missions: one goal worked on until done' }],
+  ['0.32', 'agents', { id: 'Agent saling meminta bantuan', en: 'Agents ask each other for help' }],
+  ['0.31', 'install', { id: 'Buat agent dari satu kalimat & pasang dashboard di HP', en: 'Create agents from one sentence & install the dashboard on your phone' }],
+  ['0.30', 'schedules', { id: 'Jadwal dengan kalimat biasa', en: 'Schedules in plain words' }],
+  ['0.29', 'recall', { id: 'Cari semua obrolan & ringkasan otomatis', en: 'Search all chats & automatic summaries' }],
+  ['0.28', 'server', { id: 'Pasang di STB/VPS dengan satu perintah', en: 'Install on an STB/VPS with one command' }],
 ];

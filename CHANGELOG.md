@@ -8,6 +8,26 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.50.0
+- **Beranda baru — halaman sambutan**: sapaan sesuai waktu, status IDNBot &
+  Telegram, tombol cepat (Chat, Misi, Jadwal, Pemakaian), fitur unggulan
+  (dari materi Tentang IDNBot), yang baru di setiap rilis, dan angka "IDNBot
+  milikmu" (memori, skill & yang dipelajari sendiri, agent, jadwal aktif).
+- Pita **🔔 Perlu perhatianmu** di Beranda — hanya muncul bila ada:
+  persetujuan menunggu (Setujui / Setujui selalu / Tolak langsung di situ),
+  versi baru, atau peringatan sistem.
+- Menu baru **📊 Pemakaian** (di bawah Chat): grafik biaya/token per hari,
+  rincian per model/agent/penyedia, tugas & biaya terbaru.
+- **Jadwal** pindah ke menu **Misi** (tab Misi · Jadwal); **Data & cadangan**
+  pindah ke menu **Sistem** (tab baru). Tautan lama (`/#usage-card`,
+  `/#data-card`, `/#schedules`) diarahkan otomatis.
+- **Menu samping bisa disembunyikan** untuk halaman lebih lebar (tombol «,
+  tampilkan lagi dengan ☰); pilihan diingat per browser.
+- Beranda hemat: antrean persetujuan diperbarui tiap 20 detik, data lain
+  tiap 2 menit, dan berhenti saat tab tidak dilihat.
+- Daftar "Baru di IDNBot" kini satu sumber untuk Beranda & Tentang IDNBot;
+  materi fitur, panduan ID/EN diperbarui sesuai menu baru.
+
 ## 0.49.4
 - Mode **Otomatis** di *Belajar dari pengalaman* kini juga berlaku untuk
   **draf skill terjadwal dari pola permintaan**: langsung dipakai, dengan

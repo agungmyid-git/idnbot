@@ -10,83 +10,40 @@
 <link rel="stylesheet" href="/assets/app.css">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <style>
-  .mem-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-right: 6px; }
-  .tg-line { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-  .form-grid .full { grid-column: 1 / -1; display: flex; gap: 8px; }
-  .form-grid .full input { flex: 1; }
-  td.prompt { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .table-wrap { overflow-x: auto; }
-  .check { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; cursor: pointer; }
-  .bk-auto summary { cursor: pointer; }
-  .bk-auto-body { padding: 10px 0 0; display: grid; gap: 6px; }
-  .restore-box { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
-  .restore-box h3 { margin: 0 0 2px; }
-  .restore-facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-  .restore-facts div { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--surface); }
-  .restore-facts b { display: block; font-size: 18px; }
-  .restore-facts span { font-size: 12.5px; color: var(--muted); }
-  @media (max-width: 600px) { .restore-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .u-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px; gap: 2px; background: var(--surface); flex-wrap: wrap; }
-  .seg button { background: transparent; color: var(--muted); border: 0; padding: 6px 11px; font-size: 13px; font-weight: 600; border-radius: 6px; }
-  .seg button:hover { background: var(--surface-2); color: var(--text); }
-  .seg button.on { background: var(--accent); color: var(--on-accent); }
-  .seg.small button { padding: 4px 9px; font-size: 12.5px; }
-  .u-filters { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin: 14px 0; }
-  .u-filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
-  .u-filters input[type=date] { padding: 7px 9px; }
-  .u-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .u-stat { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
-  .u-stat .label { font-size: 12.5px; color: var(--muted); }
-  .u-stat .value { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .u-stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; min-height: 1em; }
-  .u-chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 16px 0 6px; flex-wrap: wrap; }
-  .u-chart { position: relative; height: 210px; }
-  .u-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  .u-chart .grid line { stroke: var(--border); stroke-width: 1; }
-  .u-chart .axis text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .u-chart .bar { fill: var(--accent); }
-  .u-chart .hit { fill: transparent; cursor: pointer; }
-  .u-chart .hit:hover + .bar, .u-chart .bar.hl { fill: var(--accent); opacity: .75; }
-  .u-chart .hover-band { fill: var(--surface-2); }
-  .u-tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 8px 10px; font-size: 12.5px; min-width: 150px; z-index: 5; }
-  .u-tip b { display: block; margin-bottom: 4px; }
-  .u-tip .r { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
-  .u-tip .r span:first-child { color: var(--muted); }
-  .u-table td.num, .u-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .u-scroll { max-height: 420px; overflow: auto; }
-  .u-table thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
-  .u-table tfoot td { font-weight: 700; border-bottom: 0; position: sticky; bottom: 0; background: var(--surface); box-shadow: 0 -1px 0 var(--border); }
-  .u-table .share { display: flex; align-items: center; gap: 8px; min-width: 120px; }
-  .u-table .share i { display: block; height: 6px; border-radius: 3px; background: var(--accent); min-width: 2px; }
-  .u-table .share span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .u-table tr.clickable { cursor: pointer; }
-  .u-table tr.clickable:hover td { background: var(--surface-2); }
-  .u-key { white-space: nowrap; }
-  .u-key small { display: block; color: var(--muted); font-size: 12px; }
-  @media (max-width: 760px) { .u-stats { grid-template-columns: 1fr 1fr; } .share-col, .u-table td.sharecell { display: none; } }
-  .sched-form { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
-  .sched-form .sl { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 6px 0 4px; }
-  .sched-form input[type=text] { width: 100%; }
-  .sched-form .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-  .chip-btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
-  .chip-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .sched-preview { font-size: 13px; margin-top: 6px; min-height: 1.4em; }
-  .sched-preview.ok { color: var(--ok); } .sched-preview.bad { color: var(--bad); }
-  .sched-item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); }
-  .sched-item:last-child { border-bottom: 0; }
-  .sched-item .bd { flex: 1; min-width: 0; }
-  .sched-item .when { font-weight: 650; font-size: 14px; }
-  .sched-item .pr { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-  .sched-item .nx { font-size: 12px; color: var(--muted); }
-  .sched-item.off { opacity: .6; }
-  .sw { position: relative; width: 36px; height: 20px; flex: none; cursor: pointer; display: inline-block; margin-top: 2px; }
-  .sw input { opacity: 0; width: 0; height: 0; }
-  .sw span { position: absolute; inset: 0; background: var(--border); border-radius: 999px; transition: background .15s; }
-  .sw span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
-  .sw input:checked + span { background: var(--ok); }
-  .sw input:checked + span::after { transform: translateX(16px); }
+  .attention { border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border)); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; display: grid; gap: 10px; }
+  .attention h2 { margin: 0; font-size: 15px; }
+  .att-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+  .att-item:first-of-type { border-top: 0; padding-top: 0; }
+  .att-item .what { min-width: 0; flex: 1; }
+  .att-item .what b { display: block; }
+  .att-item .what span { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .hero { display: flex; gap: 20px; align-items: center; padding: 24px; }
+  .hero img { width: 72px; height: 72px; flex: none; }
+  .hero h1 { margin: 0; font-size: 26px; }
+  .hero p { margin: 4px 0 0; color: var(--muted); }
+  .status { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .status > span { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .quick a { text-decoration: none; }
+  .btn.small { padding: 6px 10px; font-size: 13px; text-decoration: none; }
+  .btn.ghost:hover { background: var(--surface-2); }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tile { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; color: var(--text); }
+  .tile:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .tile .ico { font-size: 22px; width: 28px; text-align: center; flex: none; }
+  .tile b { display: block; font-size: 14px; }
+  .tile span { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .news { display: grid; gap: 6px; }
+  .news a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--text); padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .news a:last-child { border-bottom: 0; }
+  .news .v { font-size: 12px; font-weight: 700; color: var(--accent); min-width: 44px; }
+  .counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .count { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; text-decoration: none; color: var(--text); }
+  .count:hover { border-color: var(--accent); }
+  .count .n { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .count .l { font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 960px) { .tiles { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .tiles { grid-template-columns: 1fr 1fr; } .tile div span { display: none; } .tile { padding: 10px; } .att-item { flex-direction: column; align-items: stretch; } .att-item .row { justify-content: flex-start; } .hero { flex-direction: column; text-align: center; padding: 18px; } .status, .quick { justify-content: center; } }
 </style>
 </head>
 <body>
@@ -95,137 +52,46 @@
   <script src="/assets/app.js"></script>
   <main class="main">
     <div class="page">
-      <div class="page-head">
-        <div><h1>Beranda</h1><p>Ringkasan dan aktivitas IDNBot.</p></div>
-      </div>
+      <section class="attention hidden" id="attention" aria-live="polite">
+        <h2>🔔 Perlu perhatianmu</h2>
+        <div id="att-list"></div>
+      </section>
 
-      <div class="stats" style="margin-bottom:16px">
-        <div class="card stat"><div class="label">Biaya bulan ini</div><div class="value" id="stat-cost">Rp0</div></div>
-        <div class="card stat"><div class="label">Task (50 terakhir)</div><div class="value" id="stat-tasks">0</div></div>
-        <div class="card stat"><div class="label">Approval menunggu</div><div class="value" id="stat-approvals">0</div></div>
-        <div class="card stat"><div class="label">Memori tersimpan</div><div class="value" id="stat-memory">0</div></div>
-      </div>
-
-      <div class="grid grid-2" style="margin-bottom:16px">
-        <section class="card">
-          <h2>Antrean approval</h2>
-          <div id="approvals"><div class="empty">memuat…</div></div>
-        </section>
-        <section class="card">
-          <h2>Telegram</h2>
-          <div class="tg-line"><span class="dot" id="tg-dot"></span><span id="tg-status">memuat…</span></div>
-          <p class="muted" style="margin:8px 0 0">Chat, persetujuan (balas "setuju"/"tolak"), laporan, dan alert biaya dikirim ke chat pemilik. Mengobrol dari browser: menu <a href="/chat">Chat</a>.</p>
-        </section>
-      </div>
-
-      <section class="card" id="usage-card" style="margin-bottom:16px">
-        <div class="u-head">
-          <div><h2 style="margin:0">Pemakaian token</h2><div class="muted" id="u-range-label" style="font-size:13px;margin-top:2px"></div></div>
-          <div class="seg" id="u-presets">
-            <button data-p="today">Hari ini</button><button data-p="7d">7 hari</button><button data-p="30d">30 hari</button><button data-p="month">Bulan ini</button><button data-p="lastmonth">Bulan lalu</button>
+      <section class="card hero">
+        <img src="/assets/logo.png" alt="Logo IDNBot">
+        <div style="min-width:0">
+          <h1 id="greet">Halo 👋</h1>
+          <p>IDNBot siap membantu — mengobrol, mengingat, dan mengerjakan tugas untukmu, 24 jam.</p>
+          <div class="status" id="status"><span>memeriksa…</span></div>
+          <div class="quick">
+            <a class="btn" href="/chat">💬 Mulai chat</a>
+            <a class="btn ghost" href="/missions">🎯 Misi baru</a>
+            <a class="btn ghost" href="/missions#sched-card">⏰ Buat jadwal</a>
+            <a class="btn ghost" href="/usage">📊 Pemakaian</a>
           </div>
-        </div>
-        <div class="u-filters">
-          <label>Dari tanggal<input type="date" id="u-from"></label>
-          <label>Sampai tanggal<input type="date" id="u-to"></label>
-          <label>Kelompokkan per
-            <span class="seg" id="u-group"><button data-g="date">Tanggal</button><button data-g="model">Model</button><button data-g="agent">Agent</button><button data-g="provider">Penyedia</button></span>
-          </label>
-        </div>
-        <div class="u-stats">
-          <div class="u-stat"><div class="label">Total biaya</div><div class="value" id="u-cost">—</div><div class="sub" id="u-cost-sub"></div></div>
-          <div class="u-stat"><div class="label">Permintaan ke model</div><div class="value" id="u-req">—</div><div class="sub" id="u-req-sub"></div></div>
-          <div class="u-stat"><div class="label">Token masuk</div><div class="value" id="u-in">—</div><div class="sub" id="u-in-sub"></div></div>
-          <div class="u-stat"><div class="label">Token keluar</div><div class="value" id="u-out">—</div><div class="sub" id="u-out-sub"></div></div>
-        </div>
-        <div class="u-chart-head">
-          <b id="u-chart-title">Biaya per hari</b>
-          <span class="seg small" id="u-metric"><button data-m="cost">Biaya</button><button data-m="tokens">Token</button><button data-m="requests">Permintaan</button></span>
-        </div>
-        <div class="u-chart" id="u-chart"><div class="u-tip hidden" id="u-tip"></div></div>
-        <div class="hint" style="margin-top:4px">Klik batang untuk melihat rincian hari itu.</div>
-        <div class="table-wrap u-scroll" style="margin-top:12px">
-          <table class="u-table">
-            <thead><tr><th id="u-col-key">Tanggal</th><th class="num">Permintaan</th><th class="num">Token masuk</th><th class="num">Token keluar</th><th class="num">Biaya</th><th class="share-col">Porsi biaya</th></tr></thead>
-            <tbody id="u-rows"><tr><td colspan="6" class="empty">memuat…</td></tr></tbody>
-            <tfoot id="u-foot"></tfoot>
-          </table>
         </div>
       </section>
 
-      <div class="grid grid-2" style="margin-bottom:16px">
-        <section class="card">
-          <h2>Task terbaru</h2>
-          <table>
-            <thead><tr><th>Perintah</th><th>Status</th><th>Biaya</th><th></th></tr></thead>
-            <tbody id="tasks-body"><tr><td colspan="4" class="empty">memuat…</td></tr></tbody>
-          </table>
-        </section>
-        <section class="card">
-          <h2>Biaya terbaru</h2>
-          <table>
-            <thead><tr><th>Penyedia</th><th>Model</th><th>Token</th><th>Rp</th></tr></thead>
-            <tbody id="costs-body"><tr><td colspan="4" class="empty">memuat…</td></tr></tbody>
-          </table>
-          <div class="msg warn hidden" id="unpriced"></div>
-        </section>
-      </div>
-
-      <div class="grid grid-2" style="margin-bottom:16px">
-        <section class="card">
-          <div class="row" style="justify-content:space-between"><h2 style="margin:0">Memori terbaru</h2><a href="/memory" class="muted" style="font-size:13px">Kelola semua →</a></div>
-          <div id="memory-list" style="margin-top:6px"><div class="empty">memuat…</div></div>
-        </section>
-        <section class="card">
-          <h2>Jadwal</h2>
-          <div id="schedules"><div class="empty">memuat…</div></div>
-          <div class="sched-form">
-            <label class="sl">Kapan?</label>
-            <input type="text" id="sched-when" placeholder="mis. setiap Senin jam 7" autocomplete="off">
-            <div class="chips" id="sched-ex">
-              <button type="button" class="chip-btn">setiap hari jam 7</button><button type="button" class="chip-btn">tiap Senin jam 8</button><button type="button" class="chip-btn">hari kerja pukul 06.30</button><button type="button" class="chip-btn">setiap 2 jam</button><button type="button" class="chip-btn">tanggal 1 setiap bulan jam 9</button>
-            </div>
-            <div class="sched-preview" id="sched-preview"></div>
-            <label class="sl">Apa yang dikerjakan?</label>
-            <input type="text" id="sched-prompt" placeholder="mis. Ingatkan saya rapat mingguan jam 8, atau: Ringkas berita teknologi hari ini">
-            <div class="row" style="gap:8px;margin-top:8px"><input type="text" id="sched-name" placeholder="Nama (opsional)" style="flex:1"><button id="sched-add">Tambah jadwal</button></div>
-            <div class="hint" id="sched-tz" style="margin-top:6px"></div>
-            <div class="hint">Bisa juga lewat chat atau Telegram: "ingatkan saya tiap Senin jam 7 untuk rapat".</div>
-          </div>
-        </section>
-      </div>
-
-      <section class="card" id="data-card">
-        <h2>Data &amp; cadangan</h2>
-        <p class="lead">Cadangan berisi database (memori, percakapan, agent, biaya), skill buatanmu, dan — bila dipilih — pengaturan. Bisa dipakai untuk memulihkan data atau pindah ke komputer lain (mis. STB).</p>
-        <div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
-          <button id="backup-btn">Buat cadangan sekarang</button>
-          <label class="check"><input type="checkbox" id="backup-cfg"> Sertakan pengaturan &amp; kunci API</label>
-          <span style="flex:1"></span>
-          <button class="ghost" id="upload-btn">Unggah cadangan…</button>
-          <input type="file" id="upload-in" accept=".zip,.db" class="hidden">
-          <button class="ghost" id="export-btn">Unduh ekspor (JSON)</button>
-        </div>
-        <div id="backup-msg"></div>
-        <div id="restore-panel" class="hidden"></div>
-        <div class="table-wrap" style="margin-top:12px">
-          <table>
-            <thead><tr><th>Cadangan</th><th>Jenis</th><th>Ukuran</th><th style="text-align:right">Aksi</th></tr></thead>
-            <tbody id="backup-list"><tr><td colspan="4" class="muted">memuat…</td></tr></tbody>
-          </table>
-        </div>
-        <details class="bk-auto" style="margin-top:14px">
-          <summary><b>Cadangan otomatis</b> <span class="muted" id="bk-auto-sum"></span></summary>
-          <div class="bk-auto-body">
-            <label class="check"><input type="checkbox" id="bk-daily"> Buat cadangan otomatis setiap hari (10 terakhir disimpan)</label>
-            <label class="check"><input type="checkbox" id="bk-wcfg"> Sertakan pengaturan &amp; kunci API di cadangan otomatis</label>
-            <label style="display:block;margin-top:8px">Salin juga ke folder (opsional)</label>
-            <input type="text" id="bk-copy" placeholder="mis. C:\Users\Nama\My Drive\Cadangan IDNBot" style="width:100%">
-            <div class="hint">Isi dengan folder Google Drive/OneDrive agar cadangan ikut tersimpan di awan. Folder cadangan utama: <code id="bk-dir"></code></div>
-            <div class="row" style="margin-top:10px;gap:10px;align-items:center"><button class="ghost" id="bk-save">Simpan &amp; muat ulang</button><span id="bk-save-msg" class="muted"></span></div>
-          </div>
-        </details>
+      <section class="card">
+        <div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px"><h2 style="margin:0">Yang bisa dilakukan IDNBot</h2><a href="/about" class="muted" style="font-size:13px">Semua fitur →</a></div>
+        <div class="tiles" id="tiles" style="margin-top:12px" data-raw></div>
       </section>
+
+      <div class="grid grid-2">
+        <section class="card">
+          <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">✨ Baru di IDNBot</h2><a href="/about" class="muted" style="font-size:13px">Selengkapnya →</a></div>
+          <div class="news" id="news" style="margin-top:8px" data-raw></div>
+        </section>
+        <section class="card">
+          <h2>IDNBot milikmu</h2>
+          <div class="counts" id="counts">
+            <a class="count" href="/memory"><div class="n" id="c-mem">—</div><div class="l">memori tersimpan</div></a>
+            <a class="count" href="/skills"><div class="n" id="c-skill">—</div><div class="l" id="c-skill-l">skill</div></a>
+            <a class="count" href="/agents"><div class="n" id="c-agent">—</div><div class="l">agent</div></a>
+            <a class="count" href="/missions#sched-card"><div class="n" id="c-sched">—</div><div class="l">jadwal aktif</div></a>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
 </div>
@@ -241,437 +107,115 @@
   </div>
 </div>
 
+<script src="/assets/features.js"></script>
 <script>
+(() => {
+// Tautan lama ke bagian Beranda diarahkan ke menu barunya.
+const MOVED = { 'usage-card': '/usage', 'data-card': '/system#data-card', 'schedules': '/missions#sched-card', 'sched-card': '/missions#sched-card' };
+const moved = () => { const to = MOVED[location.hash.slice(1)]; if (to) location.replace(to); return !!to; };
+window.addEventListener('hashchange', moved);
+if (moved()) return;
 const $ = id => document.getElementById(id);
-
+const T = t => (IDN.tr ? IDN.tr(t) : t);
+const L = IDN.lang === 'en' ? 'en' : 'id';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function api(path, opts) {
   opts = opts || {};
-  opts.headers = IDN.headers(opts.headers);
+  opts.headers = IDN.headers(Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}));
   const r = await fetch(path, opts);
   if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
-  if (!r.ok) throw new Error(await r.text());
-  return r.json();
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
+  return j;
 }
 $('login-btn').onclick = async () => {
   const token = $('login-token').value.trim();
   if (!token) return;
   const r = await fetch('/api/v1/tasks', { headers: { Authorization: 'Bearer ' + token } });
   if (!r.ok) { $('login-error').classList.remove('hidden'); return; }
-  IDN.setToken(token);
-  $('login').classList.add('hidden');
-  $('login-error').classList.add('hidden');
-  refresh();
+  IDN.setToken(token); $('login').classList.add('hidden'); refresh();
 };
 $('login-token').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
 
-function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-const STATE = { completed: 'selesai', failed: 'gagal', running: 'berjalan', queued: 'antre', waiting_approval: 'menunggu approval', cancelled: 'dibatalkan', rejected: 'ditolak', expired: 'kedaluwarsa' };
-function badge(state) { return '<span class="badge ' + esc(state) + '">' + esc(STATE[state] || state) + '</span>'; }
-const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
-const KIND = { fact: 'Fakta', preference: 'Preferensi', instruction: 'Instruksi' };
+// Sapaan sesuai waktu setempat.
+const h = new Date().getHours();
+$('greet').textContent = T(h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam') + ' 👋';
 
-async function refresh() {
-  try {
-    const [tasks, costs, apprs, mems, scheds, tg] = await Promise.all([
-      api('/api/v1/tasks'), api('/api/v1/costs'), api('/api/v1/approvals'),
-      api('/api/v1/memory'), api('/api/v1/schedules'), api('/api/v1/telegram/status'),
-    ]);
-    const tgOK = tg.status === 'connected';
-    $('tg-dot').className = 'dot ' + (tgOK ? 'ok' : (tg.status === 'not_configured' ? '' : 'bad'));
-    $('tg-status').textContent = tg.status === 'not_configured' ? 'Belum diatur' :
-      (tgOK ? 'Terhubung' : 'Tidak terhubung') + (tg.bot ? ' · ' + tg.bot : '') + (tg.last_error ? ' — ' + tg.last_error : '');
-    $('stat-cost').textContent = rp(costs.month_total_idr);
-    $('stat-tasks').textContent = (tasks.tasks || []).length;
-    $('stat-approvals').textContent = (apprs.approvals || []).length;
-    $('stat-memory').textContent = (mems.memories || []).length;
-    $('tasks-body').innerHTML = (tasks.tasks || []).slice(0, 8).map(t =>
-      '<tr><td class="prompt" title="' + esc(t.prompt) + '">' + esc(t.prompt) + '</td><td>' + badge(t.state) + '</td><td>' + rp(t.cost_idr) + '</td><td>' +
-      (t.state === 'running' || t.state === 'queued' ? '<button class="icon small" onclick="cancelTask(\'' + esc(t.id) + '\')">Batal</button>' : '') + '</td></tr>'
-    ).join('') || '<tr><td colspan="4" class="empty">belum ada task</td></tr>';
-    const unpriced = costs.unpriced_models || [];
-    $('unpriced').classList.toggle('hidden', !unpriced.length);
-    $('unpriced').textContent = 'Biaya tidak dihitung untuk model tanpa harga: ' + unpriced.join(', ') +
-      '. Model ini tidak terkena plafon bulanan — isi harganya di menu Model AI bila ingin dibatasi.';
-    $('costs-body').innerHTML = (costs.records || []).slice(0, 8).map(c =>
-      '<tr><td>' + esc(c.provider) + '</td><td>' + esc(c.model) + '</td><td>' + Number(c.input_tokens + c.output_tokens).toLocaleString('id-ID') + '</td><td>' +
-      (!c.cost_idr && unpriced.includes(c.model) ? '<span class="muted" title="Harga model belum diisi">tidak dihitung</span>' : rp(c.cost_idr)) + '</td></tr>'
-    ).join('') || '<tr><td colspan="4" class="empty">belum ada biaya</td></tr>';
-    $('approvals').innerHTML = (apprs.approvals || []).map(a =>
-      '<div class="list-item"><div><b>' + esc(a.action) + '</b><div class="muted">' + esc(a.params || '') + '</div></div>' +
-      '<div class="row"><button class="ok small" onclick="decide(\'' + esc(a.id) + '\',\'approved\')">Setujui</button>' +
-      (String(a.action).startsWith('tool:') ? '<button class="ghost small" title="Setujui sekarang dan jalankan tool ini tanpa bertanya lagi (ubah di menu Tools)" onclick="decide(\'' + esc(a.id) + '\',\'always\')">Setujui selalu</button>' : '') +
-      '<button class="ghost small danger" onclick="decide(\'' + esc(a.id) + '\',\'rejected\')">Tolak</button></div></div>'
-    ).join('') || '<div class="empty">Tidak ada approval menunggu.</div>';
-    $('memory-list').innerHTML = (mems.memories || []).slice(0, 5).map(m =>
-      '<div class="list-item"><div><span class="mem-kind">' + esc(KIND[m.kind] || m.kind) + '</span>' + esc(m.content) + '</div></div>'
-    ).join('') || '<div class="empty">Belum ada memori. Tambahkan di menu <a href="/memory">Memori</a> atau tulis "ingat: …" di Chat.</div>';
-    renderSchedules(scheds);
-  } catch (e) { if (e.message !== 'unauthorized') console.error(e); }
-}
+// Daya pikat: fitur unggulan (dari materi Tentang IDNBot — selalu sama).
+const F = window.IDN_FEATURES || [];
+const PICK = ['memory', 'agents', 'missions', 'skills', 'files', 'telegram'];
+$('tiles').innerHTML = PICK.map(id => F.find(f => f.id === id)).filter(Boolean).map(f =>
+  '<a class="tile" href="/about#' + f.id + '"><span class="ico">' + f.ico + '</span><div><b>' + esc(f.title[L]) + '</b><span>' + esc(f.short[L]) + '</span></div></a>').join('');
+$('news').innerHTML = (window.IDN_NEWS || []).slice(0, 4).map(([v, id, d]) =>
+  '<a href="/about#' + id + '"><span class="v">v' + v + '</span><span>' + esc(d[L]) + '</span></a>').join('');
 
-async function cancelTask(id) { await api('/api/v1/tasks/' + id + '/cancel', { method: 'POST' }); refresh(); }
+function chip(text, dot) { return '<span>' + (dot ? '<span class="dot ' + dot + '"></span>' : '') + esc(text) + '</span>'; }
 async function decide(id, decision) {
   if (decision === 'always' && !confirm(T('Tool ini akan berjalan tanpa meminta persetujuan lagi. Bisa diubah kembali di menu Tools. Lanjutkan?'))) return;
-  await api('/api/v1/approvals/' + id + '/decide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision }) });
+  try { await api('/api/v1/approvals/' + id + '/decide', { method: 'POST', body: JSON.stringify({ decision }) }); } catch (e) { alert(e.message); }
   refresh();
 }
-// ---------- Jadwal (bahasa biasa) ----------
-let schedTZ = undefined;
-const fmtNext = iso => { const d = new Date(iso); if (isNaN(d)) return ''; const o = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }; if (schedTZ) o.timeZone = schedTZ; try { return d.toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', o); } catch { delete o.timeZone; return d.toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', o); } };
-const T = t => (IDN.tr ? IDN.tr(t) : t);
-function renderSchedules(r) {
-  const box = $('schedules'); box.innerHTML = '';
-  const list = (r && r.schedules) || [];
-  if (r && r.timezone) { schedTZ = r.timezone === 'Local' ? undefined : r.timezone; $('sched-tz').textContent = T('Zona waktu') + ': ' + r.timezone; }
-  if (!list.length) { box.innerHTML = '<div class="empty">' + T('Belum ada jadwal.') + '</div>'; return; }
-  list.forEach(s => {
-    const sw = document.createElement('label'); sw.className = 'sw'; sw.title = T('Aktif');
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = s.enabled; sw.append(cb, document.createElement('span'));
-    cb.onchange = async () => { try { await api('/api/v1/schedules/' + s.id + '/enabled', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: cb.checked }) }); refresh(); } catch (e) { cb.checked = !cb.checked; } };
-    const del = document.createElement('button'); del.className = 'ghost small danger'; del.textContent = T('Hapus');
-    del.onclick = async () => { if (!confirm(T('Hapus jadwal ini?') + '\n' + (s.description || s.cron_expr))) return; await fetch('/api/v1/schedules/' + s.id, { method: 'DELETE', headers: IDN.headers() }); refresh(); };
-    const item = document.createElement('div'); item.className = 'sched-item' + (s.enabled ? '' : ' off');
-    const bd = document.createElement('div'); bd.className = 'bd';
-    bd.innerHTML = '<div class="when"></div><div class="pr"></div><div class="nx"></div>';
-    bd.children[0].textContent = (s.description || s.cron_expr) + (s.name && s.name !== s.prompt && !s.prompt.startsWith(s.name.replace(/…$/, '')) ? ' · ' + s.name : '');
-    bd.children[1].textContent = s.prompt;
-    bd.children[2].textContent = s.enabled ? T('berikutnya') + ' ' + fmtNext(s.next_run || s.next_run_at) : T('dimatikan');
-    item.append(sw, bd, del); box.append(item);
-  });
+function renderAttention(apprs, upd, sys) {
+  const box = $('att-list'); box.innerHTML = '';
+  for (const a of apprs) {
+    const it = document.createElement('div'); it.className = 'att-item';
+    it.innerHTML = '<div class="what"><b>✅ ' + esc(T('Persetujuan')) + ': ' + esc(a.action) + '</b><span>' + esc(a.params || '') + '</span></div><div class="row" style="gap:6px"></div>';
+    const acts = it.lastChild;
+    const btn = (cls, text, dec) => { const b = document.createElement('button'); b.className = cls; b.textContent = T(text); b.onclick = () => decide(a.id, dec); acts.append(b); };
+    btn('ok small', 'Setujui', 'approved');
+    if (String(a.action).startsWith('tool:')) btn('ghost small', 'Setujui selalu', 'always');
+    btn('ghost small danger', 'Tolak', 'rejected');
+    box.append(it);
+  }
+  if (upd && upd.available) {
+    const it = document.createElement('div'); it.className = 'att-item';
+    it.innerHTML = '<div class="what"><b>🆕 ' + esc(T('Versi baru tersedia')) + ': v' + esc(upd.latest) + '</b><span>' + esc(T('Sekarang')) + ' v' + esc(upd.current) + '</span></div><a class="btn small" href="/about#update-card">' + esc(T('Perbarui')) + '</a>';
+    box.append(it);
+  }
+  for (const msg of Object.values((sys && sys.alerts) || {})) {
+    const it = document.createElement('div'); it.className = 'att-item';
+    it.innerHTML = '<div class="what"><b>⚠️ ' + esc(msg) + '</b></div><a class="btn ghost small" href="/system">' + esc(T('Lihat Sistem')) + '</a>';
+    box.append(it);
+  }
+  $('attention').classList.toggle('hidden', !box.children.length);
 }
-let schedTimer = null, schedOK = false;
-async function previewSchedule() {
-  const when = $('sched-when').value.trim(), pv = $('sched-preview');
-  schedOK = false;
-  if (!when) { pv.textContent = ''; pv.className = 'sched-preview'; return; }
+// Hemat: antrean persetujuan tiap 20 dtk; data lain tiap 2 menit; berhenti
+// saat tab tidak dilihat.
+let last = { upd: null, sys: null }, lastFull = 0;
+async function refreshAttention() {
+  try { renderAttention((await api('/api/v1/approvals')).approvals || [], last.upd, last.sys); }
+  catch (e) { if (e.message !== 'unauthorized') console.error(e); }
+}
+async function tick() {
+  if (document.hidden) return;
+  if (Date.now() - lastFull > 120000) refresh(); else refreshAttention();
+}
+async function refresh() {
+  lastFull = Date.now();
   try {
-    const r = await api('/api/v1/schedules/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ when }) });
-    if ($('sched-when').value.trim() !== when) return;
-    if (r.timezone && r.timezone !== 'Local') schedTZ = r.timezone;
-    pv.className = 'sched-preview ok'; pv.textContent = '✓ ' + r.description + ' · ' + T('berikutnya') + ' ' + fmtNext(r.next_run); schedOK = true;
-  } catch (e) {
-    let msg = e.message; try { const j = JSON.parse(msg); msg = (j.error && (j.error.message || j.error)) || msg; } catch {}
-    pv.className = 'sched-preview bad'; pv.textContent = msg;
-  }
+    const [apprs, tg, mems, skills, props, agents, scheds, upd, sys, health] = await Promise.all([
+      api('/api/v1/approvals'), api('/api/v1/telegram/status').catch(() => ({})), api('/api/v1/memory'), api('/api/v1/skills').catch(() => ({})),
+      api('/api/v1/skill-proposals').catch(() => ({})), api('/api/v1/agents').catch(() => ({})), api('/api/v1/schedules').catch(() => ({})),
+      api('/api/v1/update').catch(() => null), api('/api/v1/system').catch(() => null), fetch('/healthz', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})),
+    ]);
+    last = { upd, sys };
+    renderAttention(apprs.approvals || [], upd, sys);
+    const tgOK = tg.status === 'connected';
+    $('status').innerHTML = chip(T(health.status === 'ok' ? 'IDNBot berjalan' : 'IDNBot bermasalah') + (health.version ? ' · ' + health.version : ''), health.status === 'ok' ? 'ok' : 'bad') +
+      chip(tg.status === 'not_configured' ? T('Telegram belum diatur') : (tgOK ? 'Telegram ' + T('terhubung') + (tg.bot ? ' · ' + tg.bot : '') : T('Telegram tidak terhubung')), tg.status === 'not_configured' ? '' : (tgOK ? 'ok' : 'bad'));
+    const sk = (skills.skills || []).filter(s => s.enabled !== false);
+    const learned = (props.proposals || []).filter(p => p.status === 'approved').length;
+    $('c-mem').textContent = (mems.memories || []).length;
+    $('c-skill').textContent = sk.length;
+    $('c-skill-l').textContent = learned ? T('skill') + ' · ' + learned + ' ' + T('dipelajari sendiri') : T('skill');
+    $('c-agent').textContent = (agents.agents || []).length;
+    $('c-sched').textContent = ((scheds.schedules) || []).filter(s => s.enabled).length;
+  } catch (e) { if (e.message !== 'unauthorized') console.error(e); }
 }
-$('sched-when').addEventListener('input', () => { clearTimeout(schedTimer); schedTimer = setTimeout(previewSchedule, 300); });
-document.querySelectorAll('#sched-ex .chip-btn').forEach(b => b.onclick = () => { $('sched-when').value = b.textContent; previewSchedule(); $('sched-prompt').focus(); });
-$('sched-add').onclick = async () => {
-  const when = $('sched-when').value.trim(), prompt = $('sched-prompt').value.trim(), name = $('sched-name').value.trim(), pv = $('sched-preview');
-  if (!when) { pv.className = 'sched-preview bad'; pv.textContent = T('Tulis kapan jadwal berjalan.'); $('sched-when').focus(); return; }
-  if (!prompt) { pv.className = 'sched-preview bad'; pv.textContent = T('Tulis apa yang dikerjakan.'); $('sched-prompt').focus(); return; }
-  try {
-    await api('/api/v1/schedules', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ when, prompt, name }) });
-    $('sched-when').value = $('sched-prompt').value = $('sched-name').value = ''; pv.textContent = ''; pv.className = 'sched-preview';
-    refresh();
-  } catch (e) {
-    let msg = e.message; try { const j = JSON.parse(msg); msg = (j.error && (j.error.message || j.error)) || msg; } catch {}
-    pv.className = 'sched-preview bad'; pv.textContent = msg;
-  }
-};
-$('export-btn').onclick = async () => {
-  const r = await fetch('/api/v1/export', { headers: IDN.headers() });
-  const blob = await r.blob();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'idnbot-export.json';
-  a.click();
-};
-// ---------- Data & cadangan ----------
-const tr = t => (IDN.tr ? IDN.tr(t) : t);
-async function bapi(path, opts) {
-  opts = opts || {};
-  opts.headers = IDN.headers(opts.headers);
-  const r = await fetch(path, opts);
-  if (r.status === 401) { $('login').classList.remove('hidden'); throw new Error('unauthorized'); }
-  if (r.status === 204) return {};
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || j.message || ('HTTP ' + r.status));
-  return j;
-}
-function bmsg(kind, text) { const m = $('backup-msg'); m.innerHTML = ''; if (text) { const d = document.createElement('div'); d.className = 'msg ' + kind; d.style.marginTop = '10px'; d.textContent = text; m.append(d); } }
-const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-const fmtWhen = d => new Date(d).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const KINDS = { manual: 'Manual', otomatis: 'Otomatis', pengaman: 'Pengaman', unggahan: 'Unggahan', database: 'Database lama' };
-function mk(tag, attrs, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); } e.append(...kids.filter(x => x != null)); return e; }
-async function loadBackups() {
-  const body = $('backup-list');
-  try {
-    const r = await bapi('/api/v1/backups');
-    $('bk-dir').textContent = r.dir || '';
-    body.innerHTML = '';
-    if (!r.backups.length) { body.append(mk('tr', {}, mk('td', { colspan: '4', class: 'muted', text: tr('Belum ada cadangan.') }))); return; }
-    for (const b of r.backups) {
-      const acts = mk('td', { style: 'text-align:right;white-space:nowrap' },
-        mk('button', { class: 'ghost small', text: tr('Unduh'), onclick: () => download(b.name) }), ' ',
-        mk('button', { class: 'ghost small', text: tr('Pulihkan'), onclick: () => prepareRestore(b.name) }), ' ',
-        mk('button', { class: 'ghost small danger', text: tr('Hapus'), onclick: () => removeBackup(b.name) }));
-      body.append(mk('tr', {},
-        mk('td', {}, mk('div', { text: fmtWhen(b.created_at) }), mk('div', { class: 'muted', style: 'font-size:12px', text: b.name })),
-        mk('td', {}, mk('span', { class: 'badge' + (b.kind === 'pengaman' ? ' warn' : b.kind === 'otomatis' ? ' ok' : ''), text: tr(KINDS[b.kind] || b.kind) })),
-        mk('td', { text: fmtSize(b.size_bytes) }), acts));
-    }
-  } catch (e) { if (e.message !== 'unauthorized') { body.innerHTML = ''; body.append(mk('tr', {}, mk('td', { colspan: '4', class: 'muted', text: e.message }))); } }
-}
-async function download(name) {
-  const r = await fetch('/api/v1/backups/' + encodeURIComponent(name), { headers: IDN.headers() });
-  if (!r.ok) { bmsg('bad', tr('Gagal mengunduh') + ' (HTTP ' + r.status + ')'); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
-async function removeBackup(name) {
-  if (!confirm(tr('Hapus cadangan ini?') + '\n' + name)) return;
-  try { await bapi('/api/v1/backups/' + encodeURIComponent(name), { method: 'DELETE' }); loadBackups(); }
-  catch (e) { bmsg('bad', e.message); }
-}
-async function prepareRestore(name) {
-  const panel = $('restore-panel');
-  panel.classList.remove('hidden'); panel.innerHTML = '';
-  panel.append(mk('div', { class: 'msg info', style: 'margin-top:12px', text: tr('Memeriksa cadangan…') }));
-  try { showRestore(name, await bapi('/api/v1/backups/' + encodeURIComponent(name) + '/info')); }
-  catch (e) { panel.innerHTML = ''; panel.append(mk('div', { class: 'msg bad', style: 'margin-top:12px', text: tr('Cadangan tidak bisa dipakai') + ': ' + e.message })); }
-}
-function showRestore(name, s) {
-  const panel = $('restore-panel'); panel.innerHTML = '';
-  const facts = [[tr('Memori'), s.memories], [tr('Pesan'), s.messages], [tr('Agent'), s.agents], [tr('Tugas'), s.tasks], [tr('Skill'), s.skills]];
-  const cfg = mk('input', { type: 'checkbox' });
-  const box = mk('div', { class: 'restore-box' },
-    mk('h3', { text: tr('Pulihkan cadangan') }),
-    mk('div', { class: 'muted', text: name + (s.version ? ' · IDNBot v' + s.version : '') + (s.created && !s.created.startsWith('0001') ? ' · ' + fmtWhen(s.created) : '') }),
-    mk('div', { class: 'restore-facts' }, ...facts.map(([l, v]) => mk('div', {}, mk('b', { text: String(v) }), mk('span', { text: l })))),
-    s.with_config ? mk('label', { class: 'check' }, cfg, ' ' + tr('Pulihkan juga pengaturan (token bot, kunci API, model)')) : mk('div', { class: 'hint', text: tr('Cadangan ini tidak berisi pengaturan — pengaturan sekarang tetap dipakai.') }),
-    mk('div', { class: 'msg warn', style: 'margin-top:10px', text: tr('Data sekarang akan diganti dengan isi cadangan ini. Sebelum itu IDNBot otomatis membuat cadangan pengaman, jadi keadaan sekarang tetap bisa dikembalikan.') }));
-  const go = mk('button', { class: 'danger', text: tr('Pulihkan sekarang') });
-  const cancel = mk('button', { class: 'ghost', text: tr('Batal'), onclick: () => { panel.classList.add('hidden'); panel.innerHTML = ''; } });
-  go.onclick = async () => {
-    if (!confirm(tr('Ganti data IDNBot dengan cadangan ini? IDNBot akan memuat ulang.'))) return;
-    go.disabled = true; cancel.disabled = true; go.textContent = tr('Memulihkan…');
-    try {
-      await bapi('/api/v1/backups/' + encodeURIComponent(name) + '/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ with_config: cfg.checked }) });
-      go.textContent = tr('IDNBot memuat ulang…');
-      const start = Date.now();
-      await new Promise(r => setTimeout(r, 2500));
-      const poll = async () => {
-        try { const r = await fetch('/healthz', { cache: 'no-store' }); if (r.ok) { location.reload(); return; } } catch {}
-        if (Date.now() - start < 60000) setTimeout(poll, 1500); else bmsg('bad', tr('IDNBot belum menyala lagi. Jalankan ulang lewat ikon di Desktop.'));
-      };
-      poll();
-    } catch (e) { go.disabled = false; cancel.disabled = false; go.textContent = tr('Pulihkan sekarang'); bmsg('bad', e.message); }
-  };
-  box.append(mk('div', { class: 'row', style: 'gap:8px;margin-top:12px' }, go, cancel));
-  panel.append(box);
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-}
-$('backup-btn').onclick = async () => {
-  const btn = $('backup-btn'); btn.disabled = true; bmsg('info', tr('Membuat cadangan…'));
-  try {
-    const r = await bapi('/api/v1/backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ with_config: $('backup-cfg').checked }) });
-    bmsg('ok', '✓ ' + tr('Cadangan dibuat') + ': ' + r.name + ' (' + fmtSize(r.size_bytes) + ')');
-    loadBackups();
-  } catch (e) { bmsg('bad', tr('Gagal') + ': ' + e.message); }
-  btn.disabled = false;
-};
-$('upload-btn').onclick = () => $('upload-in').click();
-$('upload-in').onchange = async () => {
-  const f = $('upload-in').files[0]; if (!f) return;
-  bmsg('info', tr('Mengunggah & memeriksa') + ' ' + f.name + '…');
-  const fd = new FormData(); fd.append('file', f);
-  try {
-    const s = await bapi('/api/v1/backups/upload', { method: 'POST', body: fd });
-    bmsg('ok', '✓ ' + tr('Cadangan diunggah dan valid.'));
-    await loadBackups();
-    showRestore(s.name, s);
-  } catch (e) { bmsg('bad', tr('Cadangan tidak bisa dipakai') + ': ' + e.message); }
-  $('upload-in').value = '';
-};
-async function loadBackupSettings() {
-  try {
-    const r = await bapi('/api/v1/settings/backup');
-    $('bk-daily').checked = r.settings.daily; $('bk-wcfg').checked = r.settings.with_config; $('bk-copy').value = r.settings.copy_dir || '';
-    if (r.backup_dir) $('bk-dir').textContent = r.backup_dir;
-    $('bk-auto-sum').textContent = '— ' + (r.settings.daily ? tr('aktif setiap hari') : tr('mati')) + (r.settings.copy_dir ? ' · ' + tr('disalin ke') + ' ' + r.settings.copy_dir : '');
-    for (const k of r.env_locked || []) { if (k === 'backup_daily') $('bk-daily').disabled = true; if (k === 'backup_copy_dir') $('bk-copy').disabled = true; }
-  } catch {}
-}
-$('bk-save').onclick = async () => {
-  const m = $('bk-save-msg'); m.textContent = '';
-  try {
-    await bapi('/api/v1/settings/backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ daily: $('bk-daily').checked, with_config: $('bk-wcfg').checked, copy_dir: $('bk-copy').value }) });
-    m.textContent = tr('Tersimpan — IDNBot dimuat ulang…');
-    setTimeout(() => location.reload(), 3500);
-  } catch (e) { m.textContent = e.message; }
-};
-loadBackups();
-loadBackupSettings();
-// ---------- Pemakaian token ----------
-(() => {
-  const L = IDN.lang === 'en' ? 'en-GB' : 'id-ID';
-  const tt = t => (IDN.tr ? IDN.tr(t) : t);
-  const nf = new Intl.NumberFormat(L), cf = new Intl.NumberFormat(L, { notation: 'compact', maximumFractionDigits: 1 });
-  const rp = n => 'Rp' + nf.format(n);
-  const TOK = IDN.lang === 'en' ? 'tokens' : 'token';
-  const pad = n => String(n).padStart(2, '0');
-  const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-  const dLong = s => parse(s).toLocaleDateString(L, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  const dShort = s => parse(s).toLocaleDateString(L, { day: 'numeric', month: 'short' });
-  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-  let state = { preset: store.get('idnbot-usage-preset') || 'month', from: '', to: '', group: store.get('idnbot-usage-group') || 'date', metric: 'cost' };
-  let agents = {}, report = null;
-  const GROUP_COL = { date: 'Tanggal', model: 'Model', agent: 'Agent', provider: 'Penyedia' };
-  const METRIC = {
-    cost: { title: 'Biaya per hari', v: r => r.cost_idr, fmt: rp, axis: n => 'Rp' + cf.format(n) },
-    tokens: { title: 'Token per hari', v: r => r.input_tokens + r.output_tokens, fmt: n => nf.format(n), axis: n => cf.format(n) },
-    requests: { title: 'Permintaan per hari', v: r => r.requests, fmt: n => nf.format(n), axis: n => cf.format(n) },
-  };
-  function presetRange(p) {
-    const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const back = n => { const d = new Date(t); d.setDate(d.getDate() - n); return d; };
-    switch (p) {
-      case 'today': return [t, t];
-      case '7d': return [back(6), t];
-      case '30d': return [back(29), t];
-      case 'lastmonth': return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
-      default: return [new Date(t.getFullYear(), t.getMonth(), 1), t];
-    }
-  }
-  function setOn(boxId, attr, val) { document.querySelectorAll('#' + boxId + ' button').forEach(b => b.classList.toggle('on', b.dataset[attr] === val)); }
-  function applyPreset(p) {
-    state.preset = p; store.set('idnbot-usage-preset', p);
-    const [a, b] = presetRange(p); state.from = iso(a); state.to = iso(b);
-    $('u-from').value = state.from; $('u-to').value = state.to;
-  }
-  async function loadAgents() {
-    try { const r = await bapi('/api/v1/agents'); (r.agents || []).forEach(a => { agents[a.id] = (a.emoji ? a.emoji + ' ' : '') + a.name; }); } catch {}
-  }
-  async function load() {
-    setOn('u-presets', 'p', state.preset); setOn('u-group', 'g', state.group); setOn('u-metric', 'm', state.metric);
-    $('u-range-label').textContent = state.from === state.to ? dLong(state.from) : dLong(state.from) + ' – ' + dLong(state.to);
-    try {
-      report = await bapi('/api/v1/usage?from=' + state.from + '&to=' + state.to + '&group=' + state.group);
-      render();
-    } catch (e) { if (e.message !== 'unauthorized') { $('u-rows').innerHTML = ''; $('u-rows').append(mk('tr', {}, mk('td', { colspan: '6', class: 'empty', text: e.message }))); } }
-  }
-  function render() {
-    const r = report, T = r.totals, days = r.daily.length || 1, active = r.daily.filter(d => d.requests > 0).length;
-    $('u-cost').textContent = rp(T.cost_idr);
-    $('u-cost-sub').textContent = active ? tt('rata-rata') + ' ' + rp(Math.round(T.cost_idr / days)) + ' / ' + tt('hari') : '';
-    $('u-req').textContent = nf.format(T.requests);
-    $('u-req-sub').textContent = T.requests ? active + ' ' + tt('hari aktif dari') + ' ' + days : '';
-    $('u-in').textContent = cf.format(T.input_tokens);
-    $('u-in-sub').textContent = T.requests ? nf.format(T.input_tokens) + ' ' + TOK : '';
-    $('u-out').textContent = cf.format(T.output_tokens);
-    $('u-out-sub').textContent = T.requests ? nf.format(T.output_tokens) + ' ' + TOK : '';
-    drawChart();
-    drawTable();
-  }
-  function drawChart() {
-    const box = $('u-chart'), tip = $('u-tip'), M = METRIC[state.metric];
-    $('u-chart-title').textContent = tt(M.title);
-    box.querySelectorAll('svg, .empty').forEach(n => n.remove());
-    const data = report.daily;
-    if (!report.totals.requests) { box.prepend(mk('div', { class: 'empty', style: 'padding:70px 0;text-align:center', text: tt('Belum ada pemakaian pada rentang ini.') })); return; }
-    const W = box.clientWidth || 600, H = box.clientHeight || 210, padL = 52, padR = 6, padT = 8, padB = 24;
-    const max = Math.max(...data.map(M.v), 1);
-    const step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
-    const top = nice / max > 1.6 ? Math.ceil(max / (step / 2)) * (step / 2) : nice;
-    const iw = W - padL - padR, ih = H - padT - padB, band = iw / data.length;
-    const bw = Math.max(2, Math.min(28, band * 0.62));
-    const y = v => padT + ih - (v / top) * ih;
-    const ns = 'http://www.w3.org/2000/svg', el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
-    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': tt(M.title) });
-    const grid = el('g', { class: 'grid' }), axis = el('g', { class: 'axis' });
-    for (let i = 0; i <= 3; i++) {
-      const v = top * i / 3, yy = Math.round(y(v)) + .5;
-      grid.append(el('line', { x1: padL, x2: W - padR, y1: yy, y2: yy }));
-      const t = el('text', { x: padL - 8, y: yy + 4, 'text-anchor': 'end' }); t.textContent = M.axis(Math.round(v)); axis.append(t);
-    }
-    const every = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(iw / 64))));
-    const last = data.length - 1, lastTick = last - (last % every);
-    data.forEach((d, i) => {
-      const tick = i % every === 0 && !(i === lastTick && i !== last && last - lastTick < every * 0.75);
-      if (tick || i === last) {
-        const t = el('text', { x: padL + band * i + band / 2, y: H - 6, 'text-anchor': i === last && data.length > 1 ? 'end' : 'middle' });
-        if (i === last && data.length > 1) t.setAttribute('x', W - padR);
-        t.textContent = dShort(d.key); axis.append(t);
-      }
-    });
-    svg.append(grid, axis);
-    const hover = el('rect', { class: 'hover-band', x: 0, y: padT, width: band, height: ih, visibility: 'hidden', rx: 4 });
-    svg.append(hover);
-    data.forEach((d, i) => {
-      const v = M.v(d), x = padL + band * i + (band - bw) / 2, yy = y(v), h = padT + ih - yy;
-      const hit = el('rect', { class: 'hit', x: padL + band * i, y: padT, width: band, height: ih + padB });
-      svg.append(hit);
-      let bar = null;
-      if (v > 0) {
-        const r = Math.min(4, bw / 2, h), hh = Math.max(h, 1.5);
-        bar = el('path', { class: 'bar', d: `M${x},${padT + ih} V${padT + ih - hh + r} Q${x},${padT + ih - hh} ${x + r},${padT + ih - hh} H${x + bw - r} Q${x + bw},${padT + ih - hh} ${x + bw},${padT + ih - hh + r} V${padT + ih} Z` });
-        svg.append(bar);
-      }
-      hit.addEventListener('mouseenter', () => {
-        hover.setAttribute('x', padL + band * i); hover.setAttribute('visibility', 'visible');
-        tip.innerHTML = '';
-        tip.append(mk('b', { text: dLong(d.key) }),
-          ...[[tt('Biaya'), rp(d.cost_idr)], [tt('Permintaan'), nf.format(d.requests)], [tt('Token masuk'), nf.format(d.input_tokens)], [tt('Token keluar'), nf.format(d.output_tokens)]]
-            .map(([a, b]) => mk('div', { class: 'r' }, mk('span', { text: a }), mk('span', { text: b }))));
-        tip.classList.remove('hidden');
-        const tx = padL + band * i + band / 2, tw = tip.offsetWidth;
-        tip.style.left = Math.min(Math.max(0, tx - tw / 2), W - tw) + 'px';
-        tip.style.top = Math.max(0, yy - tip.offsetHeight - 10) + 'px';
-      });
-      hit.addEventListener('mouseleave', () => { hover.setAttribute('visibility', 'hidden'); tip.classList.add('hidden'); });
-      hit.addEventListener('click', () => { if (!d.requests) return; state.preset = ''; state.from = state.to = d.key; $('u-from').value = $('u-to').value = d.key; if (state.group === 'date') state.group = 'model'; load(); });
-    });
-    box.prepend(svg);
-  }
-  function keyLabel(row) {
-    switch (report.group) {
-      case 'date': return mk('div', { class: 'u-key', text: dLong(row.key) });
-      case 'agent': return mk('div', { class: 'u-key', text: agents[row.key] || row.key });
-      case 'model': return mk('div', { class: 'u-key' }, document.createTextNode(row.key), mk('small', { text: row.extra || '' }));
-      default: return mk('div', { class: 'u-key', text: row.key });
-    }
-  }
-  function drawTable() {
-    const body = $('u-rows'), foot = $('u-foot'), T = report.totals;
-    $('u-col-key').textContent = tt(GROUP_COL[report.group] || 'Tanggal');
-    body.innerHTML = ''; foot.innerHTML = '';
-    if (!report.rows.length) { body.append(mk('tr', {}, mk('td', { colspan: '6', class: 'empty', text: tt('Belum ada pemakaian pada rentang ini.') }))); return; }
-    const maxCost = Math.max(...report.rows.map(r => r.cost_idr), 1);
-    const pct = v => !v ? '0%' : v < 0.005 ? '<1%' : Math.round(v * 100) + '%';
-    for (const row of report.rows) {
-      const share = T.cost_idr ? row.cost_idr / T.cost_idr : 0;
-      const tr = mk('tr', report.group === 'date' ? { class: 'clickable', title: tt('Lihat rincian per model hari ini') } : {},
-        mk('td', {}, keyLabel(row)),
-        mk('td', { class: 'num', text: nf.format(row.requests) }),
-        mk('td', { class: 'num', text: nf.format(row.input_tokens) }),
-        mk('td', { class: 'num', text: nf.format(row.output_tokens) }),
-        mk('td', { class: 'num', text: rp(row.cost_idr) }),
-        mk('td', { class: 'sharecell' }, mk('div', { class: 'share' }, mk('i', { style: 'width:' + Math.round(row.cost_idr / maxCost * 90) + 'px' }), mk('span', { text: pct(share) }))));
-      if (report.group === 'date') tr.onclick = () => { state.preset = ''; state.from = state.to = row.key; $('u-from').value = $('u-to').value = row.key; state.group = 'model'; load(); };
-      body.append(tr);
-    }
-    foot.append(mk('tr', {}, mk('td', { text: tt('Total') }), mk('td', { class: 'num', text: nf.format(T.requests) }), mk('td', { class: 'num', text: nf.format(T.input_tokens) }),
-      mk('td', { class: 'num', text: nf.format(T.output_tokens) }), mk('td', { class: 'num', text: rp(T.cost_idr) }), mk('td', { class: 'sharecell' })));
-  }
-  document.querySelectorAll('#u-presets button').forEach(b => b.onclick = () => { applyPreset(b.dataset.p); load(); });
-  document.querySelectorAll('#u-group button').forEach(b => b.onclick = () => { state.group = b.dataset.g; store.set('idnbot-usage-group', state.group); load(); });
-  document.querySelectorAll('#u-metric button').forEach(b => b.onclick = () => { state.metric = b.dataset.m; setOn('u-metric', 'm', state.metric); if (report) drawChart(); });
-  const onDate = () => {
-    if (!$('u-from').value || !$('u-to').value) return;
-    state.preset = ''; state.from = $('u-from').value; state.to = $('u-to').value;
-    if (state.from > state.to) { [state.from, state.to] = [state.to, state.from]; $('u-from').value = state.from; $('u-to').value = state.to; }
-    load();
-  };
-  $('u-from').onchange = onDate; $('u-to').onchange = onDate;
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => report && drawChart(), 150); });
-  applyPreset(state.preset || 'month');
-  loadAgents().then(load);
-  window.IDNUsageReload = load;
-})();
 refresh();
-setInterval(refresh, 15000);
+setInterval(tick, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+})();
 </script>
 </body>
 </html>

@@ -112,19 +112,23 @@ Buka `http://localhost:47200`. Menu di kiri:
 
 | Menu | Untuk apa |
 |---|---|
-| **Beranda** | Ringkasan, antrean persetujuan, **Pemakaian token**, task & biaya terbaru, jadwal, **Data & cadangan** |
+| **Beranda** | Halaman sambutan: pita **Perlu perhatianmu** (persetujuan, versi baru, peringatan), status, tombol cepat, fitur unggulan, dan yang baru |
 | **Chat** | Mengobrol dari browser, panggil agent dengan `@nama`, grup |
+| **Pemakaian** | Biaya, token, dan permintaan per hari/model/agent/penyedia, tugas & biaya terbaru |
 | **Agent** | Membuat dan mengatur tim agent |
+| **Misi** | Tab **Misi** (tujuan besar dikerjakan di latar) dan tab **Jadwal** (perintah otomatis berkala) |
 | **Memori** | Hal yang diingat IDNBot |
 | **Skill** | Memasang/mematikan keahlian siap pakai |
 | **Tools** | Kemampuan agen, vault Obsidian, GitHub, server MCP, pengaturan lanjutan |
 | **Model AI** | Penyedia dan model per tier, beserta harga |
-| **Sistem** | CPU, RAM, disk, suhu, riwayat 30 hari, pemeriksaan kesehatan, peringatan Telegram |
+| **Sistem** | CPU, RAM, disk, suhu, riwayat 30 hari, pemeriksaan kesehatan, peringatan Telegram, **Data & cadangan**, akses dari luar |
 | **Pengaturan** | Bot Telegram, pemilik, plafon biaya, mode ringan |
 | **Tentang IDNBot** | Penjelasan setiap fitur, versi, dan **Pembaruan** |
 
 Di kiri bawah: status IDNBot, tombol **Gelap/Terang**, tombol bahasa
-**🇬🇧 EN / 🇮🇩 ID**, dan **Hentikan**.
+**🇬🇧 EN / 🇮🇩 ID**, dan **Hentikan**. Menu samping bisa disembunyikan agar
+halaman lebih lebar: arahkan kursor ke menu lalu klik **«**; tampilkan lagi
+dengan tombol **☰** di pojok kiri atas.
 
 ## 4. Mengobrol: Telegram dan Chat
 
@@ -234,7 +238,7 @@ Model kedua di tier yang sama menjadi cadangan bila yang pertama gagal. Isi
 harga per juta token agar biayanya dihitung; tanpa harga, biaya tidak
 dihitung dan tidak dibatasi plafon.
 
-**Beranda → Pemakaian token** menampilkan biaya, jumlah permintaan, dan token
+Menu **Pemakaian** menampilkan biaya, jumlah permintaan, dan token
 masuk/keluar untuk rentang tanggal pilihanmu (Hari ini, 7 hari, 30 hari,
 Bulan ini, Bulan lalu, atau tanggal sendiri), lengkap dengan grafik harian dan
 rincian per tanggal, model, agent, atau penyedia. Klik satu hari untuk melihat
@@ -245,7 +249,7 @@ peringatan dikirim ke Telegram saat mencapai 80%.
 
 ## 9. Persetujuan dan keamanan
 
-- Tindakan berisiko menunggu persetujuan di **Beranda → Antrean approval**
+- Tindakan berisiko menunggu persetujuan di pita **Perlu perhatianmu** di **Beranda**
   atau di Telegram (balas `setuju` / `tolak`). Permintaan kedaluwarsa setelah
   24 jam.
 - IDNBot hanya mendengarkan di komputer tempat ia berjalan (`127.0.0.1`);
@@ -270,7 +274,7 @@ peringatan dikirim ke Telegram saat mencapai 80%.
 
 ## 10. Cadangan dan pindah komputer
 
-**Beranda → Data & cadangan**:
+**Sistem → tab Data & cadangan**:
 
 - **Buat cadangan sekarang** membuat satu berkas `.zip` berisi database dan
   skill. Centang *Sertakan pengaturan & kunci API* bila akan pindah komputer.
@@ -303,7 +307,7 @@ Tools → GitHub agar pembaruan bisa diunduh.
 | Halaman dashboard tidak terbuka | Pastikan IDNBot berjalan (ikon di Desktop), lalu buka `http://localhost:47200`. Bila port terpakai, IDNBot memakai port berikutnya — lihat `idnbot.log`. |
 | "Masuk ke IDNBot" terus muncul | Klik **Kirim kode ke Telegram**. Bila Telegram belum terhubung, pakai token dashboard (lihat `auth_token` di `idnbot.config.json`). |
 | Ingin semua perangkat keluar | Ganti token dashboard (`auth_token`) — semua sesi masuk langsung batal. |
-| Telegram tidak membalas | Beranda → kartu Telegram harus *Terhubung*. Jaringan kantor/publik kadang memblokir Telegram; coba hotspot HP. |
+| Telegram tidak membalas | Beranda → status Telegram harus *terhubung* (rinciannya di Sistem → Pemeriksaan). Jaringan kantor/publik kadang memblokir Telegram; coba hotspot HP. |
 | "Harga model belum diisi" | Isi harga di Model AI, atau biarkan (biaya tidak dihitung). |
 | Vault tidak terindeks | Path harus folder yang berisi `.obsidian`. Klik **Indeks ulang**. |
 | PDF tidak terbaca | PDF hasil pindaian butuh model yang bisa membaca PDF (Claude, GPT-4o/4.1, Gemini) — atau kirim foto halamannya. |
