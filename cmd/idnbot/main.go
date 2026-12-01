@@ -14,6 +14,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"github.com/agungmyid-git/idnbot/internal/mcp"
+	"github.com/agungmyid-git/idnbot/internal/syralp"
 	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
@@ -450,6 +451,18 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	// GitHub: baca issue/PR/berkas; tulis issue/komentar dengan persetujuan.
 	if cfg.GitHubEnabled {
 		if err := tools.RegisterGitHubTools(toolReg, ghub.New(cfg.GitHubToken)); err != nil {
+			return err
+		}
+	}
+	// Syra LP: tool BACA-SAJA (daftar izin dikunci di package syralp).
+	if cfg.SyraLPEnabled {
+		tf := cfg.SyraLPTokenFile
+		if tf == "" {
+			if home, err := os.UserHomeDir(); err == nil {
+				tf = filepath.Join(home, ".config", "syra-lp", "session.json")
+			}
+		}
+		if err := tools.RegisterSyraLPTools(toolReg, syralp.New(tf, cfg.SyraLPToken)); err != nil {
 			return err
 		}
 	}

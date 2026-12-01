@@ -126,6 +126,12 @@ type Config struct {
 	// repositori privat & menulis issue/komentar.
 	GitHubEnabled bool
 	GitHubToken   string
+	// SyraLPEnabled mendaftarkan tool baca-saja Syra LP (IDNBOT_SYRA_LP=1).
+	// Token dibaca dari SyraLPTokenFile (JSON {"lpMcpToken":"…"}, izin 600)
+	// atau IDNBOT_SYRA_LP_TOKEN; tidak pernah dari model.
+	SyraLPEnabled   bool
+	SyraLPTokenFile string
+	SyraLPToken     string
 	// FilesDir adalah folder berkas kiriman pemilik (PDF, dll). Default "files".
 	FilesDir string
 	// VaultDir adalah folder vault Obsidian (kosong = tidak dipakai).
@@ -322,6 +328,15 @@ func Load() (Config, error) {
 	}
 	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
 		cfg.GitHubEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_SYRA_LP"); v != "" {
+		cfg.SyraLPEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_SYRA_LP_TOKEN_FILE"); v != "" {
+		cfg.SyraLPTokenFile = v
+	}
+	if v := os.Getenv("IDNBOT_SYRA_LP_TOKEN"); v != "" {
+		cfg.SyraLPToken = v
 	}
 	if v := os.Getenv("IDNBOT_MONITOR_ALERTS"); v != "" {
 		cfg.MonitorAlerts = v != "0"
