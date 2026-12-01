@@ -78,6 +78,8 @@ tetap jalan dan laporan menyebut pemeriksaan itu dilewati.
   tidak terjangkau token itu. `lpbot-payout-set` hanya bisa sekali lewat API
   bila payout belum diset; pastikan payout terkunci ke wallet pemilik sebelum
   ada dana di wallet yang dipegang token.
+- Aturan filter rutinitas Grok (volume 1 jam ≥ $12 ribu, transaksi 5 menit ≥ 10,
+  saham dilewati, APR ≥ 10%, gerbang SOL) sama dengan yang dipasang di IDNBot.
 - Auto TP/SL di antarmuka Telegram Syra dinyatakan mati; watcher API/MCP
   terbukti bekerja (evaluasi ±20–45 detik).
 
@@ -88,6 +90,18 @@ tetap jalan dan laporan menyebut pemeriksaan itu dilewati.
   bukti hasil bersih positif yang konsisten.
 - Tidak ada dana yang disetor ke wallet yang dipegang token sampai wallet,
   payout, dan tool transaksi beres. Dana lama dikelola lewat Telegram resmi.
+- **Rutinitas Grok Bot lama masih berjalan tiap jam** dan memegang wallet lama
+  (±0,49 SOL). Ia dibatasi kuota mingguan Grok (habis dalam ±4–5 hari, reset
+  Selasa 10:22 WIB), dan sempat berhenti 29 Nov 02:11 – 1 Des 11:02 WIB karena
+  kuota. Per 1 Des 2026: tidak ada posisi terbuka, close terakhir 28 Nov
+  06:07 WIB (di Solscan tampil 27 Nov 23:07 UTC; zona waktu berbeda).
+  **Keputusan pemilik (1 Des 2026): dibiarkan sebagai data riset**, tanpa
+  menambah kredit Grok atau dana; 0,49 SOL dianggap modal riset yang bisa
+  rugi; Syra mengirim DM Telegram untuk tiap trade. IDNBot tidak memiliki tool
+  transaksi, jadi tidak ada dua sistem yang trading di wallet yang sama. Bila
+  IDNBot kelak memegang tool transaksi, ia harus memakai wallet berbeda atau
+  rutinitas Grok dihentikan lebih dulu.
+- **v0.55.0 ditunda** sampai data mode bayangan beberapa hari terkumpul.
 
 ## 6. Rencana riset dan kriteria sukses
 
@@ -127,7 +141,7 @@ token kecil dan bergejolak.
   Repo ini privat, jadi pemasangan lewat tautan GitHub tidak bisa dipakai.
 - Cek jadwal: dashboard → Beranda → Jadwal. Run senyap tetap tercatat.
 
-## 9. Pekerjaan berikutnya
+## 9. Pekerjaan berikutnya (ditunda sampai ada data mode bayangan)
 
 Ledger dan state di database; pindai tanpa LLM (biaya run senyap nol);
 jadwal yang sadar posisi; tool transaksi dengan persetujuan dan batas keras;
