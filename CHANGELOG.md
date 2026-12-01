@@ -8,6 +8,25 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.56.0
+- **Syra LP — pindai tanpa LLM**: pekerja di dalam IDNBot memindai kolam panas
+  tiap 30 menit (`IDNBOT_SYRA_LP_SCAN_EVERY`, mis. `15m`; `0`/`off` mematikan;
+  minimum 10 menit) langsung di kode. Run senyap tidak memakai token sama
+  sekali. Pesan Telegram hanya dikirim bila ada kandidat baru (kandidat sama
+  tidak diulang sebelum 6 jam, jeda minimum 1 jam antar kandidat berbeda) atau
+  setelah 3 galat berturut-turut. Jadwal tiap jam berbasis LLM tidak diperlukan
+  lagi dan sebaiknya dihapus agar tidak menggandakan biaya.
+- **Pencarian lebih luas (profil percobaan berlabel)**: selain profil dasar
+  (dua pindai 10 teratas, tidak berubah), pindai juga memeriksa 20 teratas dan
+  daftar tanpa `sort`. Kolam yang hanya muncul di sana diberi label "(luas)"
+  dan dihitung terpisah; aturan filternya sama. Kegagalan pindai luas hanya
+  dicatat, tidak menggagalkan pindai.
+- **Riwayat pindai**: tabel baru `syra_lp_scans` (retensi 30 hari). Laporan
+  harian kini menggabungkan riwayat ini dengan pindai lewat tool.
+- **Perubahan skema database ke versi 17.** IDNBot yang lebih lama menolak
+  menyala dengan database ini; untuk kembali ke versi lama, pulihkan cadangan
+  (dibuat otomatis sebelum pembaruan).
+
 ## 0.55.0
 - **Syra LP — ringkasan harian lebih jujur**: tiap alasan penolakan kini
   disertai rata-rata per pindai (supaya periode dengan jumlah pindai berbeda

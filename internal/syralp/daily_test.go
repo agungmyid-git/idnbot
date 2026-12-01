@@ -106,3 +106,5 @@ func TestSummarizePerScanAveragesAndSmallSampleWarning(t *testing.T) {
 		t.Errorf("24 pindai tidak boleh diberi peringatan:\n%s", out)
 	}
 }
+
+func testNow() time.Time { return time.Date(2026, 12, 2, 14, 0, 0, 0, time.UTC) }

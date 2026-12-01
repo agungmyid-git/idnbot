@@ -4,7 +4,7 @@ Dokumen kerja untuk pemilik dan sesi pengembangan berikutnya. Berisi apa yang
 sudah dibuat, aturan strateginya, keputusan yang sudah diambil, dan rencana
 riset. **Bukan saran keuangan; LP bisa merugikan.**
 
-Status (v0.54.0): **mode bayangan**. IDNBot memantau dan melapor. Tidak ada
+Status (v0.56.0): **mode bayangan**. IDNBot memantau dan melapor. Tidak ada
 tool yang membuka/menutup posisi atau memindahkan dana.
 
 ## 1. Gambaran
@@ -22,8 +22,9 @@ Syra LP" milik pemilik (26 Nov 2026) dan dokumentasi resmi Syra
 | `internal/syralp` | Klien baca-saja + daftar izin tool di kode, pindai/filter, ringkasan harian, klien DexScreener |
 | Tool `syra_lp_read` | Status, wallet, posisi, kolam panas, PnL (daftar tool dikunci di kode) |
 | Tool `syra_lp_scan` | Pindai kolam panas + terapkan filter; hanya menilai dan melapor |
-| Tool `syra_lp_daily` | Ringkasan 24 jam dari riwayat pindai (`tool_calls`), tanpa tabel baru |
-| Jadwal `0 * * * *` | Panggil `syra_lp_scan`; balas persis `[SENYAP]` bila 0 lolos (tanpa pesan) |
+| Tool `syra_lp_daily` | Ringkasan 24 jam dari riwayat pindai (`tool_calls` + tabel `syra_lp_scans`), rata-rata per pindai dan peringatan sampel kecil (< 24 pindai) |
+| Pekerja pindai (v0.56.0) | Pindai tiap 30 menit **tanpa LLM**, catat ke tabel `syra_lp_scans`, kirim pesan hanya bila ada kandidat baru atau 3 galat berturut-turut. Mati dengan `IDNBOT_SYRA_LP_SCAN_EVERY=0` |
+| Jadwal `0 * * * *` (LLM) | Digantikan pekerja di atas; **hapus** agar tidak menggandakan biaya token |
 | Jadwal `0 21 * * *` | Panggil `syra_lp_daily`; selalu lapor |
 | `scheduler.SilentToken` | Hasil tugas yang selesai persis `[SENYAP]` tidak dilaporkan; kegagalan selalu dilaporkan |
 | Skill `syra-lp` | Pengetahuan ringkas agar IDNBot bisa menjelaskan strategi (lihat `docs/skills/syra-lp/`) |
@@ -53,6 +54,20 @@ itu.
 | Gerbang SOL | tolak semua bila SOL turun > 10% / 24 jam (SOL/USDC langsung) | resep (proksi diganti) |
 | Saham | tiruan ticker dan saham tokenisasi dilewati | resep |
 | Rentang | ≈ -18,8% ke bawah, maks -30%; bin = ln(1/(1-d)) / ln(1+binStep/10000); binStep 20 → 104 bin | resep |
+
+### Profil dasar vs luas (v0.56.0)
+
+- **Dasar** (tidak boleh diubah, agar data tetap sebanding): dua pindai 10 teratas
+  (`sort` volume dan tvl_fee), jendela 1 jam.
+- **Luas** (percobaan): tambahan 20 teratas dan daftar tanpa `sort`. Kolam yang
+  hanya muncul di sini diberi label "(luas)" dan dihitung terpisah; aturan
+  filternya sama. Kategori penolakan di laporan harian hanya dari profil dasar.
+- Alasan: hambatan utama adalah gerbang server Syra (fee24j/TVL ≥ 1%) yang tidak
+  bisa dilonggarkan; melonggarkan ambang sendiri tidak mengubah hasil. Yang
+  layak diuji adalah apakah kolam yang lolos gerbang ada di luar 10 teratas.
+- Parameter `limit: 20` dan pindai tanpa `sort` belum terverifikasi terhadap
+  server; bila ditolak, kegagalannya muncul sebagai catatan dan profil dasar
+  tidak terpengaruh.
 
 **Belum diperiksa:** pasca-dump/dekat puncak, wash trading, jeda 24 jam setelah
 stop-loss (butuh penilaian atau status posisi). **Belum ada:** semua aturan
@@ -143,6 +158,8 @@ token kecil dan bergejolak.
 ## 8. Operasi
 
 - Perbarui: dashboard → Tentang → Perbarui sekarang.
+- **v0.56.0 menaikkan skema database ke 17**; IDNBot lama menolak database itu.
+  Untuk kembali ke versi lama, pulihkan cadangan yang dibuat sebelum pembaruan.
 - Rilis otomatis terbit saat `internal/version/version.go` berubah di cabang
   mana pun; **periksa dulu bahwa nomor versi belum dipakai** dan bahwa cabang
   memuat semua isi rilis terakhir, supaya pembaruan tidak menghilangkan fitur.
@@ -153,7 +170,7 @@ token kecil dan bergejolak.
 
 ## 9. Pekerjaan berikutnya (ditunda sampai ada data mode bayangan)
 
-Ledger dan state di database; pindai tanpa LLM (biaya run senyap nol);
-jadwal yang sadar posisi; tool transaksi dengan persetujuan dan batas keras;
+Ledger posisi dan state (riwayat pindai sudah ada sejak v0.56.0); jadwal yang
+sadar posisi; tool transaksi dengan persetujuan dan batas keras;
 pindai ketiga tanpa `sort`; keputusan soal "ukuran penuh" (resep tidak memberi
 angka); usulan perubahan parameter berbasis ledger yang menunggu keputusan pemilik.

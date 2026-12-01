@@ -7,6 +7,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Pindai kolam panas + filter strategi (MODE BAYANGAN: hanya menilai dan
@@ -17,6 +18,9 @@ import (
 //
 // Aturan bersumber dari "Resep Portabel Syra LP" milik pemilik (26 Nov 2026)
 // dan dokumentasi Syra. Angka yang BUKAN dari resep ditandai ASUMSI.
+
+// callGap: jeda antar panggilan lpbot-hot dalam satu pindai (hindari batas laju).
+var callGap = 1200 * time.Millisecond
 
 const solMint = "So11111111111111111111111111111111111111112"
 
@@ -56,6 +60,7 @@ type Config struct {
 	MinBuySellRatio  float64 // ASUMSI: beli tidak kalah jelas dari jual (≥ 0,8)
 	MinMcapUsd       float64 // resep: kapitalisasi > $50 ribu
 	SkipSOLDropBelow float64 // resep: SOL turun > 10% dalam 24 jam → jangan buka
+	Wide             bool    // pencarian luas (profil percobaan berlabel "luas")
 	TargetDepth      float64 // resep: ≈ -18,8% ke bawah
 	MaxDepth         float64 // resep: tidak lebih dalam dari -30%
 }
@@ -65,7 +70,7 @@ func DefaultConfig() Config {
 	return Config{
 		MinTVLUsd: 15000, MinFeeTVL24h: 0.01, MinAPR1h: 0.10, MinTxPer5m: 10,
 		MinVolPerMinUsd: 200, SkipBinStepLTE: 2, SkipH1Below: -5, SkipPumpAbove: 10,
-		MinBuySellRatio: 0.8, MinMcapUsd: 50000, SkipSOLDropBelow: -10, TargetDepth: 0.188, MaxDepth: 0.30,
+		MinBuySellRatio: 0.8, MinMcapUsd: 50000, SkipSOLDropBelow: -10, Wide: true, TargetDepth: 0.188, MaxDepth: 0.30,
 	}
 }
 
@@ -73,6 +78,7 @@ func DefaultConfig() Config {
 type Verdict struct {
 	Pool     Pool
 	Pass     bool
+	Profile  string   // "dasar" atau "luas" (hanya muncul di pencarian luas)
 	Reasons  []string // alasan ditolak (kosong bila lolos)
 	Notes    []string // catatan yang tidak menolak (mis. kapitalisasi tidak andal)
 	Mcap     float64  // 0 = tidak tersedia
@@ -221,9 +227,13 @@ func ParseHot(raw string) ([]Pool, error) {
 	return r.Data.Pools, nil
 }
 
-// Scan memindai dua daftar panas (sort volume dan tvl_fee, jendela 1 jam),
-// menggabungkan kolam unik, lalu menilai tiap kolam. Kegagalan pindai kedua
-// tidak menggagalkan yang pertama (dicatat di notes).
+// Scan memindai daftar panas (jendela 1 jam) dan menilai tiap kolam.
+//
+// Profil "dasar" = dua pindai (sort volume dan tvl_fee, 10 teratas) dan TIDAK
+// pernah diubah, supaya datanya tetap bisa dibandingkan dari waktu ke waktu.
+// Profil "luas" (cfg.Wide) menambah pindai 20 teratas dan pindai tanpa sort;
+// kolam yang hanya muncul di sana diberi label "luas". Aturan filternya sama.
+// Pindai luas bersifat best-effort: kegagalannya hanya dicatat di notes.
 func Scan(ctx context.Context, c *Client, cfg Config) ([]Verdict, []string, error) {
 	return ScanWith(ctx, c, nil, cfg)
 }
@@ -232,26 +242,59 @@ func Scan(ctx context.Context, c *Client, cfg Config) ([]Verdict, []string, erro
 // Kegagalan DexScreener tidak menggagalkan pindai: hanya dicatat, dan
 // pemeriksaan kapitalisasi/h6/SOL dilewati.
 func ScanWith(ctx context.Context, c *Client, dex *Dex, cfg Config) (verdicts []Verdict, notes []string, err error) {
-	seen := map[string]bool{}
+	type spec struct {
+		sort  string
+		limit int
+		wide  bool
+	}
+	specs := []spec{{"volume", 10, false}, {"tvl_fee", 10, false}}
+	if cfg.Wide {
+		specs = append(specs, spec{"volume", 20, true}, spec{"tvl_fee", 20, true}, spec{"", 20, true})
+	}
+	profile := map[string]string{}
 	var pools []Pool
-	for i, sortKey := range []string{"volume", "tvl_fee"} {
-		raw, cerr := c.Call(ctx, "lpbot-hot", map[string]any{"limit": float64(10), "window": "1h", "sort": sortKey})
+	for i, sp := range specs {
+		if i > 0 && callGap > 0 {
+			select {
+			case <-ctx.Done():
+				return nil, nil, ctx.Err()
+			case <-time.After(callGap):
+			}
+		}
+		params := map[string]any{"limit": float64(sp.limit), "window": "1h"}
+		if sp.sort != "" {
+			params["sort"] = sp.sort
+		}
+		raw, cerr := c.Call(ctx, "lpbot-hot", params)
 		var got []Pool
 		if cerr == nil {
 			got, cerr = ParseHot(raw)
 		}
 		if cerr != nil {
-			if i == 0 {
+			switch {
+			case i == 0:
 				return nil, nil, cerr
+			case sp.wide:
+				name := sp.sort
+				if name == "" {
+					name = "bawaan"
+				}
+				notes = append(notes, fmt.Sprintf("pindai luas (sort=%s, %d teratas) gagal: %v", name, sp.limit, cerr))
+			default:
+				notes = append(notes, fmt.Sprintf("pindai sort=%s gagal: %v", sp.sort, cerr))
 			}
-			notes = append(notes, fmt.Sprintf("pindai sort=%s gagal: %v", sortKey, cerr))
 			continue
 		}
 		for _, p := range got {
-			if p.PoolAddress != "" && !seen[p.PoolAddress] {
-				seen[p.PoolAddress] = true
-				pools = append(pools, p)
+			if p.PoolAddress == "" || profile[p.PoolAddress] != "" {
+				continue
 			}
+			if sp.wide {
+				profile[p.PoolAddress] = "luas"
+			} else {
+				profile[p.PoolAddress] = "dasar"
+			}
+			pools = append(pools, p)
 		}
 	}
 	var ext *Ext
@@ -288,6 +331,7 @@ func ScanWith(ctx context.Context, c *Client, dex *Dex, cfg Config) (verdicts []
 	}
 	for _, p := range pools {
 		v := EvaluateWith(p, cfg, ext)
+		v.Profile = profile[p.PoolAddress]
 		if solDrop != "" {
 			v.Reasons = append(v.Reasons, solDrop)
 			v.Pass = false
@@ -306,13 +350,24 @@ func ScanWith(ctx context.Context, c *Client, dex *Dex, cfg Config) (verdicts []
 // Report menyusun ringkasan teks. maxRejected membatasi baris ditolak.
 func Report(vs []Verdict, notes []string, maxRejected int) string {
 	var b strings.Builder
-	pass := 0
+	pass, passBase, passWide := 0, 0, 0
 	for _, v := range vs {
 		if v.Pass {
 			pass++
+			if v.Profile == "luas" {
+				passWide++
+			} else {
+				passBase++
+			}
 		}
 	}
-	fmt.Fprintf(&b, "Pindai Syra LP (jendela 1 jam): %d kolam unik, %d lolos filter.\n", len(vs), pass)
+	fmt.Fprintf(&b, "Pindai Syra LP (jendela 1 jam): %d kolam unik, %d lolos filter (dasar %d, luas %d).\n", len(vs), pass, passBase, passWide)
+	for _, v := range vs {
+		if v.Profile == "luas" {
+			b.WriteString("Keterangan: \"(luas)\" = kolam yang hanya ditemukan pencarian lebih luas (20 teratas / tanpa sort), profil percobaan terpisah; angka profil dasar tetap tidak berubah.\n")
+			break
+		}
+	}
 	if pass > 0 {
 		b.WriteString("\nKANDIDAT (hanya informasi; tidak ada posisi dibuka):\n")
 		for _, v := range vs {
@@ -320,6 +375,7 @@ func Report(vs []Verdict, notes []string, maxRejected int) string {
 				continue
 			}
 			p := v.Pool
+			label := p.PoolName + profileSuffix(v)
 			extra := ""
 			if v.Mcap > 0 {
 				extra += fmt.Sprintf(", mcap $%.0f", v.Mcap)
@@ -328,7 +384,7 @@ func Report(vs []Verdict, notes []string, maxRejected int) string {
 				extra += fmt.Sprintf(", h6 %+.1f%%", v.H6)
 			}
 			fmt.Fprintf(&b, "- %s: TVL $%.0f, vol $%.0f/menit, %.0f tx/5m, APR efektif 1j %.0f%%, fee24j/TVL %.2f%%, beli/jual %.2f, h1 %+.1f%%%s, binStep %.0f, ±%d bin (≈-%.1f%%)\n",
-				p.PoolName, p.TVLUsd, v.VolPerM, v.TxPer5m, v.APR1h*100, v.FeeTVL24*100, v.BuySell, p.PriceChangePct, extra, p.BinStep, v.Bins, 18.8)
+				label, p.TVLUsd, v.VolPerM, v.TxPer5m, v.APR1h*100, v.FeeTVL24*100, v.BuySell, p.PriceChangePct, extra, p.BinStep, v.Bins, 18.8)
 			for _, n := range v.Notes {
 				fmt.Fprintf(&b, "  catatan: %s\n", n)
 			}
@@ -346,7 +402,7 @@ func Report(vs []Verdict, notes []string, maxRejected int) string {
 			fmt.Fprintf(&b, "- … dan %d kolam lain\n", len(vs)-pass-shown)
 			break
 		}
-		fmt.Fprintf(&b, "- %s: %s\n", v.Pool.PoolName, strings.Join(v.Reasons, "; "))
+		fmt.Fprintf(&b, "- %s: %s\n", v.Pool.PoolName+profileSuffix(v), strings.Join(v.Reasons, "; "))
 		shown++
 	}
 	for _, n := range notes {
@@ -354,4 +410,13 @@ func Report(vs []Verdict, notes []string, maxRejected int) string {
 	}
 	b.WriteString("Tidak diperiksa: pasca-dump/dekat puncak, wash trading, jeda 24 jam setelah stop-loss (butuh penilaian atau status posisi).\n")
 	return b.String()
+}
+
+// profileSuffix memberi label " (luas)" pada kolam yang hanya ditemukan oleh
+// pencarian luas; kolam profil dasar tidak diberi label.
+func profileSuffix(v Verdict) string {
+	if v.Profile == "luas" {
+		return " (luas)"
+	}
+	return ""
 }

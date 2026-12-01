@@ -235,3 +235,77 @@ func TestToolCallsSince(t *testing.T) {
 		t.Errorf("CreatedAt salah: %v (umur %v)", recs[0].CreatedAt, age)
 	}
 }
+
+func TestSyraLPScansRoundTripAndPrune(t *testing.T) {
+	st, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.AddSyraLPScan(true, 12, 1, 2, "laporan A"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddSyraLPScan(false, 0, 0, 0, "error: x"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.DB.Exec(`UPDATE syra_lp_scans SET at = datetime('now', '-40 days') WHERE report = 'laporan A'`); err != nil {
+		t.Fatal(err)
+	}
+	recent, err := st.SyraLPScansSince(time.Now().Add(-24 * time.Hour))
+	if err != nil || len(recent) != 1 || recent[0].OK || recent[0].Report != "error: x" {
+		t.Fatalf("pindai 24 jam salah: %+v %v", recent, err)
+	}
+	all, _ := st.SyraLPScansSince(time.Now().Add(-90 * 24 * time.Hour))
+	if len(all) != 2 || !all[0].OK || all[0].Pools != 12 || all[0].PassedBase != 1 || all[0].PassedWide != 2 {
+		t.Fatalf("semua pindai salah: %+v", all)
+	}
+	n, err := st.PruneSyraLPScans(time.Now().Add(-30 * 24 * time.Hour))
+	if err != nil || n != 1 {
+		t.Fatalf("retensi harus menghapus 1 baris: n=%d err=%v", n, err)
+	}
+}
+
+func TestSchemaIs17(t *testing.T) {
+	if LatestSchema != 17 {
+		t.Fatalf("LatestSchema = %d, ingin 17", LatestSchema)
+	}
+}
+
+func TestMigrateFromV16KeepsDataAndAddsScansTable(t *testing.T) {
+	path := t.TempDir() + "/lama.db"
+	st, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.EnsureSession("sess_lama", "dashboard"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddMessage("msg_lama", "sess_lama", "user", "data dari versi lama"); err != nil {
+		t.Fatal(err)
+	}
+	// Meniru database buatan versi 16: tanpa tabel dan baris skema 17.
+	if _, err := st.DB.Exec(`DROP TABLE syra_lp_scans`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.DB.Exec(`DELETE FROM schema_version WHERE version = 17`); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+
+	st2, err := Open(path)
+	if err != nil {
+		t.Fatalf("database v16 harus bisa dibuka dan dimigrasikan: %v", err)
+	}
+	defer st2.Close()
+	var v int
+	if err := st2.DB.QueryRow(`SELECT MAX(version) FROM schema_version`).Scan(&v); err != nil || v != 17 {
+		t.Fatalf("skema harus 17, dapat %d (%v)", v, err)
+	}
+	if err := st2.AddSyraLPScan(true, 1, 0, 0, "ok"); err != nil {
+		t.Fatalf("tabel baru harus bisa dipakai: %v", err)
+	}
+	msgs, err := st2.Messages("sess_lama")
+	if err != nil || len(msgs) != 1 || msgs[0].Content != "data dari versi lama" {
+		t.Fatalf("data lama harus utuh: %+v %v", msgs, err)
+	}
+}

@@ -29,6 +29,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -459,6 +460,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		}
 	}
 	// Syra LP: tool BACA-SAJA (daftar izin dikunci di package syralp).
+	var syraClient *syralp.Client
 	if cfg.SyraLPEnabled {
 		tf := cfg.SyraLPTokenFile
 		if tf == "" {
@@ -466,19 +468,29 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 				tf = filepath.Join(home, ".config", "syra-lp", "session.json")
 			}
 		}
-		if err := tools.RegisterSyraLPTools(toolReg, syralp.New(tf, cfg.SyraLPToken)); err != nil {
+		syraClient = syralp.New(tf, cfg.SyraLPToken)
+		if err := tools.RegisterSyraLPTools(toolReg, syraClient); err != nil {
 			return err
 		}
-		// Ringkasan harian dari riwayat pindai yang sudah tercatat di tool_calls.
+		// Ringkasan harian: gabungan pindai yang dipanggil lewat tool (tool_calls)
+		// dan pindai pekerja tanpa LLM (syra_lp_scans), urut waktu.
 		if err := tools.RegisterSyraLPDaily(toolReg, func(since time.Time) ([]syralp.Run, error) {
 			recs, err := st.ToolCallsSince("syra_lp_scan", since)
 			if err != nil {
 				return nil, err
 			}
-			runs := make([]syralp.Run, 0, len(recs))
+			scans, err := st.SyraLPScansSince(since)
+			if err != nil {
+				return nil, err
+			}
+			runs := make([]syralp.Run, 0, len(recs)+len(scans))
 			for _, r := range recs {
 				runs = append(runs, syralp.Run{At: r.CreatedAt, Output: r.Output, Failed: r.Status != "completed"})
 			}
+			for _, r := range scans {
+				runs = append(runs, syralp.Run{At: r.At, Output: r.Report, Failed: !r.OK})
+			}
+			sort.SliceStable(runs, func(i, j int) bool { return runs[i].At.Before(runs[j].At) })
 			return runs, nil
 		}, scheduler.Location); err != nil {
 			return err
@@ -770,6 +782,20 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 				log.Warn("gagal mengirim alert biaya", "error", err)
 			}
 		}
+	}
+
+	// Syra LP: pekerja pindai tanpa LLM (mode bayangan; biaya run senyap nol).
+	// Mengirim pesan hanya bila ada kandidat baru atau galat berulang.
+	if syraClient != nil && cfg.SyraLPScanEvery > 0 {
+		w := syralp.NewWorker(syraClient, syralp.NewDex(), syralp.DefaultConfig(), cfg.SyraLPScanEvery)
+		w.Log = log
+		w.Notify = hookNotify
+		w.Record = func(r syralp.ScanRecord) error {
+			return st.AddSyraLPScan(r.OK, r.Pools, r.PassedBase, r.PassedWide, r.Report)
+		}
+		w.Prune = func(before time.Time) error { _, err := st.PruneSyraLPScans(before); return err }
+		go w.Run(ctx)
+		log.Info("pekerja pindai Syra LP aktif (mode bayangan)", "interval", cfg.SyraLPScanEvery.String())
 	}
 
 	// Pembaruan otomatis dari GitHub Releases: periksa berkala, kabari

@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestDefault(t *testing.T) {
 	cfg := Default()
@@ -157,5 +160,25 @@ func TestPortExplicit(t *testing.T) {
 	cfg, err := Load()
 	if err != nil || cfg.Port != 47200 || !cfg.PortExplicit {
 		t.Fatalf("port eksplisit: %+v %v", cfg.Port, err)
+	}
+}
+
+func TestSyraLPScanEvery(t *testing.T) {
+	c, err := Load()
+	if err != nil || c.SyraLPScanEvery != 30*time.Minute {
+		t.Fatalf("bawaan harus 30 menit: %v %v", c.SyraLPScanEvery, err)
+	}
+	for in, want := range map[string]time.Duration{"15m": 15 * time.Minute, "1h": time.Hour, "0": 0, "off": 0, "OFF": 0} {
+		t.Setenv("IDNBOT_SYRA_LP_SCAN_EVERY", in)
+		c, err := Load()
+		if err != nil || c.SyraLPScanEvery != want {
+			t.Errorf("%q → %v (err %v), ingin %v", in, c.SyraLPScanEvery, err, want)
+		}
+	}
+	for _, bad := range []string{"abc", "-5m", "30"} {
+		t.Setenv("IDNBOT_SYRA_LP_SCAN_EVERY", bad)
+		if _, err := Load(); err == nil {
+			t.Errorf("%q harus ditolak", bad)
+		}
 	}
 }

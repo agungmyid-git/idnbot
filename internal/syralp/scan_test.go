@@ -155,3 +155,5 @@ func TestReportListsCandidate(t *testing.T) {
 		t.Errorf("laporan kandidat tidak sesuai:\n%s", rep)
 	}
 }
+
+func init() { callGap = 0 } // tes tidak perlu menunggu jeda antar panggilan

@@ -57,6 +57,8 @@ func categorize(reason string) string {
 type parsed struct {
 	pools, passed int
 	ok            bool
+	baseCands     int               // kandidat profil dasar
+	wideCands     int               // kandidat yang hanya ditemukan pencarian luas
 	candidates    []string          // baris kandidat penuh
 	rejectedCats  map[string]int    // kategori → jumlah kolam
 	candNames     map[string]string // nama → baris
@@ -95,7 +97,15 @@ func parseReport(out string) parsed {
 		case "cand":
 			p.candidates = append(p.candidates, name)
 			p.candNames[name] = rest
+			if strings.HasSuffix(name, " (luas)") {
+				p.wideCands++
+			} else {
+				p.baseCands++
+			}
 		case "rej":
+			if strings.HasSuffix(name, " (luas)") {
+				continue // kategori penolakan hanya dari profil dasar (tetap bisa dibandingkan)
+			}
 			seen := map[string]bool{}
 			for _, r := range strings.Split(rest, "; ") {
 				seen[categorize(r)] = true
@@ -125,7 +135,7 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 
 	ok, failed := 0, 0
 	var errs []string
-	scansWithCand, totalPools := 0, 0
+	scansWithCand, scansWithWide, totalPools := 0, 0, 0
 	candCount := map[string]int{}
 	candLast := map[string]string{}
 	cats := map[string]int{}
@@ -157,8 +167,11 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 		}
 		ok++
 		totalPools += p.pools
-		if p.passed > 0 {
+		if p.baseCands > 0 || (p.passed > 0 && p.wideCands == 0) {
 			scansWithCand++
+		}
+		if p.wideCands > 0 {
+			scansWithWide++
 		}
 		for _, n := range p.candidates {
 			candCount[n]++
@@ -174,7 +187,10 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 		len(runs), hours, ok, failed, first.Format("02/01 15:04"), last.Format("02/01 15:04"))
 	if ok > 0 {
 		fmt.Fprintf(&b, "Rata-rata kolam unik per pindai: %.1f.\n", float64(totalPools)/float64(ok))
-		fmt.Fprintf(&b, "Pindai dengan kandidat lolos filter: %d dari %d.\n", scansWithCand, ok)
+		fmt.Fprintf(&b, "Pindai dengan kandidat lolos filter: %d dari %d (profil dasar).\n", scansWithCand, ok)
+		if scansWithWide > 0 {
+			fmt.Fprintf(&b, "Tambahan dari pencarian luas (kolam di luar 10 teratas): ada kandidat di %d pindai.\n", scansWithWide)
+		}
 	}
 	if len(candCount) > 0 {
 		type kv struct {

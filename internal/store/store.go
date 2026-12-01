@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 16
+const LatestSchema = 17
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -278,6 +278,29 @@ func migrate(db *sql.DB) error {
 			}
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (16)`); err != nil {
+			return err
+		}
+	}
+	if version < 17 {
+		// Riwayat pindai Syra LP (riset mode bayangan): satu baris per pindai
+		// oleh pekerja tanpa LLM. Dibaca oleh syra_lp_daily.
+		for _, stmt := range []string{
+			`CREATE TABLE IF NOT EXISTS syra_lp_scans (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				ok INTEGER NOT NULL DEFAULT 1,
+				pools INTEGER NOT NULL DEFAULT 0,
+				passed_base INTEGER NOT NULL DEFAULT 0,
+				passed_wide INTEGER NOT NULL DEFAULT 0,
+				report TEXT NOT NULL DEFAULT ''
+			)`,
+			`CREATE INDEX IF NOT EXISTS idx_syra_lp_scans_at ON syra_lp_scans(at)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v17: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (17)`); err != nil {
 			return err
 		}
 	}
