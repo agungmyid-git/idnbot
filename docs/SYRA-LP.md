@@ -102,6 +102,16 @@ tetap jalan dan laporan menyebut pemeriksaan itu dilewati.
   IDNBot kelak memegang tool transaksi, ia harus memakai wallet berbeda atau
   rutinitas Grok dihentikan lebih dulu.
 - **v0.55.0 ditunda** sampai data mode bayangan beberapa hari terkumpul.
+- **Agent khusus `@syra` dibuat pemilik (1 Des 2026)**, dengan IDNBot sebagai
+  master. Konfigurasi: skill hanya `syra-lp`; tool hanya `syra_lp_read`,
+  `syra_lp_scan`, `syra_lp_daily`, `time_now`, `memory_search`, `memory_save`;
+  memori pribadi; plafon biaya bulanan sendiri. Dipanggil dengan `@syra` di
+  Telegram atau Chat dashboard (satu bot Telegram, tanpa bot terpisah per agent).
+  Catatan desain: `ask_agent` (master → agent) hanya memakai tool berisiko
+  rendah dan tidak bisa memicu persetujuan, jadi transaksi kelak harus dipicu
+  pemilik lewat `@syra` langsung. Jadwal belum bisa diikat ke agent tertentu
+  (tabel `scheduled_tasks` tanpa kolom agent); pindai tanpa LLM akan
+  menyelesaikannya.
 
 ## 6. Rencana riset dan kriteria sukses
 
