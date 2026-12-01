@@ -1,0 +1,226 @@
+package syralp
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Ringkasan harian dari riwayat pindai (keluaran syra_lp_scan yang sudah
+// tercatat tiap jam). Dihitung di kode dari teks laporan yang formatnya kita
+// kendalikan sendiri (lihat Report), bukan ditebak oleh model.
+
+// Run adalah satu pemanggilan syra_lp_scan yang tercatat.
+type Run struct {
+	At     time.Time
+	Output string
+	Failed bool
+}
+
+var summaryRe = regexp.MustCompile(`(\d+) kolam unik, (\d+) lolos filter`)
+
+// reasonCategories memetakan potongan teks alasan ke label ringkas. Urutan
+// penting: yang lebih spesifik lebih dulu.
+var reasonCategories = []struct{ contains, label string }{
+	{"gerbang Syra", "fee24j/TVL < 1% (gerbang Syra)"},
+	{"tiruan ticker", "tiruan ticker saham"},
+	{"saham tokenisasi", "saham tokenisasi"},
+	{"bukan pasangan", "bukan pasangan token/SOL"},
+	{"binStep", "binStep terlalu kecil"},
+	{"rentang", "rentang -18,8% tidak praktis"},
+	{"TVL $", "TVL terlalu kecil"},
+	{"turun 1 jam", "turun 1 jam"},
+	{"lonjakan", "lonjakan 1 jam"},
+	{"APR efektif", "APR efektif 1 jam rendah"},
+	{"transaksi", "transaksi sedikit"},
+	{"volume $", "volume rendah"},
+	{"beli/jual", "beli/jual timpang"},
+}
+
+func categorize(reason string) string {
+	for _, c := range reasonCategories {
+		if strings.Contains(reason, c.contains) {
+			return c.label
+		}
+	}
+	return "lainnya"
+}
+
+type parsed struct {
+	pools, passed int
+	ok            bool
+	candidates    []string          // baris kandidat penuh
+	rejectedCats  map[string]int    // kategori → jumlah kolam
+	candNames     map[string]string // nama → baris
+}
+
+func parseReport(out string) parsed {
+	p := parsed{rejectedCats: map[string]int{}, candNames: map[string]string{}}
+	if m := summaryRe.FindStringSubmatch(out); m != nil {
+		fmt.Sscan(m[1], &p.pools)
+		fmt.Sscan(m[2], &p.passed)
+		p.ok = true
+	}
+	section := ""
+	for _, line := range strings.Split(out, "\n") {
+		line = strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(line, "KANDIDAT"):
+			section = "cand"
+			continue
+		case strings.HasPrefix(line, "DITOLAK"):
+			section = "rej"
+			continue
+		case line == "":
+			section = ""
+			continue
+		}
+		if !strings.HasPrefix(line, "- ") || strings.HasPrefix(line, "- …") {
+			continue
+		}
+		body := strings.TrimPrefix(line, "- ")
+		name, rest, found := strings.Cut(body, ": ")
+		if !found {
+			continue
+		}
+		switch section {
+		case "cand":
+			p.candidates = append(p.candidates, name)
+			p.candNames[name] = rest
+		case "rej":
+			seen := map[string]bool{}
+			for _, r := range strings.Split(rest, "; ") {
+				seen[categorize(r)] = true
+			}
+			for cat := range seen {
+				p.rejectedCats[cat]++
+			}
+		}
+	}
+	return p
+}
+
+// Summarize menyusun laporan harian dari riwayat pindai. hours adalah
+// panjang jendela (jam), dipakai untuk menunjukkan berapa pindai yang
+// seharusnya ada.
+func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string {
+	if loc == nil {
+		loc = time.UTC
+	}
+	now = now.In(loc)
+	var b strings.Builder
+	fmt.Fprintf(&b, "Laporan harian Syra LP (MODE BAYANGAN, tidak ada posisi dibuka) — %d jam terakhir sampai %s.\n", hours, now.Format("02/01 15:04 MST"))
+	if len(runs) == 0 {
+		b.WriteString("Tidak ada pindai tercatat dalam periode ini. Jadwal tiap jam mungkin tidak berjalan; periksa dashboard → Jadwal.\n")
+		return b.String()
+	}
+
+	ok, failed := 0, 0
+	var errs []string
+	scansWithCand, totalPools := 0, 0
+	candCount := map[string]int{}
+	candLast := map[string]string{}
+	cats := map[string]int{}
+	for _, r := range runs {
+		if r.Failed || strings.HasPrefix(strings.TrimSpace(r.Output), "error:") {
+			failed++
+			e := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(r.Output), "error:"))
+			if len(e) > 140 {
+				e = e[:140] + "…"
+			}
+			dup := false
+			for _, x := range errs {
+				if x == e {
+					dup = true
+				}
+			}
+			if !dup && len(errs) < 3 {
+				errs = append(errs, e)
+			}
+			continue
+		}
+		p := parseReport(r.Output)
+		if !p.ok {
+			failed++
+			if len(errs) < 3 {
+				errs = append(errs, "keluaran pindai tidak dikenali")
+			}
+			continue
+		}
+		ok++
+		totalPools += p.pools
+		if p.passed > 0 {
+			scansWithCand++
+		}
+		for _, n := range p.candidates {
+			candCount[n]++
+			candLast[n] = p.candNames[n]
+		}
+		for c, n := range p.rejectedCats {
+			cats[c] += n
+		}
+	}
+
+	first, last := runs[0].At.In(loc), runs[len(runs)-1].At.In(loc)
+	fmt.Fprintf(&b, "Pindai tercatat: %d dari %d jam (berhasil %d, galat %d); pertama %s, terakhir %s.\n",
+		len(runs), hours, ok, failed, first.Format("02/01 15:04"), last.Format("02/01 15:04"))
+	if ok > 0 {
+		fmt.Fprintf(&b, "Rata-rata kolam unik per pindai: %.1f.\n", float64(totalPools)/float64(ok))
+		fmt.Fprintf(&b, "Pindai dengan kandidat lolos filter: %d dari %d.\n", scansWithCand, ok)
+	}
+	if len(candCount) > 0 {
+		type kv struct {
+			k string
+			v int
+		}
+		var l []kv
+		for k, v := range candCount {
+			l = append(l, kv{k, v})
+		}
+		sort.Slice(l, func(i, j int) bool {
+			if l[i].v != l[j].v {
+				return l[i].v > l[j].v
+			}
+			return l[i].k < l[j].k
+		})
+		b.WriteString("Kolam yang pernah lolos (jumlah pindai):\n")
+		for i, e := range l {
+			if i >= 5 {
+				break
+			}
+			fmt.Fprintf(&b, "- %s: %d× (terakhir: %s)\n", e.k, e.v, candLast[e.k])
+		}
+	} else if ok > 0 {
+		b.WriteString("Tidak ada kolam yang lolos filter pada periode ini (diam di SOL).\n")
+	}
+	if len(cats) > 0 {
+		type kv struct {
+			k string
+			v int
+		}
+		var l []kv
+		for k, v := range cats {
+			l = append(l, kv{k, v})
+		}
+		sort.Slice(l, func(i, j int) bool {
+			if l[i].v != l[j].v {
+				return l[i].v > l[j].v
+			}
+			return l[i].k < l[j].k
+		})
+		b.WriteString("Alasan penolakan terbanyak (jumlah kolam × pindai):\n")
+		for i, e := range l {
+			if i >= 5 {
+				break
+			}
+			fmt.Fprintf(&b, "- %s: %d\n", e.k, e.v)
+		}
+	}
+	for _, e := range errs {
+		fmt.Fprintf(&b, "Galat: %s\n", e)
+	}
+	b.WriteString("Catatan: kapitalisasi pasar, tren 6 jam, dan gerbang SOL -10%/24 jam tidak diperiksa (data tidak tersedia).\n")
+	return b.String()
+}

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/policy"
@@ -133,5 +134,28 @@ func TestSyraLPToolsRegistered(t *testing.T) {
 		if tl.Risk() != policy.RiskLow {
 			t.Errorf("%s harus berisiko rendah (baca-saja)", name)
 		}
+	}
+}
+
+func TestSyraLPDailyTool(t *testing.T) {
+	reg := NewRegistry()
+	called := false
+	src := func(since time.Time) ([]syralp.Run, error) {
+		called = true
+		if d := time.Since(since); d < 23*time.Hour || d > 25*time.Hour {
+			t.Errorf("jendela harus 24 jam, dapat %v", d)
+		}
+		return nil, nil
+	}
+	if err := RegisterSyraLPDaily(reg, src, time.UTC); err != nil {
+		t.Fatal(err)
+	}
+	tl, err := reg.Get("syra_lp_daily")
+	if err != nil || tl.Risk() != policy.RiskLow {
+		t.Fatalf("tool harus ada dan berisiko rendah: %v", err)
+	}
+	out, err := tl.Execute(context.Background(), nil)
+	if err != nil || !called || !strings.Contains(out, "Tidak ada pindai tercatat") {
+		t.Errorf("Execute: %q %v", out, err)
 	}
 }

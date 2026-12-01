@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.53.0
+- **Syra LP — laporan harian**: tool `syra_lp_daily` meringkas pindai 24 jam
+  terakhir dari riwayat tool call (tanpa tabel baru): jumlah pindai tercatat,
+  kandidat yang pernah lolos, alasan penolakan terbanyak, dan galat. Dihitung
+  di kode; bila tidak ada pindai tercatat, laporan memperingatkan bahwa jadwal
+  mungkin tidak berjalan.
+
 ## 0.52.0
 - **Syra LP — pemindai mode bayangan**: tool `syra_lp_scan` memindai kolam panas
   (jendela 1 jam, dua pindaian: volume dan tvl_fee) lalu menerapkan filter di

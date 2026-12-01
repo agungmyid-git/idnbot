@@ -201,3 +201,37 @@ func TestListSessionSummaries(t *testing.T) {
 		t.Fatalf("pesan: %+v", msgs)
 	}
 }
+
+func TestToolCallsSince(t *testing.T) {
+	st, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.CreateTask("task_1", "scheduler", "p", 1); err != nil {
+		t.Fatal(err)
+	}
+	for i, tc := range []struct{ id, tool, out, age string }{
+		{"a", "syra_lp_scan", "lama", "-30 hours"},
+		{"b", "syra_lp_scan", "baru1", "-2 hours"},
+		{"c", "syra_lp_scan", "baru2", "-1 hours"},
+		{"d", "echo", "lain", "-1 hours"},
+	} {
+		if err := st.AddToolCall("tc_"+tc.id, "task_1", tc.tool, "k"+tc.id, "{}", tc.out, "completed"); err != nil {
+			t.Fatal(i, err)
+		}
+		if _, err := st.DB.Exec(`UPDATE tool_calls SET created_at = datetime('now', ?) WHERE id = ?`, tc.age, "tc_"+tc.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	recs, err := st.ToolCallsSince("syra_lp_scan", time.Now().Add(-24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recs) != 2 || recs[0].Output != "baru1" || recs[1].Output != "baru2" {
+		t.Fatalf("hasil salah: %+v", recs)
+	}
+	if age := time.Since(recs[0].CreatedAt); age < 100*time.Minute || age > 140*time.Minute {
+		t.Errorf("CreatedAt salah: %v (umur %v)", recs[0].CreatedAt, age)
+	}
+}

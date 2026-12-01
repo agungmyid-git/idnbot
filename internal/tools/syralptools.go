@@ -75,3 +75,38 @@ func (t syraLPReadTool) Execute(ctx context.Context, args map[string]any) (strin
 	}
 	return clipText(out, 7800), nil
 }
+
+// RunSource mengambil riwayat pindai (keluaran syra_lp_scan) sejak waktu tertentu.
+type RunSource func(since time.Time) ([]syralp.Run, error)
+
+// syraLPDailyTool meringkas pindai 24 jam terakhir dari riwayat tool call.
+type syraLPDailyTool struct {
+	src RunSource
+	loc *time.Location
+	now func() time.Time
+}
+
+// RegisterSyraLPDaily mendaftarkan tool ringkasan harian Syra LP.
+func RegisterSyraLPDaily(reg *Registry, src RunSource, loc *time.Location) error {
+	return reg.Register(syraLPDailyTool{src: src, loc: loc, now: time.Now})
+}
+
+func (syraLPDailyTool) Name() string { return "syra_lp_daily" }
+func (syraLPDailyTool) Description() string {
+	return "Ringkasan harian pindai Syra LP (24 jam terakhir) dari riwayat pindai tiap jam: jumlah pindai, kandidat yang pernah lolos, " +
+		"alasan penolakan terbanyak, dan galat. Dihitung di kode dari data tercatat. MODE BAYANGAN, tidak membuka posisi. " +
+		"Sampaikan apa adanya; jangan mengarang angka."
+}
+func (syraLPDailyTool) Risk() policy.Risk          { return policy.RiskLow }
+func (syraLPDailyTool) Timeout() time.Duration     { return 30 * time.Second }
+func (syraLPDailyTool) MaxOutputBytes() int        { return 6000 }
+func (syraLPDailyTool) Parameters() map[string]any { return ObjectSchema(map[string][2]string{}) }
+func (t syraLPDailyTool) Execute(_ context.Context, _ map[string]any) (string, error) {
+	const hours = 24
+	now := t.now()
+	runs, err := t.src(now.Add(-hours * time.Hour))
+	if err != nil {
+		return "", err
+	}
+	return clipText(syralp.Summarize(runs, t.loc, now, hours), 5800), nil
+}

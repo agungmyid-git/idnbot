@@ -469,6 +469,20 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		if err := tools.RegisterSyraLPTools(toolReg, syralp.New(tf, cfg.SyraLPToken)); err != nil {
 			return err
 		}
+		// Ringkasan harian dari riwayat pindai yang sudah tercatat di tool_calls.
+		if err := tools.RegisterSyraLPDaily(toolReg, func(since time.Time) ([]syralp.Run, error) {
+			recs, err := st.ToolCallsSince("syra_lp_scan", since)
+			if err != nil {
+				return nil, err
+			}
+			runs := make([]syralp.Run, 0, len(recs))
+			for _, r := range recs {
+				runs = append(runs, syralp.Run{At: r.CreatedAt, Output: r.Output, Failed: r.Status != "completed"})
+			}
+			return runs, nil
+		}, scheduler.Location); err != nil {
+			return err
+		}
 	}
 	// Server MCP: tool dari server didaftarkan saat mulai (paralel, maks 20 dtk).
 	mcpEnvVars := mcpEnv(filepath.Dir(cfg.DBPath))
