@@ -246,6 +246,7 @@ window.IDN_EN = {
     'Memakai model AI mana pun (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), mengingat konteks, memakai skill dan tool, serta naik ke model yang lebih kuat bila tugas sulit.': 'Uses any AI model (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), remembers context, uses skills and tools, and steps up to a stronger model for hard tasks.',
     'Diatur sepenuhnya dari browser: setup beberapa menit, tanpa menyunting berkas. Berjalan di latar dan menyala otomatis.': 'Configured entirely from the browser: setup takes minutes, no file editing. Runs in the background and starts automatically.',
     'Lihat semua': 'Show all',
+    'Tentang': 'About',
     '🔔 Perlu perhatianmu': '🔔 Needs your attention', 'Persetujuan': 'Approval', 'Sekarang': 'Now', 'Perbarui': 'Update', 'Lihat Sistem': 'View System',
     'Selamat pagi': 'Good morning', 'Selamat siang': 'Good afternoon', 'Selamat sore': 'Good afternoon', 'Selamat malam': 'Good evening',
     'IDNBot siap membantu — mengobrol, mengingat, dan mengerjakan tugas untukmu, 24 jam.': 'IDNBot is ready to help — chatting, remembering, and getting things done for you, 24/7.',

@@ -123,10 +123,10 @@ Buka `http://localhost:47200`. Menu di kiri:
 | **Model AI** | Penyedia dan model per tier, beserta harga |
 | **Sistem** | CPU, RAM, disk, suhu, riwayat 30 hari, pemeriksaan kesehatan, peringatan Telegram, **Data & cadangan**, akses dari luar |
 | **Pengaturan** | Bot Telegram, pemilik, plafon biaya, mode ringan |
-| **Tentang IDNBot** | Penjelasan setiap fitur, versi, dan **Pembaruan** |
+| **Tentang** | Penjelasan setiap fitur, versi, dan **Pembaruan** |
 
 Di kiri bawah: status IDNBot, tombol **Gelap/Terang**, tombol bahasa
-**🇬🇧 EN / 🇮🇩 ID**, dan **Hentikan**. Menu samping bisa **diringkas** agar
+**🇬🇧 EN / 🇮🇩 ID**, **Keluar** (bila masuk lewat browser), dan **Hentikan**. Menu samping bisa **diringkas** agar
 halaman lebih lebar: arahkan kursor ke menu lalu klik **«** — menu menjadi
 jalur ikon (nama menu muncul saat kursor diarahkan); lebarkan lagi dengan **»**.
 

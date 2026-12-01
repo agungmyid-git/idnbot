@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.50.2
+- Bagian bawah menu samping dirapikan: **Tentang** kini menu biasa tepat di
+  bawah Pengaturan; status "IDNBot berjalan" di tengah; **Keluar** menjadi
+  tombol di samping **Hentikan**; "dikembangkan oleh" paling bawah dengan
+  huruf lebih kecil. Saat menu diringkas, bagian bawah disembunyikan dan
+  Tentang tetap terlihat sebagai ikon.
+
 ## 0.50.1
 - Menu samping kini **diringkas menjadi jalur ikon** (lebar 68 px) alih-alih
   disembunyikan total: logo dan ikon menu tetap terlihat, nama menu muncul

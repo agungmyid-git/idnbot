@@ -115,10 +115,10 @@ Open `http://localhost:47200`. Menus on the left:
 | **AI Models** | Providers and models per tier, with prices |
 | **System** | CPU, RAM, disk, temperature, 30-day history, health checks, Telegram alerts, **Data & backups**, remote access |
 | **Settings** | Telegram bot, owner, cost cap, light mode |
-| **About IDNBot** | Every feature explained, version, and **Updates** |
+| **About** | Every feature explained, version, and **Updates** |
 
 Bottom left: IDNBot status, the **Dark/Light** button, the **🇬🇧 EN / 🇮🇩 ID**
-language button, and **Stop**. You can **collapse** the sidebar for a wider page:
+language button, **Sign out** (when signed in from a browser), and **Stop**. You can **collapse** the sidebar for a wider page:
 hover over it and click **«** — it becomes an icon rail (menu names appear on hover);
 expand it again with **»**.
 

@@ -95,7 +95,7 @@ h1, h2, h3 { line-height: 1.25; }
 .nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .nav .ico { width: 20px; text-align: center; font-size: 16px; }
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
-.status-line { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 2px 8px; }
+.status-line { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 2px 8px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
 .sidebar-foot .row { gap: 6px; }
@@ -114,11 +114,12 @@ h1, h2, h3 { line-height: 1.25; }
   html.nav-hidden .brand > div { display: none; }
   html.nav-hidden .nav a { justify-content: center; padding: 10px 0; font-size: 0; gap: 0; }
   html.nav-hidden .nav .ico { font-size: 18px; width: auto; }
-  html.nav-hidden .sidebar-foot .status-line, html.nav-hidden .sidebar-foot .row, html.nav-hidden .sidebar-foot .foot-links { display: none; }
+  html.nav-hidden .sidebar-foot { display: none; }
   html.nav-hidden .nav-hide { opacity: 1; }
 }
 .sidebar-foot .nav { margin: -4px 0 2px; }
-.credit { font-size: 11px; color: var(--muted); text-decoration: none; text-align: center; padding-top: 2px; }
+.credit { display: block; font-size: 10px; color: var(--muted); opacity: .8; text-decoration: none; text-align: center; padding-top: 4px; margin-top: 2px; }
+.sidebar-foot #install-btn { align-self: center; }
 .credit:hover { color: var(--accent); }
 
 .main { padding: 28px 32px 64px; min-width: 0; }
@@ -254,7 +255,7 @@ tr:last-child td { border-bottom: 0; }
 .md th, .md td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
 .md th { background: var(--surface-2); text-transform: none; letter-spacing: 0; color: var(--text); font-size: 1em; }
 html.i18n-pending .main, html.i18n-pending .sidebar { visibility: hidden; }
-.upd-link { display: block; margin: -2px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--warn); text-decoration: none; }
+.upd-link { display: block; text-align: center; margin: -2px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--warn); text-decoration: none; }
 .upd-link:hover { text-decoration: underline; }
 .tg-login { display: grid; gap: 10px; margin: 6px 0 12px; text-align: left; }
 .tg-login .tg-send { width: 100%; }

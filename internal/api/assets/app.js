@@ -68,6 +68,7 @@
     { href: '/models', ico: '🧠', label: 'Model AI' },
     { href: '/system', ico: '🖥️', label: 'Sistem' },
     { href: '/setup', ico: '⚙️', label: 'Pengaturan' },
+    { href: '/about', ico: 'ℹ️', label: 'Tentang' },
   ];
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const el = document.getElementById('sidebar');
@@ -87,14 +88,13 @@
       '<button class="icon nav-hide" id="nav-hide"></button>' +
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="sidebar-foot">' +
-      '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + ' title="Tentang IDNBot"><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
       '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
-      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🌐 ID' : '🌐 EN') + '</button>' +
+      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🌐 ID' : '🌐 EN') + '</button></div>' +
+      '<div class="row"><button class="ghost small hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
-      '<div class="foot-links"><button class="linkish hidden" id="install-btn" title="Pasang dashboard sebagai aplikasi">📲 Pasang aplikasi</button>' +
-      '<button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
-      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a></div>' +
+      '<button class="linkish hidden" id="install-btn" title="Pasang dashboard sebagai aplikasi">📲 Pasang aplikasi</button>' +
+      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
     // Lipat menu menjadi jalur ikon (logo & ikon tetap terlihat).
