@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.49.0
+- **Syra LP (baca-saja)**: tool `syra_lp_read` untuk memantau wallet LP Syra di
+  Solana — saldo & alamat, posisi, pindai kolam panas, ringkasan PnL. Aktif
+  hanya bila `IDNBOT_SYRA_LP=1`; token dibaca dari
+  `~/.config/syra-lp/session.json` (izin 600) atau `IDNBOT_SYRA_LP_TOKEN`
+  (`IDNBOT_SYRA_LP_TOKEN_FILE` untuk lokasi lain).
+- Aman: daftar tool dikunci di kode dan hanya berisi tool baca; tidak ada
+  buka/tutup posisi, swap, penarikan, atau payout. Parameter divalidasi,
+  token tidak pernah diterima dari model dan disamarkan dari keluaran.
+
 ## 0.48.2
 - Halaman Tentang IDNBot dibuat ringkas: prinsip jadi label kecil di atas,
   Pembaruan & informasi versi digabung, "Baru-baru ini" menampilkan 6 terbaru
