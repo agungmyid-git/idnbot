@@ -38,7 +38,7 @@ func (syraLPScanTool) Timeout() time.Duration     { return 120 * time.Second }
 func (syraLPScanTool) MaxOutputBytes() int        { return 8000 }
 func (syraLPScanTool) Parameters() map[string]any { return ObjectSchema(map[string][2]string{}) }
 func (t syraLPScanTool) Execute(ctx context.Context, _ map[string]any) (string, error) {
-	vs, notes, err := syralp.Scan(ctx, t.c, syralp.DefaultConfig())
+	vs, notes, err := syralp.ScanWith(ctx, t.c, syralp.NewDex(), syralp.DefaultConfig())
 	if err != nil {
 		return "", err
 	}

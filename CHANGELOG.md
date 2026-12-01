@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.54.0
+- **Syra LP — sumber data tambahan (DexScreener, publik, tanpa kunci)**: pemindai
+  kini memeriksa kapitalisasi pasar (> $50 ribu), tren 6 jam, dan gerbang SOL
+  turun > 10% dalam 24 jam, yang sebelumnya "tidak diperiksa". Aturan turun
+  1 jam kini sesuai resep (h1 < -5% **dan** h6 negatif; h6 positif dianggap
+  pantulan). Kapitalisasi yang lebih kecil dari TVL kolam dianggap data tidak
+  andal (aset bungkus seperti ZEC) — dicatat, tidak menolak.
+- Aman bila DexScreener gagal: pindai tetap jalan, dan laporan menyebut bahwa
+  kapitalisasi, h6, dan gerbang SOL tidak diperiksa. Tetap mode bayangan.
+
 ## 0.53.0
 - **Syra LP — laporan harian**: tool `syra_lp_daily` meringkas pindai 24 jam
   terakhir dari riwayat tool call (tanpa tabel baru): jumlah pindai tercatat,

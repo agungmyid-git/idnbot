@@ -31,6 +31,8 @@ var reasonCategories = []struct{ contains, label string }{
 	{"binStep", "binStep terlalu kecil"},
 	{"rentang", "rentang -18,8% tidak praktis"},
 	{"TVL $", "TVL terlalu kecil"},
+	{"SOL turun", "SOL turun >10%/24 jam (gerbang SOL)"},
+	{"kapitalisasi", "kapitalisasi terlalu kecil"},
 	{"turun 1 jam", "turun 1 jam"},
 	{"lonjakan", "lonjakan 1 jam"},
 	{"APR efektif", "APR efektif 1 jam rendah"},
@@ -221,6 +223,6 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 	for _, e := range errs {
 		fmt.Fprintf(&b, "Galat: %s\n", e)
 	}
-	b.WriteString("Catatan: kapitalisasi pasar, tren 6 jam, dan gerbang SOL -10%/24 jam tidak diperiksa (data tidak tersedia).\n")
+	b.WriteString("Catatan: pasca-dump/dekat puncak, wash trading, dan jeda setelah stop-loss tidak diperiksa.\n")
 	return b.String()
 }
