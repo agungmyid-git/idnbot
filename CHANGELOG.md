@@ -8,6 +8,13 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.55.0
+- **Syra LP — ringkasan harian lebih jujur**: tiap alasan penolakan kini
+  disertai rata-rata per pindai (supaya periode dengan jumlah pindai berbeda
+  bisa dibandingkan), dan muncul peringatan bila pindai berhasil < 24 bahwa
+  datanya terlalu sedikit untuk menyimpulkan tren. Dipicu temuan bahwa model
+  membandingkan jumlah mentah antar periode dan menyimpulkan "aktivitas melemah".
+
 ## 0.54.0
 - **Syra LP — sumber data tambahan (DexScreener, publik, tanpa kunci)**: pemindai
   kini memeriksa kapitalisasi pasar (> $50 ribu), tren 6 jam, dan gerbang SOL
