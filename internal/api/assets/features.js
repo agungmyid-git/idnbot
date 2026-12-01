@@ -564,7 +564,7 @@ window.IDN_FEATURES = [
 
 // Fitur baru per rilis (terbaru dulu) — dipakai Beranda & Tentang IDNBot.
 window.IDN_NEWS = [
-  ['0.50', 'costs', { id: 'Beranda baru, menu Pemakaian, dan menu samping yang bisa disembunyikan', en: 'New Home, a Usage menu, and a sidebar you can hide' }],
+  ['0.50', 'costs', { id: 'Beranda baru, menu Pemakaian, dan menu samping yang bisa diringkas', en: 'New Home, a Usage menu, and a collapsible sidebar' }],
   ['0.49', 'skills', { id: 'Belajar dari pengalaman: skill baru & perbaikan skill setelah tugas', en: 'Learning from experience: new skills & skill fixes after tasks' }],
   ['0.48', 'whatsapp', { id: 'Mengobrol lewat WhatsApp resmi (Cloud API)', en: 'Chat via official WhatsApp (Cloud API)' }],
   ['0.47', 'security', { id: 'Pengguna lain (keluarga/tim) dengan mode tamu yang terpisah', en: 'Other users (family/team) with separate guest mode' }],

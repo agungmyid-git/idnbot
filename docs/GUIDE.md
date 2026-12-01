@@ -118,8 +118,9 @@ Open `http://localhost:47200`. Menus on the left:
 | **About IDNBot** | Every feature explained, version, and **Updates** |
 
 Bottom left: IDNBot status, the **Dark/Light** button, the **🇬🇧 EN / 🇮🇩 ID**
-language button, and **Stop**. You can hide the sidebar for a wider page:
-hover over it and click **«**; bring it back with the **☰** button at the top left.
+language button, and **Stop**. You can **collapse** the sidebar for a wider page:
+hover over it and click **«** — it becomes an icon rail (menu names appear on hover);
+expand it again with **»**.
 
 ## 4. Chatting: Telegram and Chat
 

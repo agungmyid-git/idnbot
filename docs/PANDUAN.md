@@ -126,9 +126,9 @@ Buka `http://localhost:47200`. Menu di kiri:
 | **Tentang IDNBot** | Penjelasan setiap fitur, versi, dan **Pembaruan** |
 
 Di kiri bawah: status IDNBot, tombol **Gelap/Terang**, tombol bahasa
-**🇬🇧 EN / 🇮🇩 ID**, dan **Hentikan**. Menu samping bisa disembunyikan agar
-halaman lebih lebar: arahkan kursor ke menu lalu klik **«**; tampilkan lagi
-dengan tombol **☰** di pojok kiri atas.
+**🇬🇧 EN / 🇮🇩 ID**, dan **Hentikan**. Menu samping bisa **diringkas** agar
+halaman lebih lebar: arahkan kursor ke menu lalu klik **«** — menu menjadi
+jalur ikon (nama menu muncul saat kursor diarahkan); lebarkan lagi dengan **»**.
 
 ## 4. Mengobrol: Telegram dan Chat
 

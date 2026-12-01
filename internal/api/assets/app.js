@@ -79,15 +79,15 @@
     el.className = 'sidebar';
     const nav = NAV.map(n => {
       const active = (n.href === '/' ? path === '/' : path.startsWith(n.href)) ? ' class="active" aria-current="page"' : '';
-      return '<a href="' + n.href + '"' + active + '><span class="ico">' + n.ico + '</span>' + n.label + '</a>';
+      return '<a href="' + n.href + '"' + active + ' title="' + n.label + '"><span class="ico">' + n.ico + '</span>' + n.label + '</a>';
     }).join('');
     el.innerHTML =
       '<a class="brand" href="/"><img class="logo" src="/assets/logo.png" alt=""><div><b>IDNBot</b><span class="tagline">Ultralight · Supersmart · Effortless</span></div></a>' +
       '<button class="icon menu-btn" id="menu-btn" aria-label="Menu">☰</button>' +
-      '<button class="icon nav-hide" id="nav-hide" title="Sembunyikan menu" aria-label="Sembunyikan menu">«</button>' +
+      '<button class="icon nav-hide" id="nav-hide"></button>' +
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="sidebar-foot">' +
-      '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
+      '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + ' title="Tentang IDNBot"><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
       '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
       '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🌐 ID' : '🌐 EN') + '</button>' +
@@ -97,12 +97,16 @@
       '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a></div>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
-    document.getElementById('nav-hide').onclick = () => setNav(true);
-    const show = document.createElement('button');
-    show.className = 'icon nav-show'; show.id = 'nav-show'; show.textContent = '☰';
-    show.title = 'Tampilkan menu'; show.setAttribute('aria-label', 'Tampilkan menu');
-    show.onclick = () => setNav(false);
-    el.after(show);
+    // Lipat menu menjadi jalur ikon (logo & ikon tetap terlihat).
+    const nh = document.getElementById('nav-hide');
+    const syncNav = () => {
+      const c = root.classList.contains('nav-hidden');
+      nh.textContent = c ? '»' : '«';
+      nh.title = c ? 'Lebarkan menu' : 'Ringkas menu';
+      nh.setAttribute('aria-label', nh.title);
+    };
+    nh.onclick = () => { setNav(!root.classList.contains('nav-hidden')); syncNav(); };
+    syncNav();
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     setTheme(root.dataset.theme);
     const ib = document.getElementById('install-btn');

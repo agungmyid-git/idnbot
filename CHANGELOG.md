@@ -8,6 +8,12 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.50.1
+- Menu samping kini **diringkas menjadi jalur ikon** (lebar 68 px) alih-alih
+  disembunyikan total: logo dan ikon menu tetap terlihat, nama menu muncul
+  sebagai tooltip, tombol « / » di tepi menu untuk meringkas atau
+  melebarkan. Pilihan tetap diingat per browser; tampilan HP tidak berubah.
+
 ## 0.50.0
 - **Beranda baru — halaman sambutan**: sapaan sesuai waktu, status IDNBot &
   Telegram, tombol cepat (Chat, Misi, Jadwal, Pemakaian), fitur unggulan
