@@ -19,6 +19,10 @@ type Run struct {
 	Failed bool
 }
 
+// minScansForTrend: di bawah jumlah ini ringkasan tidak boleh dipakai untuk
+// menyimpulkan tren (dua hari pertama jadwal tiap jam = 24 pindai).
+const minScansForTrend = 24
+
 var summaryRe = regexp.MustCompile(`(\d+) kolam unik, (\d+) lolos filter`)
 
 // reasonCategories memetakan potongan teks alasan ke label ringkas. Urutan
@@ -212,16 +216,19 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 			}
 			return l[i].k < l[j].k
 		})
-		b.WriteString("Alasan penolakan terbanyak (jumlah kolam × pindai):\n")
+		b.WriteString("Alasan penolakan terbanyak (jumlah kolam × pindai; angka dalam kurung = rata-rata per pindai, gunakan ini untuk membandingkan periode):\n")
 		for i, e := range l {
 			if i >= 5 {
 				break
 			}
-			fmt.Fprintf(&b, "- %s: %d\n", e.k, e.v)
+			fmt.Fprintf(&b, "- %s: %d (%.1f per pindai)\n", e.k, e.v, float64(e.v)/float64(ok))
 		}
 	}
 	for _, e := range errs {
 		fmt.Fprintf(&b, "Galat: %s\n", e)
+	}
+	if ok < minScansForTrend {
+		fmt.Fprintf(&b, "Peringatan: baru %d pindai berhasil; terlalu sedikit untuk menyimpulkan tren atau perubahan kondisi pasar (perlu minimal %d). Jangan menafsirkan selisih antar periode.\n", ok, minScansForTrend)
 	}
 	b.WriteString("Catatan: pasca-dump/dekat puncak, wash trading, dan jeda setelah stop-loss tidak diperiksa.\n")
 	return b.String()

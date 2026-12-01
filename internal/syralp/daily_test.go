@@ -82,3 +82,27 @@ func TestCategorizeCoversAllReasons(t *testing.T) {
 		}
 	}
 }
+
+func TestSummarizePerScanAveragesAndSmallSampleWarning(t *testing.T) {
+	real, _ := ParseHot(realHot)
+	rej := reportFor(t, real...) // 4 kolam, semua gagal gerbang Syra
+	now := time.Date(2026, 12, 1, 14, 0, 0, 0, time.UTC)
+	var runs []Run
+	for i := 0; i < 3; i++ {
+		runs = append(runs, Run{At: now.Add(time.Duration(-i) * time.Hour), Output: rej})
+	}
+	out := Summarize(runs, time.UTC, now, 24)
+	if !strings.Contains(out, "gerbang Syra): 12 (4.0 per pindai)") {
+		t.Errorf("rata-rata per pindai tidak ada:\n%s", out)
+	}
+	if !strings.Contains(out, "Peringatan: baru 3 pindai berhasil") || !strings.Contains(out, "Jangan menafsirkan selisih") {
+		t.Errorf("peringatan sampel kecil tidak ada:\n%s", out)
+	}
+	// 24 pindai atau lebih: tanpa peringatan
+	for len(runs) < 24 {
+		runs = append(runs, Run{At: now, Output: rej})
+	}
+	if out := Summarize(runs, time.UTC, now, 24); strings.Contains(out, "Peringatan: baru") {
+		t.Errorf("24 pindai tidak boleh diberi peringatan:\n%s", out)
+	}
+}
