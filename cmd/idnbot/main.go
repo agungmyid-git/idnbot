@@ -492,7 +492,22 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			}
 			sort.SliceStable(runs, func(i, j int) bool { return runs[i].At.Before(runs[j].At) })
 			return runs, nil
-		}, scheduler.Location); err != nil {
+		}, scheduler.Location, func(since time.Time) ([]syralp.TrackRow, error) {
+			rows, err := st.SyraLPTrackRows(since)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]syralp.TrackRow, 0, len(rows))
+			for _, r := range rows {
+				tr := syralp.TrackRow{ID: r.ID, PoolName: r.PoolName, Profile: r.Profile, Flagged: r.Flags != "",
+					FirstSeen: r.FirstSeen, EntryPrice: r.EntryPrice, Bins: r.Bins}
+				for _, sn := range r.Snaps {
+					tr.Snaps = append(tr.Snaps, syralp.TrackSnap{HorizonMin: sn.HorizonMin, Price: sn.Price, Liquid: sn.Liquid})
+				}
+				out = append(out, tr)
+			}
+			return out, nil
+		}); err != nil {
 			return err
 		}
 	}
@@ -787,8 +802,30 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	// Syra LP: pekerja pindai tanpa LLM (mode bayangan; biaya run senyap nol).
 	// Mengirim pesan hanya bila ada kandidat baru atau galat berulang.
 	if syraClient != nil && cfg.SyraLPScanEvery > 0 {
-		w := syralp.NewWorker(syraClient, syralp.NewDex(), syralp.DefaultConfig(), cfg.SyraLPScanEvery)
+		dex := syralp.NewDex()
+		w := syralp.NewWorker(syraClient, dex, syralp.DefaultConfig(), cfg.SyraLPScanEvery)
 		w.Log = log
+		// Pelacak kandidat: catat kandidat baru dan ikuti +1/+6/+24 jam.
+		w.TrackSeen = st.SyraLPCandidateSeen
+		w.TrackNew = func(c syralp.NewCandidate) error {
+			_, err := st.AddSyraLPCandidate(store.SyraLPCandidate{PoolAddress: c.PoolAddress, PoolName: c.PoolName, BaseMint: c.BaseMint,
+				Profile: c.Profile, Flags: c.Flags, EntryPrice: c.EntryPrice, EntryLiquid: c.EntryLiquid, Bins: c.Bins})
+			return err
+		}
+		w.TrackDue = func(now time.Time, hs []int, late time.Duration) ([]syralp.DueSnap, error) {
+			ds, err := st.DueSyraLPSnaps(now, hs, late)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]syralp.DueSnap, 0, len(ds))
+			for _, d := range ds {
+				out = append(out, syralp.DueSnap{ID: d.ID, PoolAddress: d.PoolAddress, BaseMint: d.BaseMint, HorizonMin: d.HorizonMin})
+			}
+			return out, nil
+		}
+		w.TrackSnap = st.AddSyraLPSnap
+		w.Quotes = dex.PoolPairs
+		w.PruneTrack = func(before time.Time) error { _, err := st.PruneSyraLPCandidates(before); return err }
 		w.Notify = hookNotify
 		w.Record = func(r syralp.ScanRecord) error {
 			return st.AddSyraLPScan(r.OK, r.Pools, r.PassedBase, r.PassedWide, r.Report)

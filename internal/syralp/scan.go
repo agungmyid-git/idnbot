@@ -22,6 +22,13 @@ import (
 // callGap: jeda antar panggilan lpbot-hot dalam satu pindai (hindari batas laju).
 var callGap = 1200 * time.Millisecond
 
+// nowFn dapat diganti di tes.
+var nowFn = time.Now
+
+func hoursSince(ms int64) float64 {
+	return nowFn().Sub(time.UnixMilli(ms)).Hours()
+}
+
 const solMint = "So11111111111111111111111111111111111111112"
 
 // Pool adalah satu baris hasil lpbot-hot.
@@ -61,6 +68,14 @@ type Config struct {
 	MinMcapUsd       float64 // resep: kapitalisasi > $50 ribu
 	SkipSOLDropBelow float64 // resep: SOL turun > 10% dalam 24 jam → jangan buka
 	Wide             bool    // pencarian luas (profil percobaan berlabel "luas")
+	// Penanda risiko pada kandidat (informasi, TIDAK menolak). Ambangnya ASUMSI
+	// dan masih diuji terhadap hasil pelacak kandidat.
+	FlagMicroTxUsd   float64 // rata-rata $/transaksi di bawah ini = transaksi mikro (curiga bot/wash)
+	FlagNewPoolHours float64 // umur pool/token di bawah ini = baru
+	FlagReboundH6    float64 // h6 <= nilai ini DAN h1 >= FlagReboundH1 = pantulan setelah dump
+	FlagReboundH1    float64
+	FlagPumpH6       float64 // h6 >= nilai ini = baru pump
+	FlagAPRAbove     float64 // APR efektif 1 jam (rasio) di atas ini = tidak wajar
 	TargetDepth      float64 // resep: ≈ -18,8% ke bawah
 	MaxDepth         float64 // resep: tidak lebih dalam dari -30%
 }
@@ -70,26 +85,31 @@ func DefaultConfig() Config {
 	return Config{
 		MinTVLUsd: 15000, MinFeeTVL24h: 0.01, MinAPR1h: 0.10, MinTxPer5m: 10,
 		MinVolPerMinUsd: 200, SkipBinStepLTE: 2, SkipH1Below: -5, SkipPumpAbove: 10,
-		MinBuySellRatio: 0.8, MinMcapUsd: 50000, SkipSOLDropBelow: -10, Wide: true, TargetDepth: 0.188, MaxDepth: 0.30,
+		MinBuySellRatio: 0.8, MinMcapUsd: 50000, SkipSOLDropBelow: -10, Wide: true, FlagMicroTxUsd: 10, FlagNewPoolHours: 24, FlagReboundH6: -15, FlagReboundH1: 5, FlagPumpH6: 30, FlagAPRAbove: 50, TargetDepth: 0.188, MaxDepth: 0.30,
 	}
 }
 
 // Verdict adalah hasil penilaian satu kolam.
 type Verdict struct {
-	Pool     Pool
-	Pass     bool
-	Profile  string   // "dasar" atau "luas" (hanya muncul di pencarian luas)
-	Reasons  []string // alasan ditolak (kosong bila lolos)
-	Notes    []string // catatan yang tidak menolak (mis. kapitalisasi tidak andal)
-	Mcap     float64  // 0 = tidak tersedia
-	H6       float64
-	HasH6    bool
-	APR1h    float64 // rasio tahunan dari fee 1 jam
-	FeeTVL24 float64 // fee24h / TVL (rasio, bukan persen)
-	VolPerM  float64
-	TxPer5m  float64
-	BuySell  float64
-	Bins     int // jumlah bin ke bawah (0 = tidak praktis)
+	Pool        Pool
+	Pass        bool
+	Profile     string   // "dasar" atau "luas" (hanya muncul di pencarian luas)
+	Flags       []string // penanda risiko (informasi); kosong = bersih
+	PoolAgeH    float64  // umur pool/token dalam jam; -1 = tidak diketahui
+	AgeIsPool   bool     // true bila umur berasal dari pool itu sendiri (bukan pasangan tertua token)
+	PriceNative float64  // harga token dalam SOL di pool ini (DexScreener); 0 = tidak diketahui
+	LiquidUsd   float64  // likuiditas pool menurut DexScreener
+	Reasons     []string // alasan ditolak (kosong bila lolos)
+	Notes       []string // catatan yang tidak menolak (mis. kapitalisasi tidak andal)
+	Mcap        float64  // 0 = tidak tersedia
+	H6          float64
+	HasH6       bool
+	APR1h       float64 // rasio tahunan dari fee 1 jam
+	FeeTVL24    float64 // fee24h / TVL (rasio, bukan persen)
+	VolPerM     float64
+	TxPer5m     float64
+	BuySell     float64
+	Bins        int // jumlah bin ke bawah (0 = tidak praktis)
 }
 
 // BinsFor menghitung jumlah bin agar rentang turun ≈ target (tidak lebih
@@ -126,6 +146,18 @@ func EvaluateWith(p Pool, c Config, ext *Ext) Verdict {
 	}
 	if haveStats {
 		v.Mcap, v.H6, v.HasH6 = st.MarketCap, st.H6, st.HasH6
+	}
+	v.PoolAgeH = -1
+	if ext != nil && ext.Pools != nil {
+		if pi, ok := ext.Pools[p.PoolAddress]; ok {
+			v.PriceNative, v.LiquidUsd = pi.PriceNative, pi.LiquidUsd
+			if pi.CreatedMs > 0 {
+				v.PoolAgeH, v.AgeIsPool = hoursSince(pi.CreatedMs), true
+			}
+		}
+	}
+	if v.PoolAgeH < 0 && haveStats && st.OldestMs > 0 {
+		v.PoolAgeH = hoursSince(st.OldestMs)
 	}
 	if p.TVLUsd > 0 {
 		v.APR1h = p.FeeUsd * 24 * 365 / p.TVLUsd
@@ -201,7 +233,38 @@ func EvaluateWith(p Pool, c Config, ext *Ext) Verdict {
 		add("rentang -%.1f%% tidak praktis di binStep %.0f", c.TargetDepth*100, p.BinStep)
 	}
 	v.Pass = len(v.Reasons) == 0
+	v.Flags = flagsOf(v, c)
 	return v
+}
+
+// flagsOf menghitung penanda risiko kandidat (informasi). Menjawab kategori
+// resep yang tidak bisa jadi aturan pasti: transaksi mikro/wash, pool baru,
+// pantulan setelah dump, dan baru pump.
+func flagsOf(v Verdict, c Config) []string {
+	var f []string
+	p := v.Pool
+	if p.Txns > 0 {
+		if avg := p.VolumeUsd / p.Txns; avg < c.FlagMicroTxUsd {
+			f = append(f, fmt.Sprintf("transaksi mikro (≈ $%.0f per transaksi; curiga bot/wash)", avg))
+		}
+	}
+	if v.PoolAgeH >= 0 && v.PoolAgeH < c.FlagNewPoolHours {
+		kind := "token baru (pasangan tertua)"
+		if v.AgeIsPool {
+			kind = "pool baru"
+		}
+		f = append(f, fmt.Sprintf("%s (%.0f jam)", kind, v.PoolAgeH))
+	}
+	if v.HasH6 && v.H6 <= c.FlagReboundH6 && p.PriceChangePct >= c.FlagReboundH1 {
+		f = append(f, fmt.Sprintf("pantulan setelah dump (h6 %+.1f%%, h1 %+.1f%%)", v.H6, p.PriceChangePct))
+	}
+	if v.HasH6 && v.H6 >= c.FlagPumpH6 {
+		f = append(f, fmt.Sprintf("baru pump (h6 %+.1f%%)", v.H6))
+	}
+	if v.APR1h > c.FlagAPRAbove {
+		f = append(f, fmt.Sprintf("APR tidak wajar (%.0f%%)", v.APR1h*100))
+	}
+	return f
 }
 
 type hotResp struct {
@@ -315,9 +378,23 @@ func ScanWith(ctx context.Context, c *Client, dex *Dex, cfg Config) (verdicts []
 				ext.SOL = &s
 			}
 		}
+		addrs := make([]string, 0, len(pools))
+		for _, p := range pools {
+			addrs = append(addrs, p.PoolAddress)
+		}
+		pp, perr := dex.PoolPairs(ctx, addrs)
+		switch {
+		case perr != nil:
+			notes = append(notes, fmt.Sprintf("%v → harga dan umur pool tidak tersedia; pelacak kandidat tidak mencatat", perr))
+		default:
+			if ext == nil {
+				ext = &Ext{}
+			}
+			ext.Pools = pp
+		}
 	}
 	solDrop := ""
-	if ext != nil {
+	if ext != nil && ext.Stats != nil {
 		if ext.SOL == nil {
 			notes = append(notes, "harga SOL 24 jam tidak ditemukan (gerbang SOL tidak diperiksa)")
 		} else {
@@ -350,10 +427,13 @@ func ScanWith(ctx context.Context, c *Client, dex *Dex, cfg Config) (verdicts []
 // Report menyusun ringkasan teks. maxRejected membatasi baris ditolak.
 func Report(vs []Verdict, notes []string, maxRejected int) string {
 	var b strings.Builder
-	pass, passBase, passWide := 0, 0, 0
+	pass, passBase, passWide, flagged := 0, 0, 0, 0
 	for _, v := range vs {
 		if v.Pass {
 			pass++
+			if len(v.Flags) > 0 {
+				flagged++
+			}
 			if v.Profile == "luas" {
 				passWide++
 			} else {
@@ -361,12 +441,15 @@ func Report(vs []Verdict, notes []string, maxRejected int) string {
 			}
 		}
 	}
-	fmt.Fprintf(&b, "Pindai Syra LP (jendela 1 jam): %d kolam unik, %d lolos filter (dasar %d, luas %d).\n", len(vs), pass, passBase, passWide)
+	fmt.Fprintf(&b, "Pindai Syra LP (jendela 1 jam): %d kolam unik, %d lolos filter (dasar %d, luas %d; bersih %d, berflag %d).\n", len(vs), pass, passBase, passWide, pass-flagged, flagged)
 	for _, v := range vs {
 		if v.Profile == "luas" {
 			b.WriteString("Keterangan: \"(luas)\" = kolam yang hanya ditemukan pencarian lebih luas (20 teratas / tanpa sort), profil percobaan terpisah; angka profil dasar tetap tidak berubah.\n")
 			break
 		}
+	}
+	if flagged > 0 {
+		b.WriteString("Keterangan: \"⚠\" = penanda risiko pada kandidat (informasi, bukan penolakan); ambangnya asumsi dan masih diuji.\n")
 	}
 	if pass > 0 {
 		b.WriteString("\nKANDIDAT (hanya informasi; tidak ada posisi dibuka):\n")
@@ -387,6 +470,9 @@ func Report(vs []Verdict, notes []string, maxRejected int) string {
 				label, p.TVLUsd, v.VolPerM, v.TxPer5m, v.APR1h*100, v.FeeTVL24*100, v.BuySell, p.PriceChangePct, extra, p.BinStep, v.Bins, 18.8)
 			for _, n := range v.Notes {
 				fmt.Fprintf(&b, "  catatan: %s\n", n)
+			}
+			if len(v.Flags) > 0 {
+				fmt.Fprintf(&b, "  ⚠ %s\n", strings.Join(v.Flags, "; "))
 			}
 		}
 	}

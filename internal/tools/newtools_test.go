@@ -147,7 +147,7 @@ func TestSyraLPDailyTool(t *testing.T) {
 		}
 		return nil, nil
 	}
-	if err := RegisterSyraLPDaily(reg, src, time.UTC); err != nil {
+	if err := RegisterSyraLPDaily(reg, src, time.UTC, nil); err != nil {
 		t.Fatal(err)
 	}
 	tl, err := reg.Get("syra_lp_daily")
@@ -157,5 +157,24 @@ func TestSyraLPDailyTool(t *testing.T) {
 	out, err := tl.Execute(context.Background(), nil)
 	if err != nil || !called || !strings.Contains(out, "Tidak ada pindai tercatat") {
 		t.Errorf("Execute: %q %v", out, err)
+	}
+}
+
+func TestSyraLPDailyToolAppendsTracker(t *testing.T) {
+	reg := NewRegistry()
+	src := func(time.Time) ([]syralp.Run, error) { return nil, nil }
+	track := func(since time.Time) ([]syralp.TrackRow, error) {
+		if d := time.Since(since); d < 13*24*time.Hour || d > 15*24*time.Hour {
+			t.Errorf("jendela pelacak harus 14 hari, dapat %v", d)
+		}
+		return []syralp.TrackRow{{PoolName: "A", EntryPrice: 1, Snaps: []syralp.TrackSnap{{HorizonMin: 60, Price: 1.1}}}}, nil
+	}
+	if err := RegisterSyraLPDaily(reg, src, time.UTC, track); err != nil {
+		t.Fatal(err)
+	}
+	tl, _ := reg.Get("syra_lp_daily")
+	out, err := tl.Execute(context.Background(), nil)
+	if err != nil || !strings.Contains(out, "Pelacak kandidat (HIPOTETIS") || !strings.Contains(out, "+1 jam (n=1): naik 1") {
+		t.Errorf("bagian pelacak tidak ada: %q %v", out, err)
 	}
 }

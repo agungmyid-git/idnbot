@@ -8,6 +8,26 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.57.0
+- **Syra LP — penanda risiko ⚠ pada kandidat** (informasi, tidak menolak):
+  transaksi mikro (< $10 per transaksi; curiga bot/wash), pool/token baru
+  (< 24 jam), pantulan setelah dump (h6 ≤ -15% dan h1 ≥ +5%), baru pump
+  (h6 ≥ +30%), dan APR tidak wajar (> 5000%). Laporan menampilkan jumlah
+  kandidat bersih vs berflag. Ambangnya asumsi dan diuji lewat pelacak.
+- **Pelacak kandidat (mode bayangan)**: tiap kandidat baru dicatat dengan harga
+  masuknya (dalam SOL), lalu diikuti +1/+6/+24 jam. Laporan harian menampilkan
+  hasil hipotetis (naik/keluar range atas, turun dalam range, turun melewati
+  range) untuk kandidat bersih vs berflag. Yang diukur perubahan harga, BUKAN
+  untung-rugi LP (fee dan impermanent loss tidak dihitung).
+- **Harga dan umur pool dari DexScreener per alamat pool**: endpoint token
+  hanya memberi satu pasangan terbaik per token sehingga tidak mencakup pool
+  Meteora; endpoint per-alamat dipakai (diverifikasi 4 dari 4 pool).
+- **Peringatan sampel kecil kini berdasarkan rentang waktu**: minimal 24 pindai
+  DAN 24 jam (sebelumnya hanya 24 pindai, yang pada pindai 30 menit hanya ±12
+  jam). Kalimat "N dalam 24 jam terakhir" menggantikan "N dari 24 jam".
+- **Perubahan skema database ke versi 18** (tabel pelacak kandidat). IDNBot
+  yang lebih lama menolak database ini; kembali ke versi lama lewat cadangan.
+
 ## 0.56.0
 - **Syra LP — pindai tanpa LLM**: pekerja di dalam IDNBot memindai kolam panas
   tiap 30 menit (`IDNBOT_SYRA_LP_SCAN_EVERY`, mis. `15m`; `0`/`off` mematikan;

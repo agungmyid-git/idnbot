@@ -38,8 +38,15 @@ type Worker struct {
 	Notify func(ctx context.Context, text string) error
 	Record func(ScanRecord) error
 	Prune  func(before time.Time) error
-	Log    *slog.Logger
-	Now    func() time.Time
+	// Pelacak kandidat (opsional; semua nil = mati).
+	TrackSeen  func(pool string, since time.Time) (bool, error)
+	TrackNew   func(NewCandidate) error
+	TrackDue   func(now time.Time, horizonsMin []int, lateness time.Duration) ([]DueSnap, error)
+	TrackSnap  func(id int64, horizonMin int, price, liquid float64) error
+	Quotes     func(ctx context.Context, poolAddrs []string) (map[string]PairInfo, error)
+	PruneTrack func(before time.Time) error
+	Log        *slog.Logger
+	Now        func() time.Time
 
 	scan func(ctx context.Context) ([]Verdict, []string, error)
 
@@ -153,10 +160,19 @@ func (w *Worker) RunOnce(ctx context.Context) {
 		}
 	}
 
-	if w.Prune != nil && now.Sub(w.lastPrune) >= 24*time.Hour {
+	w.track(ctx, now, vs)
+
+	if now.Sub(w.lastPrune) >= 24*time.Hour {
 		w.lastPrune = now
-		if perr := w.Prune(now.Add(-scanRetention)); perr != nil {
-			w.log().Warn("gagal membersihkan riwayat pindai Syra LP", "error", perr)
+		if w.Prune != nil {
+			if perr := w.Prune(now.Add(-scanRetention)); perr != nil {
+				w.log().Warn("gagal membersihkan riwayat pindai Syra LP", "error", perr)
+			}
+		}
+		if w.PruneTrack != nil {
+			if perr := w.PruneTrack(now.Add(-trackRetain)); perr != nil {
+				w.log().Warn("gagal membersihkan riwayat pelacak Syra LP", "error", perr)
+			}
 		}
 	}
 }

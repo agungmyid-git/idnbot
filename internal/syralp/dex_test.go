@@ -26,17 +26,37 @@ func dexFixture(solH24 string) string {
 }
 
 func dexServer(t *testing.T, body string, status int) *Dex {
+	return dexServerPools(t, body, status, `{"schemaVersion":"1.0.0","pairs":[]}`)
+}
+
+// dexServerPools melayani endpoint token (/tokens/v1/solana/…) dan endpoint
+// per-alamat pool (/latest/dex/pairs/solana/…) dengan badan berbeda.
+func dexServerPools(t *testing.T, tokensBody string, status int, poolsBody string) *Dex {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/tokens/v1/solana/") {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/tokens/v1/solana/"):
+			w.WriteHeader(status)
+			w.Write([]byte(tokensBody))
+		case strings.HasPrefix(r.URL.Path, "/latest/dex/pairs/solana/"):
+			w.WriteHeader(status)
+			w.Write([]byte(poolsBody))
+		default:
 			t.Errorf("path tak terduga: %s", r.URL.Path)
 		}
-		w.WriteHeader(status)
-		w.Write([]byte(body))
 	}))
 	t.Cleanup(srv.Close)
 	return NewDexWithBase(srv.URL, nil)
 }
+
+// Respons nyata /latest/dex/pairs/solana/{alamat pool} (2 Des 2026) untuk empat
+// pool Meteora. Endpoint token TIDAK mengembalikan pool ini (hanya pasangan
+// terbaik per token), itu sebabnya endpoint per-alamat dipakai.
+const realPools = `{"schemaVersion":"1.0.0","pairs":[
+{"chainId":"solana","dexId":"meteora","pairAddress":"C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg","baseToken":{"address":"` + jupMint + `","symbol":"JUP"},"quoteToken":{"symbol":"SOL"},"priceNative":"0.003309","liquidity":{"usd":1643254.72},"pairCreatedAt":1706713193000,"priceChange":{"h1":-0.04,"h6":-4.15}},
+{"chainId":"solana","dexId":"meteora","pairAddress":"Hz1EtXTGaFEtAWRgRNpDMFV6vnSZtQUY9UqmdM6vfKSS","baseToken":{"address":"cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij","symbol":"cbBTC"},"quoteToken":{"symbol":"SOL"},"priceNative":"826.2661","liquidity":{"usd":175430.26},"pairCreatedAt":1749212868000},
+{"chainId":"solana","dexId":"meteora","pairAddress":"zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX","baseToken":{"address":"6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx","symbol":"STONK"},"quoteToken":{"symbol":"SOL"},"priceNative":"0.0005489","liquidity":{"usd":407599.35},"pairCreatedAt":1786531900000}
+]}`
 
 func TestDexTokensPicksBestPairAndHandlesMissingMcap(t *testing.T) {
 	d := dexServer(t, dexFixture("3.04"), 200)
@@ -188,5 +208,57 @@ func TestReportShowsMcapAndH6ForCandidate(t *testing.T) {
 	rep := Report([]Verdict{EvaluateWith(p, DefaultConfig(), ext)}, nil, 5)
 	if !strings.Contains(rep, "mcap $2500000") || !strings.Contains(rep, "h6 +1.2%") {
 		t.Errorf("laporan kandidat tanpa mcap/h6:\n%s", rep)
+	}
+}
+
+func TestDexPoolPairsParsesRealMeteoraPools(t *testing.T) {
+	d := dexServerPools(t, `[]`, 200, realPools)
+	got, err := d.PoolPairs(context.Background(), []string{"C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg", "Hz1EtXTGaFEtAWRgRNpDMFV6vnSZtQUY9UqmdM6vfKSS", "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX"})
+	if err != nil || len(got) != 3 {
+		t.Fatalf("PoolPairs: %v (%d)", err, len(got))
+	}
+	jup := got["C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg"]
+	if jup.PriceNative != 0.003309 || jup.LiquidUsd != 1643254.72 || jup.CreatedMs != 1706713193000 || jup.Quote != "SOL" {
+		t.Errorf("JUP salah: %+v", jup)
+	}
+	if got["Hz1EtXTGaFEtAWRgRNpDMFV6vnSZtQUY9UqmdM6vfKSS"].PriceNative != 826.2661 {
+		t.Errorf("priceNative berupa string harus terbaca: %+v", got)
+	}
+}
+
+func TestDexPoolPairsAcceptsBareArrayAndErrors(t *testing.T) {
+	bare := `[{"pairAddress":"X","priceNative":"2.5","liquidity":{"usd":10},"baseToken":{"address":"M"}}]`
+	got, err := dexServerPools(t, `[]`, 200, bare).PoolPairs(context.Background(), []string{"X"})
+	if err != nil || got["X"].PriceNative != 2.5 {
+		t.Errorf("larik langsung harus diterima: %v %+v", err, got)
+	}
+	if _, err := dexServerPools(t, `[]`, 500, `{}`).PoolPairs(context.Background(), []string{"X"}); err == nil || !strings.Contains(err.Error(), "500") {
+		t.Errorf("HTTP 500 harus galat: %v", err)
+	}
+	if _, err := dexServerPools(t, `[]`, 200, `bukan json`).PoolPairs(context.Background(), []string{"X"}); err == nil {
+		t.Error("JSON rusak harus galat")
+	}
+}
+
+func TestScanFillsPoolPriceAndAgeFromPoolEndpoint(t *testing.T) {
+	// hot-list nyata (4 pool); endpoint pool memberi 3 di antaranya (cbBTC, JUP, STONK)
+	vs, notes, err := scanServers(t, dexServerPools(t, dexFixture("3.04"), 200, realPools))
+	if err != nil || len(vs) != 4 {
+		t.Fatalf("ScanWith: %v (%d) %v", err, len(vs), notes)
+	}
+	byName := map[string]Verdict{}
+	for _, v := range vs {
+		byName[v.Pool.PoolName] = v
+	}
+	if v := byName["JUP-SOL"]; v.PriceNative != 0.003309 || v.LiquidUsd != 1643254.72 || !v.AgeIsPool || v.PoolAgeH < 0 {
+		t.Errorf("JUP-SOL harus berharga dan berumur dari pool: %+v", v)
+	}
+	if v := byName["ZEC-SOL"]; v.PriceNative != 0 {
+		t.Errorf("pool yang tidak ada di DexScreener tidak boleh berharga: %+v", v)
+	}
+	// kegagalan endpoint pool: pindai tetap jalan, ada catatan
+	vs, notes, err = scanServers(t, dexServerPools(t, dexFixture("3.04"), 200, `bukan json`))
+	if err != nil || len(vs) != 4 || !strings.Contains(strings.Join(notes, ";"), "pelacak kandidat tidak mencatat") {
+		t.Errorf("kegagalan endpoint pool harus hanya jadi catatan: %v %d %v", err, len(vs), notes)
 	}
 }

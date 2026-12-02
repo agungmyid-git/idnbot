@@ -4,7 +4,7 @@ Dokumen kerja untuk pemilik dan sesi pengembangan berikutnya. Berisi apa yang
 sudah dibuat, aturan strateginya, keputusan yang sudah diambil, dan rencana
 riset. **Bukan saran keuangan; LP bisa merugikan.**
 
-Status (v0.56.0): **mode bayangan**. IDNBot memantau dan melapor. Tidak ada
+Status (v0.57.0): **mode bayangan**. IDNBot memantau dan melapor. Tidak ada
 tool yang membuka/menutup posisi atau memindahkan dana.
 
 ## 1. Gambaran
@@ -24,6 +24,7 @@ Syra LP" milik pemilik (26 Nov 2026) dan dokumentasi resmi Syra
 | Tool `syra_lp_scan` | Pindai kolam panas + terapkan filter; hanya menilai dan melapor |
 | Tool `syra_lp_daily` | Ringkasan 24 jam dari riwayat pindai (`tool_calls` + tabel `syra_lp_scans`), rata-rata per pindai dan peringatan sampel kecil (< 24 pindai) |
 | Pekerja pindai (v0.56.0) | Pindai tiap 30 menit **tanpa LLM**, catat ke tabel `syra_lp_scans`, kirim pesan hanya bila ada kandidat baru atau 3 galat berturut-turut. Mati dengan `IDNBOT_SYRA_LP_SCAN_EVERY=0` |
+| Penanda ⚠ dan pelacak kandidat (v0.57.0) | Kandidat diberi penanda risiko (informasi) dan dilacak +1/+6/+24 jam (tabel `syra_lp_candidates`, `syra_lp_candidate_snaps`); hasilnya hipotetis (perubahan harga), bukan PnL LP |
 | Jadwal `0 * * * *` (LLM) | Digantikan pekerja di atas; **hapus** agar tidak menggandakan biaya token |
 | Jadwal `0 21 * * *` | Panggil `syra_lp_daily`; selalu lapor |
 | `scheduler.SilentToken` | Hasil tugas yang selesai persis `[SENYAP]` tidak dilaporkan; kegagalan selalu dilaporkan |
@@ -69,13 +70,23 @@ itu.
   server; bila ditolak, kegagalannya muncul sebagai catatan dan profil dasar
   tidak terpengaruh.
 
+### Penanda risiko ⚠ (v0.57.0; informasi, tidak menolak)
+
+Ambang adalah **asumsi** sampai pelacak memberi bukti: transaksi mikro
+(volume/transaksi < $10), pool/token baru (< 24 jam), pantulan setelah dump
+(h6 ≤ -15% dan h1 ≥ +5%), baru pump (h6 ≥ +30%), APR efektif 1 jam > 5000%.
+Dipicu laporan 2 Des 2026 (lihat §10).
+
 **Belum diperiksa:** pasca-dump/dekat puncak, wash trading, jeda 24 jam setelah
 stop-loss (butuh penilaian atau status posisi). **Belum ada:** semua aturan
 posisi (satu posisi, `sol_only`/spot, ukuran 0,07–0,18 SOL, TP +2,5% / SL -5%,
 tanpa auto-reinvest dan rebalance), state/jurnal, tool transaksi.
 
-Sumber data tambahan: DexScreener `GET /tokens/v1/solana/{mints}` (publik,
-tanpa kunci) untuk kapitalisasi, h6, dan harga SOL 24 jam. Bila gagal, pindai
+Sumber data tambahan: DexScreener (publik, tanpa kunci).
+`GET /tokens/v1/solana/{mints}` untuk kapitalisasi, h6, dan harga SOL 24 jam
+(hanya satu pasangan terbaik per token). `GET /latest/dex/pairs/solana/{alamat
+pool}` untuk harga (dalam SOL), likuiditas, dan umur pool Meteora (alamat pool
+= alamat pasangan; diverifikasi 4 dari 4). Bila gagal, pindai
 tetap jalan dan laporan menyebut pemeriksaan itu dilewati.
 
 ## 4. Fakta terverifikasi
@@ -167,7 +178,7 @@ token kecil dan bergejolak.
 ## 8. Operasi
 
 - Perbarui: dashboard → Tentang → Perbarui sekarang.
-- **v0.56.0 menaikkan skema database ke 17**; IDNBot lama menolak database itu.
+- **v0.56.0 dan v0.57.0 menaikkan skema database (17, lalu 18)**; IDNBot lama menolak database itu.
   Untuk kembali ke versi lama, pulihkan cadangan yang dibuat sebelum pembaruan.
 - Rilis otomatis terbit saat `internal/version/version.go` berubah di cabang
   mana pun; **periksa dulu bahwa nomor versi belum dipakai** dan bahwa cabang
@@ -183,3 +194,20 @@ Ledger posisi dan state (riwayat pindai sudah ada sejak v0.56.0); jadwal yang
 sadar posisi; tool transaksi dengan persetujuan dan batas keras;
 pindai ketiga tanpa `sort`; keputusan soal "ukuran penuh" (resep tidak memberi
 angka); usulan perubahan parameter berbasis ledger yang menunggu keputusan pemilik.
+
+## 10. Temuan riset
+
+- **2 Des 2026 (28 pindai, ±15 jam)**: 10 pindai punya kandidat (±36%), bukan
+  "hampir tidak pernah". Lima kolam muncul 2×: mihao-SOL, ANT-SOL,
+  CLAUDIA-SOL, INFINITE-SOL, SI-SOL. Dari angka laporan: hanya mihao-SOL yang
+  bersih (datar, h6 +1,1%; pool yang dulu untung di jurnal Grok). ANT dan
+  INFINITE bertransaksi mikro (≈ $4 dan ≈ $6 per transaksi), CLAUDIA dan SI baru
+  pump (h6 +77,7% dan +34,7%), INFINITE pantulan setelah dump (h6 -20%, h1
+  +8,5%) dan APR 22.629%.
+- **Pembanding Grok**: rutinitas Grok melewati INFINITE (pool baru dan baru
+  pump) dan belum membuka posisi apa pun pada kelima kolam itu. Penyaring kode
+  meloloskan yang Grok lewati, jadi hasil bayangan terlalu optimis tentang mutu
+  kandidat sampai penanda ⚠ dan pelacak memberi bukti.
+- Peringatan sampel kecil lama (24 pindai) hilang terlalu cepat pada pindai
+  30 menit; diperbaiki di v0.57.0 (24 pindai dan 24 jam).
+

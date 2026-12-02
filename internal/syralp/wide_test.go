@@ -72,7 +72,7 @@ func TestWideProfileLabelsAndReport(t *testing.T) {
 		t.Errorf("label profil salah: %v", prof)
 	}
 	rep := Report(vs, notes, 8)
-	for _, want := range []string{"3 kolam unik, 1 lolos filter (dasar 0, luas 1)", "GOOD-SOL (luas)"} {
+	for _, want := range []string{"3 kolam unik, 1 lolos filter (dasar 0, luas 1; bersih", "GOOD-SOL (luas)"} {
 		if !strings.Contains(rep, want) {
 			t.Errorf("laporan tanpa %q:\n%s", want, rep)
 		}

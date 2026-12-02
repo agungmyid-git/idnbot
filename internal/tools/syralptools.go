@@ -79,22 +79,27 @@ func (t syraLPReadTool) Execute(ctx context.Context, args map[string]any) (strin
 // RunSource mengambil riwayat pindai (keluaran syra_lp_scan) sejak waktu tertentu.
 type RunSource func(since time.Time) ([]syralp.Run, error)
 
-// syraLPDailyTool meringkas pindai 24 jam terakhir dari riwayat tool call.
+// TrackSource mengambil kandidat yang dilacak (beserta foto lanjutannya) sejak waktu tertentu.
+type TrackSource func(since time.Time) ([]syralp.TrackRow, error)
+
+// syraLPDailyTool meringkas pindai 24 jam terakhir dari riwayat tool call
+// dan pekerja, ditambah hasil hipotetis pelacak kandidat bila tersedia.
 type syraLPDailyTool struct {
-	src RunSource
-	loc *time.Location
-	now func() time.Time
+	src   RunSource
+	track TrackSource
+	loc   *time.Location
+	now   func() time.Time
 }
 
-// RegisterSyraLPDaily mendaftarkan tool ringkasan harian Syra LP.
-func RegisterSyraLPDaily(reg *Registry, src RunSource, loc *time.Location) error {
-	return reg.Register(syraLPDailyTool{src: src, loc: loc, now: time.Now})
+// RegisterSyraLPDaily mendaftarkan tool ringkasan harian Syra LP. track boleh nil.
+func RegisterSyraLPDaily(reg *Registry, src RunSource, loc *time.Location, track TrackSource) error {
+	return reg.Register(syraLPDailyTool{src: src, track: track, loc: loc, now: time.Now})
 }
 
 func (syraLPDailyTool) Name() string { return "syra_lp_daily" }
 func (syraLPDailyTool) Description() string {
 	return "Ringkasan harian pindai Syra LP (24 jam terakhir) dari riwayat pindai tiap jam: jumlah pindai, kandidat yang pernah lolos, " +
-		"alasan penolakan terbanyak, dan galat. Dihitung di kode dari data tercatat. MODE BAYANGAN, tidak membuka posisi. " +
+		"alasan penolakan terbanyak, dan galat. Dihitung di kode dari data tercatat, termasuk hasil hipotetis pelacak kandidat (+1/+6/+24 jam). MODE BAYANGAN, tidak membuka posisi. " +
 		"Sampaikan apa adanya; jangan mengarang angka."
 }
 func (syraLPDailyTool) Risk() policy.Risk          { return policy.RiskLow }
@@ -108,5 +113,14 @@ func (t syraLPDailyTool) Execute(_ context.Context, _ map[string]any) (string, e
 	if err != nil {
 		return "", err
 	}
-	return clipText(syralp.Summarize(runs, t.loc, now, hours), 5800), nil
+	out := syralp.Summarize(runs, t.loc, now, hours)
+	if t.track != nil {
+		rows, terr := t.track(now.Add(-14 * 24 * time.Hour))
+		if terr != nil {
+			out += "Pelacak kandidat: gagal dibaca (" + terr.Error() + ").\n"
+		} else {
+			out += "\n" + syralp.SummarizeTracker(rows, 18.8)
+		}
+	}
+	return clipText(out, 5800), nil
 }

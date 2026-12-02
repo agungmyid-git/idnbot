@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 17
+const LatestSchema = 18
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -301,6 +301,40 @@ func migrate(db *sql.DB) error {
 			}
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (17)`); err != nil {
+			return err
+		}
+	}
+	if version < 18 {
+		// Pelacak kandidat Syra LP: tiap kandidat baru dicatat (harga masuk),
+		// lalu diikuti +1/+6/+24 jam untuk hasil hipotetis (bukan PnL LP).
+		for _, stmt := range []string{
+			`CREATE TABLE IF NOT EXISTS syra_lp_candidates (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				pool_address TEXT NOT NULL,
+				pool_name TEXT NOT NULL,
+				base_mint TEXT NOT NULL DEFAULT '',
+				profile TEXT NOT NULL DEFAULT 'dasar',
+				flags TEXT NOT NULL DEFAULT '',
+				first_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				entry_price REAL NOT NULL DEFAULT 0,
+				entry_liquid REAL NOT NULL DEFAULT 0,
+				bins INTEGER NOT NULL DEFAULT 0
+			)`,
+			`CREATE INDEX IF NOT EXISTS idx_syra_lp_cand_pool ON syra_lp_candidates(pool_address, first_seen)`,
+			`CREATE TABLE IF NOT EXISTS syra_lp_candidate_snaps (
+				candidate_id INTEGER NOT NULL,
+				horizon_min INTEGER NOT NULL,
+				at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				price REAL NOT NULL DEFAULT 0,
+				liquid REAL NOT NULL DEFAULT 0,
+				PRIMARY KEY (candidate_id, horizon_min)
+			)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v18: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (18)`); err != nil {
 			return err
 		}
 	}

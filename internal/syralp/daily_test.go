@@ -1,6 +1,7 @@
 package syralp
 
 import (
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +31,7 @@ func TestSummarizeAggregates(t *testing.T) {
 	out := Summarize(runs, loc, now, 24)
 	for _, want := range []string{
 		"MODE BAYANGAN", "01/12 21:00 WIB",
-		"4 dari 24 jam (berhasil 3, galat 1)",
+		"4 dalam 24 jam terakhir (berhasil 3, galat 1)",
 		"Pindai dengan kandidat lolos filter: 2 dari 3",
 		"GOOD-SOL: 2×",
 		"Galat: Syra LP membalas HTTP 500",
@@ -95,16 +96,55 @@ func TestSummarizePerScanAveragesAndSmallSampleWarning(t *testing.T) {
 	if !strings.Contains(out, "gerbang Syra): 12 (4.0 per pindai)") {
 		t.Errorf("rata-rata per pindai tidak ada:\n%s", out)
 	}
-	if !strings.Contains(out, "Peringatan: baru 3 pindai berhasil") || !strings.Contains(out, "Jangan menafsirkan selisih") {
+	if !strings.Contains(out, "Peringatan: data baru 3 pindai berhasil") || !strings.Contains(out, "Jangan menafsirkan selisih") {
 		t.Errorf("peringatan sampel kecil tidak ada:\n%s", out)
 	}
-	// 24 pindai atau lebih: tanpa peringatan
-	for len(runs) < 24 {
-		runs = append(runs, Run{At: now, Output: rej})
+	// 24 pindai atau lebih DAN rentang >= 24 jam: tanpa peringatan
+	runs = nil
+	for i := 0; i < 49; i++ {
+		runs = append(runs, Run{At: now.Add(-time.Duration(i) * 30 * time.Minute), Output: rej})
 	}
+	sort.Slice(runs, func(i, j int) bool { return runs[i].At.Before(runs[j].At) })
 	if out := Summarize(runs, time.UTC, now, 24); strings.Contains(out, "Peringatan: baru") {
 		t.Errorf("24 pindai tidak boleh diberi peringatan:\n%s", out)
 	}
 }
 
 func testNow() time.Time { return time.Date(2026, 12, 2, 14, 0, 0, 0, time.UTC) }
+
+func TestSummarizeWarnsWhenSpanTooShortEvenWithManyScans(t *testing.T) {
+	real, _ := ParseHot(realHot)
+	rej := reportFor(t, real...)
+	now := time.Date(2026, 12, 2, 1, 0, 0, 0, time.UTC)
+	var runs []Run
+	for i := 0; i < 28; i++ { // 28 pindai tiap 30 menit = hanya ±13,5 jam
+		runs = append(runs, Run{At: now.Add(-time.Duration(27-i) * 30 * time.Minute), Output: rej})
+	}
+	out := Summarize(runs, time.UTC, now, 24)
+	if !strings.Contains(out, "Peringatan: data baru 28 pindai berhasil dalam rentang 13.5 jam") {
+		t.Errorf("28 pindai dalam 13,5 jam harus tetap diperingatkan:\n%s", out)
+	}
+	if !strings.Contains(out, "28 dalam 24 jam terakhir") {
+		t.Errorf("kalimat jumlah pindai salah:\n%s", out)
+	}
+}
+
+func TestSummarizeCountsFlaggedCandidates(t *testing.T) {
+	fixed := time.Date(2026, 12, 2, 1, 0, 0, 0, time.UTC)
+	nowFn = func() time.Time { return fixed }
+	defer func() { nowFn = time.Now }()
+	var vs []Verdict
+	for _, rc := range realCands {
+		p, ext := rc.build(fixed)
+		v := EvaluateWith(p, DefaultConfig(), ext)
+		v.Profile = "dasar"
+		vs = append(vs, v)
+	}
+	rep := Report(vs, nil, 5)
+	out := Summarize([]Run{{At: fixed, Output: rep}}, time.UTC, fixed, 24)
+	for _, want := range []string{"Kemunculan kandidat: 5 (bersih 1, berflag ⚠ 4)", "INFINITE-SOL: 1×", "⚠ transaksi mikro"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("ringkasan tanpa %q:\n%s", want, out)
+		}
+	}
+}

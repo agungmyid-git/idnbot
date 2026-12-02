@@ -23,6 +23,10 @@ type Run struct {
 // menyimpulkan tren (dua hari pertama jadwal tiap jam = 24 pindai).
 const minScansForTrend = 24
 
+// minSpanForTrend: selain jumlah pindai, rentang waktu data juga harus cukup
+// (pindai tiap 30 menit membuat 24 pindai hanya ±12 jam).
+const minSpanForTrend = 24 * time.Hour
+
 var summaryRe = regexp.MustCompile(`(\d+) kolam unik, (\d+) lolos filter`)
 
 // reasonCategories memetakan potongan teks alasan ke label ringkas. Urutan
@@ -57,6 +61,8 @@ func categorize(reason string) string {
 type parsed struct {
 	pools, passed int
 	ok            bool
+	flaggedCands  int               // kemunculan kandidat yang berpenanda ⚠
+	candFlags     map[string]string // nama → teks penanda terakhir
 	baseCands     int               // kandidat profil dasar
 	wideCands     int               // kandidat yang hanya ditemukan pencarian luas
 	candidates    []string          // baris kandidat penuh
@@ -65,7 +71,8 @@ type parsed struct {
 }
 
 func parseReport(out string) parsed {
-	p := parsed{rejectedCats: map[string]int{}, candNames: map[string]string{}}
+	p := parsed{rejectedCats: map[string]int{}, candNames: map[string]string{}, candFlags: map[string]string{}}
+	lastCand := ""
 	if m := summaryRe.FindStringSubmatch(out); m != nil {
 		fmt.Sscan(m[1], &p.pools)
 		fmt.Sscan(m[2], &p.passed)
@@ -85,6 +92,11 @@ func parseReport(out string) parsed {
 			section = ""
 			continue
 		}
+		if section == "cand" && strings.HasPrefix(line, "⚠") && lastCand != "" {
+			p.flaggedCands++
+			p.candFlags[lastCand] = strings.TrimSpace(strings.TrimPrefix(line, "⚠"))
+			continue
+		}
 		if !strings.HasPrefix(line, "- ") || strings.HasPrefix(line, "- …") {
 			continue
 		}
@@ -97,6 +109,7 @@ func parseReport(out string) parsed {
 		case "cand":
 			p.candidates = append(p.candidates, name)
 			p.candNames[name] = rest
+			lastCand = name
 			if strings.HasSuffix(name, " (luas)") {
 				p.wideCands++
 			} else {
@@ -136,6 +149,8 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 	ok, failed := 0, 0
 	var errs []string
 	scansWithCand, scansWithWide, totalPools := 0, 0, 0
+	candAppearances, flaggedAppearances := 0, 0
+	candFlagText := map[string]string{}
 	candCount := map[string]int{}
 	candLast := map[string]string{}
 	cats := map[string]int{}
@@ -173,6 +188,11 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 		if p.wideCands > 0 {
 			scansWithWide++
 		}
+		candAppearances += len(p.candidates)
+		flaggedAppearances += p.flaggedCands
+		for n, f := range p.candFlags {
+			candFlagText[n] = f
+		}
 		for _, n := range p.candidates {
 			candCount[n]++
 			candLast[n] = p.candNames[n]
@@ -183,14 +203,18 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 	}
 
 	first, last := runs[0].At.In(loc), runs[len(runs)-1].At.In(loc)
-	fmt.Fprintf(&b, "Pindai tercatat: %d dari %d jam (berhasil %d, galat %d); pertama %s, terakhir %s.\n",
-		len(runs), hours, ok, failed, first.Format("02/01 15:04"), last.Format("02/01 15:04"))
+	span := last.Sub(first)
+	fmt.Fprintf(&b, "Pindai tercatat: %d dalam %d jam terakhir (berhasil %d, galat %d); pertama %s, terakhir %s; rentang data %.1f jam.\n",
+		len(runs), hours, ok, failed, first.Format("02/01 15:04"), last.Format("02/01 15:04"), span.Hours())
 	if ok > 0 {
 		fmt.Fprintf(&b, "Rata-rata kolam unik per pindai: %.1f.\n", float64(totalPools)/float64(ok))
 		fmt.Fprintf(&b, "Pindai dengan kandidat lolos filter: %d dari %d (profil dasar).\n", scansWithCand, ok)
 		if scansWithWide > 0 {
 			fmt.Fprintf(&b, "Tambahan dari pencarian luas (kolam di luar 10 teratas): ada kandidat di %d pindai.\n", scansWithWide)
 		}
+	}
+	if candAppearances > 0 {
+		fmt.Fprintf(&b, "Kemunculan kandidat: %d (bersih %d, berflag ⚠ %d).\n", candAppearances, candAppearances-flaggedAppearances, flaggedAppearances)
 	}
 	if len(candCount) > 0 {
 		type kv struct {
@@ -213,6 +237,9 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 				break
 			}
 			fmt.Fprintf(&b, "- %s: %d× (terakhir: %s)\n", e.k, e.v, candLast[e.k])
+			if f := candFlagText[e.k]; f != "" {
+				fmt.Fprintf(&b, "  ⚠ %s\n", f)
+			}
 		}
 	} else if ok > 0 {
 		b.WriteString("Tidak ada kolam yang lolos filter pada periode ini (diam di SOL).\n")
@@ -243,8 +270,8 @@ func Summarize(runs []Run, loc *time.Location, now time.Time, hours int) string 
 	for _, e := range errs {
 		fmt.Fprintf(&b, "Galat: %s\n", e)
 	}
-	if ok < minScansForTrend {
-		fmt.Fprintf(&b, "Peringatan: baru %d pindai berhasil; terlalu sedikit untuk menyimpulkan tren atau perubahan kondisi pasar (perlu minimal %d). Jangan menafsirkan selisih antar periode.\n", ok, minScansForTrend)
+	if ok < minScansForTrend || span < minSpanForTrend {
+		fmt.Fprintf(&b, "Peringatan: data baru %d pindai berhasil dalam rentang %.1f jam; terlalu sedikit untuk menyimpulkan tren atau perubahan kondisi pasar (perlu minimal %d pindai DAN %d jam). Jangan menafsirkan selisih antar periode.\n", ok, span.Hours(), minScansForTrend, int(minSpanForTrend.Hours()))
 	}
 	b.WriteString("Catatan: pasca-dump/dekat puncak, wash trading, dan jeda setelah stop-loss tidak diperiksa.\n")
 	return b.String()
