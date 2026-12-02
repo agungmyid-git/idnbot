@@ -117,16 +117,25 @@ tetap jalan dan laporan menyebut pemeriksaan itu dilewati.
   IDNBot kelak memegang tool transaksi, ia harus memakai wallet berbeda atau
   rutinitas Grok dihentikan lebih dulu.
 - **v0.55.0 ditunda** sampai data mode bayangan beberapa hari terkumpul.
-- **Agent khusus `@syra` dibuat pemilik (1 Des 2026)**, dengan IDNBot sebagai
-  master. Konfigurasi: skill hanya `syra-lp`; tool hanya `syra_lp_read`,
-  `syra_lp_scan`, `syra_lp_daily`, `time_now`, `memory_search`, `memory_save`;
-  memori pribadi; plafon biaya bulanan sendiri. Dipanggil dengan `@syra` di
-  Telegram atau Chat dashboard (satu bot Telegram, tanpa bot terpisah per agent).
-  Catatan desain: `ask_agent` (master → agent) hanya memakai tool berisiko
-  rendah dan tidak bisa memicu persetujuan, jadi transaksi kelak harus dipicu
-  pemilik lewat `@syra` langsung. Jadwal belum bisa diikat ke agent tertentu
-  (tabel `scheduled_tasks` tanpa kolom agent); pindai tanpa LLM akan
-  menyelesaikannya.
+- **Agent khusus `@syra` (rancangan; koreksi 2 Des 2026)**, dengan IDNBot sebagai
+  master. Catatan sebelumnya menyebutnya "sudah dibuat", tetapi per 2 Des tidak
+  tampil di halaman Agent: jawaban atas `@syra …` sebelumnya berasal dari agent
+  utama, karena sebutan `@nama` yang tidak cocok dengan agent mana pun
+  dijawab agent utama (tanpa label). Agent hanya dibuat lewat formulir
+  dashboard (tidak ada tool pembuat agent di chat); tombol "Susun otomatis"
+  hanya menyusun nama, emoji, peran, instruksi (maks 900 karakter), dan mode
+  memori. Tool, skill, model, dan plafon harus diisi manual.
+  Spesifikasi: nama `syra`; emoji 📊; model Otomatis; skill hanya `syra-lp`;
+  tool hanya `syra_lp_read`, `syra_lp_scan`, `syra_lp_daily`, `time_now`,
+  `memory_search`, `memory_save`; memori Pribadi; plafon kecil (mulai mis. Rp 20.000).
+  Peran dan instruksi mengikuti isi `docs/skills/syra-lp/SKILL.md` ditambah:
+  selalu panggil tool untuk angka segar, patuhi peringatan sampel kecil, jangan
+  menafsirkan pasar di luar data, jangan mengubah ambang, jangan menyentuh
+  token/kunci. Catatan desain: `ask_agent` (master → agent) hanya memakai tool
+  berisiko rendah dan tidak bisa memicu persetujuan, jadi transaksi kelak harus
+  dipicu pemilik lewat `@syra` langsung. Jadwal belum bisa diikat ke agent
+  tertentu (tabel `scheduled_tasks` tanpa kolom agent); pekerja pindai v0.56.0
+  tidak membutuhkan agent sama sekali.
 
 ## 6. Rencana riset dan kriteria sukses
 
