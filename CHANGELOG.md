@@ -8,6 +8,90 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.57.0
+- **Syra LP — penanda risiko ⚠ pada kandidat** (informasi, tidak menolak):
+  transaksi mikro (< $10 per transaksi; curiga bot/wash), pool/token baru
+  (< 24 jam), pantulan setelah dump (h6 ≤ -15% dan h1 ≥ +5%), baru pump
+  (h6 ≥ +30%), dan APR tidak wajar (> 5000%). Laporan menampilkan jumlah
+  kandidat bersih vs berflag. Ambangnya asumsi dan diuji lewat pelacak.
+- **Pelacak kandidat (mode bayangan)**: tiap kandidat baru dicatat dengan harga
+  masuknya (dalam SOL), lalu diikuti +1/+6/+24 jam. Laporan harian menampilkan
+  hasil hipotetis (naik/keluar range atas, turun dalam range, turun melewati
+  range) untuk kandidat bersih vs berflag. Yang diukur perubahan harga, BUKAN
+  untung-rugi LP (fee dan impermanent loss tidak dihitung).
+- **Harga dan umur pool dari DexScreener per alamat pool**: endpoint token
+  hanya memberi satu pasangan terbaik per token sehingga tidak mencakup pool
+  Meteora; endpoint per-alamat dipakai (diverifikasi 4 dari 4 pool).
+- **Peringatan sampel kecil kini berdasarkan rentang waktu**: minimal 24 pindai
+  DAN 24 jam (sebelumnya hanya 24 pindai, yang pada pindai 30 menit hanya ±12
+  jam). Kalimat "N dalam 24 jam terakhir" menggantikan "N dari 24 jam".
+- **Perubahan skema database ke versi 18** (tabel pelacak kandidat). IDNBot
+  yang lebih lama menolak database ini; kembali ke versi lama lewat cadangan.
+
+## 0.56.0
+- **Syra LP — pindai tanpa LLM**: pekerja di dalam IDNBot memindai kolam panas
+  tiap 30 menit (`IDNBOT_SYRA_LP_SCAN_EVERY`, mis. `15m`; `0`/`off` mematikan;
+  minimum 10 menit) langsung di kode. Run senyap tidak memakai token sama
+  sekali. Pesan Telegram hanya dikirim bila ada kandidat baru (kandidat sama
+  tidak diulang sebelum 6 jam, jeda minimum 1 jam antar kandidat berbeda) atau
+  setelah 3 galat berturut-turut. Jadwal tiap jam berbasis LLM tidak diperlukan
+  lagi dan sebaiknya dihapus agar tidak menggandakan biaya.
+- **Pencarian lebih luas (profil percobaan berlabel)**: selain profil dasar
+  (dua pindai 10 teratas, tidak berubah), pindai juga memeriksa 20 teratas dan
+  daftar tanpa `sort`. Kolam yang hanya muncul di sana diberi label "(luas)"
+  dan dihitung terpisah; aturan filternya sama. Kegagalan pindai luas hanya
+  dicatat, tidak menggagalkan pindai.
+- **Riwayat pindai**: tabel baru `syra_lp_scans` (retensi 30 hari). Laporan
+  harian kini menggabungkan riwayat ini dengan pindai lewat tool.
+- **Perubahan skema database ke versi 17.** IDNBot yang lebih lama menolak
+  menyala dengan database ini; untuk kembali ke versi lama, pulihkan cadangan
+  (dibuat otomatis sebelum pembaruan).
+
+## 0.55.0
+- **Syra LP — ringkasan harian lebih jujur**: tiap alasan penolakan kini
+  disertai rata-rata per pindai (supaya periode dengan jumlah pindai berbeda
+  bisa dibandingkan), dan muncul peringatan bila pindai berhasil < 24 bahwa
+  datanya terlalu sedikit untuk menyimpulkan tren. Dipicu temuan bahwa model
+  membandingkan jumlah mentah antar periode dan menyimpulkan "aktivitas melemah".
+
+## 0.54.0
+- **Syra LP — sumber data tambahan (DexScreener, publik, tanpa kunci)**: pemindai
+  kini memeriksa kapitalisasi pasar (> $50 ribu), tren 6 jam, dan gerbang SOL
+  turun > 10% dalam 24 jam, yang sebelumnya "tidak diperiksa". Aturan turun
+  1 jam kini sesuai resep (h1 < -5% **dan** h6 negatif; h6 positif dianggap
+  pantulan). Kapitalisasi yang lebih kecil dari TVL kolam dianggap data tidak
+  andal (aset bungkus seperti ZEC) — dicatat, tidak menolak.
+- Aman bila DexScreener gagal: pindai tetap jalan, dan laporan menyebut bahwa
+  kapitalisasi, h6, dan gerbang SOL tidak diperiksa. Tetap mode bayangan.
+
+## 0.53.0
+- **Syra LP — laporan harian**: tool `syra_lp_daily` meringkas pindai 24 jam
+  terakhir dari riwayat tool call (tanpa tabel baru): jumlah pindai tercatat,
+  kandidat yang pernah lolos, alasan penolakan terbanyak, dan galat. Dihitung
+  di kode; bila tidak ada pindai tercatat, laporan memperingatkan bahwa jadwal
+  mungkin tidak berjalan.
+
+## 0.52.0
+- **Syra LP — pemindai mode bayangan**: tool `syra_lp_scan` memindai kolam panas
+  (jendela 1 jam, dua pindaian: volume dan tvl_fee) lalu menerapkan filter di
+  kode — TVL, gerbang fee24j/TVL ≥ 1% (gerbang Syra), APR efektif 1 jam,
+  transaksi/5 menit, volume/menit, hard skip (tiruan saham, binStep ≤ 2, turun
+  1 jam, lonjakan), dan jumlah bin untuk rentang ≈ -18,8%. Hanya menilai dan
+  melaporkan; tidak membuka posisi.
+- **Tugas terjadwal senyap**: bila hasil tugas yang selesai persis `[SENYAP]`,
+  laporan ke Telegram tidak dikirim (kegagalan tetap selalu dilaporkan).
+  Berguna untuk tugas rutin yang hanya perlu melapor saat ada perubahan.
+
+## 0.51.0
+- **Syra LP (baca-saja)**: tool `syra_lp_read` untuk memantau wallet LP Syra di
+  Solana — saldo & alamat, posisi, pindai kolam panas, ringkasan PnL. Aktif
+  hanya bila `IDNBOT_SYRA_LP=1`; token dibaca dari
+  `~/.config/syra-lp/session.json` (izin 600) atau `IDNBOT_SYRA_LP_TOKEN`
+  (`IDNBOT_SYRA_LP_TOKEN_FILE` untuk lokasi lain).
+- Aman: daftar tool dikunci di kode dan hanya berisi tool baca; tidak ada
+  buka/tutup posisi, swap, penarikan, atau payout. Parameter divalidasi,
+  token tidak pernah diterima dari model dan disamarkan dari keluaran.
+
 ## 0.50.2
 - Bagian bawah menu samping dirapikan: **Tentang** kini menu biasa tepat di
   bawah Pengaturan; status "IDNBot berjalan" di tengah; **Keluar** menjadi

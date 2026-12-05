@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.50** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian). Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.57** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian, pemantau Syra LP). Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -41,7 +41,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 
 - **P0 (wajib v1.0)** — semua selesai. Sisa menuju v1.0: uji coba pemakaian
   nyata (lihat checklist uji coba).
-- P1 selesai (v0.40–v0.44), P2 selesai (v0.45–v0.48). Fitur lanjutan: v0.49–v0.50.
+- P1 selesai (v0.40–v0.44), P2 selesai (v0.45–v0.48). Fitur lanjutan: v0.49–v0.57.
 
 ### Sudah selesai (dari daftar ide)
 

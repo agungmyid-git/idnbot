@@ -89,3 +89,22 @@ func TestRunOnce(t *testing.T) {
 		t.Fatalf("next_run_at tidak maju: %s", list[0].NextRunAt)
 	}
 }
+
+func TestShouldNotify(t *testing.T) {
+	cases := []struct {
+		status, result string
+		want           bool
+	}{
+		{"completed", "Ada kandidat: X-SOL", true},
+		{"completed", "[SENYAP]", false},
+		{"completed", "  [SENYAP]\n", false},
+		{"completed", "[SENYAP] tapi ada teks lain", true}, // harus persis
+		{"completed", "", true},
+		{"failed", "[SENYAP]", true}, // kegagalan selalu dilaporkan
+	}
+	for _, c := range cases {
+		if got := shouldNotify(c.status, c.result); got != c.want {
+			t.Errorf("shouldNotify(%q, %q) = %v, ingin %v", c.status, c.result, got, c.want)
+		}
+	}
+}
