@@ -42,7 +42,7 @@ func NewWebSearchTool(c SearchConfig) *WebSearchTool {
 	if c.Provider == "" {
 		c.Provider = "duckduckgo"
 	}
-	return &WebSearchTool{cfg: c, client: &http.Client{Timeout: 20 * time.Second}}
+	return &WebSearchTool{cfg: c, client: &http.Client{Timeout: 20 * time.Second, CheckRedirect: stripKeyOnRedirect}}
 }
 
 func (*WebSearchTool) Name() string { return "web_search" }
@@ -231,4 +231,17 @@ func (t *WebSearchTool) searxng(ctx context.Context, q string) ([]searchHit, err
 		hits = append(hits, searchHit{r.Title, r.URL, r.Content})
 	}
 	return hits, nil
+}
+
+// stripKeyOnRedirect membuang kunci API Brave bila pengalihan menuju host
+// lain: Go hanya membuang header bawaan (Authorization, Cookie), sedangkan
+// X-Subscription-Token akan ikut terkirim.
+func stripKeyOnRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return fmt.Errorf("terlalu banyak pengalihan")
+	}
+	if len(via) > 0 && req.URL.Host != via[0].URL.Host {
+		req.Header.Del("X-Subscription-Token")
+	}
+	return nil
 }

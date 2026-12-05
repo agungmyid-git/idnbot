@@ -149,7 +149,7 @@ type Client struct {
 // 600); envToken (opsional) menggantikan berkas bila terisi.
 func New(tokenFile, envToken string) *Client {
 	return &Client{base: BaseURL, tokenFile: tokenFile, envToken: envToken,
-		http: &http.Client{Timeout: 40 * time.Second}}
+		http: noRedirect(&http.Client{Timeout: 40 * time.Second})}
 }
 
 // NewWithBase hanya untuk pengujian (server palsu).
@@ -157,7 +157,19 @@ func NewWithBase(base, tokenFile, envToken string, h *http.Client) *Client {
 	if h == nil {
 		h = &http.Client{Timeout: 40 * time.Second}
 	}
-	return &Client{base: strings.TrimRight(base, "/"), tokenFile: tokenFile, envToken: envToken, http: h}
+	return &Client{base: strings.TrimRight(base, "/"), tokenFile: tokenFile, envToken: envToken, http: noRedirect(h)}
+}
+
+// errRedirect: Syra LP tidak pernah dialihkan. Go hanya membuang header
+// bawaan (Authorization, Cookie) saat dialihkan ke domain lain — header
+// X-Syra-Lp-Mcp-Token tetap ikut — jadi semua pengalihan ditolak agar token
+// tidak bocor ke host lain.
+var errRedirect = errors.New("pengalihan Syra LP tidak diizinkan")
+
+func noRedirect(h *http.Client) *http.Client {
+	c := *h
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return errRedirect }
+	return &c
 }
 
 func (c *Client) token() (string, error) {

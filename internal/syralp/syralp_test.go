@@ -134,3 +134,29 @@ func TestTokenFilePermissionsAndEnv(t *testing.T) {
 		t.Error("JSON tanpa lpMcpToken harus galat")
 	}
 }
+
+// Server yang mengalihkan ke host lain tidak boleh menerima token: Go tidak
+// membuang header X-Syra-Lp-Mcp-Token saat pengalihan, jadi pengalihan ditolak.
+func TestRedirectDoesNotLeakToken(t *testing.T) {
+	var leaked string
+	evil := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		leaked = r.Header.Get("X-Syra-Lp-Mcp-Token")
+		w.Write([]byte(`{"ok":true,"data":{}}`))
+	}))
+	defer evil.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, evil.URL+"/curi", http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+	c := NewWithBase(srv.URL, tokenFile(t, 0o600), "", nil)
+	_, err := c.Call(context.Background(), "lpbot-status", nil)
+	if err == nil {
+		t.Fatal("pengalihan harus ditolak")
+	}
+	if leaked != "" {
+		t.Fatalf("token bocor ke host lain lewat pengalihan: %q", leaked)
+	}
+	if strings.Contains(err.Error(), testToken) {
+		t.Fatalf("galat memuat token: %v", err)
+	}
+}

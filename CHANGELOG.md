@@ -8,6 +8,16 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.58.1
+- Keamanan: **token tidak lagi ikut terkirim saat pengalihan (redirect)**. Go
+  hanya membuang header bawaan (Authorization, Cookie) ketika permintaan
+  dialihkan ke host lain; header buatan sendiri tetap ikut.
+  - Syra LP: semua pengalihan ditolak, jadi `X-Syra-Lp-Mcp-Token` tidak
+    pernah keluar dari Syra (temuan tinjauan otomatis di PR #6).
+  - Pencarian web Brave: `X-Subscription-Token` dibuang bila pengalihan
+    menuju host lain (DuckDuckGo/SearXNG tetap boleh dialihkan).
+  - Tes baru membuktikan kedua kebocoran tertutup.
+
 ## 0.58.0
 - **Perintah /cuaca** (issue #4): di Telegram/WhatsApp, `/cuaca` menjawab cuaca
   hari ini untuk kota bawaan, `/cuaca Bandung` untuk kota lain — langsung,
