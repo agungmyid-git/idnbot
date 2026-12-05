@@ -40,7 +40,7 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 ### Perkiraan total
 
 - **P0 (wajib v1.0)** — semua selesai. Sisa menuju v1.0: uji coba pemakaian
-  nyata (lihat checklist uji coba) dan lisensi proyek.
+  nyata (lihat checklist uji coba).
 - P1 selesai (v0.40–v0.44), P2 selesai (v0.45–v0.48). Fitur lanjutan: v0.49–v0.50.
 
 ### Sudah selesai (dari daftar ide)
