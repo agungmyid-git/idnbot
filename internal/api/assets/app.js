@@ -52,13 +52,14 @@
   root.lang = lang;
   if (lang === 'en') {
     root.classList.add('i18n-pending');
-    document.write('<script src="/assets/i18n-en.js"><\/script>');
+    document.write('<script src="/assets/i18n-en.js' + ((document.currentScript && document.currentScript.src.match(/\?v=[^&]*/)) || [''])[0] + '"><\/script>');
     setTimeout(() => root.classList.remove('i18n-pending'), 1500); // pengaman
   }
 
   const NAV = [
     { href: '/', ico: '🏠', label: 'Beranda' },
     { href: '/chat', ico: '💬', label: 'Chat' },
+    { href: '/usage', ico: '📊', label: 'Pemakaian' },
     { href: '/agents', ico: '🤖', label: 'Agent' },
     { href: '/missions', ico: '🎯', label: 'Misi' },
     { href: '/memory', ico: '🗂️', label: 'Memori' },
@@ -67,30 +68,45 @@
     { href: '/models', ico: '🧠', label: 'Model AI' },
     { href: '/system', ico: '🖥️', label: 'Sistem' },
     { href: '/setup', ico: '⚙️', label: 'Pengaturan' },
+    { href: '/about', ico: 'ℹ️', label: 'Tentang' },
   ];
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const el = document.getElementById('sidebar');
+  // Menu samping bisa disembunyikan di layar lebar (halaman lebih luas);
+  // pilihan diingat per browser.
+  const setNav = hidden => { root.classList.toggle('nav-hidden', hidden); store.set('idnbot-nav', hidden ? 'hidden' : 'shown'); };
+  if (store.get('idnbot-nav') === 'hidden') root.classList.add('nav-hidden');
   if (el) {
     el.className = 'sidebar';
     const nav = NAV.map(n => {
       const active = (n.href === '/' ? path === '/' : path.startsWith(n.href)) ? ' class="active" aria-current="page"' : '';
-      return '<a href="' + n.href + '"' + active + '><span class="ico">' + n.ico + '</span>' + n.label + '</a>';
+      return '<a href="' + n.href + '"' + active + ' title="' + n.label + '"><span class="ico">' + n.ico + '</span>' + n.label + '</a>';
     }).join('');
     el.innerHTML =
       '<a class="brand" href="/"><img class="logo" src="/assets/logo.png" alt=""><div><b>IDNBot</b><span class="tagline">Ultralight · Supersmart · Effortless</span></div></a>' +
       '<button class="icon menu-btn" id="menu-btn" aria-label="Menu">☰</button>' +
+      '<button class="icon nav-hide" id="nav-hide"></button>' +
       '<nav class="nav">' + nav + '</nav>' +
       '<div class="sidebar-foot">' +
-      '<nav class="nav"><a href="/about"' + (path === '/about' ? ' class="active" aria-current="page"' : '') + '><span class="ico">ℹ️</span>Tentang IDNBot</a></nav>' +
       '<div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">memeriksa…</span></div>' +
       '<div class="row"><button class="ghost small" id="theme-btn"></button>' +
-      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🌐 ID' : '🌐 EN') + '</button>' +
+      '<button class="ghost small" id="lang-btn" title="Bahasa / Language">' + (lang === 'en' ? '🌐 ID' : '🌐 EN') + '</button></div>' +
+      '<div class="row"><button class="ghost small hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
       '<button class="ghost small danger" id="quit-btn" title="Hentikan IDNBot">⏻ Hentikan</button></div>' +
-      '<div class="foot-links"><button class="linkish hidden" id="install-btn" title="Pasang dashboard sebagai aplikasi">📲 Pasang aplikasi</button>' +
-      '<button class="linkish hidden" id="logout-btn" title="Keluar dari dashboard di browser ini">⎋ Keluar</button>' +
-      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a></div>' +
+      '<button class="linkish hidden" id="install-btn" title="Pasang dashboard sebagai aplikasi">📲 Pasang aplikasi</button>' +
+      '<a class="credit" href="https://agung.my.id" target="_blank" rel="noopener">dikembangkan oleh agung.my.id</a>' +
       '</div>';
     document.getElementById('menu-btn').onclick = () => el.classList.toggle('open');
+    // Lipat menu menjadi jalur ikon (logo & ikon tetap terlihat).
+    const nh = document.getElementById('nav-hide');
+    const syncNav = () => {
+      const c = root.classList.contains('nav-hidden');
+      nh.textContent = c ? '»' : '«';
+      nh.title = c ? 'Lebarkan menu' : 'Ringkas menu';
+      nh.setAttribute('aria-label', nh.title);
+    };
+    nh.onclick = () => { setNav(!root.classList.contains('nav-hidden')); syncNav(); };
+    syncNav();
     document.getElementById('theme-btn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
     setTheme(root.dataset.theme);
     const ib = document.getElementById('install-btn');
@@ -300,6 +316,28 @@
     setToken(t) { try { sessionStorage.setItem('idnbot-token', t); } catch {} },
     headers(extra) { const t = IDN.token(); return Object.assign({}, extra || {}, t ? { Authorization: 'Bearer ' + t } : {}); },
     showSidebar() { document.body.removeAttribute('data-shell'); },
+    // Tab halaman: hanya satu kelompok kartu tampil sekaligus agar halaman
+    // tidak memanjang. defs = [[label, id, id…], …]; tautan #id membuka tab-nya.
+    pageTabs(defs, before) {
+      const groups = defs.map(([label, ...ids]) => ({ label, ids, els: ids.map(i => document.getElementById(i)).filter(Boolean) })).filter(g => g.els.length);
+      if (!groups.length) return;
+      const bar = document.createElement('nav'); bar.className = 'ptabs'; bar.setAttribute('role', 'tablist');
+      groups.forEach((g, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = g.label; b.dataset.i = i; bar.append(b); });
+      (before || groups[0].els[0]).before(bar);
+      const key = 'idn-tab:' + location.pathname;
+      const find = id => groups.findIndex(g => g.ids.includes(id));
+      const show = (i, scroll) => {
+        groups.forEach((g, j) => g.els.forEach(e => { e.hidden = j !== i; }));
+        bar.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
+        try { sessionStorage.setItem(key, i); } catch {}
+        window.dispatchEvent(new Event('resize'));
+        if (scroll) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView({ block: 'start' }); }
+      };
+      bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; show(+b.dataset.i); history.replaceState(null, '', location.pathname); };
+      const fromHash = () => { const i = location.hash ? find(location.hash.slice(1)) : -1; if (i >= 0) show(i, true); return i >= 0; };
+      window.addEventListener('hashchange', fromHash);
+      if (!fromHash()) { let i = 0; try { i = +sessionStorage.getItem(key) || 0; } catch {} show(i < groups.length ? i : 0); }
+    },
   };
 
   async function health() {

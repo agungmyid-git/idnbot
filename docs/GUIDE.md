@@ -104,19 +104,23 @@ Open `http://localhost:47200`. Menus on the left:
 
 | Menu | What it's for |
 |---|---|
-| **Home** | Overview, approval queue, **Token usage**, recent tasks & costs, schedules, **Data & backups** |
+| **Home** | Welcome page: a **Needs your attention** bar (approvals, new version, alerts), status, quick actions, highlights, and what's new |
 | **Chat** | Chat from the browser, call agents with `@name`, groups |
+| **Usage** | Cost, tokens, and requests by day/model/agent/provider, recent tasks & costs |
 | **Agents** | Create and configure your agent team |
+| **Missions** | **Missions** tab (big goals worked on in the background) and **Schedules** tab (recurring automatic prompts) |
 | **Memory** | What IDNBot remembers |
 | **Skills** | Install/disable ready-made expertise |
 | **Tools** | Agent capabilities, Obsidian vault, GitHub, MCP servers, advanced settings |
 | **AI Models** | Providers and models per tier, with prices |
-| **System** | CPU, RAM, disk, temperature, 30-day history, health checks, Telegram alerts |
+| **System** | CPU, RAM, disk, temperature, 30-day history, health checks, Telegram alerts, **Data & backups**, remote access |
 | **Settings** | Telegram bot, owner, cost cap, light mode |
-| **About IDNBot** | Every feature explained, version, and **Updates** |
+| **About** | Every feature explained, version, and **Updates** |
 
 Bottom left: IDNBot status, the **Dark/Light** button, the **🇬🇧 EN / 🇮🇩 ID**
-language button, and **Stop**.
+language button, **Sign out** (when signed in from a browser), and **Stop**. You can **collapse** the sidebar for a wider page:
+hover over it and click **«** — it becomes an icon rail (menu names appear on hover);
+expand it again with **»**.
 
 ## 4. Chatting: Telegram and Chat
 
@@ -225,7 +229,7 @@ The second model in a tier is the fallback if the first fails. Enter a price
 per million tokens so its cost is counted; without a price, cost is neither
 counted nor capped.
 
-**Home → Token usage** shows cost, requests, and input/output tokens for the
+The **Usage** menu shows cost, requests, and input/output tokens for the
 date range you pick (Today, 7 days, 30 days, This month, Last month, or custom
 dates), with a daily chart and a breakdown by date, model, agent, or
 provider. Click a day to see which models were used.
@@ -235,7 +239,7 @@ Telegram alert at 80%.
 
 ## 9. Approvals and security
 
-- Risky actions wait for approval in **Home → Approval queue** or in Telegram
+- Risky actions wait for approval in the **Needs your attention** bar on **Home** or in Telegram
   (reply `setuju` / `tolak`). Requests expire after 24 hours.
 - IDNBot only listens on the computer it runs on (`127.0.0.1`); from a phone
   or another laptop, open it via Tailscale Serve (see *Open from your phone via
@@ -259,7 +263,7 @@ Telegram alert at 80%.
 
 ## 10. Backups and moving computers
 
-**Home → Data & backups**:
+**System → Data & backups tab**:
 
 - **Back up now** creates one `.zip` file with the database and skills. Tick
   *Include settings & API keys* when moving computers.
@@ -290,7 +294,7 @@ Tools → GitHub so updates can be downloaded.
 | The dashboard won't open | Make sure IDNBot is running (Desktop icon), then open `http://localhost:47200`. If the port is taken, IDNBot uses the next one — check `idnbot.log`. |
 | "Sign in to IDNBot" keeps appearing | Click **Send code to Telegram**. If Telegram isn't connected, use the dashboard token (see `auth_token` in `idnbot.config.json`). |
 | Sign out every device | Change the dashboard token (`auth_token`) — all sign-in sessions end immediately. |
-| Telegram doesn't reply | Home → Telegram card should say *Connected*. Office/public networks sometimes block Telegram; try a phone hotspot. |
+| Telegram doesn't reply | Home → Telegram status should say *connected* (details in System → Checks). Office/public networks sometimes block Telegram; try a phone hotspot. |
 | "Model price not set" | Add the price in AI Models, or leave it (cost isn't counted). |
 | The vault isn't indexed | The path must be the folder containing `.obsidian`. Click **Reindex**. |
 | A PDF can't be read | Scanned PDFs aren't supported yet (needs OCR). |
@@ -382,7 +386,17 @@ Their usage appears in the weekly report; their memories show in Memory with a
 ### Voice messages (Telegram)
 
 Send a voice message to the bot — IDNBot first replies with the transcript
-(🎤 "…"), then handles it like a normal message. Needs a **Groq** provider
+(🎤 "…"), then:
+
+- **A short voice note (≤ 1 minute) you record directly** → treated as a
+  command and handled like a normal message.
+- **A forwarded voice message**, an **audio file**, or a **recording over 1
+  minute** → treated as content: IDNBot only sends the transcript and asks
+  what to do. Reply e.g. "summarize" or "what are the action items?".
+- **A voice message with a caption** → the caption is the command for its
+  transcript, e.g. caption "summarize in 3 points".
+
+Needs a **Groq** provider
 (model `whisper-large-v3-turbo`, free quota available) or **OpenAI** in AI
 Models; chosen automatically (Groq first). Max 10 minutes per message. Turn off
 with `IDNBOT_TRANSCRIBE=0`.
@@ -414,6 +428,31 @@ In **Memory**, the **People** type stores profiles of people you know
 the profile is used. Every night (02:30) IDNBot updates profiles from that
 day's chats and merges duplicate memories; a summary goes to Telegram. Click
 **Tidy up now** to run it any time, or turn it off with `IDNBOT_MEMORY_TIDY=0`.
+
+### Learning from experience (skills that grow)
+
+After a **non-trivial** task finishes (several tool uses, a failure that was
+overcome, or a correction from you such as "no, it should be…"), IDNBot
+writes down the lesson as:
+
+- a **new skill**, when no skill covers that kind of task yet, or
+- an **improvement** to the skill the task used, e.g. a missing step. The
+  previous version is kept.
+
+Choose the mode in **Tools → Advanced → 🧠 Learn from experience**:
+
+- **Ask first** (default): the lesson is sent to Telegram and used after you
+  tap `/skill_ok_…` (or reject with `/skill_no_…`).
+- **Automatic**: used right away; IDNBot tells you and offers `/skill_off_…`
+  to undo (improvements go back to the previous version). This mode also
+  applies to scheduled skill drafts from recurring requests.
+- **Off**.
+
+All lessons appear under **Skills → 🧠 Lessons & skill proposals**, with Use,
+Reject, or Restore previous version buttons. The same safety rules apply:
+skills never add tool permissions, and lessons containing passwords, tokens,
+or IP addresses are rejected. Simple tasks never call the model, and lessons
+are capped at 4 per day.
 
 ### Missions — big jobs in the background
 

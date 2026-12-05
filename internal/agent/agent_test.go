@@ -310,3 +310,46 @@ func TestLoopDoubleRun(t *testing.T) {
 		t.Fatal("task yang sedang berjalan seharusnya ditolak")
 	}
 }
+
+// brokenRisky adalah tool berisiko yang selalu gagal (mis. repo privat tanpa token).
+type brokenRisky struct{ riskyTool }
+
+func (brokenRisky) Execute(ctx context.Context, args map[string]any) (string, error) {
+	return "", errors.New("tidak ditemukan (404) — repositori privat butuh token")
+}
+
+// Tool yang gagal SETELAH disetujui tidak menggagalkan tugas: galatnya
+// diserahkan ke model agar dijelaskan ke pemilik.
+func TestLoopApprovedToolFailureExplained(t *testing.T) {
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	reg := gateway.NewRegistry()
+	reg.Register(gateway.MockProvider{})
+	routes := map[int]gateway.TierRoute{}
+	for i := 0; i <= 3; i++ {
+		routes[i] = gateway.TierRoute{Provider: "mock-local", Model: "mock"}
+	}
+	gw := gateway.NewGateway(reg, routes, gateway.RateTable{}, st, slog.Default())
+	toolReg := tools.NewRegistry()
+	tools.RegisterBuiltins(toolReg)
+	toolReg.Register(brokenRisky{})
+	loop := NewLoop(st, gw, tools.NewExecutor(st, toolReg, slog.Default()), toolReg, memory.New(st), 100000, 500, 1500, slog.Default())
+	loop.noSummary = true
+	st.CreateTask("t1", "s1", "panggil risky", 1)
+	if _, err := loop.Run(context.Background(), "t1"); !errors.Is(err, ErrWaitingApproval) {
+		t.Fatalf("seharusnya menunggu approval: %v", err)
+	}
+	appr, _ := st.PendingApprovalForTask("t1")
+	st.DecideApproval(appr.ID, "approved", "owner")
+	reply, err := loop.Resume(context.Background(), "t1")
+	if err != nil {
+		t.Fatal("resume:", err)
+	}
+	task, _ := st.GetTask("t1")
+	if task.State != store.StateCompleted || !strings.Contains(reply, "butuh token") {
+		t.Fatalf("tugas harus selesai dengan penjelasan galat: state=%s reply=%s", task.State, reply)
+	}
+}

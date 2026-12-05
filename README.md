@@ -79,5 +79,5 @@ dokumen framework (Thread 03, deliverable G2). Prinsip kunci:
 
 ## Lisensi
 
-Open source, lisensi permissive. Pilihan spesifik (MIT vs Apache-2.0) diputuskan
-sebelum rilis publik pertama — berkas LICENSE akan ditambahkan saat itu.
+Hak cipta © 2026 agung.my.id — seluruh hak dilindungi. Lihat [LICENSE](LICENSE).
+Lisensi terbuka bisa dipertimbangkan bila kelak repositori dibuka untuk umum.

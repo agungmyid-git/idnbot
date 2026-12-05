@@ -442,3 +442,17 @@ func (s *Set) SelectAllowed(message string, allow func(string) bool) (*Skill, st
 	}
 	return best, "pemicu: " + strings.Join(bestHits, ", ")
 }
+
+// Raw mengembalikan isi lengkap berkas skill (front matter + isi) — dipakai
+// saat IDNBot menyusun perbaikan skill dari pengalaman.
+func Raw(s *Skill) (string, error) {
+	if s == nil {
+		return "", errors.New("skill kosong")
+	}
+	if name, ok := strings.CutPrefix(s.Source, "bawaan:"); ok {
+		data, err := builtinFS.ReadFile("builtin/" + name)
+		return string(data), err
+	}
+	data, err := os.ReadFile(s.Source)
+	return string(data), err
+}

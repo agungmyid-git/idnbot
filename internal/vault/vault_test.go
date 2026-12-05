@@ -183,3 +183,26 @@ func TestVaultTestWriteAndRelease(t *testing.T) {
 		t.Fatalf("catatan rilis tidak terindeks: %v", err)
 	}
 }
+
+// Judul yang menyertakan folder tulis tidak menghasilkan "IDNBot/IDNBot …".
+func TestVaultWriteStripsFolderPrefix(t *testing.T) {
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	root := t.TempDir()
+	v, err := New(st.DB, root, "IDNBot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range []string{"IDNBot/Ide & Bug", "idnbot/Ide & Bug.md", "Ide & Bug"} {
+		rel, err := v.Write(title, "- [ ] ide\n", "append")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rel != "IDNBot/Ide & Bug.md" {
+			t.Fatalf("%q → %q, mau IDNBot/Ide & Bug.md", title, rel)
+		}
+	}
+}

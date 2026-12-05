@@ -14,6 +14,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/ghub"
 	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"github.com/agungmyid-git/idnbot/internal/mcp"
+	"github.com/agungmyid-git/idnbot/internal/memx"
 	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
@@ -139,6 +140,8 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// RAM tetap kecil: batas lunak + kembalikan memori kerja yang menganggur.
+	memx.Setup(30 * time.Second)
 	// IDNBot memuat ulang dirinya sendiri (tanpa restart proses) setelah
 	// konfigurasi disimpan lewat halaman Setup/Pengaturan.
 	for first := true; ; first = false {
@@ -449,12 +452,14 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	// GitHub: baca issue/PR/berkas; tulis issue/komentar dengan persetujuan.
 	if cfg.GitHubEnabled {
+		tools.SetGitHubHomeRepo(cfg.UpdateRepo)
 		if err := tools.RegisterGitHubTools(toolReg, ghub.New(cfg.GitHubToken)); err != nil {
 			return err
 		}
 	}
 	// Server MCP: tool dari server didaftarkan saat mulai (paralel, maks 20 dtk).
-	mcpStatus := connectMCP(ctx, cfg.MCPServers, mcpEnv(filepath.Dir(cfg.DBPath)), toolReg, log)
+	mcpEnvVars := mcpEnv(filepath.Dir(cfg.DBPath))
+	mcpStatus := connectMCP(ctx, cfg.MCPServers, mcpEnvVars, toolReg, log)
 	// Vault Obsidian sebagai memori terstruktur (opsional, menu Tools).
 	var vlt *vault.Vault
 	if cfg.VaultDir != "" {
@@ -508,7 +513,15 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	loop.SetMaxSteps(cfg.MaxSteps)
 	loop.SetGuestCap(cfg.GuestCapIDR)
-	loop.SetImages(fileStore.Image) // foto dari Telegram/dashboard dilihat model yang mendukung gambar
+	// Foto & PDF pindaian dari Telegram/dashboard dilihat model yang mendukung gambar.
+	loop.SetImages(func(ref string) ([]gateway.Image, error) {
+		blobs, err := fileStore.Visual(ref)
+		out := make([]gateway.Image, len(blobs))
+		for i, b := range blobs {
+			out[i] = gateway.Image{MIME: b.MIME, Data: b.Data}
+		}
+		return out, err
+	})
 	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
 		return err
 	}
@@ -565,7 +578,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	// Penyusun draf skill (evolusi terkendali): draf dari pola permintaan,
 	// aktif hanya setelah pemilik menyetujui.
 	drafter := evolve.New(st, gw, evolve.Config{
-		SkillsDir: cfg.SkillsDir, Tier: cfg.SkillDraftTier, MonthlyCapIDR: cfg.MonthlyCapIDR,
+		SkillsDir: cfg.SkillsDir, Tier: cfg.SkillDraftTier, MonthlyCapIDR: cfg.MonthlyCapIDR, Learn: cfg.SkillLearn,
 	}, log)
 	drafter.Tools = func() []string {
 		var names []string
@@ -576,6 +589,23 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 	drafter.Current = currentSkills
 	drafter.Reload = reloadSkills
+	// Belajar dari pengalaman: setelah tugas yang tidak sepele, pelajarannya
+	// menjadi skill baru atau perbaikan skill (usulan atau langsung, sesuai
+	// pengaturan). Tugas sederhana tidak memanggil model sama sekali.
+	if cfg.SkillLearn == evolve.LearnAsk || cfg.SkillLearn == evolve.LearnAuto {
+		loop.OnComplete = func(taskID string) {
+			lctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+			defer cancel()
+			p, err := drafter.LearnFromTask(lctx, taskID)
+			switch {
+			case err == nil:
+				log.Info("belajar dari tugas", "tugas", taskID, "skill", p.Name, "jenis", p.Kind, "status", p.Status)
+			case errors.Is(err, evolve.ErrNotNotable), errors.Is(err, evolve.ErrNoPattern), errors.Is(err, evolve.ErrBusy):
+			default:
+				log.Info("belajar dari tugas: dilewati", "tugas", taskID, "alasan", err)
+			}
+		}
+	}
 
 	// Evaluator REA (M3): loop terpisah dengan tool bawaan risiko rendah
 	// saja dan tanpa memori pengguna — evaluasi tidak bisa memicu approval
@@ -833,6 +863,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	// Halaman Setup/Pengaturan. Saat belum dikonfigurasi, "/" diarahkan ke
 	// /setup (hanya dari komputer lokal).
 	setupSvc := setup.New(ctx, cfg, requestRestart, log)
+	setupSvc.MCPEnv = mcpEnvVars
 	top := http.NewServeMux()
 	setupSvc.Register(top)
 	apiHandler := apiServer.Handler()

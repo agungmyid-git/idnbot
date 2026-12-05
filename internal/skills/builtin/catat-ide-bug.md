@@ -15,7 +15,8 @@ dikerjakan nanti — **jangan pernah mengubah kode atau pengaturan sendiri**.
 
 ## 2. Catat ke vault (bila vault tersedia)
 - Panggil `time_now`, lalu `vault_search` "Ide & Bug IDNBot" untuk menghindari duplikat.
-- Tambahkan satu baris tugas ke catatan **IDNBot/Ide & Bug.md** dengan
+- Tambahkan satu baris tugas ke catatan berjudul **Ide & Bug** (di folder tulis IDNBot;
+  tulis judulnya saja, tanpa nama folder) dengan
   `vault_append` (buat dengan `vault_write` bila belum ada):
   `- [ ] 2026-11-29 · 💡 Ide · judul singkat — ringkasan 1–2 kalimat #idnbot/ide`
   atau `- [ ] … · 🐞 Bug · … #idnbot/bug`.
@@ -23,8 +24,8 @@ dikerjakan nanti — **jangan pernah mengubah kode atau pengaturan sendiri**.
   dengan awalan "[ide IDNBot]" atau "[bug IDNBot]".
 
 ## 3. Jadikan issue GitHub (hanya bila pemilik meminta)
-- Repositori: yang disebut pemilik; bila tidak, repositori IDNBot yang dipakai
-  untuk pembaruan (halaman Tentang → Pembaruan). Cek duplikat dengan `github_list`.
+- Repositori: yang disebut pemilik; bila tidak, kosongkan parameter `repo` —
+  tool GitHub otomatis memakai repositori IDNBot sendiri. Cek duplikat dengan `github_list`.
 - `github_create_issue` dengan judul ringkas dan isi berbagian:
   **Ringkasan**, **Langkah/Contoh**, **Yang diharapkan**, **Info** (versi, perangkat).
   Jangan menyertakan token, kunci API, atau data pribadi.

@@ -1,7 +1,7 @@
 // IDNBot — service worker minimal agar dashboard bisa dipasang di HP.
 // Selalu ambil dari jaringan (data selalu baru); salinan kerangka hanya
 // dipakai bila IDNBot tidak terjangkau. API tidak pernah disimpan.
-const CACHE = 'idnbot-shell-v1';
+const CACHE = 'idnbot-shell-v2';
 const SHELL = ['/assets/app.css', '/assets/app.js', '/assets/i18n-en.js', '/assets/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -34,6 +34,6 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req).then(res => {
       if (res.ok && SHELL.includes(url.pathname)) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req)));
+    }).catch(() => caches.match(req, { ignoreSearch: true })));
   }
 });

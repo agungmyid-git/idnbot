@@ -114,6 +114,12 @@
       </section>
 
       <section class="card">
+        <h2>🧠 Pelajaran &amp; usulan skill</h2>
+        <p class="lead">Skill baru dan perbaikan skill yang disusun IDNBot dari pengalaman kerjanya (setelah tugas yang tidak sepele) atau dari pola permintaan yang berulang. Atur modenya di Tools → Lanjutan → Belajar dari pengalaman.</p>
+        <div id="lessons"><div class="empty">memuat…</div></div>
+      </section>
+
+      <section class="card">
         <h2>Riwayat pemasangan</h2>
         <p class="lead">Semua percobaan pasang, hapus, aktif/mati — termasuk yang gagal beserta alasannya. Folder skill: <code id="skills-dir">…</code></p>
         <div id="history"><div class="empty">memuat…</div></div>
@@ -300,7 +306,36 @@ async function loadHistory() {
     t.append(tb); box.append(t);
   } catch (e) { if (e.message !== 'unauthorized') $('history').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
 }
+const LESSON_STATUS = { pending: ['Menunggu keputusan', 'warn'], approved: ['Dipakai', 'ok'], rejected: ['Ditolak', ''], reverted: ['Dibatalkan', ''] };
+async function loadLessons() {
+  const box = $('lessons');
+  try {
+    const { proposals } = await api('/api/v1/skill-proposals');
+    box.innerHTML = '';
+    if (!proposals.length) { box.append(el('div', { class: 'empty', text: 'Belum ada pelajaran. IDNBot akan belajar setelah tugas yang tidak sepele.' })); return; }
+    proposals.slice(0, 20).forEach(p => {
+      const [st, cls] = LESSON_STATUS[p.status] || [p.status, ''];
+      const kind = p.kind === 'new' || !p.kind ? 'Skill baru' : 'Perbaikan skill';
+      const from = p.source_task ? 'dari pengalaman' : 'dari pola permintaan';
+      const act = el('div', { class: 'row', style: 'gap:6px;margin-top:6px' });
+      const call = async (path, body) => { try { await api('/api/v1/skill-proposals/' + p.id + path, { method: 'POST', body: JSON.stringify(body || {}) }); loadLessons(); load(); } catch (e) { alert('Gagal: ' + e.message); } };
+      if (p.status === 'pending') {
+        act.append(el('button', { class: 'small', text: 'Pakai', onclick: () => call('/decide', { decision: 'approved' }) }),
+          el('button', { class: 'ghost small', text: 'Tolak', onclick: () => call('/decide', { decision: 'rejected' }) }));
+      } else if (p.status === 'approved') {
+        act.append(el('button', { class: 'ghost small danger', text: p.kind === 'new' || !p.kind ? 'Nonaktifkan' : 'Kembalikan versi lama', onclick: () => { if (confirm('Batalkan ' + kind.toLowerCase() + ' ' + p.name + '?')) call('/revert'); } }));
+      }
+      const body = el('details', {}, el('summary', { class: 'muted', style: 'cursor:pointer;font-size:13px', text: 'Lihat isi' }), el('pre', { class: 'body-view', text: p.content }));
+      box.append(el('div', { class: 'lesson', style: 'border-bottom:1px solid var(--border);padding:10px 0' },
+        el('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, el('b', { text: p.name }),
+          el('span', { class: 'badge', text: kind }), el('span', { class: 'badge ' + cls, text: st }),
+          el('span', { class: 'muted', style: 'font-size:12.5px', text: from + ' · ' + new Date(p.created_at.replace(' ', 'T') + (p.created_at.includes('Z') ? '' : 'Z')).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })),
+        p.rationale ? el('div', { style: 'font-size:13.5px;margin-top:4px', text: p.rationale }) : null, body, act));
+    });
+  } catch (e) { if (e.message !== 'unauthorized') box.innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+}
 loadHistory();
+loadLessons();
 load();
 </script>
 </body>

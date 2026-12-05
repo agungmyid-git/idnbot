@@ -1,3 +1,5 @@
+> **Arsip fase perancangan (23–24 Nov 2026, v0.1).** Dokumen di folder `framework/` mencatat riset, rancangan, dan gerbang mutu awal (G0–G7) dan **tidak diperbarui lagi**. Kondisi terkini IDNBot: [`CHANGELOG.md`](../CHANGELOG.md), [`docs/ROADMAP.md`](../docs/ROADMAP.md), dan [`docs/SECURITY.md`](../docs/SECURITY.md).
+
 # Dokumentasi Framework IDNBot
 
 Seluruh materi perancangan IDNBot: spesifikasi, riset, gate review, PRD,

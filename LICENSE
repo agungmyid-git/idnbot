@@ -1,0 +1,36 @@
+IDNBot — My Independent Bot
+Hak cipta © 2026 agung.my.id. Seluruh hak dilindungi.
+
+Perangkat lunak ini beserta kode sumber, dokumentasi, dan aset yang
+menyertainya adalah milik pemegang hak cipta. Tanpa izin tertulis dari
+pemegang hak cipta, tidak seorang pun boleh menyalin, mengubah,
+mendistribusikan, menjual, menyewakan, atau mempublikasikan sebagian atau
+seluruh perangkat lunak ini.
+
+Pemegang hak cipta dan pihak yang diberi izin tertulis olehnya boleh
+memasang dan menjalankan perangkat lunak ini untuk keperluan sendiri.
+
+PERANGKAT LUNAK INI DISEDIAKAN "SEBAGAIMANA ADANYA", TANPA JAMINAN APA PUN,
+BAIK TERSURAT MAUPUN TERSIRAT. PEMEGANG HAK CIPTA TIDAK BERTANGGUNG JAWAB
+ATAS KERUGIAN APA PUN YANG TIMBUL DARI PEMAKAIAN PERANGKAT LUNAK INI.
+
+---
+
+IDNBot — My Independent Bot
+Copyright © 2026 agung.my.id. All rights reserved.
+
+This software, including its source code, documentation, and accompanying
+assets, is the property of the copyright holder. No one may copy, modify,
+distribute, sell, sublicense, or publish any part of it without prior
+written permission from the copyright holder.
+
+The copyright holder, and anyone given written permission by them, may
+install and run this software for their own use.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY DAMAGES ARISING FROM ITS
+USE.
+
+Komponen pihak ketiga (pustaka Go di go.mod) tetap mengikuti lisensinya
+masing-masing. / Third-party components (Go modules in go.mod) remain under
+their own licenses.

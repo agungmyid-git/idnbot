@@ -96,11 +96,11 @@ func (s *Service) handleMCPTest(w http.ResponseWriter, r *http.Request) {
 		tok = s.storedMCPToken(in.ID)
 	}
 	// Program pertama kali bisa lama (mis. npx mengunduh paket).
-	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 170*time.Second)
 	defer cancel()
 	c := mcp.New(u, tok, version.String())
 	if command != "" {
-		if c, err = mcp.NewStdio(ctx, command, nil, version.String()); err != nil {
+		if c, err = mcp.NewStdio(ctx, command, s.MCPEnv, version.String()); err != nil {
 			writeErr(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}

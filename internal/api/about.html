@@ -159,29 +159,7 @@
   grid.onclick = e => { const b = e.target.closest('.feat'); if (b) open(b.dataset.id); };
   // Urutan jendela rincian mengikuti kelompok.
   F.sort((a, b) => CATS.findIndex(c => c[0] === (a.cat || 'system')) - CATS.findIndex(c => c[0] === (b.cat || 'system')));
-  const NEWS = [
-    ['0.48', 'whatsapp', { id: 'Mengobrol lewat WhatsApp resmi (Cloud API)', en: 'Chat via official WhatsApp (Cloud API)' }],
-    ['0.47', 'security', { id: 'Pengguna lain (keluarga/tim) dengan mode tamu yang terpisah', en: 'Other users (family/team) with separate guest mode' }],
-    ['0.46', 'files', { id: 'PDF hasil pindaian dibaca langsung oleh model', en: 'Scanned PDFs read directly by the model' }],
-    ['0.45', 'telegram', { id: 'Pesan suara jadi teks', en: 'Voice messages to text' }],
-    ['0.44', 'github', { id: 'Agent Pengembang: catat ide & bug, jadikan issue', en: 'Developer agent: log ideas & bugs, turn them into issues' }],
-    ['0.43', 'mcp', { id: 'Server MCP sebagai program lokal (npx/uvx)', en: 'MCP servers as local programs (npx/uvx)' }],
-    ['0.42', 'files', { id: 'Kirim foto: struk, dokumen, papan tulis', en: 'Send photos: receipts, documents, whiteboards' }],
-    ['0.41', 'websearch', { id: 'Cari di internet tanpa API key', en: 'Search the internet without an API key' }],
-    ['0.40', 'system', { id: 'Laporan mingguan ke Telegram', en: 'Weekly report to Telegram' }],
-    ['0.39', 'remote', { id: 'Buka dashboard dari HP lewat Tailscale, login terlindungi', en: 'Open the dashboard from your phone via Tailscale, protected sign-in' }],
-    ['0.38', 'webhooks', { id: 'Layanan lain memicu agent lewat URL rahasia', en: 'Other services trigger agents via a secret URL' }],
-    ['0.37', 'security', { id: 'Rahasia terenkripsi & disamarkan sebelum ke model', en: 'Secrets encrypted & masked before reaching the model' }],
-    ['0.36', 'models', { id: 'Deteksi Ollama & pilihan model gratis saat setup', en: 'Ollama detection & free model options during setup' }],
-    ['0.35', 'memory', { id: 'Profil orang & memori dirapikan tiap malam', en: 'People profiles & nightly memory tidy-up' }],
-    ['0.34', 'tools', { id: '"Setujui selalu" & aturan persetujuan per tool', en: '"Always approve" & per-tool approval rules' }],
-    ['0.33', 'missions', { id: 'Misi: satu tujuan dikerjakan sampai selesai', en: 'Missions: one goal worked on until done' }],
-    ['0.32', 'agents', { id: 'Agent saling meminta bantuan', en: 'Agents ask each other for help' }],
-    ['0.31', 'install', { id: 'Buat agent dari satu kalimat & pasang dashboard di HP', en: 'Create agents from one sentence & install the dashboard on your phone' }],
-    ['0.30', 'schedules', { id: 'Jadwal dengan kalimat biasa', en: 'Schedules in plain words' }],
-    ['0.29', 'recall', { id: 'Cari semua obrolan & ringkasan otomatis', en: 'Search all chats & automatic summaries' }],
-    ['0.28', 'server', { id: 'Pasang di STB/VPS dengan satu perintah', en: 'Install on an STB/VPS with one command' }],
-  ];
+  const NEWS = window.IDN_NEWS || [];
   const news = document.getElementById('news');
   news.setAttribute('data-raw', '');
   const nAll = document.getElementById('news-all'); let all = false;

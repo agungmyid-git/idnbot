@@ -8,10 +8,13 @@
 // Naikkan Number setiap perubahan, dan catat di CHANGELOG.md.
 package version
 
-import "runtime/debug"
+import (
+	"regexp"
+	"runtime/debug"
+)
 
 // Number adalah versi IDNBot saat ini.
-const Number = "0.48.2"
+const Number = "0.50.2"
 
 // String mengembalikan versi untuk ditampilkan, mis. "v0.10.0".
 func String() string { return "v" + Number }
@@ -29,4 +32,14 @@ func Commit() string {
 		}
 	}
 	return ""
+}
+
+// assetRe menemukan alamat CSS/JS bersama di halaman HTML.
+var assetRe = regexp.MustCompile(`(/assets/[A-Za-z0-9_.-]+\.(?:js|css))"`)
+
+// BustAssets menambahkan ?v=<versi> pada alamat CSS/JS di halaman HTML, agar
+// browser atau proxy (mis. Cloudflare) tidak memakai berkas lama setelah
+// IDNBot diperbarui.
+func BustAssets(html []byte) []byte {
+	return assetRe.ReplaceAll(html, []byte(`${1}?v=`+Number+`"`))
 }

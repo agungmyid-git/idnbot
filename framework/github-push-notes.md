@@ -1,3 +1,5 @@
+> **Arsip.** Catatan saat repositori pertama kali diunggah (23 Nov 2026).
+
 # Catatan push GitHub IDNBot
 
 **Repo:** `github.com/agungmyid-git/idnbot` (privat, dibuat pemilik 23 Nov 2026 19:15 WIB)

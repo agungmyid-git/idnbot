@@ -24,6 +24,9 @@ type Message struct {
 	From    string // pengirim (user ID Telegram)
 	Text    string
 	IsSelf  bool // dikirim dari akun bot sendiri (self-chat)
+	// NoTask: simpan ke riwayat percakapan saja tanpa menjalankan agent —
+	// mis. transkrip pesan suara yang diteruskan; perintahnya menyusul.
+	NoTask bool
 }
 
 // Channel adalah antarmuka kanal chat.
@@ -72,6 +75,13 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		return
 	}
 	isOwner := ch.SelfID() == "" || msg.From == ch.SelfID()
+	if msg.NoTask {
+		sessionID := sessionPrefix(msg.Channel) + msg.From
+		if err := r.store.EnsureSession(sessionID, msg.Channel); err == nil {
+			r.store.AddMessage("msg_"+newID(), sessionID, "user", msg.Text)
+		}
+		return
+	}
 	// guest: pengguna lain di allowlist — dibantu tanpa akses ke data pemilik.
 	guest := ""
 	if !isOwner {
@@ -141,32 +151,43 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 				label = strings.TrimSpace(j.agent.Emoji+" "+j.agent.Name) + ":\n"
 			}
 			_, runErr := r.loop.Run(context.Background(), j.taskID)
-			task, err := r.store.GetTask(j.taskID)
-			if err != nil {
-				continue
-			}
-			switch task.State {
-			case store.StateCompleted:
-				r.store.AddAgentMessage("msg_"+newID(), sessionID, j.agent.ID, task.Result)
-				r.reply(context.Background(), ch, msg.From, label+task.Result)
-			case store.StateWaitingApproval:
-				appr, err := r.store.PendingApprovalForTask(j.taskID)
-				if err != nil {
-					r.reply(context.Background(), ch, msg.From, label+"Tugas menunggu persetujuan di dashboard.")
-					return
-				}
-				r.reply(context.Background(), ch, msg.From,
-					label+"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju', 'selalu' (setujui otomatis untuk tool ini ke depan), atau 'tolak'.")
+			if !r.report(ch, msg.From, sessionID, j.taskID, j.agent.ID, label, runErr) {
 				return
-			default:
-				errMsg := task.Error
-				if runErr != nil && errMsg == "" {
-					errMsg = runErr.Error()
-				}
-				r.reply(context.Background(), ch, msg.From, label+"Task "+task.State+": "+errMsg)
 			}
 		}
 	}()
+}
+
+// report mengirim hasil tugas ke kanal: jawaban, permintaan persetujuan
+// berikutnya, atau galat. Mengembalikan false bila tugas berhenti menunggu
+// persetujuan (tugas lain dalam antrean pesan ini tidak dilanjutkan dulu).
+func (r *Router) report(ch Channel, to, sessionID, taskID, agentID, label string, runErr error) bool {
+	ctx := context.Background()
+	task, err := r.store.GetTask(taskID)
+	if err != nil {
+		return true
+	}
+	switch task.State {
+	case store.StateCompleted:
+		r.store.AddAgentMessage("msg_"+newID(), sessionID, agentID, task.Result)
+		r.reply(ctx, ch, to, label+task.Result)
+	case store.StateWaitingApproval:
+		appr, err := r.store.PendingApprovalForTask(taskID)
+		if err != nil {
+			r.reply(ctx, ch, to, label+"Tugas menunggu persetujuan di dashboard.")
+			return false
+		}
+		r.reply(ctx, ch, to,
+			label+"Tugas ini butuh persetujuanmu:\n"+appr.Action+" "+appr.Params+"\nBalas 'setuju', 'selalu' (setujui otomatis untuk tool ini ke depan), atau 'tolak'.")
+		return false
+	default:
+		errMsg := task.Error
+		if runErr != nil && errMsg == "" {
+			errMsg = runErr.Error()
+		}
+		r.reply(ctx, ch, to, label+"Task "+task.State+": "+errMsg)
+	}
+	return true
 }
 
 // handleDecision memproses balasan approval. Mengembalikan true bila ada
@@ -206,17 +227,10 @@ func (r *Router) handleDecision(ctx context.Context, ch Channel, msg Message, se
 	r.store.AddAuditEntry("owner", "approval:decide", appr.ID, decision, task.ID)
 	taskID := task.ID
 	go func() {
-		_, _ = r.loop.Resume(context.Background(), taskID)
-		t, err := r.store.GetTask(taskID)
-		if err != nil {
-			return
-		}
-		if t.State == store.StateCompleted {
-			r.store.AddMessage("msg_"+newID(), sessionID, "assistant", t.Result)
-			r.reply(context.Background(), ch, msg.From, t.Result)
-		} else {
-			r.reply(context.Background(), ch, msg.From, "Task "+t.State+": "+t.Error)
-		}
+		_, runErr := r.loop.Resume(context.Background(), taskID)
+		// Tugas bisa butuh persetujuan berikutnya (mis. web_search lalu
+		// web_fetch): tanyakan lagi di kanal yang sama, bukan hanya di dashboard.
+		r.report(ch, msg.From, sessionID, taskID, r.store.TaskAgent(taskID), "", runErr)
 	}()
 	if always {
 		r.reply(ctx, ch, msg.From, "Disetujui — tool ini berikutnya berjalan tanpa bertanya (ubah di dashboard → Tools).")

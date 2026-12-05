@@ -220,11 +220,12 @@ var catalog = map[string]string{
 	"terlalu banyak pengalihan":                                                              "too many redirects",
 
 	// GitHub
-	"berkas terlalu besar atau bukan teks (%d byte)":                                       "the file is too large or not text (%d bytes)",
-	"ditolak GitHub (%d): %s — mungkin batas permintaan atau izin token kurang":            "rejected by GitHub (%d): %s — maybe the rate limit or missing token permissions",
-	"repositori %q tidak valid — tulis pemilik/repo":                                       "invalid repository %q — write owner/repo",
-	"tidak ditemukan (404) — periksa nama repositori/nomor; repositori privat butuh token": "not found (404) — check the repository name/number; private repositories need a token",
-	"token GitHub ditolak (401) — periksa token di menu Tools":                             "GitHub rejected the token (401) — check it in Tools",
+	"berkas terlalu besar atau bukan teks (%d byte)":                                                                                "the file is too large or not text (%d bytes)",
+	"ditolak GitHub (%d): %s — mungkin batas permintaan atau izin token kurang":                                                     "rejected by GitHub (%d): %s — maybe the rate limit or missing token permissions",
+	"repositori %q tidak valid — tulis pemilik/repo":                                                                                "invalid repository %q — write owner/repo",
+	"tidak ditemukan (404) — periksa nama repositori/nomor; repositori privat butuh token: isi token GitHub di menu Tools → GitHub": "not found (404) — check the repository name/number; private repositories need a token: enter a GitHub token in Tools → GitHub",
+	"tidak ditemukan (404) — periksa nama repositori/nomor; bila repositori privat, pastikan token GitHub diberi akses ke repositori itu (Repository access) dengan izin Contents: Read": "not found (404) — check the repository name/number; for a private repository, make sure the GitHub token has access to it (Repository access) with Contents: Read",
+	"token GitHub ditolak (401) — periksa token di menu Tools": "GitHub rejected the token (401) — check it in Tools",
 	"token belum diisi": "no token entered",
 
 	// MCP
@@ -299,6 +300,7 @@ var catalog = map[string]string{
 	"Folder tulis harus subfolder di dalam vault (mis. IDNBot).":                     "The write folder must be a subfolder inside the vault (e.g. IDNBot).",
 	"Folder vault tidak ditemukan: %s — salin path folder vault dari File Explorer.": "Vault folder not found: %s — copy the vault folder path from File Explorer.",
 	"Isi nama model embedding Ollama (mis. qwen3-embedding:0.6b).":                   "Enter the Ollama embedding model name (e.g. qwen3-embedding:0.6b).",
+	"Mode belajar dari pengalaman harus Mati, Tanya dulu, atau Otomatis.":            "Learning mode must be Off, Ask first, or Automatic.",
 	"Tier penyusun draf skill harus 0–3.":                                            "The skill drafter tier must be 0–3.",
 	"%s tidak valid: %s (contoh: 0 2 * * 0 = Minggu 02.00).":                         "%s is invalid: %s (example: 0 2 * * 0 = Sunday 02:00).",
 	"Jadwal evaluasi":                  "Evaluation schedule",
