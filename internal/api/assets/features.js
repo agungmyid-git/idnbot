@@ -578,10 +578,25 @@ window.IDN_FEATURES = [
     },
     how: { id: ["Daftar tool dikunci di kode dan hanya berisi tool baca; token tidak pernah diterima dari model dan disamarkan dari keluaran.", "Pindai berjalan di dalam IDNBot tanpa LLM; data tambahan dari DexScreener (publik, tanpa kunci) per alamat pool; riwayat pindai disimpan 30 hari."], en: ["The tool list is locked in code and contains read tools only; the token is never accepted from the model and is masked from output.", "Scans run inside IDNBot without an LLM; extra data comes from DexScreener (public, no key) per pool address; scan history is kept for 30 days."] },
   },
+  {
+    id: 'weather', cat: 'tools', ico: '🌤️', href: '/tools#adv-card',
+    title: { id: 'Cuaca hari ini', en: 'Weather today' },
+    short: { id: 'Ketik /cuaca di Telegram — langsung dijawab, tanpa biaya model.', en: 'Type /cuaca on Telegram — answered instantly, no model cost.' },
+    what: {
+      id: 'Perintah /cuaca menjawab cuaca hari ini secara langsung: kondisi dan suhu sekarang, kisaran suhu hari ini, peluang hujan, kelembapan, dan angin. Data dari Open-Meteo (gratis, tanpa API key) dan dijawab tanpa memanggil model AI, jadi cepat dan tanpa biaya. Pertanyaan biasa seperti "hari ini di Bogor hujan nggak?" juga dijawab lewat tool cuaca.',
+      en: 'The /cuaca command answers today\'s weather directly: current conditions and temperature, today\'s range, chance of rain, humidity, and wind. Data comes from Open-Meteo (free, no API key) and is answered without calling an AI model, so it is fast and free. Plain questions like "will it rain in Bogor today?" are answered with the weather tool too.',
+    },
+    steps: {
+      id: ['Telegram/WhatsApp: ketik /cuaca untuk kota bawaan, atau /cuaca Bandung untuk kota lain.', 'Atur kota bawaan di Tools → Lanjutan → Kota cuaca bawaan.', 'Untuk laporan pagi, buat jadwal di Misi → Jadwal: "setiap hari jam 6 kirimkan cuaca hari ini".'],
+      en: ['Telegram/WhatsApp: type /cuaca for your default city, or /cuaca Bandung for another city.', 'Set the default city in Tools → Advanced → Default weather city.', 'For a morning report, add a schedule in Missions → Schedules: "every day at 6 send today\'s weather".'],
+    },
+    how: { id: ["Nama kota diubah ke koordinat lewat geocoding Open-Meteo, lalu prakiraan saat ini & harian diambil; hasilnya disimpan 10 menit agar tidak memanggil layanan berulang.", "Hanya nama kota yang dikirim ke layanan cuaca; tool ini juga boleh dipakai tamu."], en: ["The city name is converted to coordinates via Open-Meteo geocoding, then the current & daily forecast is fetched; results are cached for 10 minutes to avoid repeated calls.", "Only the city name is sent to the weather service; guests may use this tool too."] },
+  },
 ];
 
 // Fitur baru per rilis (terbaru dulu) — dipakai Beranda & Tentang IDNBot.
 window.IDN_NEWS = [
+  ['0.58', 'weather', { id: 'Perintah /cuaca — cuaca hari ini langsung, tanpa biaya model', en: 'The /cuaca command — today\'s weather instantly, no model cost' }],
   ['0.57', 'syralp', { id: 'Syra LP: penanda risiko & pelacak kandidat +1/+6/+24 jam', en: 'Syra LP: risk flags & candidate tracker at +1/+6/+24 h' }],
   ['0.56', 'syralp', { id: 'Syra LP: pindai tanpa LLM, riwayat pindai, laporan harian', en: 'Syra LP: LLM-free scans, scan history, daily report' }],
   ['0.51', 'syralp', { id: 'Syra LP: pemantau wallet & kolam LP (baca-saja)', en: 'Syra LP: LP wallet & pool monitor (read-only)' }],

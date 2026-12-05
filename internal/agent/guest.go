@@ -17,7 +17,7 @@ import (
 
 // GuestTools adalah tool yang boleh dipakai tamu.
 var GuestTools = map[string]bool{
-	"time_now": true, "memory_save": true, "memory_search": true, "file_read": true, "skill_read": true, "echo": true,
+	"time_now": true, "weather_today": true, "memory_save": true, "memory_search": true, "file_read": true, "skill_read": true, "echo": true,
 }
 
 // DefaultGuestCapIDR adalah batas biaya bulanan bawaan per tamu.

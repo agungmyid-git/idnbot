@@ -8,6 +8,17 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.58.0
+- **Perintah /cuaca** (issue #4): di Telegram/WhatsApp, `/cuaca` menjawab cuaca
+  hari ini untuk kota bawaan, `/cuaca Bandung` untuk kota lain — langsung,
+  tanpa model AI dan tanpa biaya. Isinya: kondisi & suhu sekarang (terasa),
+  kisaran suhu hari ini, peluang hujan, kelembapan, dan angin. Data dari
+  Open-Meteo (gratis, tanpa API key), disimpan 10 menit.
+- Tool **weather_today** (risiko rendah, boleh dipakai tamu) agar pertanyaan
+  biasa tentang cuaca juga terjawab.
+- Pengaturan **Kota cuaca bawaan** di Tools → Lanjutan
+  (`IDNBOT_WEATHER_CITY`, bawaan Jakarta).
+
 ## 0.57.0
 - **Syra LP — penanda risiko ⚠ pada kandidat** (informasi, tidak menolak):
   transaksi mikro (< $10 per transaksi; curiga bot/wash), pool/token baru

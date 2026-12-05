@@ -44,6 +44,7 @@ type File struct {
 	SkillDraftCron *string `json:"skill_draft_cron,omitempty"`
 	SkillDraftTier *int    `json:"skill_draft_tier,omitempty"`
 	SkillLearn     string  `json:"skill_learn,omitempty"`
+	WeatherCity    string  `json:"weather_city,omitempty"`
 	// GitHub (menu Tools). Token rahasia — tidak pernah ditampilkan utuh.
 	GitHub      *bool  `json:"github,omitempty"`
 	GitHubToken string `json:"github_token,omitempty"`
@@ -260,6 +261,9 @@ func (f File) apply(c *Config) {
 	if f.SkillLearn != "" {
 		c.SkillLearn = f.SkillLearn
 	}
+	if f.WeatherCity != "" {
+		c.WeatherCity = f.WeatherCity
+	}
 	if f.SkillDraftTier != nil {
 		c.SkillDraftTier = *f.SkillDraftTier
 	}
@@ -308,7 +312,7 @@ func EnvLocked() []string {
 		{"auth_token", "IDNBOT_AUTH_TOKEN"},
 		{"max_steps", "IDNBOT_MAX_STEPS"}, {"web_fetch", "IDNBOT_WEB_FETCH"}, {"web_search", "IDNBOT_WEB_SEARCH"}, {"search_provider", "IDNBOT_SEARCH_PROVIDER"}, {"search_key", "IDNBOT_SEARCH_KEY"}, {"search_url", "IDNBOT_SEARCH_URL"}, {"embed", "IDNBOT_EMBED"},
 		{"embed_model", "IDNBOT_EMBED_MODEL"}, {"eval_cron", "IDNBOT_EVAL_CRON"},
-		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"}, {"skill_learn", "IDNBOT_SKILL_LEARN"},
+		{"skill_draft_cron", "IDNBOT_SKILL_DRAFT_CRON"}, {"skill_draft_tier", "IDNBOT_SKILL_DRAFT_TIER"}, {"skill_learn", "IDNBOT_SKILL_LEARN"}, {"weather_city", "IDNBOT_WEATHER_CITY"},
 		{"github", "IDNBOT_GITHUB"}, {"github_token", "IDNBOT_GITHUB_TOKEN"},
 		{"vault_dir", "IDNBOT_VAULT_DIR"}, {"vault_write_folder", "IDNBOT_VAULT_WRITE_FOLDER"},
 		{"backup_daily", "IDNBOT_BACKUP_DAILY"}, {"monitor_alerts", "IDNBOT_MONITOR_ALERTS"}, {"weekly_report", "IDNBOT_WEEKLY_REPORT"}, {"guest_cap_idr", "IDNBOT_GUEST_CAP"}, {"wa_token", "IDNBOT_WA_TOKEN"}, {"wa_phone_id", "IDNBOT_WA_PHONE_ID"}, {"wa_verify_token", "IDNBOT_WA_VERIFY_TOKEN"}, {"wa_app_secret", "IDNBOT_WA_APP_SECRET"}, {"wa_allow", "IDNBOT_WA_ALLOW"}, {"backup_copy_dir", "IDNBOT_BACKUP_COPY_DIR"},

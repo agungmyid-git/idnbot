@@ -19,6 +19,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
+	"github.com/agungmyid-git/idnbot/internal/weather"
 	"io"
 	"log/slog"
 	"net"
@@ -550,6 +551,19 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			}()
 		}
 	}
+	// Cuaca hari ini (Open-Meteo, tanpa API key): tool weather_today dan
+	// perintah /cuaca di Telegram/WhatsApp (dijawab langsung tanpa model).
+	weatherClient := weather.New()
+	weatherCity := func() string { return cfg.WeatherCity }
+	weatherFor := func(ctx context.Context, city string) (string, error) {
+		if city == "" {
+			city = weatherCity()
+		}
+		return weatherClient.Today(ctx, city)
+	}
+	if err := tools.RegisterWeatherTool(toolReg, weatherClient.Today, weatherCity); err != nil {
+		return err
+	}
 	if cfg.WebSearch {
 		if err := toolReg.Register(tools.NewWebSearchTool(tools.SearchConfig{Provider: cfg.SearchProvider, Key: cfg.SearchKey, URL: cfg.SearchURL})); err != nil {
 			return err
@@ -732,6 +746,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		router := channel.NewRouter(st, loop, mem, nil, log)
 		router.Commands = drafter.HandleCommand
 		router.Tools = toolReg
+		router.Weather = weatherFor
 		notifyTargets = append(notifyTargets, tg)
 		go func() {
 			for {
@@ -933,6 +948,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			waRouter := channel.NewRouter(st, loop, mem, nil, log)
 			waRouter.Commands = drafter.HandleCommand
 			waRouter.Tools = toolReg
+			waRouter.Weather = weatherFor
 			wa.Handler = func(ctx context.Context, msg channel.Message) { waRouter.Handle(ctx, wa, msg) }
 			apiServer.SetWhatsApp(wa)
 			log.Info("kanal WhatsApp aktif", "nomor", len(strings.Split(cfg.WAAllow, ",")))

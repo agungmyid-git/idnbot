@@ -418,6 +418,16 @@ Butuh penyedia **Groq**
 Model AI; dipilih otomatis (Groq diutamakan). Maks 10 menit per pesan.
 Matikan dengan `IDNBOT_TRANSCRIBE=0`.
 
+### Cuaca hari ini (/cuaca)
+
+Ketik **/cuaca** di Telegram atau WhatsApp untuk cuaca kota bawaan, atau
+**/cuaca Bandung** untuk kota lain. Jawaban langsung (tanpa model AI, tanpa
+biaya): kondisi & suhu sekarang, kisaran suhu hari ini, peluang hujan,
+kelembapan, dan angin — data dari Open-Meteo (gratis, tanpa API key). Kota
+bawaan diatur di **Tools → Lanjutan → Kota cuaca bawaan** (atau
+`IDNBOT_WEATHER_CITY`). Pertanyaan biasa seperti "hari ini di Bogor hujan
+nggak?" juga dijawab lewat tool `weather_today`.
+
 ### Kalender & email lewat MCP
 
 IDNBot tidak memasang integrasi kalender/email sendiri (agar tetap ringan);

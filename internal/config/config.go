@@ -125,6 +125,8 @@ type Config struct {
 	// "off", "ask" (usulan dikirim untuk disetujui, bawaan), atau "auto"
 	// (langsung dipakai, bisa dibatalkan).
 	SkillLearn string
+	// WeatherCity adalah kota bawaan untuk /cuaca dan tool weather_today.
+	WeatherCity string
 	// MCPServers adalah server MCP yang tool-nya didaftarkan untuk agen.
 	MCPServers []MCPServerConf
 	// GitHubEnabled mendaftarkan tool GitHub; GitHubToken (opsional) untuk
@@ -207,6 +209,7 @@ func Default() Config {
 		EvalTiers:         []int{0, 1, 2, 3},
 		SkillDraftTier:    2,
 		SkillLearn:        "ask",
+		WeatherCity:       "Jakarta",
 	}
 }
 
@@ -420,6 +423,9 @@ func Load() (Config, error) {
 	}
 	if v, ok := os.LookupEnv("IDNBOT_SKILL_DRAFT_CRON"); ok && v != "" {
 		cfg.SkillDraftCron = strings.TrimSpace(v)
+	}
+	if v := strings.TrimSpace(os.Getenv("IDNBOT_WEATHER_CITY")); v != "" {
+		cfg.WeatherCity = v
 	}
 	if v := strings.ToLower(strings.TrimSpace(os.Getenv("IDNBOT_SKILL_LEARN"))); v != "" {
 		if v != "off" && v != "ask" && v != "auto" {

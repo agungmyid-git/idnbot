@@ -29,6 +29,7 @@ type advancedSettings struct {
 	SkillDraftCron string `json:"skill_draft_cron"`
 	SkillDraftTier int    `json:"skill_draft_tier"`
 	SkillLearn     string `json:"skill_learn"`
+	WeatherCity    string `json:"weather_city"`
 	GitHub         bool   `json:"github"`
 	GitHubToken    string `json:"github_token"` // kosong = tetap; "-" = hapus
 	VaultDir       string `json:"vault_dir"`
@@ -59,7 +60,7 @@ func (s *Service) handleAdvancedGet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"settings": advancedSettings{
 			MaxSteps: c.MaxSteps, WebFetch: c.WebFetchEnabled, Embed: c.EmbedEnabled, EmbedModel: c.EmbedModel,
-			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier, SkillLearn: c.SkillLearn,
+			EvalCron: c.EvalCron, SkillDraftCron: c.SkillDraftCron, SkillDraftTier: c.SkillDraftTier, SkillLearn: c.SkillLearn, WeatherCity: c.WeatherCity,
 			VaultDir: c.VaultDir, VaultWrite: c.VaultWriteFolder, GitHub: c.GitHubEnabled,
 			WebSearch: c.WebSearch, SearchProvider: c.SearchProvider, SearchURL: c.SearchURL, GuestCap: guestCapOr(c.GuestCapIDR), WAPhoneID: c.WAPhoneID, WAAllow: c.WAAllow,
 		},
@@ -91,6 +92,14 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 		return
 	case in.SkillDraftTier < 0 || in.SkillDraftTier > 3:
 		writeErr(w, http.StatusUnprocessableEntity, "Tier penyusun draf skill harus 0–3.")
+		return
+	}
+	in.WeatherCity = strings.Join(strings.Fields(in.WeatherCity), " ")
+	if in.WeatherCity == "" {
+		in.WeatherCity = "Jakarta"
+	}
+	if len(in.WeatherCity) > 80 {
+		writeErr(w, http.StatusUnprocessableEntity, "Nama kota cuaca terlalu panjang.")
 		return
 	}
 	if in.SkillLearn == "" {
@@ -175,6 +184,7 @@ func (s *Service) handleAdvancedSave(w http.ResponseWriter, r *http.Request) {
 	set("skill_draft_cron", func() { f.SkillDraftCron = &in.SkillDraftCron })
 	set("skill_draft_tier", func() { f.SkillDraftTier = &in.SkillDraftTier })
 	set("skill_learn", func() { f.SkillLearn = in.SkillLearn })
+	set("weather_city", func() { f.WeatherCity = in.WeatherCity })
 	set("github", func() { f.GitHub = &in.GitHub })
 	set("github_token", func() {
 		switch t := strings.TrimSpace(in.GitHubToken); t {

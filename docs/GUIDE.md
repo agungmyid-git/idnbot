@@ -401,6 +401,16 @@ Needs a **Groq** provider
 Models; chosen automatically (Groq first). Max 10 minutes per message. Turn off
 with `IDNBOT_TRANSCRIBE=0`.
 
+### Weather today (/cuaca)
+
+Type **/cuaca** on Telegram or WhatsApp for your default city's weather, or
+**/cuaca Bandung** for another city. It answers instantly (no AI model, no
+cost): current conditions & temperature, today's range, chance of rain,
+humidity, and wind — data from Open-Meteo (free, no API key). Set the default
+city in **Tools → Advanced → Default weather city** (or `IDNBOT_WEATHER_CITY`).
+Plain questions like "will it rain in Bogor today?" are answered with the
+`weather_today` tool too.
+
 ### Calendar & email via MCP
 
 IDNBot doesn't ship its own calendar/email integrations (to stay light); use

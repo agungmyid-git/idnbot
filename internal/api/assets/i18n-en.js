@@ -246,6 +246,8 @@ window.IDN_EN = {
     'Memakai model AI mana pun (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), mengingat konteks, memakai skill dan tool, serta naik ke model yang lebih kuat bila tugas sulit.': 'Uses any AI model (Claude, OpenRouter, Vikey, OpenAI, Gemini, Ollama, …), remembers context, uses skills and tools, and steps up to a stronger model for hard tasks.',
     'Diatur sepenuhnya dari browser: setup beberapa menit, tanpa menyunting berkas. Berjalan di latar dan menyala otomatis.': 'Configured entirely from the browser: setup takes minutes, no file editing. Runs in the background and starts automatically.',
     'Lihat semua': 'Show all',
+    'Cuaca hari ini': 'Weather today', 'Cuaca sekarang & hari ini untuk sebuah kota (Open-Meteo, tanpa API key). Di Telegram: /cuaca atau /cuaca Bandung.': 'Current & today\'s weather for a city (Open-Meteo, no API key). On Telegram: /cuaca or /cuaca Bandung.',
+    '🌤️ Kota cuaca bawaan': '🌤️ Default weather city', 'Dipakai perintah /cuaca di Telegram/WhatsApp (tanpa nama kota) dan saat kamu bertanya cuaca tanpa menyebut kota. Data dari Open-Meteo, gratis tanpa API key.': 'Used by the /cuaca command on Telegram/WhatsApp (without a city name) and when you ask about the weather without naming a city. Data from Open-Meteo, free with no API key.',
     'Tentang': 'About',
     '🔔 Perlu perhatianmu': '🔔 Needs your attention', 'Persetujuan': 'Approval', 'Sekarang': 'Now', 'Perbarui': 'Update', 'Lihat Sistem': 'View System',
     'Selamat pagi': 'Good morning', 'Selamat siang': 'Good afternoon', 'Selamat sore': 'Good afternoon', 'Selamat malam': 'Good evening',
