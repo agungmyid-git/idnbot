@@ -1,6 +1,6 @@
 ## Roadmap menuju v1.0
 
-Posisi saat ini: **v0.44.0** — semua P0 dan P1 selesai; tinggal pemakaian sehari-hari untuk memastikan stabil sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.50** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian). Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -39,9 +39,9 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 
 ### Perkiraan total
 
-- **P0 (wajib v1.0): ±6–7 sesi** — semua selesai. Bila dikerjakan 2–3 sesi per minggu, v1.0 bisa
-  tercapai dalam **±3 minggu**.
-- P1 selesai (v0.40–v0.44). P2 dikerjakan di v1.x.
+- **P0 (wajib v1.0)** — semua selesai. Sisa menuju v1.0: uji coba pemakaian
+  nyata (lihat checklist uji coba) dan lisensi proyek.
+- P1 selesai (v0.40–v0.44), P2 selesai (v0.45–v0.48). Fitur lanjutan: v0.49–v0.50.
 
 ### Sudah selesai (dari daftar ide)
 

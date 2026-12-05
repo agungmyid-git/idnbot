@@ -1,3 +1,5 @@
+> **Arsip.** Manifest rilis kandidat v0.1-rc1 (Nov 2026). Rilis terkini ada di GitHub Releases dan [`CHANGELOG.md`](../../CHANGELOG.md).
+
 # Manifest Rilis v0.1-rc1 — IDNBot
 Tanggal: 23 November 2026. Status: release candidate (bukan rilis produksi).
 

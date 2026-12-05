@@ -1,3 +1,5 @@
+> **Arsip.** Penilaian ini untuk **v0.1-rc1** (23 Nov 2026) dan tidak diperbarui. Langkah keamanan versi terkini: [`docs/SECURITY.md`](../../docs/SECURITY.md).
+
 # Penilaian Keamanan G6 — IDNBot v0.1-rc1
 Tanggal: 23 November 2026. Penilai: Muse. Metode: tinjauan kode + pengujian
 + pemindaian dependensi (govulncheck).
