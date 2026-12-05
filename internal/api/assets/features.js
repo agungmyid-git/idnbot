@@ -596,6 +596,7 @@ window.IDN_FEATURES = [
 
 // Fitur baru per rilis (terbaru dulu) — dipakai Beranda & Tentang IDNBot.
 window.IDN_NEWS = [
+  ['0.59', 'costs', { id: 'Pemakaian: rincian untuk apa setiap task & biaya dipakai', en: 'Usage: details of what each task & cost was for' }],
   ['0.58', 'weather', { id: 'Perintah /cuaca — cuaca hari ini langsung, tanpa biaya model', en: 'The /cuaca command — today\'s weather instantly, no model cost' }],
   ['0.57', 'syralp', { id: 'Syra LP: penanda risiko & pelacak kandidat +1/+6/+24 jam', en: 'Syra LP: risk flags & candidate tracker at +1/+6/+24 h' }],
   ['0.56', 'syralp', { id: 'Syra LP: pindai tanpa LLM, riwayat pindai, laporan harian', en: 'Syra LP: LLM-free scans, scan history, daily report' }],

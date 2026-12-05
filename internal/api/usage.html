@@ -50,7 +50,33 @@
   .u-table tr.clickable:hover td { background: var(--surface-2); }
   .u-key { white-space: nowrap; }
   .u-key small { display: block; color: var(--muted); font-size: 12px; }
-  @media (max-width: 760px) { .u-stats { grid-template-columns: 1fr 1fr; } .share-col, .u-table td.sharecell { display: none; } }
+  .src { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .t-sub { display: flex; gap: 6px; align-items: center; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .grid > .card { min-width: 0; }
+  .u-key small { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows-click td.prompt { max-width: 0; width: 100%; }
+  .rows-click td:not(.prompt) { white-space: nowrap; }
+  .rows-click td.mdl { white-space: normal; overflow-wrap: anywhere; min-width: 150px; max-width: 200px; }
+  .rows-click td.prompt .t-sub { overflow: hidden; text-overflow: ellipsis; }
+  .rows-click tr[data-id] { cursor: pointer; }
+  .rows-click tr[data-id]:hover td { background: var(--surface-2); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card-head h2 { margin: 0 0 8px; }
+  .linkbtn { background: none; border: 0; color: var(--accent); font-weight: 600; font-size: 13px; padding: 4px 0; cursor: pointer; }
+  dialog.detail { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 0; }
+  dialog.detail::backdrop { background: rgba(0,0,0,.45); }
+  .dt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 16px 18px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+  .dt-head h3 { margin: 0; font-size: 17px; }
+  .dt-body { padding: 14px 18px 18px; display: grid; gap: 14px; }
+  .dt-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .dt-meta div { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; }
+  .dt-meta small { display: block; color: var(--muted); font-size: 11.5px; }
+  .dt-meta b { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .dt-box { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13.5px; max-height: 220px; overflow: auto; }
+  .dt-sec h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .dt-steps { margin: 0; padding-left: 20px; font-size: 13.5px; display: grid; gap: 3px; }
+  .dt-note { font-size: 13.5px; color: var(--muted); }
+  @media (max-width: 760px) { .rows-click .mdl { display: none; } .u-stats { grid-template-columns: 1fr 1fr; } .share-col, .u-table td.sharecell { display: none; } }
 </style>
 </head>
 <body>
@@ -79,7 +105,7 @@
           <label>Dari tanggal<input type="date" id="u-from"></label>
           <label>Sampai tanggal<input type="date" id="u-to"></label>
           <label>Kelompokkan per
-            <span class="seg" id="u-group"><button data-g="date">Tanggal</button><button data-g="model">Model</button><button data-g="agent">Agent</button><button data-g="provider">Penyedia</button></span>
+            <span class="seg" id="u-group"><button data-g="date">Tanggal</button><button data-g="model">Model</button><button data-g="agent">Agent</button><button data-g="provider">Penyedia</button><button data-g="source">Sumber</button></span>
           </label>
         </div>
         <div class="u-stats">
@@ -105,18 +131,20 @@
 
       <div class="grid grid-2" style="margin-bottom:16px">
         <section class="card">
-          <h2>Task terbaru</h2>
-          <table>
+          <div class="card-head"><h2>Task terbaru</h2><button class="linkbtn" id="tasks-more">Lihat semua</button></div>
+          <p class="muted" style="font-size:12.5px;margin:0 0 6px">Klik baris untuk melihat rincian.</p>
+          <div class="table-wrap"><table class="rows-click">
             <thead><tr><th>Perintah</th><th>Status</th><th>Biaya</th><th></th></tr></thead>
             <tbody id="tasks-body"><tr><td colspan="4" class="empty">memuat…</td></tr></tbody>
-          </table>
+          </table></div>
         </section>
         <section class="card">
-          <h2>Biaya terbaru</h2>
-          <table>
-            <thead><tr><th>Penyedia</th><th>Model</th><th>Token</th><th>Rp</th></tr></thead>
+          <div class="card-head"><h2>Biaya terbaru</h2><button class="linkbtn" id="costs-more">Lihat semua</button></div>
+          <p class="muted" style="font-size:12.5px;margin:0 0 6px">Klik baris untuk melihat rincian.</p>
+          <div class="table-wrap"><table class="rows-click">
+            <thead><tr><th>Untuk</th><th class="mdl">Model</th><th>Token</th><th>Rp</th></tr></thead>
             <tbody id="costs-body"><tr><td colspan="4" class="empty">memuat…</td></tr></tbody>
-          </table>
+          </table></div>
           <div class="msg warn hidden" id="unpriced"></div>
         </section>
       </div>
@@ -124,6 +152,11 @@
     </div>
   </main>
 </div>
+
+<dialog class="detail" id="detail">
+  <div class="dt-head"><div><h3 id="dt-title">Rincian</h3><div id="dt-sub" class="t-sub"></div></div><button class="icon small" id="dt-close" title="Tutup">✕</button></div>
+  <div class="dt-body" id="dt-body"></div>
+</dialog>
 
 <div id="login" class="login-overlay hidden">
   <div class="card">
@@ -163,30 +196,116 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const STATE = { completed: 'selesai', failed: 'gagal', running: 'berjalan', queued: 'antre', waiting_approval: 'menunggu approval', cancelled: 'dibatalkan', rejected: 'ditolak', expired: 'kedaluwarsa' };
 function badge(state) { return '<span class="badge ' + esc(state) + '">' + esc(STATE[state] || state) + '</span>'; }
 const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+const tr = t => (IDN.tr ? IDN.tr(t) : t);
 const KIND = { fact: 'Fakta', preference: 'Preferensi', instruction: 'Instruksi' };
+
+// Asal pemakaian: untuk apa task/biaya dipakai (kunci dari server).
+const SOURCE = {
+  telegram: ['📱', 'Telegram', 'Pesan Anda di Telegram.'],
+  whatsapp: ['💬', 'WhatsApp', 'Pesan WhatsApp.'],
+  chat: ['💬', 'Chat dashboard', 'Perintah dari menu Chat di dashboard.'],
+  guest: ['👤', 'Tamu', 'Pesan dari pengguna tamu (dengan batas biaya sendiri).'],
+  eval: ['🧪', 'Evaluasi', 'Pertanyaan uji bawaan untuk mengukur kualitas jawaban IDNBot (Tools → Evaluasi berkala). Bukan perintah dari Anda.'],
+  bench: ['📊', 'Uji model', 'Uji banding kecepatan dan kualitas model.'],
+  schedule: ['⏰', 'Jadwal', 'Tugas terjadwal dari menu Misi → Jadwal.'],
+  mission: ['🎯', 'Misi', 'Langkah atau laporan sebuah misi.'],
+  webhook: ['🔗', 'Webhook', 'Dipicu kiriman webhook dari layanan lain.'],
+  ask: ['🤝', 'Antar-agent', 'Agent meminta bantuan agent lain.'],
+  summary: ['📝', 'Ringkasan obrolan', 'Ringkasan otomatis obrolan panjang agar memori tetap ringkas.'],
+  learn: ['🧠', 'Belajar dari pengalaman', 'Menilai tugas yang baru selesai untuk membuat atau memperbaiki skill.'],
+  evolve: ['🧬', 'Usulan skill', 'Menyusun usulan skill dari tugas-tugas sebelumnya.'],
+  'agent-draft': ['🧑‍💼', 'Buat agent', 'Menyusun profil agent baru.'],
+  tidy: ['🧹', 'Rapikan memori', 'Merapikan dan menggabungkan memori.'],
+  other: ['•', 'Lainnya', 'Panggilan model lain.'],
+};
+const srcOf = k => SOURCE[k] || SOURCE.other;
+const srcChip = k => '<span class="src">' + srcOf(k)[0] + ' ' + esc(tr(srcOf(k)[1])) + '</span>';
+const when = s => { if (!s) return ''; const d = new Date(s.replace(' ', 'T') + (s.endsWith('Z') ? '' : 'Z')); return isNaN(d) ? s : d.toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const num = n => Number(n || 0).toLocaleString('id-ID');
+let lastTasks = [], lastCosts = [], unpricedList = [], showAll = { tasks: false, costs: false };
+
+function drawLists() {
+  const tasks = showAll.tasks ? lastTasks : lastTasks.slice(0, 8);
+  $('tasks-body').innerHTML = tasks.map(t =>
+    '<tr data-id="' + esc(t.id) + '" data-kind="task"><td class="prompt" title="' + esc(t.prompt) + '">' + esc(t.prompt) +
+    '<div class="t-sub">' + srcChip(t.source) + '<span>' + esc(when(t.created_at)) + '</span></div></td><td>' + badge(t.state) + '</td><td>' + rp(t.cost_idr) + '</td><td>' +
+    (t.state === 'running' || t.state === 'queued' ? '<button class="icon small" data-cancel="' + esc(t.id) + '">Batal</button>' : '') + '</td></tr>'
+  ).join('') || '<tr><td colspan="4" class="empty">belum ada task</td></tr>';
+  const costs = showAll.costs ? lastCosts : lastCosts.slice(0, 8);
+  $('costs-body').innerHTML = costs.map((c, i) =>
+    '<tr data-id="' + i + '" data-kind="cost"><td class="prompt" title="' + esc(c.prompt || tr(srcOf(c.source)[1])) + '">' + srcChip(c.source) +
+    (c.prompt ? '<div class="t-sub">' + esc(c.prompt.length > 60 ? c.prompt.slice(0, 60) + '…' : c.prompt) + '</div>' : '') + '</td><td class="mdl">' + esc(c.model) +
+    '<div class="t-sub">' + esc(c.provider) + '</div></td><td>' + num(c.input_tokens + c.output_tokens) + '</td><td>' +
+    (!c.cost_idr && unpricedList.includes(c.model) ? '<span class="muted" title="Harga model belum diisi">tidak dihitung</span>' : rp(c.cost_idr)) + '</td></tr>'
+  ).join('') || '<tr><td colspan="4" class="empty">belum ada biaya</td></tr>';
+  $('tasks-more').textContent = tr(showAll.tasks ? 'Ringkas' : 'Lihat semua');
+  $('costs-more').textContent = tr(showAll.costs ? 'Ringkas' : 'Lihat semua');
+  $('tasks-more').classList.toggle('hidden', lastTasks.length <= 8);
+  $('costs-more').classList.toggle('hidden', lastCosts.length <= 8);
+}
 
 async function refresh() {
   try {
     const [tasks, costs] = await Promise.all([api('/api/v1/tasks'), api('/api/v1/costs')]);
+    lastTasks = tasks.tasks || []; lastCosts = costs.records || []; unpricedList = costs.unpriced_models || [];
     $('stat-cost').textContent = rp(costs.month_total_idr);
-    $('stat-tasks').textContent = (tasks.tasks || []).filter(t => t.state === 'completed').length + ' / ' + (tasks.tasks || []).length;
-    $('tasks-body').innerHTML = (tasks.tasks || []).slice(0, 8).map(t =>
-      '<tr><td class="prompt" title="' + esc(t.prompt) + '">' + esc(t.prompt) + '</td><td>' + badge(t.state) + '</td><td>' + rp(t.cost_idr) + '</td><td>' +
-      (t.state === 'running' || t.state === 'queued' ? '<button class="icon small" onclick="cancelTask(\'' + esc(t.id) + '\')">Batal</button>' : '') + '</td></tr>'
-    ).join('') || '<tr><td colspan="4" class="empty">belum ada task</td></tr>';
-    const unpriced = costs.unpriced_models || [];
-    $('unpriced').classList.toggle('hidden', !unpriced.length);
-    $('unpriced').textContent = 'Biaya tidak dihitung untuk model tanpa harga: ' + unpriced.join(', ') +
+    $('stat-tasks').textContent = lastTasks.filter(t => t.state === 'completed').length + ' / ' + lastTasks.length;
+    $('unpriced').classList.toggle('hidden', !unpricedList.length);
+    $('unpriced').textContent = 'Biaya tidak dihitung untuk model tanpa harga: ' + unpricedList.join(', ') +
       '. Model ini tidak terkena plafon bulanan — isi harganya di menu Model AI bila ingin dibatasi.';
-    $('costs-body').innerHTML = (costs.records || []).slice(0, 8).map(c =>
-      '<tr><td>' + esc(c.provider) + '</td><td>' + esc(c.model) + '</td><td>' + Number(c.input_tokens + c.output_tokens).toLocaleString('id-ID') + '</td><td>' +
-      (!c.cost_idr && unpriced.includes(c.model) ? '<span class="muted" title="Harga model belum diisi">tidak dihitung</span>' : rp(c.cost_idr)) + '</td></tr>'
-    ).join('') || '<tr><td colspan="4" class="empty">belum ada biaya</td></tr>';
+    if (!$('detail').open) drawLists();
   } catch (e) { if (e.message !== 'unauthorized') console.error(e); }
 }
 
+// ---------- Jendela rincian ----------
+const STEP = { model_call: 'Panggil model', tool_call: 'Pakai tool', tool_error: 'Tool gagal', approval_requested: 'Minta persetujuan',
+  escalate: 'Naik tingkat model', classify: 'Pilih tingkat model', skill: 'Pakai skill', agent: 'Agent', ask_agent: 'Tanya agent lain' };
+function meta(label, value) { return '<div><small>' + esc(tr(label)) + '</small><b>' + value + '</b></div>'; }
+function openDetail(html, title, sub) {
+  $('dt-title').textContent = tr(title); $('dt-sub').innerHTML = sub || ''; $('dt-body').innerHTML = html;
+  if (!$('detail').open) $('detail').showModal();
+}
+async function showTask(id) {
+  openDetail('<div class="dt-note">' + esc(tr('memuat…')) + '</div>', 'Rincian task');
+  let d;
+  try { d = await api('/api/v1/tasks/' + encodeURIComponent(id)); } catch (e) { $('dt-body').innerHTML = '<div class="msg bad">' + esc(e.message) + '</div>'; return; }
+  const t = d.task, costs = d.costs || [], steps = d.steps || [];
+  const tok = costs.reduce((a, c) => a + c.input_tokens + c.output_tokens, 0);
+  const models = [...new Set(costs.map(c => c.model))].join(', ') || '—';
+  let h = '<div class="dt-note">' + srcOf(d.source)[0] + ' ' + esc(tr(srcOf(d.source)[2])) + '</div>';
+  h += '<div class="dt-meta">' + meta('Biaya', rp(d.cost_idr)) + meta('Token', num(tok)) + meta('Panggilan model', num(costs.length)) +
+    meta('Agent', esc(d.agent_id || 'idnbot')) + meta('Dibuat', esc(when(t.created_at))) + meta('Model', esc(models)) + '</div>';
+  h += '<div class="dt-sec"><h4>' + esc(tr('Perintah')) + '</h4><div class="dt-box">' + esc(t.prompt) + '</div></div>';
+  if (t.result) h += '<div class="dt-sec"><h4>' + esc(tr('Hasil')) + '</h4><div class="dt-box">' + esc(t.result) + '</div></div>';
+  if (t.error) h += '<div class="dt-sec"><h4>' + esc(tr('Kesalahan')) + '</h4><div class="dt-box">' + esc(t.error) + '</div></div>';
+  if (steps.length) h += '<div class="dt-sec"><h4>' + esc(tr('Langkah')) + '</h4><ol class="dt-steps">' + steps.map(s =>
+    '<li><b>' + esc(tr(STEP[s.kind] || s.kind)) + '</b>' + (s.detail ? ' — ' + esc(s.detail) : '') + '</li>').join('') + '</ol></div>';
+  if (costs.length) h += '<div class="dt-sec"><h4>' + esc(tr('Biaya per panggilan')) + '</h4><div class="table-wrap"><table><thead><tr><th>' + esc(tr('Waktu')) + '</th><th>Model</th><th>' +
+    esc(tr('Token masuk')) + '</th><th>' + esc(tr('Token keluar')) + '</th><th>Rp</th></tr></thead><tbody>' + costs.slice().reverse().map(c =>
+    '<tr><td>' + esc(when(c.created_at)) + '</td><td>' + esc(c.model) + '<div class="t-sub">' + esc(c.provider) + '</div></td><td>' + num(c.input_tokens) + '</td><td>' + num(c.output_tokens) + '</td><td>' + rp(c.cost_idr) + '</td></tr>').join('') +
+    '</tbody></table></div></div>';
+  openDetail(h, 'Rincian task', srcChip(d.source) + badge(t.state));
+}
+function showCost(c) {
+  if (c.prompt) return showTask(c.task_id);
+  const s = srcOf(c.source);
+  let h = '<div class="dt-note">' + s[0] + ' ' + esc(tr(s[2])) + ' ' + esc(tr('Panggilan ini bukan task dari Anda, melainkan pekerjaan latar IDNBot.')) + '</div>';
+  h += '<div class="dt-meta">' + meta('Biaya', rp(c.cost_idr)) + meta('Token masuk', num(c.input_tokens)) + meta('Token keluar', num(c.output_tokens)) +
+    meta('Model', esc(c.model)) + meta('Penyedia', esc(c.provider)) + meta('Waktu', esc(when(c.created_at))) + '</div>';
+  openDetail(h, 'Rincian biaya', srcChip(c.source));
+}
+$('dt-close').onclick = () => $('detail').close();
+$('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
+$('detail').addEventListener('close', drawLists);
+$('tasks-body').addEventListener('click', e => {
+  const b = e.target.closest('[data-cancel]'); if (b) { e.stopPropagation(); cancelTask(b.dataset.cancel); return; }
+  const r = e.target.closest('tr[data-id]'); if (r) showTask(r.dataset.id);
+});
+$('costs-body').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r && lastCosts[+r.dataset.id]) showCost(lastCosts[+r.dataset.id]); });
+$('tasks-more').onclick = () => { showAll.tasks = !showAll.tasks; drawLists(); };
+$('costs-more').onclick = () => { showAll.costs = !showAll.costs; drawLists(); };
+
 async function cancelTask(id) { await api('/api/v1/tasks/' + id + '/cancel', { method: 'POST' }); refresh(); }
-const tr = t => (IDN.tr ? IDN.tr(t) : t);
 async function bapi(path, opts) {
   opts = opts || {};
   opts.headers = IDN.headers(opts.headers);
@@ -214,7 +333,7 @@ function mk(tag, attrs, ...kids) { const e = document.createElement(tag); for (c
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   let state = { preset: store.get('idnbot-usage-preset') || 'month', from: '', to: '', group: store.get('idnbot-usage-group') || 'date', metric: 'cost' };
   let agents = {}, report = null;
-  const GROUP_COL = { date: 'Tanggal', model: 'Model', agent: 'Agent', provider: 'Penyedia' };
+  const GROUP_COL = { date: 'Tanggal', model: 'Model', agent: 'Agent', provider: 'Penyedia', source: 'Sumber' };
   const METRIC = {
     cost: { title: 'Biaya per hari', v: r => r.cost_idr, fmt: rp, axis: n => 'Rp' + cf.format(n) },
     tokens: { title: 'Token per hari', v: r => r.input_tokens + r.output_tokens, fmt: n => nf.format(n), axis: n => cf.format(n) },
@@ -326,6 +445,7 @@ function mk(tag, attrs, ...kids) { const e = document.createElement(tag); for (c
       case 'date': return mk('div', { class: 'u-key', text: dLong(row.key) });
       case 'agent': return mk('div', { class: 'u-key', text: agents[row.key] || row.key });
       case 'model': return mk('div', { class: 'u-key' }, document.createTextNode(row.key), mk('small', { text: row.extra || '' }));
+      case 'source': { const s = srcOf(row.key); return mk('div', { class: 'u-key', title: tt(s[2]) }, document.createTextNode(s[0] + ' ' + tt(s[1])), mk('small', { text: tt(s[2]) })); }
       default: return mk('div', { class: 'u-key', text: row.key });
     }
   }

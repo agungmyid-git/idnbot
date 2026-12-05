@@ -489,21 +489,12 @@ func (s *Server) responders(sessionID, message string) ([]store.Agent, error) {
 }
 
 func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {
-	tasks, err := s.store.ListTasks(50)
+	tasks, err := s.store.ListTaskDetails(50)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca task", "")
 		return
 	}
-	type taskWithCost struct {
-		store.Task
-		CostIDR int `json:"cost_idr"`
-	}
-	out := make([]taskWithCost, 0, len(tasks))
-	for _, t := range tasks {
-		cost, _ := s.store.SumCostForTask(t.ID)
-		out = append(out, taskWithCost{Task: t, CostIDR: cost})
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": out})
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks})
 }
 
 func (s *Server) handleGetTask(w http.ResponseWriter, r *http.Request) {
@@ -514,7 +505,11 @@ func (s *Server) handleGetTask(w http.ResponseWriter, r *http.Request) {
 	}
 	steps, _ := s.store.ListSteps(task.ID)
 	cost, _ := s.store.SumCostForTask(task.ID)
-	writeJSON(w, http.StatusOK, map[string]any{"task": task, "steps": steps, "cost_idr": cost})
+	costs, _ := s.store.ListCostDetails(200, task.ID)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"task": task, "steps": steps, "cost_idr": cost, "costs": costs,
+		"source": store.TaskSource(task.SessionID, s.store.TaskUser(task.ID)), "agent_id": s.store.TaskAgent(task.ID),
+	})
 }
 
 func (s *Server) handleCancelTask(w http.ResponseWriter, r *http.Request) {
@@ -603,7 +598,7 @@ func (s *Server) handleCosts(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	monthTotal, _ := s.store.SumCostSince(monthStart)
-	records, _ := s.store.ListCostRecords(50)
+	records, _ := s.store.ListCostDetails(50, "")
 	unpriced := []string{}
 	if p := s.unpriced.Load(); p != nil {
 		unpriced = *p

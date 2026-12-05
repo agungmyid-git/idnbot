@@ -8,6 +8,19 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.59.0
+- Menu **Pemakaian**: rincian **untuk apa** setiap task dan biaya dipakai.
+  - Setiap baris diberi label asal: Telegram, Chat dashboard, Evaluasi,
+    Jadwal, Misi, Webhook, Antar-agent, Ringkasan obrolan, Belajar dari
+    pengalaman, Usulan skill, Rapikan memori, dll.
+  - Klik baris untuk membuka **jendela rincian**: perintah lengkap, hasil
+    atau kesalahan, langkah (model, tool, persetujuan), dan biaya per
+    panggilan model. Biaya pekerjaan latar (mis. ringkasan obrolan)
+    dijelaskan asalnya.
+  - Pengelompokan baru **Sumber** di tabel pemakaian: total biaya per asal.
+  - Tombol **Lihat semua** menampilkan 50 task/biaya terakhir.
+  - Tabel tidak lagi terpotong di layar sempit/HP.
+
 ## 0.58.1
 - Keamanan: **token tidak lagi ikut terkirim saat pengalihan (redirect)**. Go
   hanya membuang header bawaan (Authorization, Cookie) ketika permintaan

@@ -114,7 +114,7 @@ Buka `http://localhost:47200`. Menu di kiri:
 |---|---|
 | **Beranda** | Halaman sambutan: pita **Perlu perhatianmu** (persetujuan, versi baru, peringatan), status, tombol cepat, fitur unggulan, dan yang baru |
 | **Chat** | Mengobrol dari browser, panggil agent dengan `@nama`, grup |
-| **Pemakaian** | Biaya, token, dan permintaan per hari/model/agent/penyedia, tugas & biaya terbaru |
+| **Pemakaian** | Biaya, token, dan permintaan per hari/model/agent/penyedia/sumber, tugas & biaya terbaru beserta rinciannya |
 | **Agent** | Membuat dan mengatur tim agent |
 | **Misi** | Tab **Misi** (tujuan besar dikerjakan di latar) dan tab **Jadwal** (perintah otomatis berkala) |
 | **Memori** | Hal yang diingat IDNBot |
@@ -241,8 +241,15 @@ dihitung dan tidak dibatasi plafon.
 Menu **Pemakaian** menampilkan biaya, jumlah permintaan, dan token
 masuk/keluar untuk rentang tanggal pilihanmu (Hari ini, 7 hari, 30 hari,
 Bulan ini, Bulan lalu, atau tanggal sendiri), lengkap dengan grafik harian dan
-rincian per tanggal, model, agent, atau penyedia. Klik satu hari untuk melihat
+rincian per tanggal, model, agent, penyedia, atau **sumber** (Telegram,
+evaluasi, jadwal, ringkasan obrolan, dll.). Klik satu hari untuk melihat
 model apa saja yang dipakai.
+
+Di **Task terbaru** dan **Biaya terbaru**, setiap baris diberi label asal.
+Klik baris untuk melihat rinciannya: perintah, hasil, langkah, dan biaya per
+panggilan model. Pertanyaan seperti "Berapa 17 dikali 23?" berlabel
+**Evaluasi** adalah uji kualitas bawaan (Tools → Evaluasi berkala), bukan
+perintah darimu.
 
 Plafon bulanan (Pengaturan) menghentikan pemakaian model berbayar saat habis;
 peringatan dikirim ke Telegram saat mencapai 80%.
