@@ -560,10 +560,47 @@ window.IDN_FEATURES = [
     },
     how: { id: ["Pengaturan disimpan di idnbot.config.json (rahasia terenkripsi) dengan nomor format; versi lama dimigrasikan otomatis, versi lebih baru tidak pernah ditimpa.", "Environment variable (IDNBOT_*) selalu menang atas nilai di berkas — kolom yang dikunci environment ditandai di dashboard."], en: ["Settings live in idnbot.config.json (secrets encrypted) with a format number; older versions are migrated automatically, newer ones are never overwritten.", "Environment variables (IDNBOT_*) always win over the file — fields locked by the environment are marked in the dashboard."] },
   },
+  {
+    id: 'syralp', cat: 'tools', ico: '📈', href: '/tools',
+    title: { id: 'Syra LP (pemantau, baca-saja)', en: 'Syra LP (monitor, read-only)' },
+    short: { id: 'Pantau wallet & kolam LP Syra di Solana — pindai, laporan harian, penanda risiko.', en: 'Monitor Syra LP wallets & pools on Solana — scans, daily reports, risk flags.' },
+    what: {
+      id: 'Fitur opsional untuk memantau liquidity pool Syra di Solana tanpa mengambil tindakan apa pun: membaca saldo, posisi, dan kolam panas; memindai kandidat secara berkala tanpa memakai model AI; memberi penanda risiko (⚠) seperti transaksi mikro, pool baru, atau APR tidak wajar; dan melacak hasil hipotetis kandidat +1/+6/+24 jam. Hasilnya diringkas dalam laporan harian.',
+      en: 'An optional feature for monitoring Syra liquidity pools on Solana without taking any action: reading balances, positions, and hot pools; scanning candidates on a schedule without using an AI model; adding risk flags (⚠) such as micro-transactions, new pools, or unrealistic APR; and tracking hypothetical outcomes for candidates at +1/+6/+24 hours. Results are summarized in a daily report.',
+    },
+    steps: {
+      id: ['Aktifkan dengan IDNBOT_SYRA_LP=1, lalu simpan token sesi di ~/.config/syra-lp/session.json (izin 600).', 'Tanyakan lewat chat, mis. "pindai kolam Syra LP" atau "laporan harian Syra LP".', 'Pasang jadwal (Misi → Jadwal) untuk pindai berkala atau laporan pagi.'],
+      en: ['Enable it with IDNBOT_SYRA_LP=1, then store the session token in ~/.config/syra-lp/session.json (permissions 600).', 'Ask in chat, e.g. "scan Syra LP pools" or "Syra LP daily report".', 'Add a schedule (Missions → Schedules) for regular scans or a morning report.'],
+    },
+    tips: {
+      id: ['Hanya membaca: tidak ada buka/tutup posisi, swap, penarikan, atau payout.', 'Penanda risiko dan hasil pelacak adalah informasi, bukan saran investasi; yang diukur perubahan harga, bukan untung-rugi LP.'],
+      en: ['Read-only: no opening/closing positions, swaps, withdrawals, or payouts.', 'Risk flags and tracker results are information, not investment advice; they measure price change, not LP profit and loss.'],
+    },
+    how: { id: ["Daftar tool dikunci di kode dan hanya berisi tool baca; token tidak pernah diterima dari model dan disamarkan dari keluaran.", "Pindai berjalan di dalam IDNBot tanpa LLM; data tambahan dari DexScreener (publik, tanpa kunci) per alamat pool; riwayat pindai disimpan 30 hari."], en: ["The tool list is locked in code and contains read tools only; the token is never accepted from the model and is masked from output.", "Scans run inside IDNBot without an LLM; extra data comes from DexScreener (public, no key) per pool address; scan history is kept for 30 days."] },
+  },
+  {
+    id: 'weather', cat: 'tools', ico: '🌤️', href: '/tools#adv-card',
+    title: { id: 'Cuaca hari ini', en: 'Weather today' },
+    short: { id: 'Ketik /cuaca di Telegram — langsung dijawab, tanpa biaya model.', en: 'Type /cuaca on Telegram — answered instantly, no model cost.' },
+    what: {
+      id: 'Perintah /cuaca menjawab cuaca hari ini secara langsung: kondisi dan suhu sekarang, kisaran suhu hari ini, peluang hujan, kelembapan, dan angin. Data dari Open-Meteo (gratis, tanpa API key) dan dijawab tanpa memanggil model AI, jadi cepat dan tanpa biaya. Pertanyaan biasa seperti "hari ini di Bogor hujan nggak?" juga dijawab lewat tool cuaca.',
+      en: 'The /cuaca command answers today\'s weather directly: current conditions and temperature, today\'s range, chance of rain, humidity, and wind. Data comes from Open-Meteo (free, no API key) and is answered without calling an AI model, so it is fast and free. Plain questions like "will it rain in Bogor today?" are answered with the weather tool too.',
+    },
+    steps: {
+      id: ['Telegram/WhatsApp: ketik /cuaca untuk kota bawaan, atau /cuaca Bandung untuk kota lain.', 'Atur kota bawaan di Tools → Lanjutan → Kota cuaca bawaan.', 'Untuk laporan pagi, buat jadwal di Misi → Jadwal: "setiap hari jam 6 kirimkan cuaca hari ini".'],
+      en: ['Telegram/WhatsApp: type /cuaca for your default city, or /cuaca Bandung for another city.', 'Set the default city in Tools → Advanced → Default weather city.', 'For a morning report, add a schedule in Missions → Schedules: "every day at 6 send today\'s weather".'],
+    },
+    how: { id: ["Nama kota diubah ke koordinat lewat geocoding Open-Meteo, lalu prakiraan saat ini & harian diambil; hasilnya disimpan 10 menit agar tidak memanggil layanan berulang.", "Hanya nama kota yang dikirim ke layanan cuaca; tool ini juga boleh dipakai tamu."], en: ["The city name is converted to coordinates via Open-Meteo geocoding, then the current & daily forecast is fetched; results are cached for 10 minutes to avoid repeated calls.", "Only the city name is sent to the weather service; guests may use this tool too."] },
+  },
 ];
 
 // Fitur baru per rilis (terbaru dulu) — dipakai Beranda & Tentang IDNBot.
 window.IDN_NEWS = [
+  ['0.59', 'costs', { id: 'Pemakaian: rincian untuk apa setiap task & biaya dipakai', en: 'Usage: details of what each task & cost was for' }],
+  ['0.58', 'weather', { id: 'Perintah /cuaca — cuaca hari ini langsung, tanpa biaya model', en: 'The /cuaca command — today\'s weather instantly, no model cost' }],
+  ['0.57', 'syralp', { id: 'Syra LP: penanda risiko & pelacak kandidat +1/+6/+24 jam', en: 'Syra LP: risk flags & candidate tracker at +1/+6/+24 h' }],
+  ['0.56', 'syralp', { id: 'Syra LP: pindai tanpa LLM, riwayat pindai, laporan harian', en: 'Syra LP: LLM-free scans, scan history, daily report' }],
+  ['0.51', 'syralp', { id: 'Syra LP: pemantau wallet & kolam LP (baca-saja)', en: 'Syra LP: LP wallet & pool monitor (read-only)' }],
   ['0.50', 'costs', { id: 'Beranda baru, menu Pemakaian, dan menu samping yang bisa diringkas', en: 'New Home, a Usage menu, and a collapsible sidebar' }],
   ['0.49', 'skills', { id: 'Belajar dari pengalaman: skill baru & perbaikan skill setelah tugas', en: 'Learning from experience: new skills & skill fixes after tasks' }],
   ['0.48', 'whatsapp', { id: 'Mengobrol lewat WhatsApp resmi (Cloud API)', en: 'Chat via official WhatsApp (Cloud API)' }],

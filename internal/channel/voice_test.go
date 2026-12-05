@@ -44,3 +44,24 @@ func TestRouterNoTaskThenCommand(t *testing.T) {
 		t.Fatalf("perintah harus melihat transkrip: %q", s)
 	}
 }
+
+// /cuaca dijawab langsung tanpa tugas/model.
+func TestRouterWeatherCommand(t *testing.T) {
+	r, st, fake := testRouter(t, nil)
+	var asked []string
+	r.Weather = func(ctx context.Context, city string) (string, error) {
+		asked = append(asked, city)
+		return "☀️ Cuaca " + city + " cerah", nil
+	}
+	r.Handle(context.Background(), fake, Message{Channel: "fake", From: "628000000001", IsSelf: true, Text: "/cuaca Bandung"})
+	r.Handle(context.Background(), fake, Message{Channel: "fake", From: "628000000001", IsSelf: true, Text: "/cuaca"})
+	if len(asked) != 2 || asked[0] != "Bandung" || asked[1] != "" {
+		t.Fatalf("kota: %v", asked)
+	}
+	if s := fake.Sent(); len(s) != 2 || !strings.Contains(s[0].text, "Bandung cerah") {
+		t.Fatalf("balasan: %+v", s)
+	}
+	if tasks, _ := st.ListTasks(10); len(tasks) != 0 {
+		t.Fatalf("/cuaca tidak boleh membuat tugas: %d", len(tasks))
+	}
+}

@@ -65,3 +65,22 @@ func TestWebSearchProviders(t *testing.T) {
 		t.Error("pencarian web harus minta persetujuan (risiko menengah)")
 	}
 }
+
+// Kunci Brave tidak ikut terkirim bila server mengalihkan ke host lain.
+func TestBraveKeyNotLeakedOnRedirect(t *testing.T) {
+	var leaked string
+	evil := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		leaked = r.Header.Get("X-Subscription-Token")
+		w.Write([]byte(`{"web":{"results":[]}}`))
+	}))
+	defer evil.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, evil.URL+r.URL.RequestURI(), http.StatusFound)
+	}))
+	defer srv.Close()
+	tool := NewWebSearchTool(SearchConfig{Provider: "brave", Key: "kunci-rahasia", BaseURL: srv.URL})
+	tool.Execute(context.Background(), map[string]any{"query": "uji"})
+	if leaked != "" {
+		t.Fatalf("kunci Brave bocor ke host lain: %q", leaked)
+	}
+}

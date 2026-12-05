@@ -300,6 +300,7 @@ var catalog = map[string]string{
 	"Folder tulis harus subfolder di dalam vault (mis. IDNBot).":                     "The write folder must be a subfolder inside the vault (e.g. IDNBot).",
 	"Folder vault tidak ditemukan: %s — salin path folder vault dari File Explorer.": "Vault folder not found: %s — copy the vault folder path from File Explorer.",
 	"Isi nama model embedding Ollama (mis. qwen3-embedding:0.6b).":                   "Enter the Ollama embedding model name (e.g. qwen3-embedding:0.6b).",
+	"Nama kota cuaca terlalu panjang.":                                               "The weather city name is too long.",
 	"Mode belajar dari pengalaman harus Mati, Tanya dulu, atau Otomatis.":            "Learning mode must be Off, Ask first, or Automatic.",
 	"Tier penyusun draf skill harus 0–3.":                                            "The skill drafter tier must be 0–3.",
 	"%s tidak valid: %s (contoh: 0 2 * * 0 = Minggu 02.00).":                         "%s is invalid: %s (example: 0 2 * * 0 = Sunday 02:00).",

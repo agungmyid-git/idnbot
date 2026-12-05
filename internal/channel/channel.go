@@ -16,6 +16,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/store"
 	"github.com/agungmyid-git/idnbot/internal/tools"
+	"github.com/agungmyid-git/idnbot/internal/weather"
 )
 
 // Message adalah satu pesan masuk dari kanal chat.
@@ -52,6 +53,9 @@ type Router struct {
 	Commands func(text string, isOwner bool, by string) (reply string, handled bool)
 	// Tools (opsional) dipakai balasan "selalu" untuk memeriksa risiko tool.
 	Tools *tools.Registry
+	// Weather (opsional) menjawab /cuaca [kota] langsung, tanpa model AI.
+	// Kota kosong = kota bawaan.
+	Weather func(ctx context.Context, city string) (string, error)
 }
 
 // NewRouter membuat router. allow adalah nomor yang diizinkan mengobrol
@@ -86,6 +90,16 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 	guest := ""
 	if !isOwner {
 		guest = sessionPrefix(msg.Channel) + msg.From
+	}
+	if city, ok := weather.ParseCommand(msg.Text); ok && r.Weather != nil {
+		wctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		text, err := r.Weather(wctx, city)
+		if err != nil {
+			text = "🌡️ Cuaca belum bisa diambil: " + err.Error()
+		}
+		r.reply(ctx, ch, msg.From, text)
+		return
 	}
 	if r.Commands != nil {
 		cmdOwner := ch.SelfID() != "" && msg.From == ch.SelfID()

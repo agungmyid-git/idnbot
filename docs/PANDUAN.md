@@ -114,7 +114,7 @@ Buka `http://localhost:47200`. Menu di kiri:
 |---|---|
 | **Beranda** | Halaman sambutan: pita **Perlu perhatianmu** (persetujuan, versi baru, peringatan), status, tombol cepat, fitur unggulan, dan yang baru |
 | **Chat** | Mengobrol dari browser, panggil agent dengan `@nama`, grup |
-| **Pemakaian** | Biaya, token, dan permintaan per hari/model/agent/penyedia, tugas & biaya terbaru |
+| **Pemakaian** | Biaya, token, dan permintaan per hari/model/agent/penyedia/sumber, tugas & biaya terbaru beserta rinciannya |
 | **Agent** | Membuat dan mengatur tim agent |
 | **Misi** | Tab **Misi** (tujuan besar dikerjakan di latar) dan tab **Jadwal** (perintah otomatis berkala) |
 | **Memori** | Hal yang diingat IDNBot |
@@ -241,8 +241,15 @@ dihitung dan tidak dibatasi plafon.
 Menu **Pemakaian** menampilkan biaya, jumlah permintaan, dan token
 masuk/keluar untuk rentang tanggal pilihanmu (Hari ini, 7 hari, 30 hari,
 Bulan ini, Bulan lalu, atau tanggal sendiri), lengkap dengan grafik harian dan
-rincian per tanggal, model, agent, atau penyedia. Klik satu hari untuk melihat
+rincian per tanggal, model, agent, penyedia, atau **sumber** (Telegram,
+evaluasi, jadwal, ringkasan obrolan, dll.). Klik satu hari untuk melihat
 model apa saja yang dipakai.
+
+Di **Task terbaru** dan **Biaya terbaru**, setiap baris diberi label asal.
+Klik baris untuk melihat rinciannya: perintah, hasil, langkah, dan biaya per
+panggilan model. Pertanyaan seperti "Berapa 17 dikali 23?" berlabel
+**Evaluasi** adalah uji kualitas bawaan (Tools → Evaluasi berkala), bukan
+perintah darimu.
 
 Plafon bulanan (Pengaturan) menghentikan pemakaian model berbayar saat habis;
 peringatan dikirim ke Telegram saat mencapai 80%.
@@ -417,6 +424,16 @@ Butuh penyedia **Groq**
 (model `whisper-large-v3-turbo`, ada kuota gratis) atau **OpenAI** di menu
 Model AI; dipilih otomatis (Groq diutamakan). Maks 10 menit per pesan.
 Matikan dengan `IDNBOT_TRANSCRIBE=0`.
+
+### Cuaca hari ini (/cuaca)
+
+Ketik **/cuaca** di Telegram atau WhatsApp untuk cuaca kota bawaan, atau
+**/cuaca Bandung** untuk kota lain. Jawaban langsung (tanpa model AI, tanpa
+biaya): kondisi & suhu sekarang, kisaran suhu hari ini, peluang hujan,
+kelembapan, dan angin — data dari Open-Meteo (gratis, tanpa API key). Kota
+bawaan diatur di **Tools → Lanjutan → Kota cuaca bawaan** (atau
+`IDNBOT_WEATHER_CITY`). Pertanyaan biasa seperti "hari ini di Bogor hujan
+nggak?" juga dijawab lewat tool `weather_today`.
 
 ### Kalender & email lewat MCP
 

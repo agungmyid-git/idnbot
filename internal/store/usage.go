@@ -37,10 +37,11 @@ var usageGroups = map[string]string{
 	"provider": "c.provider",
 	"agent":    "COALESCE(t.agent_id, 'idnbot')",
 	"tier":     "CAST(c.tier AS TEXT)",
+	"source":   sourceSQL,
 }
 
 // Usage menghitung pemakaian antara from dan to (tanggal lokal, inklusif)
-// dikelompokkan per group: date | model | provider | agent | tier.
+// dikelompokkan per group: date | model | provider | agent | tier | source.
 func (s *Store) Usage(from, to time.Time, group string) (*UsageReport, error) {
 	loc := from.Location()
 	from = time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, loc)

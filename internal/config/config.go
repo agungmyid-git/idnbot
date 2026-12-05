@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config adalah konfigurasi runtime IDNBot.
@@ -124,12 +125,23 @@ type Config struct {
 	// "off", "ask" (usulan dikirim untuk disetujui, bawaan), atau "auto"
 	// (langsung dipakai, bisa dibatalkan).
 	SkillLearn string
+	// WeatherCity adalah kota bawaan untuk /cuaca dan tool weather_today.
+	WeatherCity string
 	// MCPServers adalah server MCP yang tool-nya didaftarkan untuk agen.
 	MCPServers []MCPServerConf
 	// GitHubEnabled mendaftarkan tool GitHub; GitHubToken (opsional) untuk
 	// repositori privat & menulis issue/komentar.
 	GitHubEnabled bool
 	GitHubToken   string
+	// SyraLPEnabled mendaftarkan tool baca-saja Syra LP (IDNBOT_SYRA_LP=1).
+	// Token dibaca dari SyraLPTokenFile (JSON {"lpMcpToken":"…"}, izin 600)
+	// atau IDNBOT_SYRA_LP_TOKEN; tidak pernah dari model.
+	SyraLPEnabled   bool
+	SyraLPTokenFile string
+	SyraLPToken     string
+	// SyraLPScanEvery: interval pekerja pindai tanpa LLM (IDNBOT_SYRA_LP_SCAN_EVERY,
+	// mis. "30m"; "0" atau "off" = mati). Bawaan 30 menit, minimum 10 menit.
+	SyraLPScanEvery time.Duration
 	// FilesDir adalah folder berkas kiriman pemilik (PDF, dll). Default "files".
 	FilesDir string
 	// VaultDir adalah folder vault Obsidian (kosong = tidak dipakai).
@@ -186,6 +198,7 @@ func Default() Config {
 		VaultWriteFolder:  "IDNBot",
 		FilesDir:          "files",
 		UpdateCheck:       true,
+		SyraLPScanEvery:   30 * time.Minute,
 		BackupDaily:       true,
 		MonitorAlerts:     true,
 		WebSearch:         true,
@@ -196,6 +209,7 @@ func Default() Config {
 		EvalTiers:         []int{0, 1, 2, 3},
 		SkillDraftTier:    2,
 		SkillLearn:        "ask",
+		WeatherCity:       "Jakarta",
 	}
 }
 
@@ -328,6 +342,26 @@ func Load() (Config, error) {
 	if v := os.Getenv("IDNBOT_GITHUB"); v != "" {
 		cfg.GitHubEnabled = v == "1"
 	}
+	if v := os.Getenv("IDNBOT_SYRA_LP"); v != "" {
+		cfg.SyraLPEnabled = v == "1"
+	}
+	if v := os.Getenv("IDNBOT_SYRA_LP_TOKEN_FILE"); v != "" {
+		cfg.SyraLPTokenFile = v
+	}
+	if v := os.Getenv("IDNBOT_SYRA_LP_TOKEN"); v != "" {
+		cfg.SyraLPToken = v
+	}
+	if v := strings.TrimSpace(os.Getenv("IDNBOT_SYRA_LP_SCAN_EVERY")); v != "" {
+		if v == "0" || strings.EqualFold(v, "off") {
+			cfg.SyraLPScanEvery = 0
+		} else {
+			d, err := time.ParseDuration(v)
+			if err != nil || d < 0 {
+				return Config{}, fmt.Errorf("IDNBOT_SYRA_LP_SCAN_EVERY tidak valid (mis. 30m, atau 0/off untuk mematikan): %q", v)
+			}
+			cfg.SyraLPScanEvery = d
+		}
+	}
 	if v := os.Getenv("IDNBOT_MONITOR_ALERTS"); v != "" {
 		cfg.MonitorAlerts = v != "0"
 	}
@@ -389,6 +423,9 @@ func Load() (Config, error) {
 	}
 	if v, ok := os.LookupEnv("IDNBOT_SKILL_DRAFT_CRON"); ok && v != "" {
 		cfg.SkillDraftCron = strings.TrimSpace(v)
+	}
+	if v := strings.TrimSpace(os.Getenv("IDNBOT_WEATHER_CITY")); v != "" {
+		cfg.WeatherCity = v
 	}
 	if v := strings.ToLower(strings.TrimSpace(os.Getenv("IDNBOT_SKILL_LEARN"))); v != "" {
 		if v != "off" && v != "ask" && v != "auto" {

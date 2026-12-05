@@ -106,7 +106,7 @@ Open `http://localhost:47200`. Menus on the left:
 |---|---|
 | **Home** | Welcome page: a **Needs your attention** bar (approvals, new version, alerts), status, quick actions, highlights, and what's new |
 | **Chat** | Chat from the browser, call agents with `@name`, groups |
-| **Usage** | Cost, tokens, and requests by day/model/agent/provider, recent tasks & costs |
+| **Usage** | Cost, tokens, and requests by day/model/agent/provider/source, recent tasks & costs with details |
 | **Agents** | Create and configure your agent team |
 | **Missions** | **Missions** tab (big goals worked on in the background) and **Schedules** tab (recurring automatic prompts) |
 | **Memory** | What IDNBot remembers |
@@ -231,8 +231,14 @@ counted nor capped.
 
 The **Usage** menu shows cost, requests, and input/output tokens for the
 date range you pick (Today, 7 days, 30 days, This month, Last month, or custom
-dates), with a daily chart and a breakdown by date, model, agent, or
-provider. Click a day to see which models were used.
+dates), with a daily chart and a breakdown by date, model, agent, provider,
+or **source** (Telegram, evaluation, schedule, chat summary, etc.). Click a day
+to see which models were used.
+
+In **Recent tasks** and **Recent costs**, every row is labelled with its
+source. Click a row to see the prompt, result, steps, and cost per model call.
+Questions like "Berapa 17 dikali 23?" labelled **Evaluation** are built-in
+quality tests (Tools → Periodic evaluation), not your prompts.
 
 The monthly cap (Settings) stops paid models when it runs out; you get a
 Telegram alert at 80%.
@@ -400,6 +406,16 @@ Needs a **Groq** provider
 (model `whisper-large-v3-turbo`, free quota available) or **OpenAI** in AI
 Models; chosen automatically (Groq first). Max 10 minutes per message. Turn off
 with `IDNBOT_TRANSCRIBE=0`.
+
+### Weather today (/cuaca)
+
+Type **/cuaca** on Telegram or WhatsApp for your default city's weather, or
+**/cuaca Bandung** for another city. It answers instantly (no AI model, no
+cost): current conditions & temperature, today's range, chance of rain,
+humidity, and wind — data from Open-Meteo (free, no API key). Set the default
+city in **Tools → Advanced → Default weather city** (or `IDNBOT_WEATHER_CITY`).
+Plain questions like "will it rain in Bogor today?" are answered with the
+`weather_today` tool too.
 
 ### Calendar & email via MCP
 
