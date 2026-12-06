@@ -58,8 +58,8 @@
   .rows-click td:not(.prompt) { white-space: nowrap; }
   .rows-click td.mdl { white-space: normal; overflow-wrap: anywhere; min-width: 150px; max-width: 200px; }
   .rows-click td.prompt .t-sub { overflow: hidden; text-overflow: ellipsis; }
-  .rows-click tr[data-id] { cursor: pointer; }
-  .rows-click tr[data-id]:hover td { background: var(--surface-2); }
+  .rows-click tr[data-id], .rows-click tr[data-g] { cursor: pointer; }
+  .rows-click tr[data-id]:hover td, .rows-click tr[data-g]:hover td { background: var(--surface-2); }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .card-head h2 { margin: 0 0 8px; }
   .linkbtn { background: none; border: 0; color: var(--accent); font-weight: 600; font-size: 13px; padding: 4px 0; cursor: pointer; }
@@ -224,32 +224,57 @@ const when = s => { if (!s) return ''; const d = new Date(s.replace(' ', 'T') + 
 const num = n => Number(n || 0).toLocaleString('id-ID');
 let lastTasks = [], lastCosts = [], unpricedList = [], showAll = { tasks: false, costs: false };
 
+// Task otomatis satu putaran (evaluasi / uji model) digabung jadi satu baris.
+const BATCH = { eval: 'Evaluasi otomatis', bench: 'Uji model otomatis' };
+const batchKey = x => BATCH[x.source] && x.session_id ? x.source + '|' + x.session_id : '';
+function groupRows(list) {
+  const out = [];
+  for (const x of list) {
+    const k = batchKey(x), last = out[out.length - 1];
+    if (k && last && last.key === k) { last.items.push(x); continue; }
+    out.push(k ? { key: k, items: [x] } : { item: x });
+  }
+  return out.map(g => g.item ? g : (g.items.length === 1 ? { item: g.items[0] } : g));
+}
+let taskGroups = [], costGroups = [];
+function batchRow(g, i, kind, cols) {
+  const x = g.items[0], n = g.items.length, cost = g.items.reduce((a, t) => a + (t.cost_idr || 0), 0);
+  const failed = kind === 'task' ? g.items.filter(t => t.state !== 'completed').length : 0;
+  const label = srcOf(x.source)[0] + ' ' + tr(BATCH[x.source]) + ' — ' + n + ' ' + tr(kind === 'task' ? 'pertanyaan' : 'panggilan model');
+  const sub = '<div class="t-sub">' + srcChip(x.source) + '<span>' + esc(when(g.items[n - 1].created_at)) + '</span></div>';
+  if (kind === 'task') return '<tr data-g="' + i + '" data-kind="task"><td class="prompt" title="' + esc(label) + '"><b>' + esc(label) + '</b>' + sub + '</td><td>' +
+    (failed ? '<span class="badge failed">' + failed + ' ' + esc(tr('gagal')) + '</span>' : badge('completed')) + '</td><td>' + rp(cost) + '</td><td></td></tr>';
+  const tok = g.items.reduce((a, c) => a + c.input_tokens + c.output_tokens, 0);
+  return '<tr data-g="' + i + '" data-kind="cost"><td class="prompt" title="' + esc(label) + '"><b>' + esc(label) + '</b>' + sub + '</td><td class="mdl">' + esc([...new Set(g.items.map(c => c.model))].join(', ')) +
+    '</td><td>' + num(tok) + '</td><td>' + rp(cost) + '</td></tr>';
+}
 function drawLists() {
-  const tasks = showAll.tasks ? lastTasks : lastTasks.slice(0, 8);
-  $('tasks-body').innerHTML = tasks.map(t =>
-    '<tr data-id="' + esc(t.id) + '" data-kind="task"><td class="prompt" title="' + esc(t.prompt) + '">' + esc(t.prompt) +
+  taskGroups = groupRows(lastTasks); costGroups = groupRows(lastCosts);
+  const tg = showAll.tasks ? taskGroups : taskGroups.slice(0, 8);
+  $('tasks-body').innerHTML = tg.map((g, i) => g.items ? batchRow(g, i, 'task') : (t =>
+    '<tr data-g="' + i + '" data-kind="task"><td class="prompt" title="' + esc(t.prompt) + '">' + esc(t.prompt) +
     '<div class="t-sub">' + srcChip(t.source) + '<span>' + esc(when(t.created_at)) + '</span></div></td><td>' + badge(t.state) + '</td><td>' + rp(t.cost_idr) + '</td><td>' +
-    (t.state === 'running' || t.state === 'queued' ? '<button class="icon small" data-cancel="' + esc(t.id) + '">Batal</button>' : '') + '</td></tr>'
+    (t.state === 'running' || t.state === 'queued' ? '<button class="icon small" data-cancel="' + esc(t.id) + '">Batal</button>' : '') + '</td></tr>')(g.item)
   ).join('') || '<tr><td colspan="4" class="empty">belum ada task</td></tr>';
-  const costs = showAll.costs ? lastCosts : lastCosts.slice(0, 8);
-  $('costs-body').innerHTML = costs.map((c, i) =>
-    '<tr data-id="' + i + '" data-kind="cost"><td class="prompt" title="' + esc(c.prompt || tr(srcOf(c.source)[1])) + '">' + srcChip(c.source) +
+  const cg = showAll.costs ? costGroups : costGroups.slice(0, 8);
+  $('costs-body').innerHTML = cg.map((g, i) => g.items ? batchRow(g, i, 'cost') : (c =>
+    '<tr data-g="' + i + '" data-kind="cost"><td class="prompt" title="' + esc(c.prompt || tr(srcOf(c.source)[1])) + '">' + srcChip(c.source) +
     (c.prompt ? '<div class="t-sub">' + esc(c.prompt.length > 60 ? c.prompt.slice(0, 60) + '…' : c.prompt) + '</div>' : '') + '</td><td class="mdl">' + esc(c.model) +
     '<div class="t-sub">' + esc(c.provider) + '</div></td><td>' + num(c.input_tokens + c.output_tokens) + '</td><td>' +
-    (!c.cost_idr && unpricedList.includes(c.model) ? '<span class="muted" title="Harga model belum diisi">tidak dihitung</span>' : rp(c.cost_idr)) + '</td></tr>'
+    (!c.cost_idr && unpricedList.includes(c.model) ? '<span class="muted" title="Harga model belum diisi">tidak dihitung</span>' : rp(c.cost_idr)) + '</td></tr>')(g.item)
   ).join('') || '<tr><td colspan="4" class="empty">belum ada biaya</td></tr>';
   $('tasks-more').textContent = tr(showAll.tasks ? 'Ringkas' : 'Lihat semua');
   $('costs-more').textContent = tr(showAll.costs ? 'Ringkas' : 'Lihat semua');
-  $('tasks-more').classList.toggle('hidden', lastTasks.length <= 8);
-  $('costs-more').classList.toggle('hidden', lastCosts.length <= 8);
+  $('tasks-more').classList.toggle('hidden', taskGroups.length <= 8);
+  $('costs-more').classList.toggle('hidden', costGroups.length <= 8);
 }
 
 async function refresh() {
   try {
-    const [tasks, costs] = await Promise.all([api('/api/v1/tasks'), api('/api/v1/costs')]);
+    const [tasks, costs] = await Promise.all([api('/api/v1/tasks?limit=150'), api('/api/v1/costs?limit=150')]);
     lastTasks = tasks.tasks || []; lastCosts = costs.records || []; unpricedList = costs.unpriced_models || [];
     $('stat-cost').textContent = rp(costs.month_total_idr);
-    $('stat-tasks').textContent = lastTasks.filter(t => t.state === 'completed').length + ' / ' + lastTasks.length;
+    const recent = lastTasks.slice(0, 50); $('stat-tasks').textContent = recent.filter(t => t.state === 'completed').length + ' / ' + recent.length;
     $('unpriced').classList.toggle('hidden', !unpricedList.length);
     $('unpriced').textContent = 'Biaya tidak dihitung untuk model tanpa harga: ' + unpricedList.join(', ') +
       '. Model ini tidak terkena plafon bulanan — isi harganya di menu Model AI bila ingin dibatasi.';
@@ -286,6 +311,37 @@ async function showTask(id) {
     '</tbody></table></div></div>';
   openDetail(h, 'Rincian task', srcChip(d.source) + badge(t.state));
 }
+async function showBatch(g) {
+  const x = g.items[0], s = srcOf(x.source), isTask = 'state' in x;
+  const cost = g.items.reduce((a, t) => a + (t.cost_idr || 0), 0);
+  let h = '<div class="dt-note">' + s[0] + ' ' + esc(tr(s[2])) + '</div>';
+  h += '<div class="dt-meta">' + meta(isTask ? 'Pertanyaan' : 'Panggilan model', num(g.items.length)) + meta('Biaya', rp(cost)) +
+    meta('Waktu', esc(when(g.items[g.items.length - 1].created_at))) + '</div><div id="dt-eval"></div>';
+  if (isTask) {
+    h += '<div class="dt-sec"><h4>' + esc(tr('Pertanyaan uji')) + '</h4><div class="table-wrap"><table class="rows-click"><thead><tr><th>' + esc(tr('Perintah')) +
+      '</th><th>' + esc(tr('Tingkat')) + '</th><th>Status</th><th>' + esc(tr('Biaya')) + '</th></tr></thead><tbody id="dt-batch">' +
+      g.items.slice().reverse().map(t => '<tr data-id="' + esc(t.id) + '"><td class="prompt" title="' + esc(t.prompt) + '">' + esc(t.prompt) +
+        (t.result ? '<div class="t-sub">→ ' + esc(t.result.length > 80 ? t.result.slice(0, 80) + '…' : t.result) + '</div>' : '') + '</td><td>' + t.tier + '</td><td>' + badge(t.state) +
+        '</td><td>' + rp(t.cost_idr) + '</td></tr>').join('') + '</tbody></table></div><p class="muted" style="font-size:12.5px;margin:6px 0 0">' +
+      esc(tr('Klik pertanyaan untuk melihat rinciannya.')) + '</p></div>';
+  } else {
+    h += '<div class="dt-sec"><h4>' + esc(tr('Biaya per panggilan')) + '</h4><div class="table-wrap"><table class="rows-click"><thead><tr><th>' + esc(tr('Perintah')) +
+      '</th><th class="mdl">Model</th><th>Token</th><th>Rp</th></tr></thead><tbody id="dt-batch">' + g.items.slice().reverse().map(c =>
+      '<tr data-id="' + esc(c.task_id) + '"><td class="prompt" title="' + esc(c.prompt) + '">' + esc(c.prompt) + '</td><td class="mdl">' + esc(c.model) + '</td><td>' +
+      num(c.input_tokens + c.output_tokens) + '</td><td>' + rp(c.cost_idr) + '</td></tr>').join('') + '</tbody></table></div></div>';
+  }
+  if (x.source === 'eval') h += '<p class="dt-note">' + esc(tr('Jadwal evaluasi bisa diubah atau dimatikan di Tools → Evaluasi berkala.')) + '</p>';
+  openDetail(h, BATCH[x.source], srcChip(x.source));
+  $('dt-batch').onclick = e => { const r = e.target.closest('tr[data-id]'); if (r) showTask(r.dataset.id); };
+  if (x.source === 'eval') {
+    try {
+      const run = await api('/api/v1/evals/' + encodeURIComponent(x.session_id.slice(5)));
+      const rep = JSON.parse(run.report || '{}'), tiers = rep.tiers || [];
+      if (tiers.length && $('dt-eval')) $('dt-eval').innerHTML = '<div class="dt-sec"><h4>' + esc(tr('Hasil per tingkat model')) + '</h4><div class="dt-meta">' + tiers.map(t =>
+        meta(tr('Tingkat') + ' ' + t.tier, t.passed + '/' + t.cases + ' ' + esc(tr('lulus')) + ' · ' + rp(t.cost_idr))).join('') + '</div></div>';
+    } catch {}
+  }
+}
 function showCost(c) {
   if (c.prompt) return showTask(c.task_id);
   const s = srcOf(c.source);
@@ -299,9 +355,13 @@ $('detail').addEventListener('click', e => { if (e.target === $('detail')) $('de
 $('detail').addEventListener('close', drawLists);
 $('tasks-body').addEventListener('click', e => {
   const b = e.target.closest('[data-cancel]'); if (b) { e.stopPropagation(); cancelTask(b.dataset.cancel); return; }
-  const r = e.target.closest('tr[data-id]'); if (r) showTask(r.dataset.id);
+  const r = e.target.closest('tr[data-g]'), g = r && taskGroups[+r.dataset.g]; if (!g) return;
+  g.items ? showBatch(g) : showTask(g.item.id);
 });
-$('costs-body').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r && lastCosts[+r.dataset.id]) showCost(lastCosts[+r.dataset.id]); });
+$('costs-body').addEventListener('click', e => {
+  const r = e.target.closest('tr[data-g]'), g = r && costGroups[+r.dataset.g]; if (!g) return;
+  g.items ? showBatch(g) : showCost(g.item);
+});
 $('tasks-more').onclick = () => { showAll.tasks = !showAll.tasks; drawLists(); };
 $('costs-more').onclick = () => { showAll.costs = !showAll.costs; drawLists(); };
 

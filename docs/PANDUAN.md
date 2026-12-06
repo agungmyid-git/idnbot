@@ -249,7 +249,8 @@ Di **Task terbaru** dan **Biaya terbaru**, setiap baris diberi label asal.
 Klik baris untuk melihat rinciannya: perintah, hasil, langkah, dan biaya per
 panggilan model. Pertanyaan seperti "Berapa 17 dikali 23?" berlabel
 **Evaluasi** adalah uji kualitas bawaan (Tools → Evaluasi berkala), bukan
-perintah darimu.
+perintah darimu. Pertanyaan dari satu putaran evaluasi digabung menjadi satu
+baris "Evaluasi otomatis"; klik untuk melihat hasil per tingkat model.
 
 Plafon bulanan (Pengaturan) menghentikan pemakaian model berbayar saat habis;
 peringatan dikirim ke Telegram saat mencapai 80%.

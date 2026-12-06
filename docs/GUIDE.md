@@ -238,7 +238,9 @@ to see which models were used.
 In **Recent tasks** and **Recent costs**, every row is labelled with its
 source. Click a row to see the prompt, result, steps, and cost per model call.
 Questions like "Berapa 17 dikali 23?" labelled **Evaluation** are built-in
-quality tests (Tools → Periodic evaluation), not your prompts.
+quality tests (Tools → Periodic evaluation), not your prompts. Questions from
+one evaluation run are grouped into a single "Automatic evaluation" row; click
+it to see results per model tier.
 
 The monthly cap (Settings) stops paid models when it runs out; you get a
 Telegram alert at 80%.

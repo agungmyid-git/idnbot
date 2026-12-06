@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -489,7 +490,11 @@ func (s *Server) responders(sessionID, message string) ([]store.Agent, error) {
 }
 
 func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {
-	tasks, err := s.store.ListTaskDetails(50)
+	limit := 50
+	if n, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && n > 0 && n <= 200 {
+		limit = n
+	}
+	tasks, err := s.store.ListTaskDetails(limit)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca task", "")
 		return
@@ -598,7 +603,11 @@ func (s *Server) handleCosts(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	monthTotal, _ := s.store.SumCostSince(monthStart)
-	records, _ := s.store.ListCostDetails(50, "")
+	limit := 50
+	if n, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && n > 0 && n <= 200 {
+		limit = n
+	}
+	records, _ := s.store.ListCostDetails(limit, "")
 	unpriced := []string{}
 	if p := s.unpriced.Load(); p != nil {
 		unpriced = *p
