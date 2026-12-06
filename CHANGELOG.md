@@ -8,6 +8,15 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.59.1
+- Pemakaian: task **Evaluasi otomatis** (dan uji model) dari satu putaran kini
+  **digabung menjadi satu baris**, mis. "🧪 Evaluasi otomatis — 16 pertanyaan",
+  agar daftar task tidak tampak seperti ada yang mengobrol pukul 02.00.
+  - Klik baris itu untuk melihat hasil per tingkat model (mis. 8/8 lulus),
+    semua pertanyaan uji beserta jawabannya, dan biaya per pertanyaan.
+  - Tabel memuat sampai 150 task/biaya terakhir agar task Anda tidak
+    terdesak oleh evaluasi.
+
 ## 0.59.0
 - Menu **Pemakaian**: rincian **untuk apa** setiap task dan biaya dipakai.
   - Setiap baris diberi label asal: Telegram, Chat dashboard, Evaluasi,

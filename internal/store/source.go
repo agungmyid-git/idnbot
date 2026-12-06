@@ -96,9 +96,10 @@ const sourceSQL = `CASE
 // CostDetail adalah catatan biaya beserta asal dan perintah task-nya.
 type CostDetail struct {
 	CostRecord
-	Source  string `json:"source"`
-	Prompt  string `json:"prompt,omitempty"`
-	AgentID string `json:"agent_id,omitempty"`
+	Source    string `json:"source"`
+	Prompt    string `json:"prompt,omitempty"`
+	AgentID   string `json:"agent_id,omitempty"`
+	SessionID string `json:"session_id,omitempty"`
 }
 
 // TaskDetail adalah task beserta asal, agent, dan biayanya.
@@ -141,7 +142,7 @@ func (s *Store) ListTaskDetails(limit int) ([]TaskDetail, error) {
 // taskID tidak kosong membatasi ke satu task.
 func (s *Store) ListCostDetails(limit int, taskID string) ([]CostDetail, error) {
 	q := `SELECT c.id, c.task_id, c.provider, c.tier, c.model, c.input_tokens, c.output_tokens, c.cost_idr, c.created_at,
-		` + sourceSQL + `, COALESCE(t.prompt,''), COALESCE(t.agent_id,'')
+		` + sourceSQL + `, COALESCE(t.prompt,''), COALESCE(t.agent_id,''), COALESCE(t.session_id,'')
 		FROM cost_records c LEFT JOIN tasks t ON t.id = c.task_id`
 	args := []any{}
 	if taskID != "" {
@@ -159,7 +160,7 @@ func (s *Store) ListCostDetails(limit int, taskID string) ([]CostDetail, error) 
 	for rows.Next() {
 		var d CostDetail
 		if err := rows.Scan(&d.ID, &d.TaskID, &d.Provider, &d.Tier, &d.Model, &d.InputTokens, &d.OutputTokens, &d.CostIDR, &d.CreatedAt,
-			&d.Source, &d.Prompt, &d.AgentID); err != nil {
+			&d.Source, &d.Prompt, &d.AgentID, &d.SessionID); err != nil {
 			return nil, err
 		}
 		out = append(out, d)
