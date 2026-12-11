@@ -24,6 +24,7 @@ perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS, HP Android). Satu 
 | Server / VPS | [DEPLOYMENT.md](docs/DEPLOYMENT.md) · [RUNBOOK.md](docs/RUNBOOK.md) |
 | Pengembang | [DEVELOPER.md](docs/DEVELOPER.md) · [ARSITEKTUR.md](docs/ARSITEKTUR.md) · [KOMPATIBILITAS.md](docs/KOMPATIBILITAS.md) |
 | Rencana & riwayat | [ROADMAP.md](docs/ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) |
+| Melaporkan celah keamanan | [SECURITY.md](SECURITY.md) |
 | English (dokumen di atas) | [docs/en/](docs/en/) — Architecture, Security, Compatibility, Deployment, Runbook, Windows, Developer, Roadmap, Android |
 | Situs dokumentasi | https://idnbot.my.id/ · sumber: [`site/`](site/README.md) |
 

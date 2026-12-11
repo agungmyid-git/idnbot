@@ -390,7 +390,7 @@ async function load() {
     loadVault(); loadMCP(); loadWebhooks();
     if (locked.includes('skill_draft_tier')) $('skill_draft_tier').disabled = true;
     $('savebar').classList.remove('show');
-  } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+  } catch (e) { if (e.message !== 'unauthorized') $('tools').innerHTML = '<div class="msg bad">' + IDN.esc(e.message) + '</div>'; }
 }
 ['max_steps', 'weather_city', 'embed_model', 'vault_dir', 'vault_write_folder', 'search_key', 'search_url', 'guest_cap_idr', 'wa_phone_id', 'wa_token', 'wa_app_secret', 'wa_allow'].forEach(id => $(id).addEventListener('input', dirty));
 function syncSearch() { const p = $('search_provider').value; $('search_key').classList.toggle('hidden', !(p === 'brave' || p === 'tavily')); $('search_url').classList.toggle('hidden', p !== 'searxng'); }

@@ -891,7 +891,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiHandler.ServeHTTP(w, r)
 	}))
 	srv := &http.Server{
-		Handler:      i18n.Middleware(auth.SecurityHeaders(top)),
+		Handler:      i18n.Middleware(auth.SecurityHeaders(auth.LocalOnly(top))),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
 	}
