@@ -41,7 +41,7 @@ sudo journalctl -u idnbot -f      # log langsung
 curl localhost:47200/healthz      # {"status":"ok"}
 ```
 
-Lihat juga [Runbook operasi](../../deployment/runbook/).
+Lihat juga [Runbook operasi](../runbook/).
 
 ## Bila jaringan IPv6 bermasalah
 

@@ -41,7 +41,7 @@ sudo journalctl -u idnbot -f      # live log
 curl localhost:47200/healthz      # {"status":"ok"}
 ```
 
-See also the [operations runbook](../../deployment/runbook/).
+See also the [operations runbook](../runbook/).
 
 ## If IPv6 is broken on your network
 

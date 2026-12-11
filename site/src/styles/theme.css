@@ -1,0 +1,202 @@
+/* Tampilan situs dokumentasi IDNBot.
+   Merah dari logo, abu-abu hangat, Plus Jakarta Sans + JetBrains Mono. */
+
+:root {
+	--sl-font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+	/* Tema gelap (bawaan Starlight). */
+	--sl-color-accent-low: #3b1214;
+	--sl-color-accent: #ef3b42;
+	--sl-color-accent-high: #ffb4b4;
+	--sl-color-white: #fbf7f4;
+	--sl-color-gray-1: #ece4df;
+	--sl-color-gray-2: #cbbfb8;
+	--sl-color-gray-3: #998a82;
+	--sl-color-gray-4: #64574f;
+	--sl-color-gray-5: #3d332e;
+	--sl-color-gray-6: #261f1c;
+	--sl-color-black: #171210;
+
+	--sl-content-width: 46rem;
+	--sl-sidebar-width: 17.5rem;
+	--sl-text-h1: 2.6rem;
+	--sl-line-height: 1.7;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #ffe3e1;
+	--sl-color-accent: #c8161d;
+	--sl-color-accent-high: #8a0f14;
+	--sl-color-white: #1d1513;
+	--sl-color-gray-1: #2f2522;
+	--sl-color-gray-2: #4d413c;
+	--sl-color-gray-3: #7b6c65;
+	--sl-color-gray-4: #ad9f98;
+	--sl-color-gray-5: #e2d8d2;
+	--sl-color-gray-6: #f4eee9;
+	--sl-color-gray-7: #faf6f2;
+	--sl-color-black: #fffcf9;
+}
+
+/* Header dua baris: logo & pencarian, lalu tab bagian. */
+@media (min-width: 50rem) {
+	:root {
+		--sl-nav-height: 6.6rem;
+	}
+}
+header.header {
+	border-top: 4px solid var(--sl-color-accent);
+	border-bottom: 1px solid var(--sl-color-gray-5);
+	background: color-mix(in srgb, var(--sl-color-black) 92%, transparent);
+	backdrop-filter: blur(10px);
+	padding-block: 0;
+}
+
+/* Pencarian berbentuk pil. */
+site-search button[data-open-modal] {
+	border-radius: 999px;
+	background: var(--sl-color-gray-6);
+	border-color: var(--sl-color-gray-5);
+}
+
+/* Sidebar: label kelompok kecil berhuruf kapital, tautan aktif bergaris merah. */
+.sidebar-content {
+	padding-top: 1.5rem;
+}
+.sidebar-content .group-label .large {
+	font-size: 0.74rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--sl-color-gray-3);
+}
+.sidebar-content a {
+	border-radius: 0 0.5rem 0.5rem 0;
+	border-inline-start: 2px solid var(--sl-color-gray-5);
+	padding-inline-start: 0.9rem;
+	font-size: 0.93rem;
+}
+.sidebar-content a:hover {
+	color: var(--sl-color-white);
+	border-inline-start-color: var(--sl-color-gray-3);
+}
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-white);
+	border-inline-start-color: var(--sl-color-accent);
+	font-weight: 700;
+}
+.sidebar-content ul ul {
+	border-inline-start: none;
+	margin-inline-start: 0;
+}
+
+/* Judul dan isi. */
+.content-panel h1#_top {
+	font-weight: 800;
+	letter-spacing: -0.035em;
+	line-height: 1.1;
+}
+.sl-markdown-content :is(h2, h3) {
+	font-weight: 750;
+	letter-spacing: -0.02em;
+}
+.sl-markdown-content h2 {
+	padding-top: 0.5rem;
+}
+.sl-markdown-content h2::before {
+	content: '';
+	display: block;
+	width: 2.25rem;
+	height: 4px;
+	border-radius: 2px;
+	background: var(--sl-color-accent);
+	margin-bottom: 0.9rem;
+}
+.sl-markdown-content a:not(:where(.not-content *)) {
+	color: var(--sl-color-white);
+	text-decoration-color: var(--sl-color-accent);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.2em;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+	color: var(--sl-color-accent-high);
+}
+.sl-markdown-content :not(pre) > code {
+	border-radius: 0.35rem;
+	padding: 0.1em 0.35em;
+	background: var(--sl-color-gray-6);
+	border: 1px solid var(--sl-color-gray-5);
+}
+
+/* Tabel berbingkai dan membulat. */
+.sl-markdown-content table:not(:where(.not-content *)) {
+	display: table;
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.75rem;
+	overflow: hidden;
+	font-size: 0.93rem;
+}
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+	border: none;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+	padding: 0.6rem 0.9rem;
+}
+.sl-markdown-content tr:last-child td {
+	border-bottom: none;
+}
+.sl-markdown-content th:not(:where(.not-content *)) {
+	background: var(--sl-color-gray-6);
+	font-weight: 700;
+}
+.sl-markdown-content th:empty {
+	display: none;
+}
+
+/* Daftar isi kanan. */
+starlight-toc h2,
+mobile-starlight-toc summary {
+	font-size: 0.74rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--sl-color-gray-3);
+}
+starlight-toc a[aria-current='true'] {
+	color: var(--sl-color-accent-high);
+	font-weight: 700;
+}
+
+/* Kartu & langkah. */
+.card {
+	border-radius: 0.9rem;
+}
+.sl-steps > li::before {
+	background: var(--sl-color-accent);
+	color: #fff;
+	font-weight: 800;
+	border: none;
+}
+.sl-link-card {
+	border-radius: 0.9rem;
+}
+.sl-link-card:hover {
+	border-color: var(--sl-color-accent);
+}
+
+/* Halaman sebelum/sesudah. */
+.pagination-links a {
+	border-radius: 0.9rem;
+	box-shadow: none;
+}
+.pagination-links a:hover {
+	border-color: var(--sl-color-accent);
+}
+.pagination-links .link-title {
+	font-weight: 700;
+}

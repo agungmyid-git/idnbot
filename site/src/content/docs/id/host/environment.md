@@ -6,7 +6,7 @@ description: Semua pengaturan IDNBOT_* beserta nilai bawaannya.
 Kebanyakan pengguna tidak perlu menyentuh daftar ini: halaman setup dan menu
 dashboard menulis pengaturan ke `idnbot.config.json`. Environment variable
 berguna di server (mis. `/etc/idnbot/idnbot.env`, lihat
-[Server / VPS](../../deployment/vps/)) dan untuk pengaturan lanjutan.
+[Server / VPS](../vps/)) dan untuk pengaturan lanjutan.
 
 Urutan sumber, yang belakang menang: nilai bawaan → `idnbot.config.json` →
 environment variable. Untuk pengaturan nyala/mati, `1` berarti nyala dan `0`
@@ -42,7 +42,7 @@ berarti mati.
 | `IDNBOT_GUEST_CAP` | `10000` | Batas biaya bulanan per pengguna tamu (Rp) |
 
 WhatsApp aktif bila kelima variabel `IDNBOT_WA_*` terisi. Lihat
-[WhatsApp](../../channels/whatsapp/).
+[WhatsApp](../../use/whatsapp/).
 
 ## Model AI
 
@@ -62,7 +62,7 @@ WhatsApp aktif bila kelima variabel `IDNBOT_WA_*` terisi. Lihat
 | `IDNBOT_MAX_STEPS` | `10` | Batas panggilan model per tugas (1–100) |
 
 Penyedia lain (OpenRouter, Gemini, DeepSeek, Groq, dll.) diatur di menu
-**Model AI**. Lihat [Model AI, biaya & token](../../models/costs/).
+**Model AI**. Lihat [Model AI, biaya & token](../../use/models-costs/).
 
 ## Biaya
 
@@ -87,7 +87,7 @@ Penyedia lain (OpenRouter, Gemini, DeepSeek, Groq, dll.) diatur di menu
 | `IDNBOT_VAULT_WRITE_FOLDER` | `IDNBot` | Subfolder vault tempat IDNBot menulis |
 | `IDNBOT_FILES_DIR` | `files` | Folder berkas kiriman |
 | `IDNBOT_WEATHER_CITY` | `Jakarta` | Kota bawaan `/cuaca` |
-| `IDNBOT_SYRA_LP` | `0` | `1` = tool baca-saja Syra LP. Lihat [Syra LP](../../models/syra-lp/) |
+| `IDNBOT_SYRA_LP` | `0` | `1` = tool baca-saja Syra LP. Lihat [Syra LP](../../inside/syra-lp/) |
 | `IDNBOT_SYRA_LP_TOKEN_FILE` | — | Berkas token Syra LP (JSON, izin 600) |
 | `IDNBOT_SYRA_LP_TOKEN` | — | Token Syra LP (alternatif berkas) |
 | `IDNBOT_SYRA_LP_SCAN_EVERY` | `30m` | Interval pindai tanpa LLM; `0`/`off` = mati, minimum 10 menit |

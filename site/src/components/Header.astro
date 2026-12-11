@@ -1,0 +1,134 @@
+---
+// Header IDNBot: baris atas (logo, pencarian, tautan) + baris tab topik.
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import { Icon } from '@astrojs/starlight/components';
+import logo from '../assets/logo.png';
+
+const lang = Astro.locals.starlightRoute.lang === 'en' ? 'en' : 'id';
+const home = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${lang}/`;
+const topics = Astro.locals.starlightSidebarTopics?.topics ?? [];
+const tag = lang === 'en' ? 'Docs' : 'Dokumentasi';
+---
+
+<div class="idn-header">
+	<div class="idn-top">
+		<a class="idn-brand" href={home}>
+			<img src={logo.src} alt="" width="34" height="34" />
+			<span class="idn-name">IDNBot</span>
+			<span class="idn-tag">{tag}</span>
+		</a>
+		<div class="idn-search print:hidden"><Search /></div>
+		<div class="idn-right sl-hidden md:sl-flex print:hidden">
+			<SocialIcons />
+			<ThemeSelect />
+			<LanguageSelect />
+		</div>
+	</div>
+	{
+		topics.length > 0 && (
+			<nav class="idn-tabs sl-hidden md:sl-flex print:hidden" aria-label={lang === 'en' ? 'Sections' : 'Bagian'}>
+				{topics.map((t) => (
+					<a href={t.link} class:list={{ current: t.isCurrent }} aria-current={t.isCurrent ? 'true' : undefined}>
+						{t.icon && <Icon name={t.icon as any} size="1.05rem" />}
+						<span>{t.label}</span>
+					</a>
+				))}
+			</nav>
+		)
+	}
+</div>
+
+<style>
+	.idn-header {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		justify-content: center;
+	}
+	.idn-top {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+		min-height: 3.5rem;
+	}
+	.idn-brand {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		text-decoration: none;
+		color: var(--sl-color-white);
+		flex-shrink: 0;
+	}
+	.idn-brand img {
+		width: 2.1rem;
+		height: 2.1rem;
+	}
+	.idn-name {
+		font-weight: 800;
+		font-size: 1.3rem;
+		letter-spacing: -0.03em;
+	}
+	.idn-tag {
+		font-size: 0.72rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--sl-color-accent-high);
+		background: var(--sl-color-accent-low);
+		padding: 0.2rem 0.55rem;
+		border-radius: 999px;
+	}
+	.idn-search {
+		flex: 1;
+		display: flex;
+		justify-content: center;
+	}
+	.idn-search :global(site-search) {
+		width: 100%;
+		max-width: 30rem;
+	}
+	.idn-right {
+		gap: 1rem;
+		align-items: center;
+	}
+	.idn-tabs {
+		gap: 0.35rem;
+		align-items: stretch;
+		height: 3rem;
+		margin-bottom: -1px;
+	}
+	.idn-tabs a {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0 0.9rem;
+		font-weight: 600;
+		font-size: 0.93rem;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		border-bottom: 3px solid transparent;
+		transition: color 0.15s, border-color 0.15s;
+	}
+	.idn-tabs a:hover {
+		color: var(--sl-color-white);
+		border-bottom-color: var(--sl-color-gray-5);
+	}
+	.idn-tabs a.current {
+		color: var(--sl-color-white);
+		border-bottom-color: var(--sl-color-accent);
+	}
+	.idn-tabs a.current :global(svg) {
+		color: var(--sl-color-accent);
+	}
+	@media (max-width: 50rem) {
+		.idn-tag {
+			display: none;
+		}
+		.idn-top {
+			gap: 0.75rem;
+		}
+	}
+</style>

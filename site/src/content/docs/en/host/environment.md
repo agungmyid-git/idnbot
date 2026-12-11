@@ -5,7 +5,7 @@ description: Every IDNBOT_* setting and its default.
 
 Most users never need this list: the setup page and the dashboard menus write
 settings to `idnbot.config.json`. Environment variables are useful on servers
-(e.g. `/etc/idnbot/idnbot.env`, see [Server / VPS](../../deployment/vps/)) and
+(e.g. `/etc/idnbot/idnbot.env`, see [Server / VPS](../vps/)) and
 for advanced settings.
 
 Sources in order, later wins: defaults → `idnbot.config.json` → environment
@@ -41,7 +41,7 @@ variables. For on/off settings, `1` means on and `0` means off.
 | `IDNBOT_GUEST_CAP` | `10000` | Monthly spending limit per guest user (Rp) |
 
 WhatsApp turns on when all five `IDNBOT_WA_*` variables are set. See
-[WhatsApp](../../channels/whatsapp/).
+[WhatsApp](../../use/whatsapp/).
 
 ## AI models
 
@@ -61,7 +61,7 @@ WhatsApp turns on when all five `IDNBOT_WA_*` variables are set. See
 | `IDNBOT_MAX_STEPS` | `10` | Maximum model calls per task (1–100) |
 
 Other providers (OpenRouter, Gemini, DeepSeek, Groq, etc.) are set in the
-**AI models** menu. See [AI models, costs & tokens](../../models/costs/).
+**AI models** menu. See [AI models, costs & tokens](../../use/models-costs/).
 
 ## Costs
 
@@ -86,7 +86,7 @@ Other providers (OpenRouter, Gemini, DeepSeek, Groq, etc.) are set in the
 | `IDNBOT_VAULT_WRITE_FOLDER` | `IDNBot` | Vault subfolder IDNBot writes to |
 | `IDNBOT_FILES_DIR` | `files` | Folder for files you send |
 | `IDNBOT_WEATHER_CITY` | `Jakarta` | Default city for `/cuaca` |
-| `IDNBOT_SYRA_LP` | `0` | `1` = read-only Syra LP tools. See [Syra LP](../../models/syra-lp/) |
+| `IDNBOT_SYRA_LP` | `0` | `1` = read-only Syra LP tools. See [Syra LP](../../inside/syra-lp/) |
 | `IDNBOT_SYRA_LP_TOKEN_FILE` | — | Syra LP token file (JSON, mode 600) |
 | `IDNBOT_SYRA_LP_TOKEN` | — | Syra LP token (instead of the file) |
 | `IDNBOT_SYRA_LP_SCAN_EVERY` | `30m` | Interval for scans without an LLM; `0`/`off` = off, minimum 10 minutes |
