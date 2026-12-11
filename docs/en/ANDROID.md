@@ -25,6 +25,11 @@ in Termux cannot reach Telegram or the AI providers. Inside Debian both exist.
 | RAM | IDNBot itself uses only about 30 MB. On phones with 2 GB of RAM or less, Android closes Termux sooner — close other apps. |
 | Also | A charger (the phone stays on), Wi-Fi, a Telegram bot token, and an AI model API key. |
 
+> **Already running IDNBot somewhere else (e.g. a set-top box)?** IDNBot on the
+> phone is a second, separate IDNBot with its own data. Give it **its own
+> Telegram bot** (a new token from @BotFather). Two IDNBots sharing one token
+> fight over the messages.
+
 ## 1. Install Termux
 
 Download it from [F-Droid](https://f-droid.org/packages/com.termux/) or from
@@ -198,5 +203,5 @@ backup first if you still need it.
 | `prosesor … belum didukung` (processor not supported) | This phone is not ARM/x86_64; IDNBot cannot run on it yet. |
 | IDNBot stops when the screen turns off | Check the battery setting, wake lock, the lock in recent apps, and (Android 12+) the phantom process killer. |
 | `IDNBot belum menjawab setelah 60 detik` (no answer after 60 seconds) | Run `sh ~/idnbot-android.sh log` to see why. Slow phones sometimes need longer — check again with `status`. |
-| Telegram does not reply | Make sure IDNBot runs through this script (inside Debian), not directly in Termux. |
+| Telegram does not reply | Make sure IDNBot runs through this script (inside Debian), not directly in Termux. Also make sure no other IDNBot uses the same bot token. |
 | Schedules run at the wrong time | The script uses the phone's time zone; check Settings → Date & time. |
