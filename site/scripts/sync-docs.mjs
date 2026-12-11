@@ -74,15 +74,68 @@ function shift(rows, top) {
 
 const cleanTitle = (t) => t.replace(/^\d+\.\s+/, '');
 
+// Judul → anchor, seperti GitHub dan Starlight (github-slugger).
+const slugify = (t) =>
+	t
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}\s_-]/gu, '')
+		.trim()
+		.replace(/\s/g, '-');
+
+// "berkas#anchor-github" → halaman dan anchor-nya di situs, supaya tautan ke
+// bagian tertentu (mis. PANDUAN.md#2-setup-pertama) mendarat di halaman yang
+// benar, bukan di halaman pertama.
+const anchorMap = new Map();
+{
+	const cache = new Map();
+	const rowsOf = (file) => {
+		if (!cache.has(file)) cache.set(file, scan(readFileSync(path.join(root, file), 'utf8')));
+		return cache.get(file);
+	};
+	// Judul yang dipilih langsung oleh sebuah halaman (src.h) menang atas
+	// judul yang kebetulan ikut di dalam bagian halaman lain.
+	const own = new Set();
+	const add = (file, row, slug, anchor, chosen = false) => {
+		const key = `${file}#${slugify(row.text)}`;
+		if (own.has(key) || (anchorMap.has(key) && !chosen)) return;
+		anchorMap.set(key, { slug, anchor });
+		if (chosen) own.add(key);
+	};
+	for (const g of groups)
+		for (const p of g.pages)
+			for (const loc of locales) {
+				const src = p.src?.[loc];
+				if (!src) continue;
+				const rows = rowsOf(src.file);
+				if (!src.h) {
+					const first = rows.findIndex((r) => r.line.trim() !== '');
+					rows.forEach((r, i) => {
+						if (r.level) add(src.file, r, p.slug, i === first ? '' : slugify(cleanTitle(r.text)));
+					});
+					continue;
+				}
+				(Array.isArray(src.h) ? src.h : [src.h]).forEach((h, i) => {
+					const start = rows.findIndex((r) => r.level && matches(r.line, h));
+					if (start < 0) return;
+					const level = rows[start].level;
+					add(src.file, rows[start], p.slug, i === 0 ? '' : slugify(cleanTitle(rows[start].text)), true);
+					for (let j = start + 1; j < rows.length && !(rows[j].level && rows[j].level <= level); j++)
+						if (rows[j].level) add(src.file, rows[j], p.slug, slugify(cleanTitle(rows[j].text)));
+				});
+			}
+}
+
 function rewriteLinks(text, srcFile, slug) {
 	return text.replace(/(!?)\[([^\]]*)\]\(([^)\s]+)\)/g, (all, bang, label, href) => {
-		if (/^([a-z]+:|#|\/)/i.test(href)) return all;
+		if (/^([a-z]+:|\/)/i.test(href)) return all;
+		if (href.startsWith('#') && !anchorMap.has(srcFile + href)) return all;
 		const [p, anchor] = href.split('#');
-		const target = path.posix.normalize(path.posix.join(path.posix.dirname(srcFile), p));
-		const t = fileSlug.get(target);
+		const target = p ? path.posix.normalize(path.posix.join(path.posix.dirname(srcFile), p)) : srcFile;
+		const hit = anchor && anchorMap.get(`${target}#${anchor}`);
+		const t = hit ? hit.slug : fileSlug.get(target);
 		if (t && !bang) {
-			const rel = path.posix.relative('/' + slug, '/' + t) + '/';
-			return `[${label}](${rel})`;
+			const rel = (t === slug ? '' : path.posix.relative('/' + slug, '/' + t) + '/') + (hit?.anchor ? '#' + hit.anchor : '');
+			return `[${label}](${rel || './'})`;
 		}
 		const kind = bang ? 'raw' : 'blob';
 		const url = `${repo}/${kind}/main/${target}${anchor ? '#' + anchor : ''}`;
