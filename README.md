@@ -3,7 +3,7 @@
 # IDNBot — My Independent Bot
 
 **Ultralight · Supersmart · Effortless** — asisten AI pribadi yang berjalan di
-perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS). Satu program Go
+perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS, HP Android). Satu program Go
 ±20 MB, satu berkas SQLite, ±20–30 MB RAM, tanpa telemetri.
 
 - Mengobrol lewat **Telegram** atau **dashboard** (Bahasa Indonesia / English).
@@ -20,6 +20,7 @@ perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS). Satu program Go
 |---|---|
 | Pengguna | [Panduan Pengguna](docs/PANDUAN.md) · [User Guide (English)](docs/GUIDE.md) |
 | Memasang di Windows dari kode sumber | [INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md) |
+| HP Android (Termux) | [ANDROID.md](docs/ANDROID.md) |
 | Server / VPS | [DEPLOYMENT.md](docs/DEPLOYMENT.md) · [RUNBOOK.md](docs/RUNBOOK.md) |
 | Pengembang | [DEVELOPER.md](docs/DEVELOPER.md) · [ARSITEKTUR.md](docs/ARSITEKTUR.md) · [KOMPATIBILITAS.md](docs/KOMPATIBILITAS.md) |
 | Rencana & riwayat | [ROADMAP.md](docs/ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) |
@@ -66,7 +67,7 @@ make build
 - `internal/tee/` — Token Efficiency Engine: klasifikasi tier + plafon biaya.
 - `internal/tools/` — registry + executor tool (idempotency, timeout, batas output, JSON schema argumen) + tool bawaan: `time_now`, `echo`, `memory_save`, `memory_search`, `web_fetch` (opsional, wajib approval).
 - `docs/` — panduan developer.
-- `deploy/` — artefak deployment VPS (systemd unit, Caddyfile, install.sh, backup.sh, contoh env).
+- `deploy/` — artefak deployment VPS (systemd unit, Caddyfile, install.sh, backup.sh, contoh env) + `android.sh` untuk HP Android (Termux).
 
 ## Desain
 
