@@ -8,6 +8,29 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.63.0
+- **Templat tim sekali klik** (menu **Agent** → **🧩 Templat tim**): pasang
+  satu tim siap pakai, dan agent-agentnya dibuat sekaligus lalu grup chat
+  dibuka dengan pemimpinnya.
+  - **Tim Konten**: Riset → Tulis → Periksa, dipimpin Penyunting.
+  - **Tim Riset & Analisis**: Cari → Hitung → Rangkum, dipimpin Analis.
+  - **Tim Guru**: modul ajar → soal latihan → periksa, dipimpin Perencana
+    Ajar.
+  - Agent dengan ID yang sama dipakai ulang dan tidak ditimpa.
+- **Agent sebagai berkas Markdown**: tombol **⬇️ Ekspor .md** di pengaturan
+  agent, dan **📄 Impor dari berkas Markdown** saat membuat agent baru.
+  - Format: kepala `---` berisi `name`, `emoji`, `role`, `model`, `memory`,
+    `tools`, `skills`, dan `monthly_cap_idr`, lalu instruksi di bawahnya.
+  - Mudah disunting, dibagikan, dan disimpan di Git.
+  - Impor tidak pernah menimpa agent yang sudah ada.
+- API baru:
+  - `GET /api/v1/agents/{id}/export`
+  - `POST /api/v1/agents/import`
+  - `GET /api/v1/teams/templates`
+  - `POST /api/v1/teams/templates/{id}`
+- Chat bisa langsung membuka grup baru yang belum punya pesan lewat
+  `/chat?session=…`.
+
 ## 0.62.0
 - **Kotak pesan antar agent** (tool `message_agent`): agent bisa mengirim
   pesan atau tugas ke agent lain **tanpa menunggu**. Contoh: "minta

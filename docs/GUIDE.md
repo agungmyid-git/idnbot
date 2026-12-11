@@ -205,6 +205,28 @@ agents, create a **New group** in Chat: members answer in turn.
   working on what, its status, and each part's result.
 - How many agents may work at once is set by `IDNBOT_TEAM_PARALLEL`
   (default 3). Lower it to 1–2 on a set-top box or with tight API quotas.
+- **Team templates** (**Agents** menu → **🧩 Team templates**): press
+  **Set up team**. IDNBot creates the agents at once, then opens a group
+  chat with its lead. The available templates are:
+  - **Content Team** (Research → Write → Review)
+  - **Research & Analysis Team** (Find → Calculate → Summarize)
+  - **Teacher Team** (lesson plan → practice questions → review)
+
+  An existing agent with the same ID is reused and never overwritten.
+- **Agents as Markdown files**: open an agent's settings → **⬇️ Export
+  .md** to download it. To add an agent from a file: **New agent** →
+  **📄 Import from a Markdown file**. The format is:
+
+  ```markdown
+  ---
+  name: Tax Expert
+  emoji: 🧾
+  role: Answers tax questions
+  memory: shared          # shared | private | off
+  tools: web_search       # empty = all tools
+  ---
+  Answer briefly and cite the rule.
+  ```
 
 ## 6. Memory and the Obsidian vault
 

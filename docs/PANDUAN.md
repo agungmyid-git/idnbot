@@ -214,6 +214,28 @@ buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
   mengerjakan apa, statusnya, dan hasil tiap bagian.
 - Jumlah agent yang bekerja bersamaan diatur `IDNBOT_TEAM_PARALLEL`
   (bawaan 3). Turunkan ke 1–2 di STB atau bila kuota API terbatas.
+- **Templat tim** (menu **Agent** → **🧩 Templat tim**) — tekan **Pasang
+  tim**. IDNBot membuat agent-agentnya sekaligus, lalu membuka grup chat
+  dengan pemimpinnya. Templat yang tersedia:
+  - **Tim Konten** (Riset → Tulis → Periksa)
+  - **Tim Riset & Analisis** (Cari → Hitung → Rangkum)
+  - **Tim Guru** (modul ajar → soal latihan → periksa)
+
+  Agent yang sudah ada dengan ID yang sama dipakai ulang dan tidak ditimpa.
+- **Agent sebagai berkas Markdown** — buka pengaturan agent → **⬇️ Ekspor
+  .md** untuk mengunduhnya. Untuk memasang agent dari berkas: **Agent baru**
+  → **📄 Impor dari berkas Markdown**. Formatnya:
+
+  ```markdown
+  ---
+  name: Ahli Pajak
+  emoji: 🧾
+  role: Menjawab soal pajak
+  memory: shared          # shared | private | off
+  tools: web_search       # kosong = semua tool
+  ---
+  Jawab singkat dan sebutkan dasar aturannya.
+  ```
 
 ## 6. Memori dan vault Obsidian
 

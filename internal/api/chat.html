@@ -458,6 +458,11 @@ async function start() {
     history.replaceState(null, '', '/chat');
     const t = threads.find(x => x.id === wantSession);
     if (t) { await openThread(t); if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open'); return; }
+    // Grup yang baru dibuat (mis. dari templat tim) belum punya pesan.
+    try {
+      const info = (await api('/api/v1/sessions/' + encodeURIComponent(wantSession) + '/info')).session;
+      if (info.kind === 'group') { await openThread({ id: info.id, kind: 'group', agent_id: info.agent_id, members: info.members, group_title: info.title, lead: info.lead || '' }); return; }
+    } catch {}
   }
   const known = threads.find(t => t.id === cur.id);
   if (known) await openThread(known);
