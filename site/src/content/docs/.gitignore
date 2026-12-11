@@ -1,8 +1,16 @@
 # Ditulis oleh site/scripts/sync-docs.mjs — halaman hasil sinkron dari docs/.
+/en/docs/architecture/compatibility.md
+/en/docs/architecture/overview.md
+/en/docs/architecture/security.md
 /en/docs/channels/remote-access.md
 /en/docs/channels/voice.md
 /en/docs/channels/webhooks.md
 /en/docs/channels/whatsapp.md
+/en/docs/deployment/runbook.md
+/en/docs/deployment/vps.md
+/en/docs/deployment/windows-source.md
+/en/docs/developer/guide.md
+/en/docs/developer/roadmap.md
 /en/docs/manual/agents.md
 /en/docs/manual/approvals.md
 /en/docs/manual/backup.md
@@ -16,6 +24,7 @@
 /en/docs/manual/updates.md
 /en/docs/models/calendar-email.md
 /en/docs/models/costs.md
+/en/docs/models/syra-lp.md
 /en/docs/models/weather.md
 /en/docs/start/first-run.md
 /en/docs/start/install.md

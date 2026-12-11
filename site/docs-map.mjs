@@ -9,8 +9,10 @@
 //   { file, h: '## 3.' }      satu bagian, dari judul yang diawali teks itu
 //   { file, h: [a, b, …] }    beberapa bagian digabung; bagian ke-2 dst.
 //                             tetap tampil dengan judulnya sendiri
-// Bila src.en tidak ada, halaman bahasa Inggris memakai versi Indonesia
-// (Starlight menampilkan pemberitahuan "belum diterjemahkan").
+// Terjemahan Inggris dokumen yang tidak punya padanan di docs/ ada di
+// docs/en/. Bila src.en tidak ada (mis. CHANGELOG), halaman bahasa Inggris
+// memakai versi Indonesia (Starlight menampilkan pemberitahuan
+// "belum diterjemahkan").
 
 export const groups = [
 	{
@@ -176,7 +178,7 @@ export const groups = [
 			{
 				slug: 'docs/models/syra-lp',
 				title: { id: 'Syra LP (riset Solana)', en: 'Syra LP (Solana research)' },
-				src: { id: { file: 'docs/SYRA-LP.md' } },
+				src: { id: { file: 'docs/SYRA-LP.md' }, en: { file: 'docs/en/SYRA-LP.md' } },
 			},
 		],
 	},
@@ -186,17 +188,17 @@ export const groups = [
 			{
 				slug: 'docs/architecture/overview',
 				title: { id: 'Arsitektur & teknologi', en: 'Architecture & stack' },
-				src: { id: { file: 'docs/ARSITEKTUR.md' } },
+				src: { id: { file: 'docs/ARSITEKTUR.md' }, en: { file: 'docs/en/ARCHITECTURE.md' } },
 			},
 			{
 				slug: 'docs/architecture/security',
 				title: { id: 'Keamanan', en: 'Security' },
-				src: { id: { file: 'docs/SECURITY.md' } },
+				src: { id: { file: 'docs/SECURITY.md' }, en: { file: 'docs/en/SECURITY.md' } },
 			},
 			{
 				slug: 'docs/architecture/compatibility',
 				title: { id: 'Kompatibilitas & versi', en: 'Compatibility & versions' },
-				src: { id: { file: 'docs/KOMPATIBILITAS.md' } },
+				src: { id: { file: 'docs/KOMPATIBILITAS.md' }, en: { file: 'docs/en/COMPATIBILITY.md' } },
 			},
 		],
 	},
@@ -206,17 +208,17 @@ export const groups = [
 			{
 				slug: 'docs/deployment/vps',
 				title: { id: 'Server / VPS', en: 'Server / VPS' },
-				src: { id: { file: 'docs/DEPLOYMENT.md' } },
+				src: { id: { file: 'docs/DEPLOYMENT.md' }, en: { file: 'docs/en/DEPLOYMENT.md' } },
 			},
 			{
 				slug: 'docs/deployment/runbook',
 				title: { id: 'Runbook operasi', en: 'Operations runbook' },
-				src: { id: { file: 'docs/RUNBOOK.md' } },
+				src: { id: { file: 'docs/RUNBOOK.md' }, en: { file: 'docs/en/RUNBOOK.md' } },
 			},
 			{
 				slug: 'docs/deployment/windows-source',
 				title: { id: 'Windows dari kode sumber', en: 'Windows from source' },
-				src: { id: { file: 'docs/INSTALL-WINDOWS.md' } },
+				src: { id: { file: 'docs/INSTALL-WINDOWS.md' }, en: { file: 'docs/en/INSTALL-WINDOWS.md' } },
 			},
 		],
 	},
@@ -226,12 +228,12 @@ export const groups = [
 			{
 				slug: 'docs/developer/guide',
 				title: { id: 'Panduan pengembang', en: 'Developer guide' },
-				src: { id: { file: 'docs/DEVELOPER.md' } },
+				src: { id: { file: 'docs/DEVELOPER.md' }, en: { file: 'docs/en/DEVELOPER.md' } },
 			},
 			{
 				slug: 'docs/developer/roadmap',
 				title: { id: 'Roadmap', en: 'Roadmap' },
-				src: { id: { file: 'docs/ROADMAP.md' } },
+				src: { id: { file: 'docs/ROADMAP.md' }, en: { file: 'docs/en/ROADMAP.md' } },
 			},
 		],
 	},

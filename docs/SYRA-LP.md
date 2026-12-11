@@ -1,5 +1,7 @@
 # Syra LP — riset strategi LP Solana (mode bayangan)
 
+> English version: [en/SYRA-LP.md](en/SYRA-LP.md)
+
 Dokumen kerja untuk pemilik dan sesi pengembangan berikutnya. Berisi apa yang
 sudah dibuat, aturan strateginya, keputusan yang sudah diambil, dan rencana
 riset. **Bukan saran keuangan; LP bisa merugikan.**
@@ -185,7 +187,6 @@ token kecil dan bergejolak.
   memuat semua isi rilis terakhir, supaya pembaruan tidak menghilangkan fitur.
 - Pasang skill: salin `docs/skills/syra-lp/SKILL.md` ke
   `<folder data>/skills/syra-lp/SKILL.md` (dimiliki user layanan), lalu restart.
-  Repo ini privat, jadi pemasangan lewat tautan GitHub tidak bisa dipakai.
 - Cek jadwal: dashboard → Beranda → Jadwal. Run senyap tetap tercatat.
 
 ## 9. Pekerjaan berikutnya (ditunda sampai ada data mode bayangan)

@@ -17,7 +17,7 @@ const locales = ['id', 'en'];
 const fileSlug = new Map();
 for (const g of groups)
 	for (const p of g.pages)
-		if (p.src?.id && !p.src.id.h) fileSlug.set(p.src.id.file, p.slug);
+		for (const loc of locales) if (p.src?.[loc] && !p.src[loc].h) fileSlug.set(p.src[loc].file, p.slug);
 fileSlug.set('docs/PANDUAN.md', 'docs/start/what-is-idnbot');
 fileSlug.set('docs/GUIDE.md', 'docs/start/what-is-idnbot');
 
@@ -106,7 +106,7 @@ function build(page, src) {
 		});
 	}
 	let out = body
-		.filter((r) => r.inCode || !/^>\s*(English version|Versi Bahasa Indonesia)/.test(r.line))
+		.filter((r) => r.inCode || !/^>\s*(English version|Indonesian version|Versi Bahasa Indonesia)/.test(r.line))
 		.map((r) => (r.inCode || r.line.trim() !== '---' ? r.line : ''))
 		.join('\n');
 	out = rewriteLinks(out, src.file, page.slug)

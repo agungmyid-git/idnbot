@@ -1,0 +1,73 @@
+# IDNBot security (current state)
+
+> Indonesian version: [SECURITY.md](../SECURITY.md)
+
+A summary of the security measures in the current version (v0.58.1). The old
+security assessment in `framework/release/SECURITY-ASSESSMENT-G6.md` assessed
+v0.1-rc1 and is kept as an archive of the design phase.
+
+## Dashboard access
+- The **dashboard token** is compared in constant time; you can also sign in
+  with a **6-digit code** sent to the owner's Telegram (30-day session).
+- **Access from outside** (Tailscale / Cloudflare Tunnel) always needs a
+  token or session; from the machine itself (`127.0.0.1`) no token is needed.
+- **Repeated-login lockout:** 10 failures in 10 minutes → that address is
+  locked for 15 minutes. Every login from outside is reported to Telegram; the
+  **Sign out all devices** button cancels every session.
+- **Security headers** on every page: `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `Permissions-Policy` (camera, microphone, location off).
+- **Rate limit** per address (2/second, burst 120).
+
+## Secrets
+- API keys, the bot token, the GitHub token, and other secrets in the
+  settings file are **encrypted with AES-256-GCM** (`enc1:`); the key is in
+  `idnbot.key` (mode 0600) next to the settings file.
+- Known secrets are **masked** before text is sent to an AI model.
+- Secrets are never shown in full in the dashboard (only masked) and are not
+  included in backups unless chosen.
+
+## Agent actions
+- Risky tools (internet, writing, creating issues, etc.) **wait for the
+  owner's approval** on the Home page or in Telegram. "Always approve" is only
+  for medium-risk tools and can be revoked in the Tools menu.
+- **Spending caps:** monthly, per agent, per task, and per mission.
+- **Guest mode:** other users only get safe tools, separate memory, no access
+  to the owner's memory/vault/chats, and their own spending limit.
+- **MCP servers** not marked trusted always ask for approval.
+- **Webhooks:** secret URL (token hashed), at most 30 calls/hour; the payload
+  is treated as data, not instructions. The WhatsApp webhook is verified with
+  an HMAC signature (`X-Hub-Signature-256`).
+
+## Skills & learning from experience
+- Skills only **guide and restrict** the agent; they cannot add tool
+  permissions or skip approvals.
+- Skills written by IDNBot are checked: registered tools only, no dangerous
+  instructions, and **refused if they contain a password, token, key, or IP
+  address**. Every skill or fix can be undone (the old version is kept).
+- Guest, scheduled, webhook, mission, and evaluation tasks are not learned
+  from.
+
+## Syra LP (optional)
+- Off by default; on only with `IDNBOT_SYRA_LP=1`.
+- **Read-only**: the tool list is locked in code; no opening/closing
+  positions, swaps, withdrawals, or payouts. Parameters are validated.
+- The session token is read from a file with mode 600 (or the environment),
+  **never accepted from the model**, masked from output, and never follows a
+  redirect (redirects are refused).
+
+## API keys in outgoing requests
+- Keys in custom headers (e.g. Brave's `X-Subscription-Token`) are dropped if
+  a request is redirected to another host; Syra LP refuses all redirects.
+
+## Code & updates
+- IDNBot **does not change its own code**: the GitHub tools only read and
+  create issues/comments (with approval). Code changes go through PRs
+  reviewed by the owner.
+- **Updates** are downloaded from GitHub Releases and **verified with
+  SHA-256** (`SHA256SUMS.txt`) before they are installed; a safety backup is
+  made automatically.
+- Vault tools cannot delete notes.
+
+## Reporting a security issue
+Report it directly to the repository owner (not through a public issue).

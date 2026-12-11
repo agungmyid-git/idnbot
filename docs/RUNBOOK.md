@@ -1,5 +1,7 @@
 # Runbook Operasi IDNBot
 
+> English version: [en/RUNBOOK.md](en/RUNBOOK.md)
+
 ## Perintah harian
 
 | Aksi | Perintah |
@@ -69,6 +71,6 @@
 ## Monitoring
 
 - Health endpoint: `GET /healthz` (tanpa auth) — pasang di uptime monitor.
-- Metrik: `GET /metrics` (stub; Prometheus penuh menyusul).
-- Biaya: pantau total bulan ini di dashboard; alert 80% plafon
-  (Rp80.000) direncanakan di v0.2 — sementara cek manual berkala.
+- Metrik: `GET /metrics` (format Prometheus; butuh token).
+- Biaya: pantau total bulan ini di dashboard; peringatan dikirim ke
+  Telegram saat mencapai 80% plafon.
