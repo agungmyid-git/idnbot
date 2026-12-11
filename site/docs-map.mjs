@@ -496,6 +496,21 @@ export const topics = [
 						}
 					},
 					{
+						slug: 'host/android',
+						title: {
+							id: 'HP Android',
+							en: 'Android phone'
+						},
+						src: {
+							id: {
+								file: 'docs/ANDROID.md'
+							},
+							en: {
+								file: 'docs/en/ANDROID.md'
+							}
+						}
+					},
+					{
 						slug: 'host/windows-source',
 						title: {
 							id: 'Windows dari kode sumber',

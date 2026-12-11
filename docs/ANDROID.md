@@ -1,5 +1,7 @@
 # IDNBot di HP Android (Termux)
 
+> English version: [en/ANDROID.md](en/ANDROID.md)
+
 HP Android lama yang sudah tidak terpakai bisa dijadikan server IDNBot yang
 menyala terus. IDNBot tidak punya aplikasi Android (APK). Program Linux-nya
 dijalankan di dalam **Debian** yang dipasang di aplikasi **Termux** lewat

@@ -58,7 +58,7 @@ Also: `sudo ./idnbot service` (status), `journalctl -u idnbot -f` (logs),
 `sudo /opt/idnbot/bin/idnbot uninstall` (remove the service; data is kept).
 
 **Android phone (old 32-bit phones included)** — through Termux + Debian, no
-root needed. Steps and script (Indonesian): [ANDROID.md](ANDROID.md).
+root needed. Steps and script: [en/ANDROID.md](en/ANDROID.md).
 
 All IDNBot data lives in the folder the program runs from:
 
