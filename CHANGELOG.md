@@ -8,6 +8,24 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.61.1
+- **Keamanan: situs jahat tidak bisa lagi mengisi halaman setup.** Sebelumnya,
+  selama IDNBot belum selesai di-setup (atau berjalan tanpa token dashboard),
+  halaman web lain yang dibuka di komputer yang sama bisa mengirim permintaan ke
+  `http://127.0.0.1:47200`, baik langsung (CSRF) maupun lewat *DNS rebinding*,
+  dan misalnya mendaftarkan bot Telegram miliknya sebagai pemilik.
+  - Permintaan langsung kini wajib ber-host `localhost`, `127.0.0.1`, atau
+    `[::1]`; host lain dijawab 421.
+  - Permintaan yang mengubah sesuatu ditolak bila browser melaporkan asalnya
+    dari situs lain (`Origin` / `Sec-Fetch-Site`).
+  - Akses lewat Tailscale, Cloudflare Tunnel, atau Caddy tidak berubah dan tetap
+    wajib token. Proxy lain harus mengirim `X-Forwarded-For`.
+- Penguncian tebak-token di belakang proxy kini memakai alamat dari proxy
+  (`X-Forwarded-For` paling kanan), bukan yang bisa dikarang penyerang.
+- Pesan galat di halaman Agent, Memori, Skill, dan Tools ditampilkan sebagai
+  teks biasa, bukan HTML.
+- **`SECURITY.md`**: cara melaporkan celah keamanan secara pribadi.
+
 ## 0.60.0
 - **Syra LP dipisah dari IDNBot** dan dipindah ke add-on terpisah (branch
   `addon/syra-lp`). Riset ini sebenarnya fitur opsional untuk setelah IDNBot

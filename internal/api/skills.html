@@ -244,7 +244,7 @@ async function load(highlight) {
     loadHistory();
     const rej = $('rejected'); rej.innerHTML = '';
     (r.rejected || []).forEach(x => rej.append(el('div', { class: 'msg warn', style: 'font-size:13px', text: 'Tidak dapat dipakai: ' + x.source.replace(/^bawaan:/, 'bawaan ') + ' — ' + x.reason + (/web_fetch/.test(x.reason) ? ' — aktifkan "Baca halaman web" di menu Tools' : /vault_/.test(x.reason) ? ' — hubungkan vault Obsidian di menu Tools' : '') })));
-  } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+  } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + IDN.esc(e.message) + '</div>'; }
 }
 function render(highlight) {
   const q = $('filter').value.trim().toLowerCase();
@@ -304,7 +304,7 @@ async function loadHistory() {
         el('td', { class: 'muted', style: 'overflow-wrap:anywhere', text: h.action === 'skill:install' ? (h.correlation_id || '') : h.result })));
     });
     t.append(tb); box.append(t);
-  } catch (e) { if (e.message !== 'unauthorized') $('history').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+  } catch (e) { if (e.message !== 'unauthorized') $('history').innerHTML = '<div class="msg bad">' + IDN.esc(e.message) + '</div>'; }
 }
 const LESSON_STATUS = { pending: ['Menunggu keputusan', 'warn'], approved: ['Dipakai', 'ok'], rejected: ['Ditolak', ''], reverted: ['Dibatalkan', ''] };
 async function loadLessons() {
@@ -332,7 +332,7 @@ async function loadLessons() {
           el('span', { class: 'muted', style: 'font-size:12.5px', text: from + ' · ' + new Date(p.created_at.replace(' ', 'T') + (p.created_at.includes('Z') ? '' : 'Z')).toLocaleString(IDN.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })),
         p.rationale ? el('div', { style: 'font-size:13.5px;margin-top:4px', text: p.rationale }) : null, body, act));
     });
-  } catch (e) { if (e.message !== 'unauthorized') box.innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+  } catch (e) { if (e.message !== 'unauthorized') box.innerHTML = '<div class="msg bad">' + IDN.esc(e.message) + '</div>'; }
 }
 loadHistory();
 loadLessons();

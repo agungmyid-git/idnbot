@@ -160,7 +160,7 @@ async function load() {
     $('s-all').textContent = all.length;
     ['fact', 'preference', 'instruction', 'person'].forEach(k => $('s-' + k).textContent = all.filter(m => m.kind === k).length);
     render();
-  } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+  } catch (e) { if (e.message !== 'unauthorized') $('list').innerHTML = '<div class="msg bad">' + IDN.esc(e.message) + '</div>'; }
   try { const a = await api('/api/v1/settings/advanced'); $('embed-state').textContent = a.settings.embed ? 'plus pencarian makna/vektor aktif' : 'pencarian makna/vektor belum aktif'; }
   catch { $('embed-state').textContent = 'pencarian makna/vektor belum aktif'; }
 }
