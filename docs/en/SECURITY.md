@@ -14,6 +14,12 @@ v0.1-rc1 and is kept as an archive of the design phase.
 - **Repeated-login lockout:** 10 failures in 10 minutes → that address is
   locked for 15 minutes. Every login from outside is reported to Telegram; the
   **Sign out all devices** button cancels every session.
+- **Sign in with Google/GitHub** (optional, OAuth 2.0 + PKCE + `state`): only
+  accounts in `IDNBOT_LOGIN_ALLOW` (verified email or `github:name`) are
+  accepted. If a client ID is set without that list, IDNBot refuses to start.
+  Other accounts count as failed attempts and are recorded in the audit log.
+  The result is an ordinary dashboard session, so **Sign out all devices**
+  cancels it too.
 - **Security headers** on every page: `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy` (camera, microphone, location off).
@@ -40,6 +46,13 @@ v0.1-rc1 and is kept as an archive of the design phase.
 - **Guest mode:** other users only get safe tools, separate memory, no access
   to the owner's memory/vault/chats, and their own spending limit.
 - **MCP servers** not marked trusted always ask for approval.
+- **Teamwork between agents** (`ask_agent`, `delegate`, `message_agent`):
+  receiving agents only use safe tools, can't split work further, and never
+  raise approvals midway. Limits: `delegate` up to 4 parts per call and 8 per
+  task, `message_agent` up to 3 per task and 10 pending, and how many run at
+  once is set by `IDNBOT_TEAM_PARALLEL`. **Handoff** (`handoff`) only works
+  in the owner's direct chats. None of this is available to guests, and every
+  agent's cost still counts toward the caps.
 - **Webhooks:** secret URL (token hashed), at most 30 calls/hour; the payload
   is treated as data, not instructions. The WhatsApp webhook is verified with
   an HMAC signature (`X-Hub-Signature-256`).

@@ -22,6 +22,10 @@ berarti mati.
 | `IDNBOT_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, atau `error` |
 | `IDNBOT_LOG_FILE` | — | Tulis log ke berkas ini. Tanpa terminal (mis. `idnbot-bg.exe`), log ke `idnbot.log` |
 | `IDNBOT_AUTH_TOKEN` | — | Token Bearer dashboard dan API. **Wajib di VPS** |
+| `IDNBOT_GOOGLE_CLIENT_ID` / `IDNBOT_GOOGLE_CLIENT_SECRET` | — | OAuth client Google untuk tombol **Masuk dengan Google**. Callback: alamat dashboard + `/auth/google/callback` |
+| `IDNBOT_GITHUB_CLIENT_ID` / `IDNBOT_GITHUB_CLIENT_SECRET` | — | OAuth App GitHub untuk tombol **Masuk dengan GitHub**. Callback: alamat dashboard + `/auth/github/callback` |
+| `IDNBOT_LOGIN_ALLOW` | — | **Wajib** bila login Google/GitHub dipakai: email terverifikasi atau `github:nama` yang boleh masuk, dipisah koma. Akun lain selalu ditolak. Bila kosong sementara Client ID diisi, IDNBot menolak menyala |
+| `IDNBOT_PUBLIC_URL` | — | Alamat publik dashboard (mis. `https://bot.contoh.id`) agar alamat callback tepat bila dibuka lewat domain atau proxy |
 | `IDNBOT_TZ` | zona sistem | Zona waktu jadwal. Bila jam sistem UTC (umum di STB/VPS), dipakai `Asia/Jakarta` |
 | `IDNBOT_IPV4` | `0` | `1` = semua koneksi keluar lewat IPv4 |
 | `IDNBOT_NO_BROWSER` | `0` | `1` = jangan buka browser saat pertama kali dijalankan |
@@ -60,6 +64,7 @@ WhatsApp aktif bila kelima variabel `IDNBOT_WA_*` terisi. Lihat
 | `IDNBOT_RATES` | — | Tarif model (Rp per juta token) dalam JSON, mis. `{"model":{"input_per_1m":1080,"output_per_1m":5400}}` |
 | `IDNBOT_USD_IDR` | — | Kurs Rp per USD untuk menghitung tarif Claude dari harga resmi |
 | `IDNBOT_MAX_STEPS` | `10` | Batas panggilan model per tugas (1–100) |
+| `IDNBOT_TEAM_PARALLEL` | `3` | Jumlah agent yang boleh bekerja bersamaan saat kerja tim (`delegate`, `message_agent`), 1–8. Turunkan ke 1–2 di STB atau bila kuota API terbatas |
 
 Penyedia lain (OpenRouter, Gemini, DeepSeek, Groq, dll.) diatur di menu
 **Model AI**. Lihat [Model AI, biaya & token](../../use/models-costs/).
