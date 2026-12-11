@@ -71,6 +71,22 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | ✅ v0.37.0 |
 | 14 | Belajar dari pengalaman: skill baru & perbaikan skill setelah tugas | ✅ v0.49.0 |
 
+### Kolaborasi tim (terinspirasi OpenBot, dibuat seringan mungkin)
+
+Konsep diambil dari [OpenBot](https://github.com/nightly-labs/openbot)
+(aplikasi desktop Electron, lisensi nonkomersial — kodenya tidak disalin).
+IDNBot tetap satu program Go dan satu berkas SQLite.
+
+| # | Fitur | Status |
+|---|---|---|
+| 1 | Bagi kerja paralel ke beberapa agent (`delegate`) + batas bersamaan | ✅ v0.60.0 |
+| 2 | Papan tim: siapa mengerjakan apa, status, hasil | ✅ v0.60.0 |
+| 3 | Serah-terima percakapan ke agent lain (`handoff`) | ⏳ berikutnya |
+| 4 | Grup dengan pemimpin: `@nama` langsung ke anggota tanpa panggilan model, selain itu pemimpin yang membagi | ⏳ |
+| 5 | Kotak pesan antar agent (asinkron, balasan kembali ke pengirim) | ⏳ |
+| 6 | Templat tim sekali klik (mis. Riset → Tulis → Periksa) + agent sebagai berkas Markdown | ⏳ |
+| 7 | Masuk dashboard dengan Google/GitHub (OAuth) | ⏳ |
+
 Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent
 pemrograman berat (≥512 MB RAM), agent yang memasang paket sistem atau
 mengendalikan komputer (berisiko), aplikasi desktop terpisah (berat), dan

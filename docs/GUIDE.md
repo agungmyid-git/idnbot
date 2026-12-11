@@ -174,6 +174,22 @@ conversation), private memory, and configuration.
 Call it in Chat or Telegram with `@name`. For a discussion between several
 agents, create a **New group** in Chat: members answer in turn.
 
+### Agents working together
+
+- **Asking** — an agent can ask a more expert agent (the `ask_agent` tool,
+  up to 3 times per task).
+- **Splitting work** — for work with several parts, an agent splits it
+  across several agents at once (the `delegate` tool). All parts run **at the
+  same time**, then the results are combined. Just ask in Chat, e.g. "split
+  this between Researcher, Analyst and Writer and combine the results".
+  Up to 4 parts per call and 8 per task.
+- Receiving agents only use safe tools and cannot split work again, so no
+  approval pops up midway and costs cannot spiral.
+- The **Team board** (**Agents** menu, below the agent list) shows who is
+  working on what, its status, and each part's result.
+- How many agents may work at once is set by `IDNBOT_TEAM_PARALLEL`
+  (default 3). Lower it to 1–2 on a set-top box or with tight API quotas.
+
 ## 6. Memory and the Obsidian vault
 
 **Memory** holds facts, preferences, and instructions about you (max 500

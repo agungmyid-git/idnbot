@@ -71,6 +71,26 @@
   @media (max-width: 760px) { .g2, .opts, .usage { grid-template-columns: 1fr 1fr; } .g2 > div { grid-column: 1 / -1; } }
   .draft-box { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 4px; }
   .draft-box label { font-weight: 600; }
+  .tb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tb-head h2 { margin: 0; font-size: 16px; }
+  .tb-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .tb { display: grid; gap: 10px; margin-top: 10px; }
+  .tw { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+  .tw .q { font-size: 13.5px; overflow-wrap: anywhere; }
+  .tw .q b { font-weight: 650; }
+  .tw .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tparts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+  .tp { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 13px; min-width: 0; }
+  .tp.running { border-color: var(--accent); }
+  .tp .who { display: flex; justify-content: space-between; gap: 6px; align-items: center; font-weight: 650; }
+  .tp .ins { color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .tp details { margin-top: 4px; } .tp summary { cursor: pointer; font-size: 12.5px; color: var(--accent); }
+  .tp .res { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+  .pill { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .pill.run { background: var(--accent-soft); color: var(--accent); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
 </style>
 </head>
 <body>
@@ -85,6 +105,14 @@
 
       <section class="card">
         <div class="agents" id="agents"><div class="empty">memuat…</div></div>
+      </section>
+
+      <section class="card" id="board-card">
+        <div class="tb-head">
+          <div><h2>👥 Papan tim</h2><p>Pekerjaan yang dibagi antar agent: siapa mengerjakan apa, dan hasilnya. Minta di Chat, mis. "bagi ke Peneliti dan Analis lalu gabungkan".</p></div>
+          <span class="pill run hidden" id="board-active"></span>
+        </div>
+        <div class="tb" id="board"><div class="empty">memuat…</div></div>
       </section>
 
       <section class="card hidden" id="editor">
@@ -338,7 +366,37 @@ $('del-btn').onclick = async () => {
   try { await api('/api/v1/agents/' + encodeURIComponent(cur.id), { method: 'DELETE' }); cur = null; $('editor').classList.add('hidden'); load(); }
   catch (e) { alert('Gagal: ' + e.message); }
 };
-load();
+load().then(() => loadBoard());
+
+// Papan tim: diperbarui tiap 4 detik saat ada yang bekerja, 20 detik bila
+// tenang, dan berhenti saat tab tidak terlihat (hemat untuk perangkat kecil).
+const TS = { queued: ['Antre', 'warn'], running: ['Bekerja', 'run'], waiting_approval: ['Menunggu', 'warn'], completed: ['Selesai', 'ok'], failed: ['Gagal', 'bad'], cancelled: ['Batal', 'bad'], expired: ['Kedaluwarsa', 'bad'], rejected: ['Ditolak', 'bad'] };
+let boardTimer = null;
+function agentLabel(id) { const a = agents.find(x => x.id === id); return a ? ((a.emoji ? a.emoji + ' ' : '') + a.name) : id; }
+function pill(state) { const t = TS[state] || [state, 'warn']; return el('span', { class: 'pill ' + t[1], text: t[0] }); }
+async function loadBoard() {
+  clearTimeout(boardTimer);
+  let active = 0;
+  try {
+    const j = await api('/api/v1/team/board');
+    active = j.active || 0;
+    const box = $('board'); box.innerHTML = '';
+    $('board-active').textContent = active + ' sedang bekerja';
+    $('board-active').classList.toggle('hidden', !active);
+    if (!(j.work || []).length) box.append(el('div', { class: 'empty', text: 'Belum ada pekerjaan tim.' }));
+    (j.work || []).forEach(w => {
+      box.append(el('div', { class: 'tw' },
+        el('div', { class: 'q' }, el('b', { text: agentLabel(w.parent_agent) + ': ' }), w.prompt || '(tugas induk)'),
+        el('div', { class: 'meta' }, (w.parts || []).length + ' bagian · ', pill(w.state || 'queued')),
+        el('div', { class: 'tparts' }, (w.parts || []).map(p => el('div', { class: 'tp' + (p.state === 'running' ? ' running' : '') },
+          el('div', { class: 'who' }, el('span', { text: agentLabel(p.agent) }), pill(p.state)),
+          el('div', { class: 'ins', text: p.prompt }),
+          (p.result || p.error) ? el('details', {}, el('summary', { text: p.error ? 'Lihat kesalahan' : 'Lihat hasil' }), el('div', { class: 'res', text: p.error || p.result })) : null)))));
+    });
+  } catch (e) { if (e.message !== 'unauthorized') $('board').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+  if (!document.hidden) boardTimer = setTimeout(loadBoard, active ? 4000 : 20000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadBoard(); else clearTimeout(boardTimer); });
 </script>
 </body>
 </html>

@@ -8,6 +8,25 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.60.0
+- **Kerja tim paralel**: agent kini bisa **membagi pekerjaan ke beberapa
+  agent sekaligus** dengan tool baru `delegate`. Contoh: "bandingkan harga
+  beras 3 provinsi, hitung rata-rata, lalu buat ringkasan" → Peneliti,
+  Analis, dan Penulis bekerja **bersamaan**, lalu IDNBot menggabungkan
+  hasilnya.
+  - Maks 4 bagian per panggilan dan 8 bagian per tugas; agent penerima
+    hanya memakai tool aman, tidak bisa membagi lagi, dan tanpa persetujuan
+    (sama seperti `ask_agent`).
+  - Jumlah agent yang bekerja bersamaan dibatasi `IDNBOT_TEAM_PARALLEL`
+    (bawaan 3, 1–8) agar tetap ringan di STB/VPS kecil.
+  - Membatalkan tugas induk ikut menghentikan semua bagian.
+- **Papan tim** di menu **Agent**: setiap pekerjaan yang dibagi antar agent
+  tampil sebagai kartu: siapa mengerjakan bagian apa, statusnya (Antre,
+  Bekerja, Selesai, Gagal), dan hasilnya. Diperbarui otomatis tiap 4 detik
+  saat ada yang bekerja, 20 detik saat tenang, dan berhenti saat tab tidak
+  dibuka. Tanpa tabel baru: dibaca dari tugas yang sudah ada.
+  - API: `GET /api/v1/team/board`.
+
 ## 0.59.1
 - Pemakaian: task **Evaluasi otomatis** (dan uji model) dari satu putaran kini
   **digabung menjadi satu baris**, mis. "🧪 Evaluasi otomatis — 16 pertanyaan",

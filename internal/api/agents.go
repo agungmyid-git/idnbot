@@ -39,6 +39,26 @@ func (s *Server) registerAgentRoutes() {
 	s.mux.HandleFunc("GET /agents/{id}", s.limit(page(agentHTML)))
 	s.mux.HandleFunc("POST /api/v1/groups", s.limit(s.auth(s.handleSaveGroup)))
 	s.mux.HandleFunc("GET /api/v1/sessions/{id}/info", s.limit(s.auth(s.handleSessionInfo)))
+	s.mux.HandleFunc("GET /api/v1/team/board", s.limit(s.auth(s.handleTeamBoard)))
+}
+
+// handleTeamBoard menampilkan papan tim: pekerjaan yang dibagikan antar
+// agent (ask_agent/delegate) beserta status tiap bagian.
+func (s *Server) handleTeamBoard(w http.ResponseWriter, r *http.Request) {
+	list, err := s.store.TeamBoard(20)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca papan tim", "")
+		return
+	}
+	active := 0
+	for _, wk := range list {
+		for _, p := range wk.Parts {
+			if !store.IsTerminal(p.State) {
+				active++
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"work": list, "active": active})
 }
 
 // handleSaveGroup membuat (id kosong) atau mengubah grup chat: judul dan

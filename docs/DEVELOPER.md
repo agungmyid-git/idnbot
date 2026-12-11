@@ -64,6 +64,7 @@ Konfigurasi lewat environment:
 | `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |
 | `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
 | `IDNBOT_MAX_STEPS` | `10` | Batas pemanggilan model per task (1–100), total lintas resume setelah approval |
+| `IDNBOT_TEAM_PARALLEL` | `3` | Jumlah agent yang boleh bekerja bersamaan saat pekerjaan dibagi (tool `delegate`), 1–8 |
 | `IDNBOT_SKILLS_DIR` | `skills` | Direktori skill Markdown tambahan (`*.md` atau `*/SKILL.md`); tidak ada = hanya skill bawaan |
 | `IDNBOT_EMBED` | `0` | `1` mengaktifkan retrieval memori hybrid (FTS5 + vektor) via embedding Ollama lokal |
 | `IDNBOT_EMBED_MODEL` | `qwen3-embedding:0.6b` | Model embedding Ollama (wajib `ollama pull` dulu); ganti model = backfill ulang otomatis |

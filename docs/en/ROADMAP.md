@@ -74,6 +74,22 @@ with Claude, about 1–3 hours) and include testing.
 | 13 | Encrypted secrets + masked before reaching the model | ✅ v0.37.0 |
 | 14 | Learning from experience: new skills & skill fixes after tasks | ✅ v0.49.0 |
 
+### Team collaboration (inspired by OpenBot, kept as light as possible)
+
+Concepts taken from [OpenBot](https://github.com/nightly-labs/openbot)
+(an Electron desktop app under a noncommercial license — no code copied).
+IDNBot stays one Go program and one SQLite file.
+
+| # | Feature | Status |
+|---|---|---|
+| 1 | Split work in parallel across agents (`delegate`) + concurrency limit | ✅ v0.60.0 |
+| 2 | Team board: who works on what, status, results | ✅ v0.60.0 |
+| 3 | Hand a conversation over to another agent (`handoff`) | ⏳ next |
+| 4 | Groups with a lead: `@name` goes straight to members with no model call, otherwise the lead splits the work | ⏳ |
+| 5 | Agent-to-agent mailbox (async, replies return to the sender) | ⏳ |
+| 6 | One-click team templates (e.g. Research → Write → Review) + agents as Markdown files | ⏳ |
+| 7 | Dashboard sign-in with Google/GitHub (OAuth) | ⏳ |
+
 Deliberately not built: unofficial WhatsApp/Discord libraries (heavy), heavy
 coding agents (≥512 MB RAM), agents that install system packages or control
 the computer (risky), a separate desktop app (heavy), and many sandbox

@@ -59,6 +59,10 @@ type Loop struct {
 	cancels map[string]context.CancelFunc
 	// asks menghitung pertanyaan ask_agent per tugas induk.
 	asks map[string]int
+	// delegs menghitung bagian delegasi (tool delegate) per tugas induk.
+	delegs map[string]int
+	// teamSem membatasi agent yang bekerja bersamaan untuk delegasi.
+	teamSem chan struct{}
 	// images membaca gambar lampiran (nil = tanpa dukungan gambar).
 	images ImageLoader
 	// guestCap adalah batas biaya bulanan per tamu (Rp).
@@ -74,6 +78,7 @@ func NewLoop(st *store.Store, gw *gateway.Gateway, ex *tools.Executor, reg *tool
 		store: st, gateway: gw, executor: ex, toolReg: reg, mem: mem,
 		monthlyCap: monthlyCap, taskCap: taskCap, complexTaskCap: complexTaskCap, maxSteps: 10, maxToolErrors: 3,
 		log: log, cancels: map[string]context.CancelFunc{},
+		teamSem: make(chan struct{}, DefaultTeamParallel),
 	}
 }
 
@@ -178,6 +183,7 @@ func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (str
 	noEsc := opts.NoEscalate || pinFor(prof) != nil
 	if !opts.Delegate {
 		defer l.forgetAsks(taskID)
+		defer l.forgetDelegs(taskID)
 	}
 	scoped := withAgentScope(ctx, prof)
 	guest := l.store.TaskUser(taskID)
@@ -593,7 +599,7 @@ func withoutTool(defs []gateway.ToolDef, name string) []gateway.ToolDef {
 // delegateAllows: saat menjawab agent lain hanya tool berisiko rendah, dan
 // tidak boleh bertanya balik (mencegah putaran tanpa akhir).
 func (l *Loop) delegateAllows(name string) bool {
-	if name == AskAgentTool || name == MissionStartTool {
+	if name == AskAgentTool || name == DelegateTool || name == MissionStartTool {
 		return false
 	}
 	t, err := l.toolReg.Get(name)

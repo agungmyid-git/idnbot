@@ -183,6 +183,22 @@ membuka percakapannya), memori pribadi, dan konfigurasinya.
 Panggil di Chat atau Telegram dengan `@nama`. Untuk diskusi beberapa agent,
 buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
 
+### Agent bekerja sama
+
+- **Bertanya** — agent bisa bertanya ke agent lain yang lebih ahli
+  (tool `ask_agent`, maks 3 kali per tugas).
+- **Membagi kerja** — untuk pekerjaan yang punya beberapa bagian, agent
+  membaginya ke beberapa agent sekaligus (tool `delegate`). Semua bagian
+  dikerjakan **bersamaan**, lalu hasilnya digabung. Minta saja di Chat, mis.
+  "bagi ke Peneliti, Analis, dan Penulis lalu gabungkan hasilnya".
+  Maks 4 bagian per panggilan dan 8 per tugas.
+- Agent penerima hanya memakai tool aman dan tidak bisa membagi lagi, jadi
+  tidak ada persetujuan yang muncul di tengah jalan dan biaya tidak berputar.
+- **Papan tim** (menu **Agent**, di bawah daftar agent) menampilkan siapa
+  mengerjakan apa, statusnya, dan hasil tiap bagian.
+- Jumlah agent yang bekerja bersamaan diatur `IDNBOT_TEAM_PARALLEL`
+  (bawaan 3). Turunkan ke 1–2 di STB atau bila kuota API terbatas.
+
 ## 6. Memori dan vault Obsidian
 
 **Memori** berisi fakta, preferensi, dan instruksi tentangmu (maks 500 karakter

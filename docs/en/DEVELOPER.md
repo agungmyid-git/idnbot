@@ -64,6 +64,7 @@ Configuration through the environment:
 | `IDNBOT_AUTH_TOKEN` | — (empty) | Bearer token for the dashboard + API; empty = no auth (local only; REQUIRED on a VPS) |
 | `IDNBOT_BACKUP_DIR` | `backups` | SQLite backup directory (the 7 newest are kept) |
 | `IDNBOT_MAX_STEPS` | `10` | Maximum model calls per task (1–100), total across resumes after approval |
+| `IDNBOT_TEAM_PARALLEL` | `3` | How many agents may work at the same time when work is split (`delegate` tool), 1–8 |
 | `IDNBOT_SKILLS_DIR` | `skills` | Directory of extra Markdown skills (`*.md` or `*/SKILL.md`); missing = built-in skills only |
 | `IDNBOT_EMBED` | `0` | `1` turns on hybrid memory retrieval (FTS5 + vectors) through local Ollama embeddings |
 | `IDNBOT_EMBED_MODEL` | `qwen3-embedding:0.6b` | Ollama embedding model (`ollama pull` it first); changing the model = automatic re-backfill |

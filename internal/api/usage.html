@@ -284,7 +284,7 @@ async function refresh() {
 
 // ---------- Jendela rincian ----------
 const STEP = { model_call: 'Panggil model', tool_call: 'Pakai tool', tool_error: 'Tool gagal', approval_requested: 'Minta persetujuan',
-  escalate: 'Naik tingkat model', classify: 'Pilih tingkat model', skill: 'Pakai skill', agent: 'Agent', ask_agent: 'Tanya agent lain' };
+  escalate: 'Naik tingkat model', classify: 'Pilih tingkat model', skill: 'Pakai skill', agent: 'Agent', ask_agent: 'Tanya agent lain', delegate: 'Bagi kerja ke tim' };
 function meta(label, value) { return '<div><small>' + esc(tr(label)) + '</small><b>' + value + '</b></div>'; }
 function openDetail(html, title, sub) {
   $('dt-title').textContent = tr(title); $('dt-sub').innerHTML = sub || ''; $('dt-body').innerHTML = html;

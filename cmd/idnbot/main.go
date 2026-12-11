@@ -580,6 +580,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		loop.SetVault(vlt)
 	}
 	loop.SetMaxSteps(cfg.MaxSteps)
+	loop.SetTeamParallel(cfg.TeamParallel)
 	loop.SetGuestCap(cfg.GuestCapIDR)
 	// Foto & PDF pindaian dari Telegram/dashboard dilihat model yang mendukung gambar.
 	loop.SetImages(func(ref string) ([]gateway.Image, error) {
@@ -591,6 +592,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		return out, err
 	})
 	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
+		return err
+	}
+	if err := agent.RegisterDelegate(toolReg, loop); err != nil {
 		return err
 	}
 	// Misi: tujuan besar dikerjakan langkah demi langkah di latar.

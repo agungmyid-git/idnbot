@@ -37,6 +37,7 @@ var catalog = map[string]string{
 	"agent utama tidak dapat dihapus":                 "the main agent cannot be deleted",
 	"vault Obsidian belum diatur":                     "Obsidian vault is not configured",
 	"gagal membaca agent":                             "failed to read agent",
+	"gagal membaca papan tim":                         "failed to read the team board",
 	"persetujuan ini tidak bisa dijadikan otomatis":   "this approval can't be made automatic",
 	"tool tidak ditemukan":                            "tool not found",
 	"tool internal ini selalu otomatis":               "this internal tool is always automatic",

@@ -89,6 +89,9 @@ type Config struct {
 	// MaxSteps adalah batas pemanggilan model per task (total lintas
 	// Resume). Default 10.
 	MaxSteps int
+	// TeamParallel adalah jumlah agent yang boleh bekerja bersamaan saat
+	// pekerjaan dibagi (tool delegate). Default 3.
+	TeamParallel int
 	// WebFetchEnabled mendaftarkan tool web_fetch (IDNBOT_WEB_FETCH=1).
 	// Setiap fetch tetap wajib approval pemilik (risiko menengah).
 	WebFetchEnabled bool
@@ -194,6 +197,7 @@ func Default() Config {
 		ComplexTaskCapIDR: 1500,
 		BackupDir:         "backups",
 		MaxSteps:          10,
+		TeamParallel:      3,
 		SkillsDir:         "skills",
 		VaultWriteFolder:  "IDNBot",
 		FilesDir:          "files",
@@ -320,6 +324,13 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("IDNBOT_MAX_STEPS tidak valid (1–100): %q", v)
 		}
 		cfg.MaxSteps = n
+	}
+	if v := os.Getenv("IDNBOT_TEAM_PARALLEL"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 8 {
+			return Config{}, fmt.Errorf("IDNBOT_TEAM_PARALLEL tidak valid (1–8): %q", v)
+		}
+		cfg.TeamParallel = n
 	}
 	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
 		cfg.WebFetchEnabled = v == "1"

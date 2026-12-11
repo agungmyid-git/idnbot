@@ -127,3 +127,32 @@ func TestToolRuleAPI(t *testing.T) {
 		t.Fatalf("always pada anggaran: %d", rec.Code)
 	}
 }
+
+func TestTeamBoard(t *testing.T) {
+	s, st := testServer(t)
+	rec := doReq(t, s, http.MethodGet, "/api/v1/team/board", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"active":0`) {
+		t.Fatalf("papan kosong: %d %s", rec.Code, rec.Body.String())
+	}
+	st.CreateTask("induk", "s1", "riset lalu hitung", 1)
+	st.CreateTask("b1", "ask:induk", "[Tugas dari agent IDNBot] cari data\n\nKerjakan bagianmu saja.", 1)
+	st.SetTaskAgent("b1", "peneliti")
+	st.FinishTask("b1", store.StateCompleted, "data ketemu", "")
+	st.CreateTask("b2", "ask:induk", "[Tugas dari agent IDNBot] hitung\n\nKerjakan bagianmu saja.", 1)
+	st.UpdateTaskState("b2", store.StateRunning)
+	rec = doReq(t, s, http.MethodGet, "/api/v1/team/board", "")
+	var j struct {
+		Active int              `json:"active"`
+		Work   []store.TeamWork `json:"work"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &j)
+	if j.Active != 1 || len(j.Work) != 1 || len(j.Work[0].Parts) != 2 {
+		t.Fatalf("papan: %s", rec.Body.String())
+	}
+	if p := j.Work[0].Parts[0]; p.Agent != "peneliti" || p.Prompt != "cari data" || p.Result != "data ketemu" {
+		t.Fatalf("bagian: %+v", p)
+	}
+	if j.Work[0].Prompt != "riset lalu hitung" {
+		t.Fatalf("induk: %+v", j.Work[0])
+	}
+}
