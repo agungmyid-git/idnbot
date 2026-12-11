@@ -8,6 +8,25 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.62.0
+- **Kotak pesan antar agent** (tool `message_agent`): agent bisa mengirim
+  pesan atau tugas ke agent lain **tanpa menunggu**. Contoh: "minta
+  Peneliti riset mendalam soal harga beras, kabari saya nanti" → IDNBot
+  langsung menjawab, Peneliti bekerja di latar, dan balasannya otomatis
+  masuk ke percakapan sebagai "✉️ Balasan untuk IDNBot".
+  - Balasan dari obrolan Telegram, jadwal, misi, atau webhook juga
+    dikabarkan ke Telegram pemilik.
+  - Tahan restart: pesan yang masih antre dikerjakan lagi, dan pesan yang
+    terputus dikabarkan tidak selesai. Balasan tidak pernah terkirim dua kali.
+  - Maks 3 pesan per tugas dan 10 pesan tertunda sekaligus; ikut batas
+    `IDNBOT_TEAM_PARALLEL`. Penerima hanya memakai tool aman, tanpa
+    persetujuan. Tidak tersedia untuk tamu.
+- **Papan tim**: pesan latar ditandai ✉️, dan bagian yang masih antre atau
+  berjalan bisa dibatalkan dengan tombol **Batalkan**.
+- **Chat** memuat ulang percakapan yang sedang dibuka bila ada balasan baru
+  dari latar (dicek tiap 15 detik, berhenti saat tab tidak dibuka).
+- Skema database v20 (tabel `agent_mail`).
+
 ## 0.61.0
 - **Serah-terima percakapan** (tool `handoff`): agent bisa menyerahkan
   obrolan ke agent lain yang lebih cocok. Contoh: minta IDNBot membuat

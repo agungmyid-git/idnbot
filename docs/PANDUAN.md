@@ -194,6 +194,11 @@ buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
   Maks 4 bagian per panggilan dan 8 per tugas.
 - Agent penerima hanya memakai tool aman dan tidak bisa membagi lagi, jadi
   tidak ada persetujuan yang muncul di tengah jalan dan biaya tidak berputar.
+- **Mengirim pesan tanpa menunggu** — untuk pekerjaan panjang, agent
+  mengirim pesan ke agent lain (tool `message_agent`) lalu langsung
+  menjawabmu. Penerima bekerja di latar; balasannya masuk ke percakapan
+  sebagai "✉️ Balasan untuk …" (dan dikabarkan lewat Telegram bila
+  percakapannya bukan dari dashboard). Maks 3 pesan per tugas.
 - **Menyerahkan percakapan** — bila seluruh obrolan lebih cocok untuk
   spesialis, agent menyerahkannya (tool `handoff`). Agent penerima langsung
   menjawab pesanmu, dan pesan berikutnya ditujukan kepadanya. Di Telegram,
@@ -204,7 +209,8 @@ buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
   perlu lalu menggabungkan hasilnya. `@nama` langsung ke anggota itu,
   `@semua` ke semua anggota. Tanpa pemimpin, semua anggota menjawab
   bergiliran.
-- **Papan tim** (menu **Agent**, di bawah daftar agent) menampilkan siapa
+- **Papan tim** (menu **Agent**, di bawah daftar agent; pesan latar
+  bertanda ✉️, bisa dibatalkan) menampilkan siapa
   mengerjakan apa, statusnya, dan hasil tiap bagian.
 - Jumlah agent yang bekerja bersamaan diatur `IDNBOT_TEAM_PARALLEL`
   (bawaan 3). Turunkan ke 1–2 di STB atau bila kuota API terbatas.

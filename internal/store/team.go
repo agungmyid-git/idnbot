@@ -25,6 +25,8 @@ type TeamPart struct {
 	Error     string `json:"error,omitempty"`
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
+	// Mail: pesan latar (message_agent) — pengirim tidak menunggu.
+	Mail bool `json:"mail,omitempty"`
 }
 
 // TeamBoard mengembalikan pekerjaan tim terbaru (paling baru dulu): tugas
@@ -35,7 +37,8 @@ func (s *Store) TeamBoard(limit int) ([]TeamWork, error) {
 		limit = 20
 	}
 	rows, err := s.DB.Query(
-		`SELECT c.id, c.session_id, c.agent_id, c.prompt, c.state, c.result, c.error, c.created_at, c.updated_at
+		`SELECT c.id, c.session_id, c.agent_id, c.prompt, c.state, c.result, c.error, c.created_at, c.updated_at,
+		   EXISTS(SELECT 1 FROM agent_mail m WHERE m.task_id = c.id)
 		 FROM tasks c
 		 WHERE c.session_id IN (
 		   SELECT session_id FROM tasks WHERE session_id LIKE 'ask:%'
@@ -49,7 +52,7 @@ func (s *Store) TeamBoard(limit int) ([]TeamWork, error) {
 	for rows.Next() {
 		var p TeamPart
 		var sid string
-		if err := rows.Scan(&p.ID, &sid, &p.Agent, &p.Prompt, &p.State, &p.Result, &p.Error, &p.CreatedAt, &p.UpdatedAt); err != nil {
+		if err := rows.Scan(&p.ID, &sid, &p.Agent, &p.Prompt, &p.State, &p.Result, &p.Error, &p.CreatedAt, &p.UpdatedAt, &p.Mail); err != nil {
 			rows.Close()
 			return nil, err
 		}

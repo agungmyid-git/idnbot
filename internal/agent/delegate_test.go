@@ -73,6 +73,9 @@ func funcLoop(t *testing.T, fn func(gateway.Request) gateway.Completion) (*Loop,
 	if err := RegisterHandoff(toolReg, l); err != nil {
 		t.Fatal(err)
 	}
+	if err := RegisterMessageAgent(toolReg, l); err != nil {
+		t.Fatal(err)
+	}
 	for _, a := range []store.Agent{
 		{ID: "peneliti", Name: "Peneliti", Emoji: "🔎", Role: "riset", MemoryMode: store.MemoryShared, Enabled: true},
 		{ID: "analis", Name: "Analis", Emoji: "📊", Role: "angka", MemoryMode: store.MemoryShared, Enabled: true},

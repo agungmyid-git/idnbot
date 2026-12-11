@@ -334,6 +334,7 @@ async function openThread(t) {
   $('log').innerHTML = '';
   try {
     const d = await api('/api/v1/sessions/' + encodeURIComponent(cur.id) + '/messages');
+    cur.count = (d.messages || []).length;
     const msgs = (d.messages || []).filter(m => (m.role === 'user' || m.role === 'assistant') && (m.content || '').trim());
     if (!msgs.length) emptyState();
     msgs.forEach(m => addRow(m.role === 'user' ? 'me' : 'bot', m.content, m.created_at, m.agent_id || 'idnbot'));
@@ -419,7 +420,8 @@ async function send() {
     }
   } catch (e) { if (e.message !== 'unauthorized') addRow('sys', 'Gagal mengirim: ' + e.message); }
   busy = false; $('send').disabled = false; $('input').focus();
-  loadThreads();
+  await loadThreads();
+  const t = threads.find(x => x.id === cur.id); if (t) cur.count = t.message_count;
 }
 function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
 $('input').addEventListener('input', autosize);
@@ -467,7 +469,14 @@ async function start() {
   if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open');
 }
 start();
-setInterval(() => { if (!busy) loadThreads(); }, 15000);
+// Balasan yang datang di latar (mis. ✉️ pesan antar agent) dimuat ulang
+// otomatis bila percakapan yang sedang dibuka bertambah pesannya.
+setInterval(async () => {
+  if (busy || document.hidden) return;
+  await loadThreads();
+  const t = threads.find(x => x.id === cur.id);
+  if (!busy && t && cur.count != null && t.message_count > cur.count) await openThread(t);
+}, 15000);
 </script>
 </body>
 </html>

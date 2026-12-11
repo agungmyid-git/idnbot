@@ -600,6 +600,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	if err := agent.RegisterHandoff(toolReg, loop); err != nil {
 		return err
 	}
+	if err := agent.RegisterMessageAgent(toolReg, loop); err != nil {
+		return err
+	}
 	// Misi: tujuan besar dikerjakan langkah demi langkah di latar.
 	missions := mission.New(st, loop, log)
 	// Perapian memori tiap malam (profil orang + gabung memori dobel).
@@ -809,6 +812,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			return errors.Join(errs...)
 		}
 		sch.Notify = notify
+		loop.Notify = notify
 		missions.Notify = notify
 		tidier.Notify = notify
 		hookNotify = notify
@@ -819,6 +823,11 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 				log.Warn("gagal mengirim alert biaya", "error", err)
 			}
 		}
+	}
+	// Kotak pesan antar agent: lanjutkan pesan yang tertunda saat IDNBot
+	// berhenti (setelah Notify terpasang agar balasannya bisa dikabarkan).
+	if n := loop.ResumeMail(); n > 0 {
+		log.Info("kotak pesan antar agent dilanjutkan", "jumlah", n)
 	}
 
 	// Syra LP: pekerja pindai tanpa LLM (mode bayangan; biaya run senyap nol).

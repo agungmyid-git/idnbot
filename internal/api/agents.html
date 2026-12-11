@@ -389,8 +389,13 @@ async function loadBoard() {
         el('div', { class: 'q' }, el('b', { text: agentLabel(w.parent_agent) + ': ' }), w.prompt || '(tugas induk)'),
         el('div', { class: 'meta' }, (w.parts || []).length + ' bagian · ', pill(w.state || 'queued')),
         el('div', { class: 'tparts' }, (w.parts || []).map(p => el('div', { class: 'tp' + (p.state === 'running' ? ' running' : '') },
-          el('div', { class: 'who' }, el('span', { text: agentLabel(p.agent) }), pill(p.state)),
+          el('div', { class: 'who' }, el('span', { text: (p.mail ? '✉️ ' : '') + agentLabel(p.agent), title: p.mail ? 'Pesan latar — balasannya dikirim ke percakapan' : null }), pill(p.state)),
           el('div', { class: 'ins', text: p.prompt }),
+          ['queued', 'running'].includes(p.state) ? el('button', { class: 'ghost small', style: 'margin-top:6px', text: 'Batalkan', onclick: async ev => {
+            ev.target.disabled = true;
+            try { await api('/api/v1/tasks/' + encodeURIComponent(p.id) + '/cancel', { method: 'POST' }); } catch (e) { if (e.message !== 'unauthorized') alert('Gagal: ' + e.message); }
+            loadBoard();
+          } }) : null,
           (p.result || p.error) ? el('details', {}, el('summary', { text: p.error ? 'Lihat kesalahan' : 'Lihat hasil' }), el('div', { class: 'res', text: p.error || p.result })) : null)))));
     });
   } catch (e) { if (e.message !== 'unauthorized') $('board').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }

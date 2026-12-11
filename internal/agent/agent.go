@@ -63,6 +63,13 @@ type Loop struct {
 	delegs map[string]int
 	// teamSem membatasi agent yang bekerja bersamaan untuk delegasi.
 	teamSem chan struct{}
+	// mails menghitung pesan message_agent per tugas induk; mailWG
+	// menunggu pesan yang dikerjakan di latar.
+	mails  map[string]int
+	mailWG sync.WaitGroup
+	// Notify (opsional) mengabari pemilik lewat kanal chat (mis. Telegram),
+	// dipakai untuk balasan pesan antar agent di luar dashboard.
+	Notify func(ctx context.Context, text string) error
 	// images membaca gambar lampiran (nil = tanpa dukungan gambar).
 	images ImageLoader
 	// guestCap adalah batas biaya bulanan per tamu (Rp).
@@ -184,6 +191,7 @@ func (l *Loop) RunWith(ctx context.Context, taskID string, opts RunOptions) (str
 	if !opts.Delegate {
 		defer l.forgetAsks(taskID)
 		defer l.forgetDelegs(taskID)
+		defer l.forgetMails(taskID)
 	}
 	scoped := withAgentScope(ctx, prof)
 	guest := l.store.TaskUser(taskID)
@@ -599,7 +607,7 @@ func withoutTool(defs []gateway.ToolDef, name string) []gateway.ToolDef {
 // delegateAllows: saat menjawab agent lain hanya tool berisiko rendah, dan
 // tidak boleh bertanya balik (mencegah putaran tanpa akhir).
 func (l *Loop) delegateAllows(name string) bool {
-	if name == AskAgentTool || name == DelegateTool || name == HandoffTool || name == MissionStartTool {
+	if name == AskAgentTool || name == DelegateTool || name == HandoffTool || name == MessageAgentTool || name == MissionStartTool {
 		return false
 	}
 	t, err := l.toolReg.Get(name)

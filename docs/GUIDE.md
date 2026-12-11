@@ -185,6 +185,11 @@ agents, create a **New group** in Chat: members answer in turn.
   Up to 4 parts per call and 8 per task.
 - Receiving agents only use safe tools and cannot split work again, so no
   approval pops up midway and costs cannot spiral.
+- **Messaging without waiting** — for long work, an agent sends a message to
+  another agent (the `message_agent` tool) and answers you right away. The
+  recipient works in the background; its reply lands in the conversation as
+  "✉️ Balasan untuk …" (and is sent via Telegram when the conversation is
+  not from the dashboard). Up to 3 messages per task.
 - **Handing over** — when the whole chat suits a specialist better, the
   agent hands it over (the `handoff` tool). The receiving agent answers your
   message right away, and your next messages go to it. On Telegram, send
@@ -195,7 +200,8 @@ agents, create a **New group** in Chat: members answer in turn.
   members when needed and combines the results. `@name` goes straight to
   that member, `@semua` (or `@everyone`) to all members. Without a lead,
   all members answer in turn.
-- The **Team board** (**Agents** menu, below the agent list) shows who is
+- The **Team board** (**Agents** menu, below the agent list; background
+  messages marked ✉️ and cancellable) shows who is
   working on what, its status, and each part's result.
 - How many agents may work at once is set by `IDNBOT_TEAM_PARALLEL`
   (default 3). Lower it to 1–2 on a set-top box or with tight API quotas.

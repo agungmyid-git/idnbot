@@ -86,8 +86,8 @@ IDNBot stays one Go program and one SQLite file.
 | 2 | Team board: who works on what, status, results | ✅ v0.60.0 |
 | 3 | Hand a conversation over to another agent (`handoff`) | ✅ v0.61.0 |
 | 4 | Groups with a lead: `@name` goes straight to members with no model call, otherwise the lead splits the work | ✅ v0.61.0 |
-| 5 | Agent-to-agent mailbox (async, replies return to the sender) | ⏳ next |
-| 6 | One-click team templates (e.g. Research → Write → Review) + agents as Markdown files | ⏳ |
+| 5 | Agent-to-agent mailbox (async, replies return to the conversation) | ✅ v0.62.0 |
+| 6 | One-click team templates (e.g. Research → Write → Review) + agents as Markdown files | ⏳ next |
 | 7 | Dashboard sign-in with Google/GitHub (OAuth) | ⏳ |
 
 Deliberately not built: unofficial WhatsApp/Discord libraries (heavy), heavy

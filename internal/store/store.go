@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 19
+const LatestSchema = 20
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -351,6 +351,25 @@ func migrate(db *sql.DB) error {
 			return fmt.Errorf("migrasi v19: %w", err)
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (19)`); err != nil {
+			return err
+		}
+	}
+	if version < 20 {
+		// Kotak pesan antar agent: pesan yang dikerjakan di latar; balasannya
+		// dikirim ke percakapan asal. delivered=0 = balasan belum terkirim
+		// (dilanjutkan saat IDNBot dijalankan ulang).
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS agent_mail (
+			task_id TEXT PRIMARY KEY,
+			from_task TEXT NOT NULL,
+			from_agent TEXT NOT NULL,
+			to_agent TEXT NOT NULL,
+			session_id TEXT NOT NULL,
+			delivered INTEGER NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		)`); err != nil {
+			return fmt.Errorf("migrasi v20: %w", err)
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (20)`); err != nil {
 			return err
 		}
 	}

@@ -83,8 +83,8 @@ IDNBot tetap satu program Go dan satu berkas SQLite.
 | 2 | Papan tim: siapa mengerjakan apa, status, hasil | ✅ v0.60.0 |
 | 3 | Serah-terima percakapan ke agent lain (`handoff`) | ✅ v0.61.0 |
 | 4 | Grup dengan pemimpin: `@nama` langsung ke anggota tanpa panggilan model, selain itu pemimpin yang membagi | ✅ v0.61.0 |
-| 5 | Kotak pesan antar agent (asinkron, balasan kembali ke pengirim) | ⏳ berikutnya |
-| 6 | Templat tim sekali klik (mis. Riset → Tulis → Periksa) + agent sebagai berkas Markdown | ⏳ |
+| 5 | Kotak pesan antar agent (asinkron, balasan kembali ke percakapan) | ✅ v0.62.0 |
+| 6 | Templat tim sekali klik (mis. Riset → Tulis → Periksa) + agent sebagai berkas Markdown | ⏳ berikutnya |
 | 7 | Masuk dashboard dengan Google/GitHub (OAuth) | ⏳ |
 
 Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent

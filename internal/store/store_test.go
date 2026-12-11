@@ -266,8 +266,8 @@ func TestSyraLPScansRoundTripAndPrune(t *testing.T) {
 }
 
 func TestSchemaIs18(t *testing.T) {
-	if LatestSchema != 19 {
-		t.Fatalf("LatestSchema = %d, ingin 19", LatestSchema)
+	if LatestSchema != 20 {
+		t.Fatalf("LatestSchema = %d, ingin 20", LatestSchema)
 	}
 }
 
