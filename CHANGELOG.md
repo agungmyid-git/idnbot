@@ -8,7 +8,7 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
-## 0.64.0
+## 0.66.0
 - **Masuk dashboard dengan Google atau GitHub** (OAuth 2.0 + PKCE, tanpa
   pustaka tambahan).
   - Atur `IDNBOT_GOOGLE_CLIENT_ID`/`_SECRET` dan/atau
@@ -27,7 +27,7 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
     dibuka lewat domain atau proxy.
 - Dengan ini semua rencana **Kolaborasi tim** di ROADMAP selesai.
 
-## 0.63.0
+## 0.65.0
 - **Templat tim sekali klik** (menu **Agent** → **🧩 Templat tim**): pasang
   satu tim siap pakai, dan agent-agentnya dibuat sekaligus lalu grup chat
   dibuka dengan pemimpinnya.
@@ -50,7 +50,7 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 - Chat bisa langsung membuka grup baru yang belum punya pesan lewat
   `/chat?session=…`.
 
-## 0.62.0
+## 0.64.0
 - **Kotak pesan antar agent** (tool `message_agent`): agent bisa mengirim
   pesan atau tugas ke agent lain **tanpa menunggu**. Contoh: "minta
   Peneliti riset mendalam soal harga beras, kabari saya nanti" → IDNBot
@@ -67,9 +67,9 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
   berjalan bisa dibatalkan dengan tombol **Batalkan**.
 - **Chat** memuat ulang percakapan yang sedang dibuka bila ada balasan baru
   dari latar (dicek tiap 15 detik, berhenti saat tab tidak dibuka).
-- Skema database v20 (tabel `agent_mail`).
+- Skema database v21 (tabel `agent_mail`).
 
-## 0.61.0
+## 0.63.0
 - **Serah-terima percakapan** (tool `handoff`): agent bisa menyerahkan
   obrolan ke agent lain yang lebih cocok. Contoh: minta IDNBot membuat
   pengumuman → IDNBot menyerahkan ke Penulis, Penulis **langsung menjawab
@@ -89,11 +89,11 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
     `@semua` (atau `@everyone`) memanggil semua anggota.
   - Pemimpin hanya bisa membagi kerja ke anggota grupnya.
   - Grup tanpa pemimpin tetap seperti sebelumnya (semua menjawab bergiliran).
-- Skema database v19 (kolom `tasks.handoff_from` dan `sessions.lead`);
+- Skema database v20 (kolom `tasks.handoff_from` dan `sessions.lead`);
   migrasi otomatis saat dijalankan.
 - Teks Papan tim kini ikut diterjemahkan di tampilan bahasa Inggris.
 
-## 0.60.0
+## 0.62.0
 - **Kerja tim paralel**: agent kini bisa **membagi pekerjaan ke beberapa
   agent sekaligus** dengan tool baru `delegate`. Contoh: "bandingkan harga
   beras 3 provinsi, hitung rata-rata, lalu buat ringkasan" → Peneliti,
@@ -111,6 +111,37 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
   saat ada yang bekerja, 20 detik saat tenang, dan berhenti saat tab tidak
   dibuka. Tanpa tabel baru: dibaca dari tugas yang sudah ada.
   - API: `GET /api/v1/team/board`.
+
+## 0.61.1
+- **Keamanan: situs jahat tidak bisa lagi mengisi halaman setup.** Sebelumnya,
+  selama IDNBot belum selesai di-setup (atau berjalan tanpa token dashboard),
+  halaman web lain yang dibuka di komputer yang sama bisa mengirim permintaan ke
+  `http://127.0.0.1:47200`, baik langsung (CSRF) maupun lewat *DNS rebinding*,
+  dan misalnya mendaftarkan bot Telegram miliknya sebagai pemilik.
+  - Permintaan langsung kini wajib ber-host `localhost`, `127.0.0.1`, atau
+    `[::1]`; host lain dijawab 421.
+  - Permintaan yang mengubah sesuatu ditolak bila browser melaporkan asalnya
+    dari situs lain (`Origin` / `Sec-Fetch-Site`).
+  - Akses lewat Tailscale, Cloudflare Tunnel, atau Caddy tidak berubah dan tetap
+    wajib token. Proxy lain harus mengirim `X-Forwarded-For`.
+- Penguncian tebak-token di belakang proxy kini memakai alamat dari proxy
+  (`X-Forwarded-For` paling kanan), bukan yang bisa dikarang penyerang.
+- Pesan galat di halaman Agent, Memori, Skill, dan Tools ditampilkan sebagai
+  teks biasa, bukan HTML.
+- **`SECURITY.md`**: cara melaporkan celah keamanan secara pribadi.
+
+## 0.60.0
+- **Syra LP dipisah dari IDNBot** dan dipindah ke add-on terpisah (branch
+  `addon/syra-lp`). Riset ini sebenarnya fitur opsional untuk setelah IDNBot
+  stabil, tetapi sempat masuk jalur utama di v0.51–v0.57.
+  - Tool `syra_lp_*`, pekerja pindai, laporan harian, pengaturan
+    `IDNBOT_SYRA_LP*`, kartu fitur, dan dokumennya dihapus. Variabel
+    `IDNBOT_SYRA_LP*` yang tersisa di STB kini diabaikan.
+  - Database: migrasi skema **19** menghapus tabel `syra_lp_*`. Data lain
+    tidak tersentuh.
+- **Rilis hanya dari `main`**: push ke branch lain tidak lagi menerbitkan
+  versi baru, jadi yang sampai ke STB hanyalah yang sudah di-merge.
+- Aturan kerja fitur inti vs opsional ditulis di `docs/DEVELOPER.md`.
 
 ## 0.59.1
 - Pemakaian: task **Evaluasi otomatis** (dan uji model) dari satu putaran kini
@@ -155,7 +186,7 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 - Pengaturan **Kota cuaca bawaan** di Tools → Lanjutan
   (`IDNBOT_WEATHER_CITY`, bawaan Jakarta).
 
-## 0.57.0
+## 0.57.0 (Syra LP — dipindah ke add-on di 0.60.0)
 - **Syra LP — penanda risiko ⚠ pada kandidat** (informasi, tidak menolak):
   transaksi mikro (< $10 per transaksi; curiga bot/wash), pool/token baru
   (< 24 jam), pantulan setelah dump (h6 ≤ -15% dan h1 ≥ +5%), baru pump
@@ -175,7 +206,7 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 - **Perubahan skema database ke versi 18** (tabel pelacak kandidat). IDNBot
   yang lebih lama menolak database ini; kembali ke versi lama lewat cadangan.
 
-## 0.56.0
+## 0.56.0 (Syra LP — dipindah ke add-on di 0.60.0)
 - **Syra LP — pindai tanpa LLM**: pekerja di dalam IDNBot memindai kolam panas
   tiap 30 menit (`IDNBOT_SYRA_LP_SCAN_EVERY`, mis. `15m`; `0`/`off` mematikan;
   minimum 10 menit) langsung di kode. Run senyap tidak memakai token sama
@@ -194,14 +225,14 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
   menyala dengan database ini; untuk kembali ke versi lama, pulihkan cadangan
   (dibuat otomatis sebelum pembaruan).
 
-## 0.55.0
+## 0.55.0 (Syra LP — dipindah ke add-on di 0.60.0)
 - **Syra LP — ringkasan harian lebih jujur**: tiap alasan penolakan kini
   disertai rata-rata per pindai (supaya periode dengan jumlah pindai berbeda
   bisa dibandingkan), dan muncul peringatan bila pindai berhasil < 24 bahwa
   datanya terlalu sedikit untuk menyimpulkan tren. Dipicu temuan bahwa model
   membandingkan jumlah mentah antar periode dan menyimpulkan "aktivitas melemah".
 
-## 0.54.0
+## 0.54.0 (Syra LP — dipindah ke add-on di 0.60.0)
 - **Syra LP — sumber data tambahan (DexScreener, publik, tanpa kunci)**: pemindai
   kini memeriksa kapitalisasi pasar (> $50 ribu), tren 6 jam, dan gerbang SOL
   turun > 10% dalam 24 jam, yang sebelumnya "tidak diperiksa". Aturan turun
@@ -211,14 +242,14 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 - Aman bila DexScreener gagal: pindai tetap jalan, dan laporan menyebut bahwa
   kapitalisasi, h6, dan gerbang SOL tidak diperiksa. Tetap mode bayangan.
 
-## 0.53.0
+## 0.53.0 (Syra LP — dipindah ke add-on di 0.60.0)
 - **Syra LP — laporan harian**: tool `syra_lp_daily` meringkas pindai 24 jam
   terakhir dari riwayat tool call (tanpa tabel baru): jumlah pindai tercatat,
   kandidat yang pernah lolos, alasan penolakan terbanyak, dan galat. Dihitung
   di kode; bila tidak ada pindai tercatat, laporan memperingatkan bahwa jadwal
   mungkin tidak berjalan.
 
-## 0.52.0
+## 0.52.0 (Syra LP — dipindah ke add-on di 0.60.0)
 - **Syra LP — pemindai mode bayangan**: tool `syra_lp_scan` memindai kolam panas
   (jendela 1 jam, dua pindaian: volume dan tvl_fee) lalu menerapkan filter di
   kode — TVL, gerbang fee24j/TVL ≥ 1% (gerbang Syra), APR efektif 1 jam,
@@ -229,7 +260,7 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
   laporan ke Telegram tidak dikirim (kegagalan tetap selalu dilaporkan).
   Berguna untuk tugas rutin yang hanya perlu melapor saat ada perubahan.
 
-## 0.51.0
+## 0.51.0 (Syra LP — dipindah ke add-on di 0.60.0)
 - **Syra LP (baca-saja)**: tool `syra_lp_read` untuk memantau wallet LP Syra di
   Solana — saldo & alamat, posisi, pindai kolam panas, ringkasan PnL. Aktif
   hanya bila `IDNBOT_SYRA_LP=1`; token dibaca dari

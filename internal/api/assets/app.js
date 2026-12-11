@@ -311,6 +311,7 @@
 
   const IDN = window.IDN = {
     markdown,
+    esc: s => escMd(String(s ?? '')),
     lang, tr,
     token() { try { return sessionStorage.getItem('idnbot-token') || ''; } catch { return ''; } },
     setToken(t) { try { sessionStorage.setItem('idnbot-token', t); } catch {} },

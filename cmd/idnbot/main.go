@@ -15,7 +15,6 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/i18n"
 	"github.com/agungmyid-git/idnbot/internal/mcp"
 	"github.com/agungmyid-git/idnbot/internal/memx"
-	"github.com/agungmyid-git/idnbot/internal/syralp"
 	"github.com/agungmyid-git/idnbot/internal/update"
 	"github.com/agungmyid-git/idnbot/internal/vault"
 	"github.com/agungmyid-git/idnbot/internal/version"
@@ -30,7 +29,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -461,58 +459,6 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			return err
 		}
 	}
-	// Syra LP: tool BACA-SAJA (daftar izin dikunci di package syralp).
-	var syraClient *syralp.Client
-	if cfg.SyraLPEnabled {
-		tf := cfg.SyraLPTokenFile
-		if tf == "" {
-			if home, err := os.UserHomeDir(); err == nil {
-				tf = filepath.Join(home, ".config", "syra-lp", "session.json")
-			}
-		}
-		syraClient = syralp.New(tf, cfg.SyraLPToken)
-		if err := tools.RegisterSyraLPTools(toolReg, syraClient); err != nil {
-			return err
-		}
-		// Ringkasan harian: gabungan pindai yang dipanggil lewat tool (tool_calls)
-		// dan pindai pekerja tanpa LLM (syra_lp_scans), urut waktu.
-		if err := tools.RegisterSyraLPDaily(toolReg, func(since time.Time) ([]syralp.Run, error) {
-			recs, err := st.ToolCallsSince("syra_lp_scan", since)
-			if err != nil {
-				return nil, err
-			}
-			scans, err := st.SyraLPScansSince(since)
-			if err != nil {
-				return nil, err
-			}
-			runs := make([]syralp.Run, 0, len(recs)+len(scans))
-			for _, r := range recs {
-				runs = append(runs, syralp.Run{At: r.CreatedAt, Output: r.Output, Failed: r.Status != "completed"})
-			}
-			for _, r := range scans {
-				runs = append(runs, syralp.Run{At: r.At, Output: r.Report, Failed: !r.OK})
-			}
-			sort.SliceStable(runs, func(i, j int) bool { return runs[i].At.Before(runs[j].At) })
-			return runs, nil
-		}, scheduler.Location, func(since time.Time) ([]syralp.TrackRow, error) {
-			rows, err := st.SyraLPTrackRows(since)
-			if err != nil {
-				return nil, err
-			}
-			out := make([]syralp.TrackRow, 0, len(rows))
-			for _, r := range rows {
-				tr := syralp.TrackRow{ID: r.ID, PoolName: r.PoolName, Profile: r.Profile, Flagged: r.Flags != "",
-					FirstSeen: r.FirstSeen, EntryPrice: r.EntryPrice, Bins: r.Bins}
-				for _, sn := range r.Snaps {
-					tr.Snaps = append(tr.Snaps, syralp.TrackSnap{HorizonMin: sn.HorizonMin, Price: sn.Price, Liquid: sn.Liquid})
-				}
-				out = append(out, tr)
-			}
-			return out, nil
-		}); err != nil {
-			return err
-		}
-	}
 	// Server MCP: tool dari server didaftarkan saat mulai (paralel, maks 20 dtk).
 	mcpEnvVars := mcpEnv(filepath.Dir(cfg.DBPath))
 	mcpStatus := connectMCP(ctx, cfg.MCPServers, mcpEnvVars, toolReg, log)
@@ -831,42 +777,6 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		log.Info("kotak pesan antar agent dilanjutkan", "jumlah", n)
 	}
 
-	// Syra LP: pekerja pindai tanpa LLM (mode bayangan; biaya run senyap nol).
-	// Mengirim pesan hanya bila ada kandidat baru atau galat berulang.
-	if syraClient != nil && cfg.SyraLPScanEvery > 0 {
-		dex := syralp.NewDex()
-		w := syralp.NewWorker(syraClient, dex, syralp.DefaultConfig(), cfg.SyraLPScanEvery)
-		w.Log = log
-		// Pelacak kandidat: catat kandidat baru dan ikuti +1/+6/+24 jam.
-		w.TrackSeen = st.SyraLPCandidateSeen
-		w.TrackNew = func(c syralp.NewCandidate) error {
-			_, err := st.AddSyraLPCandidate(store.SyraLPCandidate{PoolAddress: c.PoolAddress, PoolName: c.PoolName, BaseMint: c.BaseMint,
-				Profile: c.Profile, Flags: c.Flags, EntryPrice: c.EntryPrice, EntryLiquid: c.EntryLiquid, Bins: c.Bins})
-			return err
-		}
-		w.TrackDue = func(now time.Time, hs []int, late time.Duration) ([]syralp.DueSnap, error) {
-			ds, err := st.DueSyraLPSnaps(now, hs, late)
-			if err != nil {
-				return nil, err
-			}
-			out := make([]syralp.DueSnap, 0, len(ds))
-			for _, d := range ds {
-				out = append(out, syralp.DueSnap{ID: d.ID, PoolAddress: d.PoolAddress, BaseMint: d.BaseMint, HorizonMin: d.HorizonMin})
-			}
-			return out, nil
-		}
-		w.TrackSnap = st.AddSyraLPSnap
-		w.Quotes = dex.PoolPairs
-		w.PruneTrack = func(before time.Time) error { _, err := st.PruneSyraLPCandidates(before); return err }
-		w.Notify = hookNotify
-		w.Record = func(r syralp.ScanRecord) error {
-			return st.AddSyraLPScan(r.OK, r.Pools, r.PassedBase, r.PassedWide, r.Report)
-		}
-		w.Prune = func(before time.Time) error { _, err := st.PruneSyraLPScans(before); return err }
-		go w.Run(ctx)
-		log.Info("pekerja pindai Syra LP aktif (mode bayangan)", "interval", cfg.SyraLPScanEvery.String())
-	}
-
 	// Pembaruan otomatis dari GitHub Releases: periksa berkala, kabari
 	// pemilik sekali per versi baru; pemasangan lewat dashboard (Tentang).
 	updater := update.New(cfg.UpdateRepo, cfg.GitHubToken, version.Number)
@@ -1010,7 +920,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiHandler.ServeHTTP(w, r)
 	}))
 	srv := &http.Server{
-		Handler:      i18n.Middleware(auth.SecurityHeaders(top)),
+		Handler:      i18n.Middleware(auth.SecurityHeaders(auth.LocalOnly(top))),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
 	}

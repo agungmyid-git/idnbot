@@ -496,6 +496,21 @@ export const topics = [
 						}
 					},
 					{
+						slug: 'host/android',
+						title: {
+							id: 'HP Android',
+							en: 'Android phone'
+						},
+						src: {
+							id: {
+								file: 'docs/ANDROID.md'
+							},
+							en: {
+								file: 'docs/en/ANDROID.md'
+							}
+						}
+					},
+					{
 						slug: 'host/windows-source',
 						title: {
 							id: 'Windows dari kode sumber',
@@ -663,21 +678,6 @@ export const topics = [
 							tableOfContents: {
 								minHeadingLevel: 2,
 								maxHeadingLevel: 2
-							}
-						}
-					},
-					{
-						slug: 'inside/syra-lp',
-						title: {
-							id: 'Syra LP (riset Solana)',
-							en: 'Syra LP (Solana research)'
-						},
-						src: {
-							id: {
-								file: 'docs/SYRA-LP.md'
-							},
-							en: {
-								file: 'docs/en/SYRA-LP.md'
 							}
 						}
 					}

@@ -2,9 +2,11 @@
 
 > Indonesian version: [ROADMAP.md](../ROADMAP.md)
 
-Where things stand: **v0.58** — all of P0, P1, and P2 are done, plus further
-features (learning from experience, the new Home page, the Usage menu, the
-Syra LP monitor, the /cuaca command). What remains is everyday use testing
+Where things stand: **v0.60** — all of P0, P1, and P2 are done, plus further
+features (learning from experience, the new Home page, the Usage menu with
+cost-source details, the /cuaca command). CI runs the tests with the race
+detector. The Syra LP research moved to a separate add-on (branch
+`addon/syra-lp`) and will be reconsidered after v1.0. What remains is everyday use testing
 before declaring v1.0. v1.0 means *stable for everyday use without opening a
 terminal*: easy to install and update, data kept safe, and a configuration
 format that no longer keeps changing.
@@ -82,13 +84,13 @@ IDNBot stays one Go program and one SQLite file.
 
 | # | Feature | Status |
 |---|---|---|
-| 1 | Split work in parallel across agents (`delegate`) + concurrency limit | ✅ v0.60.0 |
-| 2 | Team board: who works on what, status, results | ✅ v0.60.0 |
-| 3 | Hand a conversation over to another agent (`handoff`) | ✅ v0.61.0 |
-| 4 | Groups with a lead: `@name` goes straight to members with no model call, otherwise the lead splits the work | ✅ v0.61.0 |
-| 5 | Agent-to-agent mailbox (async, replies return to the conversation) | ✅ v0.62.0 |
-| 6 | One-click team templates (e.g. Research → Write → Review) + agents as Markdown files | ✅ v0.63.0 |
-| 7 | Dashboard sign-in with Google/GitHub (OAuth) | ✅ v0.64.0 |
+| 1 | Split work in parallel across agents (`delegate`) + concurrency limit | ✅ v0.62.0 |
+| 2 | Team board: who works on what, status, results | ✅ v0.62.0 |
+| 3 | Hand a conversation over to another agent (`handoff`) | ✅ v0.63.0 |
+| 4 | Groups with a lead: `@name` goes straight to members with no model call, otherwise the lead splits the work | ✅ v0.63.0 |
+| 5 | Agent-to-agent mailbox (async, replies return to the conversation) | ✅ v0.64.0 |
+| 6 | One-click team templates (e.g. Research → Write → Review) + agents as Markdown files | ✅ v0.65.0 |
+| 7 | Dashboard sign-in with Google/GitHub (OAuth) | ✅ v0.66.0 |
 
 Deliberately not built: unofficial WhatsApp/Discord libraries (heavy), heavy
 coding agents (≥512 MB RAM), agents that install system packages or control

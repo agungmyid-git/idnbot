@@ -13,18 +13,23 @@ const repo = 'https://github.com/agungmyid-git/idnbot';
 	<div class="idn-meta"><EditLink /></div>
 	<Pagination />
 	<div class="idn-sign">
-		<img src={logo.src} alt="" width="28" height="28" />
-		<div>
-			<strong>IDNBot</strong> — My Independent Bot<br />
-			<span>{en ? 'A personal AI assistant on your own device.' : 'Asisten AI pribadi di perangkatmu sendiri.'}</span>
-		</div>
-		<nav>
+		<a class="idn-who" href={`${base}/${en ? 'en' : 'id'}/`}>
+			<img src={logo.src} alt="" width="32" height="32" />
+			<span>
+				<strong>IDNBot</strong>
+				<small>{en ? 'A personal AI assistant on your own device.' : 'Asisten AI pribadi di perangkatmu sendiri.'}</small>
+			</span>
+		</a>
+		<nav aria-label={en ? 'More' : 'Lainnya'}>
 			<a href={repo}>GitHub</a>
 			<a href={`${repo}/releases`}>{en ? 'Releases' : 'Rilis'}</a>
 			<a href={`${base}/llms.txt`}>llms.txt</a>
 		</nav>
 	</div>
-	<p class="idn-copy">© 2026 agung.my.id</p>
+	<div class="idn-copy">
+		<span>© 2026 agung.my.id</span>
+		<span>My Independent Bot</span>
+	</div>
 </footer>
 
 <style>
@@ -41,22 +46,44 @@ const repo = 'https://github.com/agungmyid-git/idnbot';
 	.idn-sign {
 		display: flex;
 		align-items: center;
-		gap: 0.9rem;
+		justify-content: space-between;
+		gap: 1rem 2rem;
 		flex-wrap: wrap;
 		margin-top: 1.5rem;
-		padding-top: 1.5rem;
-		border-top: 1px dashed var(--sl-color-gray-5);
-		font-size: var(--sl-text-sm);
-		color: var(--sl-color-gray-3);
-		line-height: 1.5;
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--sl-color-gray-5);
 	}
-	.idn-sign strong {
+	.idn-who {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		text-decoration: none;
+	}
+	.idn-who img {
+		width: 2rem;
+		height: 2rem;
+		flex-shrink: 0;
+	}
+	.idn-who span {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.35;
+	}
+	.idn-who strong {
 		color: var(--sl-color-white);
+		font-size: var(--sl-text-base);
+		font-weight: 800;
+		letter-spacing: -0.01em;
+	}
+	.idn-who small {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
 	}
 	.idn-sign nav {
-		margin-inline-start: auto;
 		display: flex;
-		gap: 1rem;
+		align-items: center;
+		gap: 1.5rem;
+		font-size: var(--sl-text-sm);
 	}
 	.idn-sign nav a {
 		color: var(--sl-color-gray-2);
@@ -67,8 +94,13 @@ const repo = 'https://github.com/agungmyid-git/idnbot';
 		color: var(--sl-color-accent-high);
 	}
 	.idn-copy {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		flex-wrap: wrap;
+		padding-top: 1rem;
+		border-top: 1px solid var(--sl-color-gray-6);
 		font-size: var(--sl-text-xs);
-		color: var(--sl-color-gray-4);
-		margin: 0;
+		color: var(--sl-color-gray-3);
 	}
 </style>

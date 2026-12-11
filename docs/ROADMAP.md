@@ -2,7 +2,7 @@
 
 > English version: [en/ROADMAP.md](en/ROADMAP.md)
 
-Posisi saat ini: **v0.58** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian, pemantau Syra LP, perintah /cuaca). Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.60** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian dengan rincian asal biaya, perintah /cuaca). CI menjalankan tes dengan pendeteksi race. Riset Syra LP dipindah ke add-on terpisah (branch `addon/syra-lp`) dan baru ditimbang lagi setelah v1.0. Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -79,13 +79,13 @@ IDNBot tetap satu program Go dan satu berkas SQLite.
 
 | # | Fitur | Status |
 |---|---|---|
-| 1 | Bagi kerja paralel ke beberapa agent (`delegate`) + batas bersamaan | ✅ v0.60.0 |
-| 2 | Papan tim: siapa mengerjakan apa, status, hasil | ✅ v0.60.0 |
-| 3 | Serah-terima percakapan ke agent lain (`handoff`) | ✅ v0.61.0 |
-| 4 | Grup dengan pemimpin: `@nama` langsung ke anggota tanpa panggilan model, selain itu pemimpin yang membagi | ✅ v0.61.0 |
-| 5 | Kotak pesan antar agent (asinkron, balasan kembali ke percakapan) | ✅ v0.62.0 |
-| 6 | Templat tim sekali klik (mis. Riset → Tulis → Periksa) + agent sebagai berkas Markdown | ✅ v0.63.0 |
-| 7 | Masuk dashboard dengan Google/GitHub (OAuth) | ✅ v0.64.0 |
+| 1 | Bagi kerja paralel ke beberapa agent (`delegate`) + batas bersamaan | ✅ v0.62.0 |
+| 2 | Papan tim: siapa mengerjakan apa, status, hasil | ✅ v0.62.0 |
+| 3 | Serah-terima percakapan ke agent lain (`handoff`) | ✅ v0.63.0 |
+| 4 | Grup dengan pemimpin: `@nama` langsung ke anggota tanpa panggilan model, selain itu pemimpin yang membagi | ✅ v0.63.0 |
+| 5 | Kotak pesan antar agent (asinkron, balasan kembali ke percakapan) | ✅ v0.64.0 |
+| 6 | Templat tim sekali klik (mis. Riset → Tulis → Periksa) + agent sebagai berkas Markdown | ✅ v0.65.0 |
+| 7 | Masuk dashboard dengan Google/GitHub (OAuth) | ✅ v0.66.0 |
 
 Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent
 pemrograman berat (≥512 MB RAM), agent yang memasang paket sistem atau

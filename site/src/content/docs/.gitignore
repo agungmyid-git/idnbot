@@ -1,4 +1,5 @@
 # Ditulis oleh site/scripts/sync-docs.mjs — halaman hasil sinkron dari docs/.
+/en/host/android.md
 /en/host/runbook.md
 /en/host/vps.md
 /en/host/windows-source.md
@@ -7,7 +8,6 @@
 /en/inside/developer.md
 /en/inside/roadmap.md
 /en/inside/security.md
-/en/inside/syra-lp.md
 /en/intro/install.md
 /en/intro/setup.md
 /en/intro/troubleshooting.md
@@ -29,6 +29,7 @@
 /en/use/weather.md
 /en/use/webhooks.md
 /en/use/whatsapp.md
+/id/host/android.md
 /id/host/runbook.md
 /id/host/vps.md
 /id/host/windows-source.md
@@ -38,7 +39,6 @@
 /id/inside/developer.md
 /id/inside/roadmap.md
 /id/inside/security.md
-/id/inside/syra-lp.md
 /id/intro/install.md
 /id/intro/setup.md
 /id/intro/troubleshooting.md

@@ -65,7 +65,7 @@ func (s *Store) ListToolCalls(taskID string) ([]ToolCallRecord, error) {
 }
 
 // ToolCallsSince mengembalikan rekaman satu tool sejak waktu tertentu, urut
-// waktu. Dipakai untuk ringkasan (mis. laporan harian pindai Syra LP).
+// waktu. Dipakai untuk ringkasan berkala atas hasil satu tool.
 func (s *Store) ToolCallsSince(tool string, since time.Time) ([]ToolCallRecord, error) {
 	rows, err := s.DB.Query(
 		`SELECT id, task_id, tool, input, output, status, strftime('%Y-%m-%d %H:%M:%S', created_at)

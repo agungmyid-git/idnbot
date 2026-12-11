@@ -65,6 +65,9 @@ Buka dashboard dari laptop lewat terowongan SSH:
 Perintah lain: `sudo ./idnbot service` (status), `journalctl -u idnbot -f`
 (log), `sudo /opt/idnbot/bin/idnbot uninstall` (hapus layanan, data tetap).
 
+**HP Android (termasuk HP lama 32-bit)** — lewat Termux + Debian, tanpa root.
+Langkah lengkap dan skripnya: [ANDROID.md](ANDROID.md).
+
 Semua data IDNBot tersimpan di folder tempat program dijalankan:
 
 | Berkas / folder | Isi |

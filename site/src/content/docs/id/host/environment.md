@@ -87,10 +87,6 @@ Penyedia lain (OpenRouter, Gemini, DeepSeek, Groq, dll.) diatur di menu
 | `IDNBOT_VAULT_WRITE_FOLDER` | `IDNBot` | Subfolder vault tempat IDNBot menulis |
 | `IDNBOT_FILES_DIR` | `files` | Folder berkas kiriman |
 | `IDNBOT_WEATHER_CITY` | `Jakarta` | Kota bawaan `/cuaca` |
-| `IDNBOT_SYRA_LP` | `0` | `1` = tool baca-saja Syra LP. Lihat [Syra LP](../../inside/syra-lp/) |
-| `IDNBOT_SYRA_LP_TOKEN_FILE` | — | Berkas token Syra LP (JSON, izin 600) |
-| `IDNBOT_SYRA_LP_TOKEN` | — | Token Syra LP (alternatif berkas) |
-| `IDNBOT_SYRA_LP_SCAN_EVERY` | `30m` | Interval pindai tanpa LLM; `0`/`off` = mati, minimum 10 menit |
 
 ## Memori & skill
 

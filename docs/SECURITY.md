@@ -2,7 +2,7 @@
 
 > English version: [en/SECURITY.md](en/SECURITY.md)
 
-Ringkasan langkah keamanan yang berlaku di versi saat ini (v0.58.1). Penilaian
+Ringkasan langkah keamanan yang berlaku di versi saat ini (v0.60.0). Penilaian
 keamanan lama di `framework/release/SECURITY-ASSESSMENT-G6.md` menilai
 v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
 
@@ -18,6 +18,11 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy` (kamera, mikrofon, lokasi dimatikan).
 - **Batas permintaan** per alamat (2/detik, cadangan 120).
+- **Hanya `localhost`:** permintaan langsung ke port IDNBot dengan nama host
+  lain ditolak (mencegah *DNS rebinding*), begitu pula permintaan yang mengubah
+  sesuatu bila browser melaporkan asalnya dari situs lain (mencegah CSRF).
+  Tanpa ini, situs jahat yang dibuka di komputer yang sama bisa mengisi halaman
+  setup sebelum setup selesai (diperbaiki di v0.61.1).
 
 ## Rahasia
 - API key, token bot, token GitHub, dan rahasia lain di berkas konfigurasi
@@ -47,17 +52,9 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
   IP**. Setiap skill/perbaikan bisa dibatalkan (versi lama disimpan).
 - Tugas tamu, terjadwal, webhook, misi, dan evaluasi tidak dipelajari.
 
-## Syra LP (opsional)
-- Mati secara bawaan; aktif hanya bila `IDNBOT_SYRA_LP=1`.
-- **Hanya membaca**: daftar tool dikunci di kode; tidak ada buka/tutup
-  posisi, swap, penarikan, atau payout. Parameter divalidasi.
-- Token sesi dibaca dari berkas berizin 600 (atau environment), **tidak
-  pernah diterima dari model**, disamarkan dari keluaran, dan tidak pernah
-  ikut pengalihan (redirect ditolak).
-
 ## Kunci API di permintaan keluar
 - Kunci di header buatan sendiri (mis. Brave `X-Subscription-Token`) dibuang
-  bila permintaan dialihkan ke host lain; Syra LP menolak semua pengalihan.
+  bila permintaan dialihkan ke host lain.
 
 ## Kode & pembaruan
 - IDNBot **tidak mengubah kodenya sendiri**: tool GitHub hanya membaca dan
@@ -68,4 +65,6 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
 - Tool vault tidak bisa menghapus catatan.
 
 ## Melaporkan masalah keamanan
-Laporkan langsung ke pemilik repositori (jangan lewat issue publik).
+Jangan lewat issue publik. Laporkan secara pribadi lewat
+[Security → Report a vulnerability](https://github.com/agungmyid-git/idnbot/security/advisories/new);
+cara lengkapnya di [SECURITY.md](../SECURITY.md).

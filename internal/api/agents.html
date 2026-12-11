@@ -282,7 +282,7 @@ async function load(selectId) {
     renderList();
     const want = selectId || new URLSearchParams(location.search).get('agent');
     if (want) { const x = agents.find(y => y.id === want); if (x) open(x); }
-  } catch (e) { if (e.message !== 'unauthorized') $('agents').innerHTML = '<div class="msg bad">' + e.message + '</div>'; }
+  } catch (e) { if (e.message !== 'unauthorized') $('agents').innerHTML = '<div class="msg bad">' + IDN.esc(e.message) + '</div>'; }
 }
 function renderList() {
   const box = $('agents'); box.innerHTML = '';

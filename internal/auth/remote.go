@@ -3,6 +3,7 @@ package auth
 import (
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -52,7 +53,14 @@ func ClientIP(r *http.Request) string {
 		return v
 	}
 	if v := r.Header.Get("X-Forwarded-For"); v != "" {
-		return strings.TrimSpace(strings.Split(v, ",")[0])
+		// Ambil alamat paling kanan: itu yang ditambahkan proxy lokal kita.
+		// Alamat di kiri bisa dikarang penyerang (proxy seperti nginx
+		// menambahkan, bukan mengganti), sehingga dulu ia bisa mengelak
+		// dari penguncian tebak-token dengan mengganti-ganti nilainya.
+		parts := strings.Split(v, ",")
+		if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
+			return ip
+		}
 	}
 	if v := strings.TrimSpace(r.Header.Get("X-Real-Ip")); v != "" {
 		return v
@@ -184,4 +192,70 @@ func SecurityHeaders(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// isLocalHost: nama host (tanpa port) yang hanya bisa berarti komputer ini.
+func isLocalHost(hostport string) bool {
+	h := hostport
+	if host, _, err := net.SplitHostPort(hostport); err == nil {
+		h = host
+	}
+	h = strings.ToLower(strings.Trim(h, "[]"))
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
+}
+
+// LocalOnly menolak dua serangan dari situs web jahat yang dibuka di browser
+// komputer yang sama. Keduanya penting karena permintaan "langsung dari
+// komputer ini" boleh membuka halaman setup tanpa token:
+//
+//   - DNS rebinding: nama domain penyerang diarahkan ke 127.0.0.1, sehingga
+//     browser mengirim permintaan ke IDNBot dengan Host milik penyerang.
+//     Permintaan langsung (tanpa header proxy) wajib ber-Host localhost /
+//     127.0.0.1 / [::1].
+//   - Permintaan lintas situs (CSRF): halaman lain mengirim POST ke
+//     http://127.0.0.1:47200. Permintaan yang mengubah sesuatu ditolak bila
+//     browser melaporkan asalnya situs lain (Origin / Sec-Fetch-Site).
+//
+// Permintaan lewat proxy (Tailscale, Cloudflare Tunnel, Caddy) tidak diubah:
+// selalu dianggap dari luar dan wajib token dashboard.
+func LocalOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if fromLoopback(r) && !IsRemote(r) {
+			if !isLocalHost(r.Host) {
+				http.Error(w, "IDNBot hanya melayani http://localhost. Bila memakai reverse proxy, pastikan proxy mengirim header X-Forwarded-For.", http.StatusMisdirectedRequest)
+				return
+			}
+			if !safeMethod(r.Method) && crossSite(r) {
+				http.Error(w, "permintaan dari situs lain ditolak", http.StatusForbidden)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func safeMethod(m string) bool {
+	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
+}
+
+// crossSite: browser menyatakan permintaan ini dikirim oleh situs lain.
+// Klien non-browser (curl, skrip) tidak mengirim kedua header ini.
+func crossSite(r *http.Request) bool {
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "cross-site", "same-site":
+		return true
+	}
+	o := r.Header.Get("Origin")
+	if o == "" {
+		return false
+	}
+	if o == "null" {
+		return true
+	}
+	u, err := url.Parse(o)
+	return err != nil || !isLocalHost(u.Host)
 }
