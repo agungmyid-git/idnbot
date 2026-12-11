@@ -1,0 +1,53 @@
+---
+// Pengganti pilihan bahasa bawaan Starlight (ikon 文A + menu tarik-turun):
+// dua tautan teks "ID · EN" ke halaman yang sama dalam bahasa lain.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const current = Astro.locals.starlightRoute.lang === 'en' ? 'en' : 'id';
+const rest = Astro.url.pathname.slice(base.length).replace(/^\/(id|en)(?=\/|$)/, '') || '/';
+const langs = [
+	{ code: 'id', label: 'ID', name: 'Bahasa Indonesia' },
+	{ code: 'en', label: 'EN', name: 'English' },
+];
+---
+
+<nav class="idn-lang" aria-label={current === 'en' ? 'Language' : 'Bahasa'}>
+	{
+		langs.map((l, i) => (
+			<>
+				{i > 0 && <span aria-hidden="true">·</span>}
+				{l.code === current ? (
+					<span class="on" aria-current="true" title={l.name}>
+						{l.label}
+					</span>
+				) : (
+					<a href={`${base}/${l.code}${rest}`} hreflang={l.code} lang={l.code} title={l.name}>
+						{l.label}
+					</a>
+				)}
+			</>
+		))
+	}
+</nav>
+
+<style>
+	.idn-lang {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		color: var(--sl-color-gray-4);
+		padding-block: 0.5rem;
+	}
+	.idn-lang a {
+		color: var(--sl-color-gray-3);
+		text-decoration: none;
+	}
+	.idn-lang a:hover {
+		color: var(--sl-color-white);
+	}
+	.idn-lang .on {
+		color: var(--sl-color-white);
+	}
+</style>

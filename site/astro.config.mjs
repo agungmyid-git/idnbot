@@ -34,7 +34,7 @@ export default defineConfig({
 				'./src/styles/theme.css',
 			],
 			expressiveCode: {
-				themes: ['github-dark-dimmed', 'github-light'],
+				themes: ['dark-plus', 'github-light'],
 				styleOverrides: {
 					borderRadius: '0.75rem',
 					codeFontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
@@ -46,6 +46,7 @@ export default defineConfig({
 				Sidebar: './src/components/Sidebar.astro',
 				PageTitle: './src/components/PageTitle.astro',
 				Footer: './src/components/Footer.astro',
+				LanguageSelect: './src/components/LanguageSelect.astro',
 			},
 			plugins: [starlightSidebarTopics(sidebarTopics())],
 		}),
