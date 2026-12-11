@@ -5,18 +5,18 @@
 	--sl-font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-	/* Tema gelap (bawaan Starlight). */
-	--sl-color-accent-low: #3b1214;
-	--sl-color-accent: #ef3b42;
-	--sl-color-accent-high: #ffb4b4;
-	--sl-color-white: #fbf7f4;
-	--sl-color-gray-1: #ece4df;
-	--sl-color-gray-2: #cbbfb8;
-	--sl-color-gray-3: #998a82;
-	--sl-color-gray-4: #64574f;
-	--sl-color-gray-5: #3d332e;
-	--sl-color-gray-6: #261f1c;
-	--sl-color-black: #171210;
+	/* Tema gelap (bawaan Starlight): abu-abu arang netral, merah kalem. */
+	--sl-color-accent-low: #3a2523;
+	--sl-color-accent: #e5625b;
+	--sl-color-accent-high: #f2b8b3;
+	--sl-color-white: #ededed;
+	--sl-color-gray-1: #dcdcdc;
+	--sl-color-gray-2: #b8b8b8;
+	--sl-color-gray-3: #8c8c8c;
+	--sl-color-gray-4: #5e5e5e;
+	--sl-color-gray-5: #333333;
+	--sl-color-gray-6: #222222;
+	--sl-color-black: #181818;
 
 	--sl-content-width: 46rem;
 	--sl-sidebar-width: 17.5rem;
@@ -46,7 +46,7 @@
 	}
 }
 header.header {
-	border-top: 4px solid var(--sl-color-accent);
+	border-top: 3px solid var(--sl-color-accent);
 	border-bottom: 1px solid var(--sl-color-gray-5);
 	background: color-mix(in srgb, var(--sl-color-black) 92%, transparent);
 	backdrop-filter: blur(10px);
@@ -199,4 +199,13 @@ starlight-toc a[aria-current='true'] {
 }
 .pagination-links .link-title {
 	font-weight: 700;
+}
+
+/* Tautan di bagian bawah menu HP (GitHub, bahasa) bukan bagian daftar
+   halaman: tanpa garis tepi sidebar. */
+.sidebar-content .mobile-preferences a {
+	border: 0;
+	border-radius: 0;
+	padding-inline-start: 0;
+	background: none;
 }
