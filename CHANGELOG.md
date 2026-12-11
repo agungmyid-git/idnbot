@@ -8,6 +8,128 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.66.0
+- **Masuk dashboard dengan Google atau GitHub** (OAuth 2.0 + PKCE, tanpa
+  pustaka tambahan).
+  - Atur `IDNBOT_GOOGLE_CLIENT_ID`/`_SECRET` dan/atau
+    `IDNBOT_GITHUB_CLIENT_ID`/`_SECRET`, plus `IDNBOT_LOGIN_ALLOW`.
+    `IDNBOT_LOGIN_ALLOW` wajib: hanya email terverifikasi atau nama pengguna
+    GitHub di daftar itu yang boleh masuk.
+  - Halaman masuk menampilkan tombol **Masuk dengan Google** atau **Masuk
+    dengan GitHub**, dengan pilihan *Ingat perangkat ini (30 hari)*. Login
+    lewat kode Telegram dan token dashboard tetap jalan.
+  - Hasilnya sesi dashboard biasa, jadi **Keluarkan semua perangkat** juga
+    membatalkannya.
+  - Akun yang tidak diizinkan dihitung sebagai percobaan masuk salah (kunci
+    15 menit) dan dicatat di audit. Login dari luar dikabarkan ke Telegram
+    pemilik beserta akunnya.
+  - `IDNBOT_PUBLIC_URL` (opsional) menetapkan alamat callback bila dashboard
+    dibuka lewat domain atau proxy.
+- Dengan ini semua rencana **Kolaborasi tim** di ROADMAP selesai.
+
+## 0.65.0
+- **Templat tim sekali klik** (menu **Agent** → **🧩 Templat tim**): pasang
+  satu tim siap pakai, dan agent-agentnya dibuat sekaligus lalu grup chat
+  dibuka dengan pemimpinnya.
+  - **Tim Konten**: Riset → Tulis → Periksa, dipimpin Penyunting.
+  - **Tim Riset & Analisis**: Cari → Hitung → Rangkum, dipimpin Analis.
+  - **Tim Guru**: modul ajar → soal latihan → periksa, dipimpin Perencana
+    Ajar.
+  - Agent dengan ID yang sama dipakai ulang dan tidak ditimpa.
+- **Agent sebagai berkas Markdown**: tombol **⬇️ Ekspor .md** di pengaturan
+  agent, dan **📄 Impor dari berkas Markdown** saat membuat agent baru.
+  - Format: kepala `---` berisi `name`, `emoji`, `role`, `model`, `memory`,
+    `tools`, `skills`, dan `monthly_cap_idr`, lalu instruksi di bawahnya.
+  - Mudah disunting, dibagikan, dan disimpan di Git.
+  - Impor tidak pernah menimpa agent yang sudah ada.
+- API baru:
+  - `GET /api/v1/agents/{id}/export`
+  - `POST /api/v1/agents/import`
+  - `GET /api/v1/teams/templates`
+  - `POST /api/v1/teams/templates/{id}`
+- Chat bisa langsung membuka grup baru yang belum punya pesan lewat
+  `/chat?session=…`.
+
+## 0.64.0
+- **Kotak pesan antar agent** (tool `message_agent`): agent bisa mengirim
+  pesan atau tugas ke agent lain **tanpa menunggu**. Contoh: "minta
+  Peneliti riset mendalam soal harga beras, kabari saya nanti" → IDNBot
+  langsung menjawab, Peneliti bekerja di latar, dan balasannya otomatis
+  masuk ke percakapan sebagai "✉️ Balasan untuk IDNBot".
+  - Balasan dari obrolan Telegram, jadwal, misi, atau webhook juga
+    dikabarkan ke Telegram pemilik.
+  - Tahan restart: pesan yang masih antre dikerjakan lagi, dan pesan yang
+    terputus dikabarkan tidak selesai. Balasan tidak pernah terkirim dua kali.
+  - Maks 3 pesan per tugas dan 10 pesan tertunda sekaligus; ikut batas
+    `IDNBOT_TEAM_PARALLEL`. Penerima hanya memakai tool aman, tanpa
+    persetujuan. Tidak tersedia untuk tamu.
+- **Papan tim**: pesan latar ditandai ✉️, dan bagian yang masih antre atau
+  berjalan bisa dibatalkan dengan tombol **Batalkan**.
+- **Chat** memuat ulang percakapan yang sedang dibuka bila ada balasan baru
+  dari latar (dicek tiap 15 detik, berhenti saat tab tidak dibuka).
+- Skema database v21 (tabel `agent_mail`).
+
+## 0.63.0
+- **Serah-terima percakapan** (tool `handoff`): agent bisa menyerahkan
+  obrolan ke agent lain yang lebih cocok. Contoh: minta IDNBot membuat
+  pengumuman → IDNBot menyerahkan ke Penulis, Penulis **langsung menjawab
+  pesan yang sama**, dan pesan berikutnya di percakapan itu ditujukan ke
+  Penulis.
+  - Berlaku di Chat dashboard dan Telegram; jawaban penerima tampil dengan
+    nama agentnya, dan Chat menandai "🤝 Percakapan diserahkan ke …".
+  - Sekali per pesan, hanya di obrolan langsung pemilik (bukan grup, tamu,
+    jadwal, misi, atau webhook). Bila tugas asal gagal atau dibatalkan,
+    serah-terima ikut batal.
+  - Telegram: kirim `/utama` untuk kembali ke agent utama.
+- **Grup dengan pemimpin**: saat membuat grup di Chat, pilih **Pemimpin**.
+  - Pesan tanpa sebutan hanya dijawab pemimpin. Ia menjawab sendiri bila
+    sederhana, atau membagi kerja ke anggota grup dengan `delegate` lalu
+    menggabungkan hasilnya. Lebih hemat daripada semua anggota menjawab.
+  - `@nama` langsung ke anggota itu tanpa panggilan model tambahan;
+    `@semua` (atau `@everyone`) memanggil semua anggota.
+  - Pemimpin hanya bisa membagi kerja ke anggota grupnya.
+  - Grup tanpa pemimpin tetap seperti sebelumnya (semua menjawab bergiliran).
+- Skema database v20 (kolom `tasks.handoff_from` dan `sessions.lead`);
+  migrasi otomatis saat dijalankan.
+- Teks Papan tim kini ikut diterjemahkan di tampilan bahasa Inggris.
+
+## 0.62.0
+- **Kerja tim paralel**: agent kini bisa **membagi pekerjaan ke beberapa
+  agent sekaligus** dengan tool baru `delegate`. Contoh: "bandingkan harga
+  beras 3 provinsi, hitung rata-rata, lalu buat ringkasan" → Peneliti,
+  Analis, dan Penulis bekerja **bersamaan**, lalu IDNBot menggabungkan
+  hasilnya.
+  - Maks 4 bagian per panggilan dan 8 bagian per tugas; agent penerima
+    hanya memakai tool aman, tidak bisa membagi lagi, dan tanpa persetujuan
+    (sama seperti `ask_agent`).
+  - Jumlah agent yang bekerja bersamaan dibatasi `IDNBOT_TEAM_PARALLEL`
+    (bawaan 3, 1–8) agar tetap ringan di STB/VPS kecil.
+  - Membatalkan tugas induk ikut menghentikan semua bagian.
+- **Papan tim** di menu **Agent**: setiap pekerjaan yang dibagi antar agent
+  tampil sebagai kartu: siapa mengerjakan bagian apa, statusnya (Antre,
+  Bekerja, Selesai, Gagal), dan hasilnya. Diperbarui otomatis tiap 4 detik
+  saat ada yang bekerja, 20 detik saat tenang, dan berhenti saat tab tidak
+  dibuka. Tanpa tabel baru: dibaca dari tugas yang sudah ada.
+  - API: `GET /api/v1/team/board`.
+
+## 0.61.1
+- **Keamanan: situs jahat tidak bisa lagi mengisi halaman setup.** Sebelumnya,
+  selama IDNBot belum selesai di-setup (atau berjalan tanpa token dashboard),
+  halaman web lain yang dibuka di komputer yang sama bisa mengirim permintaan ke
+  `http://127.0.0.1:47200`, baik langsung (CSRF) maupun lewat *DNS rebinding*,
+  dan misalnya mendaftarkan bot Telegram miliknya sebagai pemilik.
+  - Permintaan langsung kini wajib ber-host `localhost`, `127.0.0.1`, atau
+    `[::1]`; host lain dijawab 421.
+  - Permintaan yang mengubah sesuatu ditolak bila browser melaporkan asalnya
+    dari situs lain (`Origin` / `Sec-Fetch-Site`).
+  - Akses lewat Tailscale, Cloudflare Tunnel, atau Caddy tidak berubah dan tetap
+    wajib token. Proxy lain harus mengirim `X-Forwarded-For`.
+- Penguncian tebak-token di belakang proxy kini memakai alamat dari proxy
+  (`X-Forwarded-For` paling kanan), bukan yang bisa dikarang penyerang.
+- Pesan galat di halaman Agent, Memori, Skill, dan Tools ditampilkan sebagai
+  teks biasa, bukan HTML.
+- **`SECURITY.md`**: cara melaporkan celah keamanan secara pribadi.
+
 ## 0.60.0
 - **Syra LP dipisah dari IDNBot** dan dipindah ke add-on terpisah (branch
   `addon/syra-lp`). Riset ini sebenarnya fitur opsional untuk setelah IDNBot

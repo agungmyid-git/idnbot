@@ -6,7 +6,7 @@ description: Asisten AI pribadi dalam satu program kecil yang kamu jalankan send
 import { Steps, LinkCard, CardGrid, Card } from '@astrojs/starlight/components';
 
 IDNBot adalah asisten AI yang tinggal di perangkatmu: laptop, STB bekas,
-Raspberry Pi, atau VPS kecil. Kamu mengobrol dengannya lewat Telegram,
+HP Android lama, Raspberry Pi, atau VPS kecil. Kamu mengobrol dengannya lewat Telegram,
 WhatsApp, atau browser. Ia mengingat apa yang penting bagimu, bisa dibagi
 menjadi beberapa agent dengan tugas masing-masing, dan selalu bertanya dulu
 sebelum melakukan sesuatu yang berisiko.
@@ -31,6 +31,24 @@ perangkatmu, IDNBot bertanya dulu. Kamu membalas `setuju`.
 
 **02.30** — Saat kamu tidur, IDNBot merapikan memori, memperbarui profil
 orang yang kamu sebut hari itu. Cadangan harian juga dibuat otomatis.
+
+## Bisa dipakai untuk apa?
+
+IDNBot asisten serba guna, bukan alat untuk satu pekerjaan saja. Contohnya:
+
+- **Urusan pribadi** — pengingat dan jadwal berbahasa biasa, ringkasan agenda
+  dan email (lewat MCP), info cuaca, catatan yang tersimpan rapi di Obsidian.
+- **Pekerjaan kantor** — membaca PDF dan foto dokumen, menjumlahkan struk,
+  merangkum, menulis draf, menerjemahkan.
+- **Riset dan belajar** — misi panjang di latar yang mencari dan membandingkan
+  dari web, lalu mengirim laporan.
+- **Keluarga dan tim kecil** — beberapa pengguna dengan peran masing-masing,
+  dan agent khusus per kebutuhan, misalnya `@penulis` atau `@peneliti`.
+- **Pengembang dan otomasi** — tool GitHub, webhook dari layanan lain, dan
+  skill yang bisa dipasang dari GitHub.
+
+Kebutuhan khusus yang tidak dipakai semua orang dibuat sebagai **add-on**
+terpisah, supaya inti IDNBot tetap ringan untuk semua.
 
 ## Cara kerjanya
 
@@ -78,7 +96,7 @@ orang yang kamu sebut hari itu. Cadangan harian juga dibuat otomatis.
 
 | | |
 |---|---|
-| **Sistem** | Windows, Linux (amd64, arm64, armv7), macOS |
+| **Sistem** | Windows, Linux (amd64, arm64, armv7), macOS, HP Android (Termux) |
 | **Ukuran & RAM** | ±20 MB, ±20–30 MB RAM |
 | **Penyimpanan** | satu berkas `idnbot.db` |
 | **Kanal** | Telegram, WhatsApp Cloud API, dashboard, webhook |
@@ -89,7 +107,7 @@ orang yang kamu sebut hari itu. Cadangan harian juga dibuat otomatis.
 ## Lanjut ke mana?
 
 <CardGrid>
-	<LinkCard title="Pasang" description="Windows, Linux, STB, atau VPS — sekitar lima menit." href="../install/" />
+	<LinkCard title="Pasang" description="Windows, Linux, STB, HP Android, atau VPS — sekitar lima menit." href="../install/" />
 	<LinkCard title="Setup pertama" description="Bot Telegram, pemilik, model AI, dan plafon biaya." href="../setup/" />
 	<LinkCard title="Ngobrol" description="Perintah yang berguna, berkas, foto, dan pesan suara." href="../../use/chat/" />
 	<LinkCard title="Di balik layar" description="Arsitektur, keamanan, dan cara mengembangkannya." href="../../inside/architecture/" />

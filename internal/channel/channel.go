@@ -113,6 +113,12 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 		r.log.Error("gagal membuat sesi kanal", "error", err)
 		return
 	}
+	// /utama: kembali ke agent utama setelah percakapan diserahkan.
+	if t := strings.ToLower(strings.TrimSpace(msg.Text)); guest == "" && (t == "/utama" || t == "/main") {
+		r.store.SetSessionAgent(sessionID, store.DefaultAgentID)
+		r.reply(ctx, ch, msg.From, "Kembali ke IDNBot (agent utama).")
+		return
+	}
 	r.store.AddMessage("msg_"+newID(), sessionID, "user", msg.Text)
 
 	// Balasan approval: "setuju"/"tolak" saat ada approval menunggu (hanya pemilik).
@@ -144,7 +150,17 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 	agents, _ := r.store.ListAgents()
 	targets := store.MentionedAgents(msg.Text, agents)
 	if len(targets) == 0 {
-		targets = []store.Agent{{ID: store.DefaultAgentID}}
+		// Tanpa sebutan: agent percakapan ini (agent utama, atau agent yang
+		// menerima serah-terima). Agent nonaktif/terhapus → agent utama.
+		target := store.Agent{ID: store.DefaultAgentID}
+		if guest == "" {
+			if id := r.store.GetSessionInfo(sessionID).AgentID; id != store.DefaultAgentID {
+				if a, err := r.store.GetAgent(id); err == nil && a.Enabled {
+					target = *a
+				}
+			}
+		}
+		targets = []store.Agent{target}
 	}
 	for _, a := range targets {
 		taskID := "task_" + newID()
@@ -166,6 +182,9 @@ func (r *Router) Handle(ctx context.Context, ch Channel, msg Message) {
 			}
 			_, runErr := r.loop.Run(context.Background(), j.taskID)
 			if !r.report(ch, msg.From, sessionID, j.taskID, j.agent.ID, label, runErr) {
+				return
+			}
+			if !r.followHandoff(ch, msg.From, sessionID, j.taskID) {
 				return
 			}
 		}
@@ -202,6 +221,29 @@ func (r *Router) report(ch Channel, to, sessionID, taskID, agentID, label string
 		r.reply(ctx, ch, to, label+"Task "+task.State+": "+errMsg)
 	}
 	return true
+}
+
+// followHandoff menjalankan serah-terima (bila agent menyerahkan percakapan
+// ke agent lain) lalu mengirim jawaban agent penerima. Mengembalikan false
+// bila tugas lanjutan berhenti menunggu persetujuan.
+func (r *Router) followHandoff(ch Channel, to, sessionID, taskID string) bool {
+	next, agentID, runErr := r.loop.RunHandoff(context.Background(), taskID)
+	if next == "" {
+		return true
+	}
+	return r.report(ch, to, sessionID, next, agentID, agentLabel(r.store, agentID), runErr)
+}
+
+// agentLabel memberi awalan nama agent pada balasan (kosong untuk agent utama).
+func agentLabel(st *store.Store, agentID string) string {
+	if agentID == "" || agentID == store.DefaultAgentID {
+		return ""
+	}
+	a, err := st.GetAgent(agentID)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(a.Emoji+" "+a.Name) + ":\n"
 }
 
 // handleDecision memproses balasan approval. Mengembalikan true bila ada
@@ -244,7 +286,9 @@ func (r *Router) handleDecision(ctx context.Context, ch Channel, msg Message, se
 		_, runErr := r.loop.Resume(context.Background(), taskID)
 		// Tugas bisa butuh persetujuan berikutnya (mis. web_search lalu
 		// web_fetch): tanyakan lagi di kanal yang sama, bukan hanya di dashboard.
-		r.report(ch, msg.From, sessionID, taskID, r.store.TaskAgent(taskID), "", runErr)
+		if r.report(ch, msg.From, sessionID, taskID, r.store.TaskAgent(taskID), agentLabel(r.store, r.store.TaskAgent(taskID)), runErr) {
+			r.followHandoff(ch, msg.From, sessionID, taskID)
+		}
 	}()
 	if always {
 		r.reply(ctx, ch, msg.From, "Disetujui — tool ini berikutnya berjalan tanpa bertanya (ubah di dashboard → Tools).")

@@ -127,3 +127,67 @@ func TestToolRuleAPI(t *testing.T) {
 		t.Fatalf("always pada anggaran: %d", rec.Code)
 	}
 }
+
+func TestTeamBoard(t *testing.T) {
+	s, st := testServer(t)
+	rec := doReq(t, s, http.MethodGet, "/api/v1/team/board", "")
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"active":0`) {
+		t.Fatalf("papan kosong: %d %s", rec.Code, rec.Body.String())
+	}
+	st.CreateTask("induk", "s1", "riset lalu hitung", 1)
+	st.CreateTask("b1", "ask:induk", "[Tugas dari agent IDNBot] cari data\n\nKerjakan bagianmu saja.", 1)
+	st.SetTaskAgent("b1", "peneliti")
+	st.FinishTask("b1", store.StateCompleted, "data ketemu", "")
+	st.CreateTask("b2", "ask:induk", "[Tugas dari agent IDNBot] hitung\n\nKerjakan bagianmu saja.", 1)
+	st.UpdateTaskState("b2", store.StateRunning)
+	rec = doReq(t, s, http.MethodGet, "/api/v1/team/board", "")
+	var j struct {
+		Active int              `json:"active"`
+		Work   []store.TeamWork `json:"work"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &j)
+	if j.Active != 1 || len(j.Work) != 1 || len(j.Work[0].Parts) != 2 {
+		t.Fatalf("papan: %s", rec.Body.String())
+	}
+	if p := j.Work[0].Parts[0]; p.Agent != "peneliti" || p.Prompt != "cari data" || p.Result != "data ketemu" {
+		t.Fatalf("bagian: %+v", p)
+	}
+	if j.Work[0].Prompt != "riset lalu hitung" {
+		t.Fatalf("induk: %+v", j.Work[0])
+	}
+}
+
+func TestGroupLeadRouting(t *testing.T) {
+	s, _ := testServer(t)
+	doReq(t, s, http.MethodPost, "/api/v1/agents", `{"name":"Peneliti","memory_mode":"shared","enabled":true}`)
+	doReq(t, s, http.MethodPost, "/api/v1/agents", `{"name":"Editor","memory_mode":"shared","enabled":true}`)
+	if rec := doReq(t, s, http.MethodPost, "/api/v1/groups", `{"title":"Tim","members":["peneliti","editor"],"lead":"idnbot"}`); rec.Code != 422 {
+		t.Fatalf("pemimpin bukan anggota harus ditolak: %d", rec.Code)
+	}
+	rec := doReq(t, s, http.MethodPost, "/api/v1/groups", `{"title":"Tim","members":["idnbot","peneliti","editor"],"lead":"idnbot"}`)
+	var g struct {
+		Session store.SessionInfo `json:"session"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &g)
+	if rec.Code != 200 || g.Session.Lead != "idnbot" {
+		t.Fatalf("grup: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doReq(t, s, http.MethodGet, "/api/v1/sessions/"+g.Session.ID+"/info", ""); !strings.Contains(rec.Body.String(), `"lead":"idnbot"`) {
+		t.Fatalf("info: %s", rec.Body.String())
+	}
+	agentsFor := func(msg string) []string {
+		rec := doReq(t, s, http.MethodPost, "/api/v1/chat", `{"session_id":"`+g.Session.ID+`","message":"`+msg+`"}`)
+		var cr chatResponse
+		json.Unmarshal(rec.Body.Bytes(), &cr)
+		return cr.Agents
+	}
+	if a := agentsFor("rencana minggu ini"); strings.Join(a, ",") != "idnbot" {
+		t.Fatalf("tanpa sebutan hanya pemimpin: %v", a)
+	}
+	if a := agentsFor("@editor cek ejaan"); strings.Join(a, ",") != "editor" {
+		t.Fatalf("sebutan langsung ke anggota: %v", a)
+	}
+	if a := agentsFor("@semua pendapat kalian?"); strings.Join(a, ",") != "idnbot,peneliti,editor" {
+		t.Fatalf("@semua ke semua anggota: %v", a)
+	}
+}

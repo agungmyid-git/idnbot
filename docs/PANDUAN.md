@@ -109,6 +109,29 @@ ini* agar tidak perlu masuk lagi selama 30 hari. Token dashboard tetap bisa
 dipakai lewat *Masuk dengan token dashboard*. Tombol **Keluar** ada di kiri
 bawah.
 
+**Masuk dengan Google atau GitHub** (opsional, berguna bila dashboard dibuka
+dari luar rumah):
+
+1. Buat OAuth client.
+   - Google: [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+     → *Create credentials* → *OAuth client ID* → *Web application*.
+   - GitHub: *Settings* → *Developer settings* → *OAuth Apps* → *New OAuth
+     App*.
+2. Isi alamat callback dengan alamat dashboard ditambah
+   `/auth/google/callback` atau `/auth/github/callback`, mis.
+   `https://bot.contoh.id/auth/github/callback`.
+3. Tulis Client ID dan Secret di berkas env IDNBot (lihat
+   `deploy/idnbot.env.example`). Jangan menempelkannya di chat atau
+   menyimpannya di Git.
+4. Isi `IDNBOT_LOGIN_ALLOW` dengan email atau nama pengguna GitHub yang boleh
+   masuk, mis. `saya@gmail.com,github:namasaya`. Akun lain selalu ditolak.
+5. Bila dashboard dibuka lewat domain atau proxy, isi `IDNBOT_PUBLIC_URL`
+   (mis. `https://bot.contoh.id`) agar alamat callback-nya tepat.
+6. Mulai ulang IDNBot. Halaman masuk akan menampilkan tombol **Masuk dengan
+   Google** atau **Masuk dengan GitHub**.
+
+Login ini memerlukan token dashboard (`IDNBOT_AUTH_TOKEN` atau setup awal).
+
 ## 3. Dashboard sekilas
 
 Buka `http://localhost:47200`. Menu di kiri:
@@ -185,6 +208,60 @@ membuka percakapannya), memori pribadi, dan konfigurasinya.
 
 Panggil di Chat atau Telegram dengan `@nama`. Untuk diskusi beberapa agent,
 buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
+
+### Agent bekerja sama
+
+- **Bertanya** — agent bisa bertanya ke agent lain yang lebih ahli
+  (tool `ask_agent`, maks 3 kali per tugas).
+- **Membagi kerja** — untuk pekerjaan yang punya beberapa bagian, agent
+  membaginya ke beberapa agent sekaligus (tool `delegate`). Semua bagian
+  dikerjakan **bersamaan**, lalu hasilnya digabung. Minta saja di Chat, mis.
+  "bagi ke Peneliti, Analis, dan Penulis lalu gabungkan hasilnya".
+  Maks 4 bagian per panggilan dan 8 per tugas.
+- Agent penerima hanya memakai tool aman dan tidak bisa membagi lagi, jadi
+  tidak ada persetujuan yang muncul di tengah jalan dan biaya tidak berputar.
+- **Mengirim pesan tanpa menunggu** — untuk pekerjaan panjang, agent
+  mengirim pesan ke agent lain (tool `message_agent`) lalu langsung
+  menjawabmu. Penerima bekerja di latar; balasannya masuk ke percakapan
+  sebagai "✉️ Balasan untuk …" (dan dikabarkan lewat Telegram bila
+  percakapannya bukan dari dashboard). Maks 3 pesan per tugas.
+- **Menyerahkan percakapan** — bila seluruh obrolan lebih cocok untuk
+  spesialis, agent menyerahkannya (tool `handoff`). Agent penerima langsung
+  menjawab pesanmu, dan pesan berikutnya ditujukan kepadanya. Di Telegram,
+  kirim `/utama` untuk kembali ke IDNBot; di dashboard, mulai chat baru atau
+  pilih agent lain.
+- **Grup dengan pemimpin** — saat membuat grup, pilih **Pemimpin**. Pesan
+  tanpa sebutan hanya dijawab pemimpin, yang membagi kerja ke anggota bila
+  perlu lalu menggabungkan hasilnya. `@nama` langsung ke anggota itu,
+  `@semua` ke semua anggota. Tanpa pemimpin, semua anggota menjawab
+  bergiliran.
+- **Papan tim** (menu **Agent**, di bawah daftar agent; pesan latar
+  bertanda ✉️, bisa dibatalkan) menampilkan siapa
+  mengerjakan apa, statusnya, dan hasil tiap bagian.
+- Jumlah agent yang bekerja bersamaan diatur `IDNBOT_TEAM_PARALLEL`
+  (bawaan 3). Turunkan ke 1–2 di STB atau bila kuota API terbatas.
+- **Templat tim** (menu **Agent** → **🧩 Templat tim**) — tekan **Pasang
+  tim**. IDNBot membuat agent-agentnya sekaligus, lalu membuka grup chat
+  dengan pemimpinnya. Templat yang tersedia:
+  - **Tim Konten** (Riset → Tulis → Periksa)
+  - **Tim Riset & Analisis** (Cari → Hitung → Rangkum)
+  - **Tim Guru** (modul ajar → soal latihan → periksa)
+
+  Agent yang sudah ada dengan ID yang sama dipakai ulang dan tidak ditimpa.
+- **Agent sebagai berkas Markdown** — buka pengaturan agent → **⬇️ Ekspor
+  .md** untuk mengunduhnya. Untuk memasang agent dari berkas: **Agent baru**
+  → **📄 Impor dari berkas Markdown**. Formatnya:
+
+  ```markdown
+  ---
+  name: Ahli Pajak
+  emoji: 🧾
+  role: Menjawab soal pajak
+  memory: shared          # shared | private | off
+  tools: web_search       # kosong = semua tool
+  ---
+  Jawab singkat dan sebutkan dasar aturannya.
+  ```
 
 ## 6. Memori dan vault Obsidian
 

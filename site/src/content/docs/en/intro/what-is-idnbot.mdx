@@ -6,7 +6,7 @@ description: A personal AI assistant in one small program that you run yourself,
 import { Steps, LinkCard, CardGrid, Card } from '@astrojs/starlight/components';
 
 IDNBot is an AI assistant that lives on your device: a laptop, a spare
-set-top box, a Raspberry Pi, or a small VPS. You talk to it through Telegram,
+set-top box, an old Android phone, a Raspberry Pi, or a small VPS. You talk to it through Telegram,
 WhatsApp, or your browser. It remembers what matters to you, can be split into
 several agents with their own jobs, and always asks first before doing
 anything risky.
@@ -30,6 +30,25 @@ device, IDNBot asks first. You reply `setuju` (approve).
 
 **02:30** — While you sleep, IDNBot tidies its memory, updates the profiles
 of people you mentioned that day. The daily backup is made automatically too.
+
+## What can it do?
+
+IDNBot is a general-purpose assistant, not a tool for a single job. For
+example:
+
+- **Personal life** — reminders and schedules in plain words, agenda and email
+  summaries (through MCP), the weather, notes kept tidy in Obsidian.
+- **Office work** — reading PDFs and photos of documents, adding up receipts,
+  summarizing, drafting, translating.
+- **Research and learning** — long background missions that search and compare
+  on the web, then send a report.
+- **Families and small teams** — several users with their own roles, and
+  agents for specific needs, such as `@writer` or `@researcher`.
+- **Developers and automation** — GitHub tools, webhooks from other services,
+  and skills installed from GitHub.
+
+Special needs that not everyone has are built as separate **add-ons**, so the
+IDNBot core stays light for everyone.
 
 ## How it works
 
@@ -77,7 +96,7 @@ of people you mentioned that day. The daily backup is made automatically too.
 
 | | |
 |---|---|
-| **Systems** | Windows, Linux (amd64, arm64, armv7), macOS |
+| **Systems** | Windows, Linux (amd64, arm64, armv7), macOS, Android phone (Termux) |
 | **Size & RAM** | about 20 MB, about 20–30 MB RAM |
 | **Storage** | one `idnbot.db` file |
 | **Channels** | Telegram, WhatsApp Cloud API, dashboard, webhooks |
@@ -88,7 +107,7 @@ of people you mentioned that day. The daily backup is made automatically too.
 ## Where next?
 
 <CardGrid>
-	<LinkCard title="Install" description="Windows, Linux, a set-top box, or a VPS — about five minutes." href="../install/" />
+	<LinkCard title="Install" description="Windows, Linux, a set-top box, an Android phone, or a VPS — about five minutes." href="../install/" />
 	<LinkCard title="First setup" description="Telegram bot, owner, AI model, and spending cap." href="../setup/" />
 	<LinkCard title="Chatting" description="Useful commands, files, photos, and voice messages." href="../../use/chat/" />
 	<LinkCard title="Under the hood" description="Architecture, security, and how to develop it." href="../../inside/architecture/" />

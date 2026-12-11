@@ -3,6 +3,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -88,6 +89,18 @@ type Config struct {
 	// MaxSteps adalah batas pemanggilan model per task (total lintas
 	// Resume). Default 10.
 	MaxSteps int
+	// TeamParallel adalah jumlah agent yang boleh bekerja bersamaan saat
+	// pekerjaan dibagi (tool delegate). Default 3.
+	TeamParallel int
+	// Login dashboard dengan Google/GitHub (OAuth). Aktif bila Client ID dan
+	// Secret penyedianya diisi; LoginAllow (email atau nama pengguna GitHub)
+	// wajib diisi agar tidak sembarang akun bisa masuk. PublicURL adalah
+	// alamat dashboard dari luar (untuk alamat callback), mis.
+	// https://bot.contoh.id — kosong = dari alamat yang dibuka di peramban.
+	GoogleClientID, GoogleClientSecret string
+	GitHubClientID, GitHubClientSecret string
+	LoginAllow                         string
+	PublicURL                          string
 	// WebFetchEnabled mendaftarkan tool web_fetch (IDNBOT_WEB_FETCH=1).
 	// Setiap fetch tetap wajib approval pemilik (risiko menengah).
 	WebFetchEnabled bool
@@ -184,6 +197,7 @@ func Default() Config {
 		ComplexTaskCapIDR: 1500,
 		BackupDir:         "backups",
 		MaxSteps:          10,
+		TeamParallel:      3,
 		SkillsDir:         "skills",
 		VaultWriteFolder:  "IDNBot",
 		FilesDir:          "files",
@@ -309,6 +323,32 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("IDNBOT_MAX_STEPS tidak valid (1–100): %q", v)
 		}
 		cfg.MaxSteps = n
+	}
+	if v := os.Getenv("IDNBOT_TEAM_PARALLEL"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 8 {
+			return Config{}, fmt.Errorf("IDNBOT_TEAM_PARALLEL tidak valid (1–8): %q", v)
+		}
+		cfg.TeamParallel = n
+	}
+	cfg.GoogleClientID = strings.TrimSpace(os.Getenv("IDNBOT_GOOGLE_CLIENT_ID"))
+	cfg.GoogleClientSecret = strings.TrimSpace(os.Getenv("IDNBOT_GOOGLE_CLIENT_SECRET"))
+	cfg.GitHubClientID = strings.TrimSpace(os.Getenv("IDNBOT_GITHUB_CLIENT_ID"))
+	cfg.GitHubClientSecret = strings.TrimSpace(os.Getenv("IDNBOT_GITHUB_CLIENT_SECRET"))
+	cfg.LoginAllow = strings.TrimSpace(os.Getenv("IDNBOT_LOGIN_ALLOW"))
+	cfg.PublicURL = strings.TrimRight(strings.TrimSpace(os.Getenv("IDNBOT_PUBLIC_URL")), "/")
+	for _, p := range [][3]string{{"GOOGLE", cfg.GoogleClientID, cfg.GoogleClientSecret}, {"GITHUB", cfg.GitHubClientID, cfg.GitHubClientSecret}} {
+		if (p[1] == "") != (p[2] == "") {
+			return Config{}, fmt.Errorf("IDNBOT_%s_CLIENT_ID dan IDNBOT_%s_CLIENT_SECRET harus diisi berdua", p[0], p[0])
+		}
+	}
+	if (cfg.GoogleClientID != "" || cfg.GitHubClientID != "") && cfg.LoginAllow == "" {
+		return Config{}, fmt.Errorf("IDNBOT_LOGIN_ALLOW wajib diisi (email atau nama pengguna GitHub yang boleh masuk) bila login Google/GitHub aktif")
+	}
+	if cfg.PublicURL != "" {
+		if u, err := url.Parse(cfg.PublicURL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			return Config{}, fmt.Errorf("IDNBOT_PUBLIC_URL tidak valid (mis. https://bot.contoh.id): %q", cfg.PublicURL)
+		}
 	}
 	if v := os.Getenv("IDNBOT_WEB_FETCH"); v != "" {
 		cfg.WebFetchEnabled = v == "1"

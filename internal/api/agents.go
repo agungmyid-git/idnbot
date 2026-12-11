@@ -39,6 +39,27 @@ func (s *Server) registerAgentRoutes() {
 	s.mux.HandleFunc("GET /agents/{id}", s.limit(page(agentHTML)))
 	s.mux.HandleFunc("POST /api/v1/groups", s.limit(s.auth(s.handleSaveGroup)))
 	s.mux.HandleFunc("GET /api/v1/sessions/{id}/info", s.limit(s.auth(s.handleSessionInfo)))
+	s.mux.HandleFunc("GET /api/v1/team/board", s.limit(s.auth(s.handleTeamBoard)))
+	s.registerTeamRoutes()
+}
+
+// handleTeamBoard menampilkan papan tim: pekerjaan yang dibagikan antar
+// agent (ask_agent/delegate) beserta status tiap bagian.
+func (s *Server) handleTeamBoard(w http.ResponseWriter, r *http.Request) {
+	list, err := s.store.TeamBoard(20)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal membaca papan tim", "")
+		return
+	}
+	active := 0
+	for _, wk := range list {
+		for _, p := range wk.Parts {
+			if !store.IsTerminal(p.State) {
+				active++
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"work": list, "active": active})
 }
 
 // handleSaveGroup membuat (id kosong) atau mengubah grup chat: judul dan
@@ -48,6 +69,7 @@ func (s *Server) handleSaveGroup(w http.ResponseWriter, r *http.Request) {
 		ID      string   `json:"id"`
 		Title   string   `json:"title"`
 		Members []string `json:"members"`
+		Lead    string   `json:"lead"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
@@ -74,7 +96,11 @@ func (s *Server) handleSaveGroup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "NOT_FOUND", "grup tidak ditemukan", "")
 		return
 	}
-	info := store.SessionInfo{ID: req.ID, Kind: "group", AgentID: members[0], Members: members, Title: req.Title}
+	if req.Lead != "" && !containsStr(members, req.Lead) {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "pemimpin grup harus salah satu anggota", "")
+		return
+	}
+	info := store.SessionInfo{ID: req.ID, Kind: "group", AgentID: members[0], Members: members, Title: req.Title, Lead: req.Lead}
 	if err := s.store.ConfigureSession(info, "dashboard"); err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan grup", "")
 		return
@@ -146,49 +172,14 @@ func (s *Server) handleSaveAgent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
 		return
 	}
-	a.Name, a.Emoji, a.Role = strings.TrimSpace(a.Name), strings.TrimSpace(a.Emoji), strings.TrimSpace(a.Role)
-	a.Instructions, a.Model = strings.TrimSpace(a.Instructions), strings.TrimSpace(a.Model)
-	a.Skills, a.Tools = cleanNames(a.Skills), cleanNames(a.Tools)
 	bad := func(msg string) { writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", msg, "") }
-	switch {
-	case a.Name == "" || utf8.RuneCountInString(a.Name) > 40:
-		bad("nama agent wajib diisi (maks 40 karakter)")
+	if msg := s.cleanAgent(&a); msg != "" {
+		bad(msg)
 		return
-	case utf8.RuneCountInString(a.Emoji) > 4:
-		bad("ikon cukup satu emoji")
-		return
-	case utf8.RuneCountInString(a.Role) > 200:
-		bad("peran maksimal 200 karakter")
-		return
-	case utf8.RuneCountInString(a.Instructions) > 4000:
-		bad("instruksi maksimal 4000 karakter")
-		return
-	case a.MemoryMode != store.MemoryShared && a.MemoryMode != store.MemoryPrivate && a.MemoryMode != store.MemoryOff:
-		bad("mode memori tidak dikenal")
-		return
-	case a.MonthlyCapIDR < 0 || a.MonthlyCapIDR > 100_000_000:
-		bad("plafon bulanan tidak wajar")
-		return
-	case a.Model != "" && !strings.Contains(a.Model, "/"):
-		bad("model harus berbentuk penyedia/model")
-		return
-	}
-	for _, t := range a.Tools {
-		if !s.knownTool(t) {
-			bad("tool tidak dikenal: " + t)
-			return
-		}
 	}
 	isNew := a.ID == ""
 	if isNew {
-		a.ID = agentSlug(a.Name)
-		base := a.ID
-		for i := 2; ; i++ {
-			if _, err := s.store.GetAgent(a.ID); errors.Is(err, sql.ErrNoRows) {
-				break
-			}
-			a.ID = base + "-" + itoa(i)
-		}
+		a.ID = s.freeAgentID(agentSlug(a.Name))
 	} else if !agentIDRe.MatchString(a.ID) {
 		bad("ID agent tidak valid")
 		return
@@ -210,6 +201,47 @@ func (s *Server) handleSaveAgent(w http.ResponseWriter, r *http.Request) {
 	s.store.AddAuditEntry("owner", action, a.ID, "saved", "")
 	saved, _ := s.store.GetAgent(a.ID)
 	writeJSON(w, http.StatusOK, map[string]any{"agent": saved})
+}
+
+// cleanAgent merapikan isian agent dan mengembalikan pesan galat bila tidak
+// valid ("" = valid). Dipakai saat menyimpan dan mengimpor agent.
+func (s *Server) cleanAgent(a *store.Agent) string {
+	a.Name, a.Emoji, a.Role = strings.TrimSpace(a.Name), strings.TrimSpace(a.Emoji), strings.TrimSpace(a.Role)
+	a.Instructions, a.Model = strings.TrimSpace(a.Instructions), strings.TrimSpace(a.Model)
+	a.Skills, a.Tools = cleanNames(a.Skills), cleanNames(a.Tools)
+	switch {
+	case a.Name == "" || utf8.RuneCountInString(a.Name) > 40:
+		return "nama agent wajib diisi (maks 40 karakter)"
+	case utf8.RuneCountInString(a.Emoji) > 4:
+		return "ikon cukup satu emoji"
+	case utf8.RuneCountInString(a.Role) > 200:
+		return "peran maksimal 200 karakter"
+	case utf8.RuneCountInString(a.Instructions) > 4000:
+		return "instruksi maksimal 4000 karakter"
+	case a.MemoryMode != store.MemoryShared && a.MemoryMode != store.MemoryPrivate && a.MemoryMode != store.MemoryOff:
+		return "mode memori tidak dikenal"
+	case a.MonthlyCapIDR < 0 || a.MonthlyCapIDR > 100_000_000:
+		return "plafon bulanan tidak wajar"
+	case a.Model != "" && !strings.Contains(a.Model, "/"):
+		return "model harus berbentuk penyedia/model"
+	}
+	for _, t := range a.Tools {
+		if !s.knownTool(t) {
+			return "tool tidak dikenal: " + t
+		}
+	}
+	return ""
+}
+
+// freeAgentID mengembalikan base, atau base-2, base-3, … yang belum dipakai.
+func (s *Server) freeAgentID(base string) string {
+	id := base
+	for i := 2; ; i++ {
+		if _, err := s.store.GetAgent(id); errors.Is(err, sql.ErrNoRows) {
+			return id
+		}
+		id = base + "-" + itoa(i)
+	}
 }
 
 func itoa(i int) string {

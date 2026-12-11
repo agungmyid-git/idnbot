@@ -18,6 +18,11 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy` (kamera, mikrofon, lokasi dimatikan).
 - **Batas permintaan** per alamat (2/detik, cadangan 120).
+- **Hanya `localhost`:** permintaan langsung ke port IDNBot dengan nama host
+  lain ditolak (mencegah *DNS rebinding*), begitu pula permintaan yang mengubah
+  sesuatu bila browser melaporkan asalnya dari situs lain (mencegah CSRF).
+  Tanpa ini, situs jahat yang dibuka di komputer yang sama bisa mengisi halaman
+  setup sebelum setup selesai (diperbaiki di v0.61.1).
 
 ## Rahasia
 - API key, token bot, token GitHub, dan rahasia lain di berkas konfigurasi
@@ -60,4 +65,6 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
 - Tool vault tidak bisa menghapus catatan.
 
 ## Melaporkan masalah keamanan
-Laporkan langsung ke pemilik repositori (jangan lewat issue publik).
+Jangan lewat issue publik. Laporkan secara pribadi lewat
+[Security → Report a vulnerability](https://github.com/agungmyid-git/idnbot/security/advisories/new);
+cara lengkapnya di [SECURITY.md](../SECURITY.md).

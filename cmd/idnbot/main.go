@@ -47,6 +47,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/netx"
+	"github.com/agungmyid-git/idnbot/internal/oauth"
 	"github.com/agungmyid-git/idnbot/internal/observability"
 	"github.com/agungmyid-git/idnbot/internal/report"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
@@ -526,6 +527,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		loop.SetVault(vlt)
 	}
 	loop.SetMaxSteps(cfg.MaxSteps)
+	loop.SetTeamParallel(cfg.TeamParallel)
 	loop.SetGuestCap(cfg.GuestCapIDR)
 	// Foto & PDF pindaian dari Telegram/dashboard dilihat model yang mendukung gambar.
 	loop.SetImages(func(ref string) ([]gateway.Image, error) {
@@ -537,6 +539,15 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		return out, err
 	})
 	if err := agent.RegisterAskAgent(toolReg, loop); err != nil {
+		return err
+	}
+	if err := agent.RegisterDelegate(toolReg, loop); err != nil {
+		return err
+	}
+	if err := agent.RegisterHandoff(toolReg, loop); err != nil {
+		return err
+	}
+	if err := agent.RegisterMessageAgent(toolReg, loop); err != nil {
 		return err
 	}
 	// Misi: tujuan besar dikerjakan langkah demi langkah di latar.
@@ -748,6 +759,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 			return errors.Join(errs...)
 		}
 		sch.Notify = notify
+		loop.Notify = notify
 		missions.Notify = notify
 		tidier.Notify = notify
 		hookNotify = notify
@@ -758,6 +770,11 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 				log.Warn("gagal mengirim alert biaya", "error", err)
 			}
 		}
+	}
+	// Kotak pesan antar agent: lanjutkan pesan yang tertunda saat IDNBot
+	// berhenti (setelah Notify terpasang agar balasannya bisa dikabarkan).
+	if n := loop.ResumeMail(); n > 0 {
+		log.Info("kotak pesan antar agent dilanjutkan", "jumlah", n)
 	}
 
 	// Pembaruan otomatis dari GitHub Releases: periksa berkala, kabari
@@ -799,6 +816,18 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 
 	apiServer := api.New(st, loop, toolReg, mem, cfg.AuthToken, cfg.BackupDir, log)
+	if logins := oauthProviders(cfg); len(logins) > 0 {
+		if cfg.AuthToken == "" {
+			log.Warn("login Google/GitHub diabaikan: dashboard belum memakai token (selesaikan setup dulu)")
+		} else {
+			apiServer.SetOAuth(logins, oauth.ParseAllow(cfg.LoginAllow), cfg.PublicURL)
+			names := []string{}
+			for _, p := range logins {
+				names = append(names, p.Label)
+			}
+			log.Info("login dashboard dengan akun aktif", "penyedia", names, "public_url", cfg.PublicURL)
+		}
+	}
 	apiServer.SetSkills(currentSkills(), func() []skills.Rejected {
 		skillMu.Lock()
 		defer skillMu.Unlock()
@@ -891,7 +920,7 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 		apiHandler.ServeHTTP(w, r)
 	}))
 	srv := &http.Server{
-		Handler:      i18n.Middleware(auth.SecurityHeaders(top)),
+		Handler:      i18n.Middleware(auth.SecurityHeaders(auth.LocalOnly(top))),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 120 * time.Second,
 	}
@@ -1140,4 +1169,16 @@ func markNotified(path, ver string) bool {
 	b, _ := json.Marshal(st)
 	os.WriteFile(path, b, 0o600)
 	return true
+}
+
+// oauthProviders mengembalikan penyedia login dashboard yang diatur.
+func oauthProviders(cfg config.Config) []*oauth.Provider {
+	var out []*oauth.Provider
+	if cfg.GoogleClientID != "" {
+		out = append(out, oauth.Google(cfg.GoogleClientID, cfg.GoogleClientSecret))
+	}
+	if cfg.GitHubClientID != "" {
+		out = append(out, oauth.GitHub(cfg.GitHubClientID, cfg.GitHubClientSecret))
+	}
+	return out
 }
