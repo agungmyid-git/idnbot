@@ -1,0 +1,95 @@
+---
+title: What is IDNBot?
+description: A personal AI assistant in one small program that you run yourself, on your own device.
+---
+
+import { Steps, LinkCard, CardGrid, Card } from '@astrojs/starlight/components';
+
+IDNBot is an AI assistant that lives on your device: a laptop, a spare
+set-top box, a Raspberry Pi, or a small VPS. You talk to it through Telegram,
+WhatsApp, or your browser. It remembers what matters to you, can be split into
+several agents with their own jobs, and always asks first before doing
+anything risky.
+
+The name stands for *My Independent Bot*: a bot that stands on its own, with
+no account on anyone's service.
+
+## A day with IDNBot
+
+**06:00** — A schedule you created in plain words ("every weekday at 6,
+summarize my agenda") runs. The agenda summary arrives in Telegram.
+
+**10:30** — You photograph an office receipt and send it to the bot. IDNBot
+reads it and adds up the total.
+
+**14:00** — You write *"do this in the background: compare 5 home internet
+plans in Bogor"*. A **mission** starts; its report arrives an hour later.
+
+**16:45** — An agent wants to open a web page. Because that leaves your
+device, IDNBot asks first. You reply `setuju` (approve).
+
+**02:30** — While you sleep, IDNBot tidies its memory, updates the profiles
+of people you mentioned that day. The daily backup is made automatically too.
+
+## How it works
+
+<Steps>
+
+1. **A message comes in** from Telegram, WhatsApp, the dashboard, or a
+   webhook.
+
+2. **An agent is picked.** The main agent answers, unless you call another
+   one with `@name`.
+
+3. **Context is gathered**: relevant memories, linked Obsidian notes, and
+   skills that match your request.
+
+4. **A model is picked by how heavy the task is.** A short greeting uses a
+   cheap model, analysis uses a strong one. If the first model fails, a
+   fallback takes over.
+
+5. **Tools run.** Safe ones run right away; risky ones wait for your answer.
+
+6. **The reply is sent**, the cost is recorded per model and per agent, and
+   the monthly cap is checked.
+
+</Steps>
+
+## Three principles
+
+<CardGrid>
+	<Card title="Yours alone" icon="laptop">
+		One program, one SQLite database, one folder. No telemetry and no
+		central server. Data only goes to the model provider you choose, and
+		secrets are masked first.
+	</Card>
+	<Card title="Frugal" icon="star">
+		About 20 MB on disk and 20–30 MB of RAM. Model costs are capped per
+		month, per agent, and per task. With Ollama it can be entirely free.
+	</Card>
+	<Card title="Asks first" icon="approve-check">
+		Reading the web, writing to your notes, creating GitHub issues, and
+		untrusted MCP tools always wait for approval.
+	</Card>
+</CardGrid>
+
+## Quick specs
+
+| | |
+|---|---|
+| **Systems** | Windows, Linux (amd64, arm64, armv7), macOS |
+| **Size & RAM** | about 20 MB, about 20–30 MB RAM |
+| **Storage** | one `idnbot.db` file |
+| **Channels** | Telegram, WhatsApp Cloud API, dashboard, webhooks |
+| **Models** | Claude, OpenAI, Gemini, DeepSeek, Groq, OpenRouter, Vikey, Ollama |
+| **Languages** | Indonesian and English |
+| **Needs no** | Docker, Node.js, Python, public IP |
+
+## Where next?
+
+<CardGrid>
+	<LinkCard title="Install" description="Windows, Linux, a set-top box, or a VPS — about five minutes." href="../install/" />
+	<LinkCard title="First setup" description="Telegram bot, owner, AI model, and spending cap." href="../setup/" />
+	<LinkCard title="Chatting" description="Useful commands, files, photos, and voice messages." href="../../use/chat/" />
+	<LinkCard title="Under the hood" description="Architecture, security, and how to develop it." href="../../inside/architecture/" />
+</CardGrid>

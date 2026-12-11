@@ -18,8 +18,8 @@ const fileSlug = new Map();
 for (const g of groups)
 	for (const p of g.pages)
 		for (const loc of locales) if (p.src?.[loc] && !p.src[loc].h) fileSlug.set(p.src[loc].file, p.slug);
-fileSlug.set('docs/PANDUAN.md', 'docs/start/what-is-idnbot');
-fileSlug.set('docs/GUIDE.md', 'docs/start/what-is-idnbot');
+fileSlug.set('docs/PANDUAN.md', 'intro/what-is-idnbot');
+fileSlug.set('docs/GUIDE.md', 'intro/what-is-idnbot');
 
 const headingRe = /^(#{1,6})\s+(.*)$/;
 
@@ -132,7 +132,7 @@ for (const g of groups) {
 		if (!page.src) {
 			for (const loc of locales) {
 				const f = path.join(contentDir, loc, page.slug + '.md');
-				if (!existsSync(f)) throw new Error(`halaman tulis-tangan belum ada: ${path.relative(site, f)}`);
+				if (!existsSync(f) && !existsSync(f + 'x')) throw new Error(`halaman tulis-tangan belum ada: ${path.relative(site, f)}`);
 			}
 			continue;
 		}
@@ -164,18 +164,19 @@ console.log(`sync-docs: ${generated.length} halaman dibuat dari docs/`);
 // seperti situs dokumentasi lain yang menyediakannya.
 {
 	const base = (process.env.SITE_URL || '').replace(/\/$/, '') + (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
-	const strip = (t) => t.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<!--[\s\S]*?-->\n*/g, '').trim();
+	const strip = (t) => t.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^import .*\n/gm, '').replace(/<!--[\s\S]*?-->\n*/g, '').trim();
 	const list = [];
 	const full = [];
 	for (const loc of locales) {
 		for (const g of groups) {
 			list.push('', `## ${g.label[loc]}${loc === 'en' ? ' (English)' : ''}`, '');
 			for (const p of g.pages) {
-				const own = path.join(contentDir, loc, p.slug + '.md');
-				const f = existsSync(own) ? own : path.join(contentDir, 'id', p.slug + '.md');
+				const find = (l) => [p.slug + '.md', p.slug + '.mdx'].map((n) => path.join(contentDir, l, n)).find(existsSync);
+				const own = find(loc);
+				const f = own ?? find('id');
 				const url = `${base}${loc}/${p.slug}/`;
 				list.push(`- [${p.title[loc]}](${url})`);
-				if (loc === 'en' && !existsSync(own)) continue; // sama dengan versi Indonesia
+				if (loc === 'en' && !own) continue; // sama dengan versi Indonesia
 				full.push(`# ${p.title[loc]}\n\nSumber / source: ${url}\n\n${strip(readFileSync(f, 'utf8'))}\n`);
 			}
 		}

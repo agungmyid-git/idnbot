@@ -1,0 +1,96 @@
+---
+title: Apa itu IDNBot?
+description: Asisten AI pribadi dalam satu program kecil yang kamu jalankan sendiri, di perangkatmu sendiri.
+---
+
+import { Steps, LinkCard, CardGrid, Card } from '@astrojs/starlight/components';
+
+IDNBot adalah asisten AI yang tinggal di perangkatmu: laptop, STB bekas,
+Raspberry Pi, atau VPS kecil. Kamu mengobrol dengannya lewat Telegram,
+WhatsApp, atau browser. Ia mengingat apa yang penting bagimu, bisa dibagi
+menjadi beberapa agent dengan tugas masing-masing, dan selalu bertanya dulu
+sebelum melakukan sesuatu yang berisiko.
+
+Namanya singkatan dari *My Independent Bot*: bot yang berdiri sendiri, tanpa
+akun di layanan siapa pun.
+
+## Sehari bersama IDNBot
+
+**06.00** — Jadwal yang kamu buat dengan kalimat biasa ("tiap hari kerja jam 6
+ringkas agendaku") berjalan. Ringkasan agenda masuk ke Telegram.
+
+**10.30** — Kamu memotret struk belanja kantor dan mengirimnya ke bot.
+IDNBot membaca isinya dan menjumlahkan totalnya.
+
+**14.00** — Kamu menulis *"kerjakan di latar: bandingkan 5 paket internet
+rumah di Bogor"*. Sebuah **misi** berjalan; laporannya datang satu jam
+kemudian.
+
+**16.45** — Agent ingin membuka sebuah halaman web. Karena itu keluar dari
+perangkatmu, IDNBot bertanya dulu. Kamu membalas `setuju`.
+
+**02.30** — Saat kamu tidur, IDNBot merapikan memori, memperbarui profil
+orang yang kamu sebut hari itu. Cadangan harian juga dibuat otomatis.
+
+## Cara kerjanya
+
+<Steps>
+
+1. **Pesan masuk** dari Telegram, WhatsApp, dashboard, atau webhook.
+
+2. **Agent dipilih.** Agent utama menjawab, kecuali kamu memanggil agent lain
+   dengan `@nama`.
+
+3. **Konteks dikumpulkan**: memori yang relevan, catatan Obsidian yang
+   terhubung, dan skill yang cocok dengan permintaanmu.
+
+4. **Model dipilih menurut berat tugas.** Sapaan singkat memakai model murah,
+   analisis memakai model kuat. Bila model pertama gagal, model cadangan
+   mengambil alih.
+
+5. **Tool dijalankan.** Yang aman langsung jalan; yang berisiko menunggu
+   jawabanmu.
+
+6. **Balasan dikirim**, biaya dicatat per model dan per agent, dan plafon
+   bulanan dicek.
+
+</Steps>
+
+## Tiga pegangan
+
+<CardGrid>
+	<Card title="Milikmu sendiri" icon="laptop">
+		Satu program, satu database SQLite, satu folder. Tanpa telemetri dan
+		tanpa server pusat. Data hanya keluar ke penyedia model yang kamu pilih,
+		dan rahasia disamarkan dulu.
+	</Card>
+	<Card title="Hemat" icon="star">
+		±20 MB di disk, ±20–30 MB RAM. Biaya model dibatasi plafon rupiah per
+		bulan, per agent, dan per tugas. Dengan Ollama, bisa gratis sepenuhnya.
+	</Card>
+	<Card title="Minta izin dulu" icon="approve-check">
+		Membaca web, menulis ke catatanmu, membuat issue GitHub, dan tool MCP
+		yang belum dipercaya selalu menunggu persetujuan.
+	</Card>
+</CardGrid>
+
+## Spesifikasi singkat
+
+| | |
+|---|---|
+| **Sistem** | Windows, Linux (amd64, arm64, armv7), macOS |
+| **Ukuran & RAM** | ±20 MB, ±20–30 MB RAM |
+| **Penyimpanan** | satu berkas `idnbot.db` |
+| **Kanal** | Telegram, WhatsApp Cloud API, dashboard, webhook |
+| **Model** | Claude, OpenAI, Gemini, DeepSeek, Groq, OpenRouter, Vikey, Ollama |
+| **Bahasa** | Indonesia dan Inggris |
+| **Tidak butuh** | Docker, Node.js, Python, IP publik |
+
+## Lanjut ke mana?
+
+<CardGrid>
+	<LinkCard title="Pasang" description="Windows, Linux, STB, atau VPS — sekitar lima menit." href="../install/" />
+	<LinkCard title="Setup pertama" description="Bot Telegram, pemilik, model AI, dan plafon biaya." href="../setup/" />
+	<LinkCard title="Ngobrol" description="Perintah yang berguna, berkas, foto, dan pesan suara." href="../../use/chat/" />
+	<LinkCard title="Di balik layar" description="Arsitektur, keamanan, dan cara mengembangkannya." href="../../inside/architecture/" />
+</CardGrid>

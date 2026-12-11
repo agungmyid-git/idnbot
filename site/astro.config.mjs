@@ -1,11 +1,13 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { sidebar } from './docs-map.mjs';
+import starlightSidebarTopics from 'starlight-sidebar-topics';
+import { sidebarTopics } from './docs-map.mjs';
 
-// Situs dokumentasi IDNBot (Astro Starlight).
-// Urutan sidebar dan asal halaman diatur di docs-map.mjs. Sebagian besar
-// halaman dibuat dari folder docs/ oleh scripts/sync-docs.mjs.
+// Situs dokumentasi IDNBot (Astro Starlight dengan tampilan sendiri).
+// Menu: tab topik di header (docs-map.mjs → starlight-sidebar-topics),
+// setiap tab punya sidebarnya sendiri. Sebagian besar halaman dibuat dari
+// folder docs/ oleh scripts/sync-docs.mjs. Beranda: src/pages/{id,en}/.
 // Untuk GitHub Pages: SITE_URL dan BASE_PATH diisi oleh workflow.
 export default defineConfig({
 	site: process.env.SITE_URL || undefined,
@@ -26,8 +28,26 @@ export default defineConfig({
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/agungmyid-git/idnbot' },
 			],
-			customCss: ['./src/styles/custom.css'],
-			sidebar: sidebar(),
+			customCss: [
+				'@fontsource-variable/plus-jakarta-sans',
+				'@fontsource-variable/jetbrains-mono',
+				'./src/styles/theme.css',
+			],
+			expressiveCode: {
+				themes: ['github-dark-dimmed', 'github-light'],
+				styleOverrides: {
+					borderRadius: '0.75rem',
+					codeFontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
+					uiFontFamily: "'Plus Jakarta Sans Variable', system-ui, sans-serif",
+				},
+			},
+			components: {
+				Header: './src/components/Header.astro',
+				Sidebar: './src/components/Sidebar.astro',
+				PageTitle: './src/components/PageTitle.astro',
+				Footer: './src/components/Footer.astro',
+			},
+			plugins: [starlightSidebarTopics(sidebarTopics())],
 		}),
 	],
 });

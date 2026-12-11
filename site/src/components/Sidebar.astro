@@ -1,0 +1,57 @@
+---
+// Sidebar: di layar kecil daftar topik tampil di atas (di layar lebar,
+// topik ada sebagai tab di header).
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+const topics = Astro.locals.starlightSidebarTopics?.topics ?? [];
+---
+
+{
+	topics.length > 0 && (
+		<ul class="idn-mobile-topics">
+			{topics.map((t) => (
+				<li>
+					<a href={t.link} class:list={{ current: t.isCurrent }}>
+						{t.icon && <Icon name={t.icon as any} size="1rem" />}
+						{t.label}
+					</a>
+				</li>
+			))}
+		</ul>
+	)
+}
+<Default><slot /></Default>
+
+<style>
+	.idn-mobile-topics {
+		list-style: none;
+		padding: 0;
+		margin: 0 0 1rem;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.4rem;
+	}
+	@media (min-width: 50rem) {
+		.idn-mobile-topics {
+			display: none;
+		}
+	}
+	.idn-mobile-topics a {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.55rem 0.7rem;
+		border-radius: 0.6rem;
+		border: 1px solid var(--sl-color-gray-5);
+		font-weight: 600;
+		font-size: 0.9rem;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+	.idn-mobile-topics a.current {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-white);
+		background: var(--sl-color-accent-low);
+	}
+</style>
