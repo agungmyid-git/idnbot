@@ -24,11 +24,6 @@ atau penyedia AI. Di dalam Debian keduanya tersedia.
 | RAM | IDNBot sendiri hanya ±30 MB. Di HP dengan RAM 2 GB atau kurang, Android lebih cepat menutup Termux — tutup aplikasi lain. |
 | Lainnya | Charger (HP menyala terus), Wi-Fi, token bot Telegram, dan kunci API model AI. |
 
-> **Sudah menjalankan IDNBot di tempat lain (mis. STB)?** IDNBot di HP adalah
-> IDNBot kedua yang terpisah, dengan data sendiri. Pakai **bot Telegram
-> sendiri** (token baru dari @BotFather). Dua IDNBot dengan satu token saling
-> berebut pesan.
-
 ## 1. Pasang Termux
 
 Unduh dari [F-Droid](https://f-droid.org/packages/com.termux/) atau dari
@@ -196,5 +191,5 @@ cadangan dulu bila masih diperlukan.
 | `prosesor … belum didukung` | HP ini bukan ARM/x86_64; IDNBot belum bisa berjalan di sana. |
 | IDNBot mati sendiri saat layar mati | Periksa setelan baterai, wake lock, kunci di aplikasi terbaru, dan (Android 12+) phantom process killer. |
 | `IDNBot belum menjawab setelah 60 detik` | `sh ~/idnbot-android.sh log` untuk melihat sebabnya. HP lambat kadang butuh lebih lama — cek lagi dengan `status`. |
-| Telegram tidak membalas | Pastikan IDNBot dijalankan lewat skrip ini (di dalam Debian), bukan langsung di Termux. Pastikan juga tidak ada IDNBot lain yang memakai token bot yang sama. |
+| Telegram tidak membalas | Pastikan IDNBot dijalankan lewat skrip ini (di dalam Debian), bukan langsung di Termux. |
 | Jam jadwal meleset | Skrip memakai zona waktu HP; periksa Setelan → Tanggal & waktu. |

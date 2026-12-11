@@ -511,25 +511,6 @@ export const topics = [
 						}
 					},
 					{
-						slug: 'host/android',
-						title: {
-							id: 'HP Android (Termux)',
-							en: 'Android phone (Termux)'
-						},
-						description: {
-							id: 'Menjalankan IDNBot di HP Android lama lewat Termux dan Debian, tanpa root.',
-							en: 'Run IDNBot on an old Android phone through Termux and Debian, no root needed.'
-						},
-						src: {
-							id: {
-								file: 'docs/ANDROID.md'
-							},
-							en: {
-								file: 'docs/en/ANDROID.md'
-							}
-						}
-					},
-					{
 						slug: 'host/runbook',
 						title: {
 							id: 'Runbook operasi',
