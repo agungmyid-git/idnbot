@@ -599,7 +599,7 @@ func withoutTool(defs []gateway.ToolDef, name string) []gateway.ToolDef {
 // delegateAllows: saat menjawab agent lain hanya tool berisiko rendah, dan
 // tidak boleh bertanya balik (mencegah putaran tanpa akhir).
 func (l *Loop) delegateAllows(name string) bool {
-	if name == AskAgentTool || name == DelegateTool || name == MissionStartTool {
+	if name == AskAgentTool || name == DelegateTool || name == HandoffTool || name == MissionStartTool {
 		return false
 	}
 	t, err := l.toolReg.Get(name)

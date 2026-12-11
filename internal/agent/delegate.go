@@ -125,6 +125,13 @@ func (t delegateTool) Execute(ctx context.Context, args map[string]any) (string,
 		return "", fmt.Errorf("terlalu banyak bagian (%d) — maks %d per panggilan", len(raw), maxDelegatesPerCall)
 	}
 	caller := l.profileFor(parentID)
+	// Di grup berpemimpin, pekerjaan hanya dibagi ke anggota grup.
+	var group *store.SessionInfo
+	if task, err := l.store.GetTask(parentID); err == nil {
+		if info := l.store.GetSessionInfo(task.SessionID); info.Kind == "group" && info.Lead != "" {
+			group = &info
+		}
+	}
 	parts := make([]*part, 0, len(raw))
 	for i, r := range raw {
 		m, _ := r.(map[string]any)
@@ -143,6 +150,9 @@ func (t delegateTool) Execute(ctx context.Context, args map[string]any) (string,
 		}
 		if a.ID == caller.ID {
 			return "", fmt.Errorf("bagian %d: tidak bisa mendelegasikan ke diri sendiri — kerjakan sendiri atau pilih agent lain", i+1)
+		}
+		if group != nil && !group.IsMember(a.ID) {
+			return "", fmt.Errorf("bagian %d: %s bukan anggota grup ini — pilih dari: %s", i+1, a.Name, strings.Join(group.Members, ", "))
 		}
 		parts = append(parts, &part{agent: a, task: task})
 	}

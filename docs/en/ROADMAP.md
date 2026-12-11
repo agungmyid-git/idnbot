@@ -84,9 +84,9 @@ IDNBot stays one Go program and one SQLite file.
 |---|---|---|
 | 1 | Split work in parallel across agents (`delegate`) + concurrency limit | ✅ v0.60.0 |
 | 2 | Team board: who works on what, status, results | ✅ v0.60.0 |
-| 3 | Hand a conversation over to another agent (`handoff`) | ⏳ next |
-| 4 | Groups with a lead: `@name` goes straight to members with no model call, otherwise the lead splits the work | ⏳ |
-| 5 | Agent-to-agent mailbox (async, replies return to the sender) | ⏳ |
+| 3 | Hand a conversation over to another agent (`handoff`) | ✅ v0.61.0 |
+| 4 | Groups with a lead: `@name` goes straight to members with no model call, otherwise the lead splits the work | ✅ v0.61.0 |
+| 5 | Agent-to-agent mailbox (async, replies return to the sender) | ⏳ next |
 | 6 | One-click team templates (e.g. Research → Write → Review) + agents as Markdown files | ⏳ |
 | 7 | Dashboard sign-in with Google/GitHub (OAuth) | ⏳ |
 

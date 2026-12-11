@@ -597,6 +597,9 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	if err := agent.RegisterDelegate(toolReg, loop); err != nil {
 		return err
 	}
+	if err := agent.RegisterHandoff(toolReg, loop); err != nil {
+		return err
+	}
 	// Misi: tujuan besar dikerjakan langkah demi langkah di latar.
 	missions := mission.New(st, loop, log)
 	// Perapian memori tiap malam (profil orang + gabung memori dobel).

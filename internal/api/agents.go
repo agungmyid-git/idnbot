@@ -68,6 +68,7 @@ func (s *Server) handleSaveGroup(w http.ResponseWriter, r *http.Request) {
 		ID      string   `json:"id"`
 		Title   string   `json:"title"`
 		Members []string `json:"members"`
+		Lead    string   `json:"lead"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "VALIDATION_FAILED", "badan JSON tidak valid", "")
@@ -94,7 +95,11 @@ func (s *Server) handleSaveGroup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "NOT_FOUND", "grup tidak ditemukan", "")
 		return
 	}
-	info := store.SessionInfo{ID: req.ID, Kind: "group", AgentID: members[0], Members: members, Title: req.Title}
+	if req.Lead != "" && !containsStr(members, req.Lead) {
+		writeError(w, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "pemimpin grup harus salah satu anggota", "")
+		return
+	}
+	info := store.SessionInfo{ID: req.ID, Kind: "group", AgentID: members[0], Members: members, Title: req.Title, Lead: req.Lead}
 	if err := s.store.ConfigureSession(info, "dashboard"); err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan grup", "")
 		return

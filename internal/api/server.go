@@ -454,9 +454,22 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 			if task, err := s.store.GetTask(taskID); err == nil && task.State == store.StateCompleted {
 				s.store.AddAgentMessage("msg_"+newID(), sessionID, agentIDs[i], task.Result)
 			}
+			s.runHandoff(sessionID, taskID)
 		}
 	}()
 	writeJSON(w, http.StatusAccepted, chatResponse{SessionID: req.SessionID, TaskID: taskIDs[0], State: "queued", TaskIDs: taskIDs, Agents: agentIDs})
+}
+
+// runHandoff menjalankan serah-terima (bila agent menyerahkan percakapan)
+// dan menyimpan jawaban agent penerima di percakapan.
+func (s *Server) runHandoff(sessionID, taskID string) {
+	next, agentID, _ := s.loop.RunHandoff(context.Background(), taskID)
+	if next == "" {
+		return
+	}
+	if t, err := s.store.GetTask(next); err == nil && t.State == store.StateCompleted {
+		s.store.AddAgentMessage("msg_"+newID(), sessionID, agentID, t.Result)
+	}
 }
 
 // responders menentukan agent yang menjawab pesan di sebuah sesi.
@@ -476,6 +489,13 @@ func (s *Server) responders(sessionID, message string) ([]store.Agent, error) {
 	ids := []string{info.AgentID}
 	if info.Kind == "group" {
 		ids = info.Members
+		// Grup berpemimpin: tanpa @sebutan hanya pemimpin yang menjawab (ia
+		// boleh membagi kerja ke anggota); @semua memanggil semua anggota.
+		if info.Lead != "" && !store.MentionsEveryone(message) {
+			if a, ok := byID[info.Lead]; ok && a.Enabled {
+				ids = []string{info.Lead}
+			}
+		}
 	}
 	var out []store.Agent
 	for _, id := range ids {
@@ -514,7 +534,18 @@ func (s *Server) handleGetTask(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"task": task, "steps": steps, "cost_idr": cost, "costs": costs,
 		"source": store.TaskSource(task.SessionID, s.store.TaskUser(task.ID)), "agent_id": s.store.TaskAgent(task.ID),
+		"handoff": handoffView(s.store, task.ID),
 	})
+}
+
+// handoffView menunjuk tugas lanjutan serah-terima (nil bila tidak ada),
+// agar Chat bisa menampilkan jawaban agent penerima.
+func handoffView(st *store.Store, taskID string) map[string]string {
+	next, agentID := st.HandoffOf(taskID)
+	if next == "" {
+		return nil
+	}
+	return map[string]string{"task_id": next, "agent_id": agentID}
 }
 
 func (s *Server) handleCancelTask(w http.ResponseWriter, r *http.Request) {
@@ -585,7 +616,16 @@ func (s *Server) handleDecideApproval(w http.ResponseWriter, r *http.Request) {
 	s.store.AddAuditEntry("owner", "approval:decide", id, req.Decision, appr.TaskID)
 	// Async (G5): resume berjalan di latar.
 	taskID := appr.TaskID
-	go s.loop.Resume(context.Background(), taskID)
+	go func() {
+		_, _ = s.loop.Resume(context.Background(), taskID)
+		if next, _ := s.store.HandoffOf(taskID); next != "" {
+			t, err := s.store.GetTask(taskID)
+			if err == nil && t.State == store.StateCompleted {
+				s.store.AddAgentMessage("msg_"+newID(), t.SessionID, s.store.TaskAgent(taskID), t.Result)
+				s.runHandoff(t.SessionID, taskID)
+			}
+		}
+	}()
 	task, _ := s.store.GetTask(taskID)
 	writeJSON(w, http.StatusAccepted, map[string]any{"approval_id": id, "decision": req.Decision, "task": task})
 }

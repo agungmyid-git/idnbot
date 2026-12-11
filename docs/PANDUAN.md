@@ -194,6 +194,16 @@ buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
   Maks 4 bagian per panggilan dan 8 per tugas.
 - Agent penerima hanya memakai tool aman dan tidak bisa membagi lagi, jadi
   tidak ada persetujuan yang muncul di tengah jalan dan biaya tidak berputar.
+- **Menyerahkan percakapan** — bila seluruh obrolan lebih cocok untuk
+  spesialis, agent menyerahkannya (tool `handoff`). Agent penerima langsung
+  menjawab pesanmu, dan pesan berikutnya ditujukan kepadanya. Di Telegram,
+  kirim `/utama` untuk kembali ke IDNBot; di dashboard, mulai chat baru atau
+  pilih agent lain.
+- **Grup dengan pemimpin** — saat membuat grup, pilih **Pemimpin**. Pesan
+  tanpa sebutan hanya dijawab pemimpin, yang membagi kerja ke anggota bila
+  perlu lalu menggabungkan hasilnya. `@nama` langsung ke anggota itu,
+  `@semua` ke semua anggota. Tanpa pemimpin, semua anggota menjawab
+  bergiliran.
 - **Papan tim** (menu **Agent**, di bawah daftar agent) menampilkan siapa
   mengerjakan apa, statusnya, dan hasil tiap bagian.
 - Jumlah agent yang bekerja bersamaan diatur `IDNBOT_TEAM_PARALLEL`

@@ -8,6 +8,30 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.61.0
+- **Serah-terima percakapan** (tool `handoff`): agent bisa menyerahkan
+  obrolan ke agent lain yang lebih cocok. Contoh: minta IDNBot membuat
+  pengumuman → IDNBot menyerahkan ke Penulis, Penulis **langsung menjawab
+  pesan yang sama**, dan pesan berikutnya di percakapan itu ditujukan ke
+  Penulis.
+  - Berlaku di Chat dashboard dan Telegram; jawaban penerima tampil dengan
+    nama agentnya, dan Chat menandai "🤝 Percakapan diserahkan ke …".
+  - Sekali per pesan, hanya di obrolan langsung pemilik (bukan grup, tamu,
+    jadwal, misi, atau webhook). Bila tugas asal gagal atau dibatalkan,
+    serah-terima ikut batal.
+  - Telegram: kirim `/utama` untuk kembali ke agent utama.
+- **Grup dengan pemimpin**: saat membuat grup di Chat, pilih **Pemimpin**.
+  - Pesan tanpa sebutan hanya dijawab pemimpin. Ia menjawab sendiri bila
+    sederhana, atau membagi kerja ke anggota grup dengan `delegate` lalu
+    menggabungkan hasilnya. Lebih hemat daripada semua anggota menjawab.
+  - `@nama` langsung ke anggota itu tanpa panggilan model tambahan;
+    `@semua` (atau `@everyone`) memanggil semua anggota.
+  - Pemimpin hanya bisa membagi kerja ke anggota grupnya.
+  - Grup tanpa pemimpin tetap seperti sebelumnya (semua menjawab bergiliran).
+- Skema database v19 (kolom `tasks.handoff_from` dan `sessions.lead`);
+  migrasi otomatis saat dijalankan.
+- Teks Papan tim kini ikut diterjemahkan di tampilan bahasa Inggris.
+
 ## 0.60.0
 - **Kerja tim paralel**: agent kini bisa **membagi pekerjaan ke beberapa
   agent sekaligus** dengan tool baru `delegate`. Contoh: "bandingkan harga

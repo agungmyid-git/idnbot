@@ -34,6 +34,7 @@ var catalog = map[string]string{
 	"grup tidak ditemukan":                            "group not found",
 	"beri nama grup (maks 60 karakter)":               "name the group (max 60 characters)",
 	"pilih minimal 2 agent untuk grup":                "choose at least 2 agents for a group",
+	"pemimpin grup harus salah satu anggota":          "the group lead must be one of its members",
 	"agent utama tidak dapat dihapus":                 "the main agent cannot be deleted",
 	"vault Obsidian belum diatur":                     "Obsidian vault is not configured",
 	"gagal membaca agent":                             "failed to read agent",

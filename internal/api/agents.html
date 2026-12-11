@@ -370,7 +370,7 @@ load().then(() => loadBoard());
 
 // Papan tim: diperbarui tiap 4 detik saat ada yang bekerja, 20 detik bila
 // tenang, dan berhenti saat tab tidak terlihat (hemat untuk perangkat kecil).
-const TS = { queued: ['Antre', 'warn'], running: ['Bekerja', 'run'], waiting_approval: ['Menunggu', 'warn'], completed: ['Selesai', 'ok'], failed: ['Gagal', 'bad'], cancelled: ['Batal', 'bad'], expired: ['Kedaluwarsa', 'bad'], rejected: ['Ditolak', 'bad'] };
+const TS = { queued: ['Antre', 'warn'], running: ['Bekerja', 'run'], waiting_approval: ['Menunggu', 'warn'], completed: ['Selesai', 'ok'], failed: ['Gagal', 'bad'], cancelled: ['Dibatalkan', 'bad'], expired: ['Kedaluwarsa', 'bad'], rejected: ['Ditolak', 'bad'] };
 let boardTimer = null;
 function agentLabel(id) { const a = agents.find(x => x.id === id); return a ? ((a.emoji ? a.emoji + ' ' : '') + a.name) : id; }
 function pill(state) { const t = TS[state] || [state, 'warn']; return el('span', { class: 'pill ' + t[1], text: t[0] }); }
