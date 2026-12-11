@@ -2,7 +2,7 @@
 
 > Indonesian version: [SECURITY.md](../SECURITY.md)
 
-A summary of the security measures in the current version (v0.58.1). The old
+A summary of the security measures in the current version (v0.60.0). The old
 security assessment in `framework/release/SECURITY-ASSESSMENT-G6.md` assessed
 v0.1-rc1 and is kept as an archive of the design phase.
 
@@ -48,17 +48,9 @@ v0.1-rc1 and is kept as an archive of the design phase.
 - Guest, scheduled, webhook, mission, and evaluation tasks are not learned
   from.
 
-## Syra LP (optional)
-- Off by default; on only with `IDNBOT_SYRA_LP=1`.
-- **Read-only**: the tool list is locked in code; no opening/closing
-  positions, swaps, withdrawals, or payouts. Parameters are validated.
-- The session token is read from a file with mode 600 (or the environment),
-  **never accepted from the model**, masked from output, and never follows a
-  redirect (redirects are refused).
-
 ## API keys in outgoing requests
 - Keys in custom headers (e.g. Brave's `X-Subscription-Token`) are dropped if
-  a request is redirected to another host; Syra LP refuses all redirects.
+  a request is redirected to another host.
 
 ## Code & updates
 - IDNBot **does not change its own code**: the GitHub tools only read and

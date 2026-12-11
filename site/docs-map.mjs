@@ -665,21 +665,6 @@ export const topics = [
 								maxHeadingLevel: 2
 							}
 						}
-					},
-					{
-						slug: 'inside/syra-lp',
-						title: {
-							id: 'Syra LP (riset Solana)',
-							en: 'Syra LP (Solana research)'
-						},
-						src: {
-							id: {
-								file: 'docs/SYRA-LP.md'
-							},
-							en: {
-								file: 'docs/en/SYRA-LP.md'
-							}
-						}
 					}
 				]
 			}

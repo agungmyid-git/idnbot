@@ -212,9 +212,9 @@ func TestToolCallsSince(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, tc := range []struct{ id, tool, out, age string }{
-		{"a", "syra_lp_scan", "lama", "-30 hours"},
-		{"b", "syra_lp_scan", "baru1", "-2 hours"},
-		{"c", "syra_lp_scan", "baru2", "-1 hours"},
+		{"a", "web_search", "lama", "-30 hours"},
+		{"b", "web_search", "baru1", "-2 hours"},
+		{"c", "web_search", "baru2", "-1 hours"},
 		{"d", "echo", "lain", "-1 hours"},
 	} {
 		if err := st.AddToolCall("tc_"+tc.id, "task_1", tc.tool, "k"+tc.id, "{}", tc.out, "completed"); err != nil {
@@ -224,7 +224,7 @@ func TestToolCallsSince(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	recs, err := st.ToolCallsSince("syra_lp_scan", time.Now().Add(-24*time.Hour))
+	recs, err := st.ToolCallsSince("web_search", time.Now().Add(-24*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,42 +236,15 @@ func TestToolCallsSince(t *testing.T) {
 	}
 }
 
-func TestSyraLPScansRoundTripAndPrune(t *testing.T) {
-	st, err := Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer st.Close()
-	if err := st.AddSyraLPScan(true, 12, 1, 2, "laporan A"); err != nil {
-		t.Fatal(err)
-	}
-	if err := st.AddSyraLPScan(false, 0, 0, 0, "error: x"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := st.DB.Exec(`UPDATE syra_lp_scans SET at = datetime('now', '-40 days') WHERE report = 'laporan A'`); err != nil {
-		t.Fatal(err)
-	}
-	recent, err := st.SyraLPScansSince(time.Now().Add(-24 * time.Hour))
-	if err != nil || len(recent) != 1 || recent[0].OK || recent[0].Report != "error: x" {
-		t.Fatalf("pindai 24 jam salah: %+v %v", recent, err)
-	}
-	all, _ := st.SyraLPScansSince(time.Now().Add(-90 * 24 * time.Hour))
-	if len(all) != 2 || !all[0].OK || all[0].Pools != 12 || all[0].PassedBase != 1 || all[0].PassedWide != 2 {
-		t.Fatalf("semua pindai salah: %+v", all)
-	}
-	n, err := st.PruneSyraLPScans(time.Now().Add(-30 * 24 * time.Hour))
-	if err != nil || n != 1 {
-		t.Fatalf("retensi harus menghapus 1 baris: n=%d err=%v", n, err)
+func TestSchemaIs19(t *testing.T) {
+	if LatestSchema != 19 {
+		t.Fatalf("LatestSchema = %d, ingin 19", LatestSchema)
 	}
 }
 
-func TestSchemaIs18(t *testing.T) {
-	if LatestSchema != 18 {
-		t.Fatalf("LatestSchema = %d, ingin 18", LatestSchema)
-	}
-}
-
-func TestMigrateFromV16KeepsDataAndAddsScansTable(t *testing.T) {
+// TestMigrateV18DropsSyraTablesKeepsData meniru database STB yang sempat
+// memakai Syra LP (skema 18): tabel Syra dihapus, data lain utuh.
+func TestMigrateV18DropsSyraTablesKeepsData(t *testing.T) {
 	path := t.TempDir() + "/lama.db"
 	st, err := Open(path)
 	if err != nil {
@@ -283,12 +256,12 @@ func TestMigrateFromV16KeepsDataAndAddsScansTable(t *testing.T) {
 	if err := st.AddMessage("msg_lama", "sess_lama", "user", "data dari versi lama"); err != nil {
 		t.Fatal(err)
 	}
-	// Meniru database buatan versi 16: tanpa tabel dan baris skema 17 dan 18.
 	for _, stmt := range []string{
-		`DROP TABLE syra_lp_scans`,
-		`DROP TABLE syra_lp_candidates`,
-		`DROP TABLE syra_lp_candidate_snaps`,
-		`DELETE FROM schema_version WHERE version >= 17`,
+		`CREATE TABLE syra_lp_scans (id INTEGER PRIMARY KEY, report TEXT)`,
+		`INSERT INTO syra_lp_scans (report) VALUES ('pindai lama')`,
+		`CREATE TABLE syra_lp_candidates (id INTEGER PRIMARY KEY)`,
+		`CREATE TABLE syra_lp_candidate_snaps (candidate_id INTEGER)`,
+		`DELETE FROM schema_version WHERE version >= 19`,
 	} {
 		if _, err := st.DB.Exec(stmt); err != nil {
 			t.Fatal(err)
@@ -298,89 +271,20 @@ func TestMigrateFromV16KeepsDataAndAddsScansTable(t *testing.T) {
 
 	st2, err := Open(path)
 	if err != nil {
-		t.Fatalf("database v16 harus bisa dibuka dan dimigrasikan: %v", err)
+		t.Fatalf("database v18 harus bisa dibuka dan dimigrasikan: %v", err)
 	}
 	defer st2.Close()
 	var v int
 	if err := st2.DB.QueryRow(`SELECT MAX(version) FROM schema_version`).Scan(&v); err != nil || v != LatestSchema {
 		t.Fatalf("skema harus %d, dapat %d (%v)", LatestSchema, v, err)
 	}
-	if err := st2.AddSyraLPScan(true, 1, 0, 0, "ok"); err != nil {
-		t.Fatalf("tabel pindai harus bisa dipakai: %v", err)
-	}
-	if _, err := st2.AddSyraLPCandidate(SyraLPCandidate{PoolAddress: "P", PoolName: "X", EntryPrice: 1}); err != nil {
-		t.Fatalf("tabel kandidat harus bisa dipakai: %v", err)
+	var n int
+	st2.DB.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'syra_lp%'`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("tabel Syra LP harus terhapus, tersisa %d", n)
 	}
 	msgs, err := st2.Messages("sess_lama")
 	if err != nil || len(msgs) != 1 || msgs[0].Content != "data dari versi lama" {
 		t.Fatalf("data lama harus utuh: %+v %v", msgs, err)
-	}
-}
-
-func TestSyraLPCandidateTrackerLifecycle(t *testing.T) {
-	st, err := Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer st.Close()
-	id, err := st.AddSyraLPCandidate(SyraLPCandidate{PoolAddress: "P1", PoolName: "A-SOL", BaseMint: "M1", Profile: "dasar", Flags: "baru pump", EntryPrice: 0.5, EntryLiquid: 1000, Bins: 104})
-	if err != nil || id == 0 {
-		t.Fatalf("AddSyraLPCandidate: %d %v", id, err)
-	}
-	if seen, _ := st.SyraLPCandidateSeen("P1", time.Now().Add(-24*time.Hour)); !seen {
-		t.Error("kandidat baru harus terlihat sebagai sudah tercatat")
-	}
-	if seen, _ := st.SyraLPCandidateSeen("P2", time.Now().Add(-24*time.Hour)); seen {
-		t.Error("pool lain tidak boleh terlihat")
-	}
-	back := func(d string) {
-		t.Helper()
-		if _, err := st.DB.Exec(`UPDATE syra_lp_candidates SET first_seen = datetime('now', ?) WHERE id = ?`, d, id); err != nil {
-			t.Fatal(err)
-		}
-	}
-	hs := []int{60, 360, 1440}
-	late := 90 * time.Minute
-
-	back("-30 minutes") // belum jatuh tempo
-	if due, _ := st.DueSyraLPSnaps(time.Now(), hs, late); len(due) != 0 {
-		t.Errorf("belum jatuh tempo: %+v", due)
-	}
-	back("-65 minutes") // +1 jam jatuh tempo
-	due, err := st.DueSyraLPSnaps(time.Now(), hs, late)
-	if err != nil || len(due) != 1 || due[0].HorizonMin != 60 || due[0].PoolAddress != "P1" || due[0].BaseMint != "M1" {
-		t.Fatalf("harus jatuh tempo +1 jam: %+v %v", due, err)
-	}
-	if err := st.AddSyraLPSnap(id, 60, 0.55, 1100); err != nil {
-		t.Fatal(err)
-	}
-	if err := st.AddSyraLPSnap(id, 60, 9, 9); err != nil { // idempotent: tidak menimpa
-		t.Fatal(err)
-	}
-	if due, _ := st.DueSyraLPSnaps(time.Now(), hs, late); len(due) != 0 {
-		t.Errorf("foto +1 jam sudah ada: %+v", due)
-	}
-	back("-3 hours") // +1 jam sudah terlambat lebih dari 90 menit → dilewati; +6 jam belum
-	if due, _ := st.DueSyraLPSnaps(time.Now(), hs, late); len(due) != 0 {
-		t.Errorf("foto terlalu terlambat harus dilewati: %+v", due)
-	}
-	back("-361 minutes")
-	if due, _ := st.DueSyraLPSnaps(time.Now(), hs, late); len(due) != 1 || due[0].HorizonMin != 360 {
-		t.Errorf("harus jatuh tempo +6 jam: %+v", due)
-	}
-
-	rows, err := st.SyraLPTrackRows(time.Now().Add(-48 * time.Hour))
-	if err != nil || len(rows) != 1 || rows[0].Flags != "baru pump" || len(rows[0].Snaps) != 1 || rows[0].Snaps[0].Price != 0.55 {
-		t.Fatalf("SyraLPTrackRows salah: %+v %v", rows, err)
-	}
-	back("-100 days")
-	n, err := st.PruneSyraLPCandidates(time.Now().Add(-60 * 24 * time.Hour))
-	if err != nil || n != 1 {
-		t.Fatalf("retensi harus menghapus 1 kandidat: n=%d err=%v", n, err)
-	}
-	var left int
-	st.DB.QueryRow(`SELECT COUNT(*) FROM syra_lp_candidate_snaps`).Scan(&left)
-	if left != 0 {
-		t.Errorf("foto kandidat yang dihapus harus ikut terhapus: %d tersisa", left)
 	}
 }

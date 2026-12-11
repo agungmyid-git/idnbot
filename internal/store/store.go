@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 18
+const LatestSchema = 19
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -281,60 +281,27 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
-	if version < 17 {
-		// Riwayat pindai Syra LP (riset mode bayangan): satu baris per pindai
-		// oleh pekerja tanpa LLM. Dibaca oleh syra_lp_daily.
-		for _, stmt := range []string{
-			`CREATE TABLE IF NOT EXISTS syra_lp_scans (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-				ok INTEGER NOT NULL DEFAULT 1,
-				pools INTEGER NOT NULL DEFAULT 0,
-				passed_base INTEGER NOT NULL DEFAULT 0,
-				passed_wide INTEGER NOT NULL DEFAULT 0,
-				report TEXT NOT NULL DEFAULT ''
-			)`,
-			`CREATE INDEX IF NOT EXISTS idx_syra_lp_scans_at ON syra_lp_scans(at)`,
-		} {
-			if _, err := db.Exec(stmt); err != nil {
-				return fmt.Errorf("migrasi v17: %w", err)
+	// v17 & v18 dulu membuat tabel Syra LP (riset, kini add-on terpisah di
+	// branch addon/syra-lp). Nomornya tetap dipakai agar urutan skema tidak
+	// berubah; v19 menghapus tabelnya dari database yang sudah terlanjur punya.
+	for _, v := range []int{17, 18} {
+		if version < v {
+			if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (?)`, v); err != nil {
+				return err
 			}
-		}
-		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (17)`); err != nil {
-			return err
 		}
 	}
-	if version < 18 {
-		// Pelacak kandidat Syra LP: tiap kandidat baru dicatat (harga masuk),
-		// lalu diikuti +1/+6/+24 jam untuk hasil hipotetis (bukan PnL LP).
+	if version < 19 {
 		for _, stmt := range []string{
-			`CREATE TABLE IF NOT EXISTS syra_lp_candidates (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				pool_address TEXT NOT NULL,
-				pool_name TEXT NOT NULL,
-				base_mint TEXT NOT NULL DEFAULT '',
-				profile TEXT NOT NULL DEFAULT 'dasar',
-				flags TEXT NOT NULL DEFAULT '',
-				first_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-				entry_price REAL NOT NULL DEFAULT 0,
-				entry_liquid REAL NOT NULL DEFAULT 0,
-				bins INTEGER NOT NULL DEFAULT 0
-			)`,
-			`CREATE INDEX IF NOT EXISTS idx_syra_lp_cand_pool ON syra_lp_candidates(pool_address, first_seen)`,
-			`CREATE TABLE IF NOT EXISTS syra_lp_candidate_snaps (
-				candidate_id INTEGER NOT NULL,
-				horizon_min INTEGER NOT NULL,
-				at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-				price REAL NOT NULL DEFAULT 0,
-				liquid REAL NOT NULL DEFAULT 0,
-				PRIMARY KEY (candidate_id, horizon_min)
-			)`,
+			`DROP TABLE IF EXISTS syra_lp_candidate_snaps`,
+			`DROP TABLE IF EXISTS syra_lp_candidates`,
+			`DROP TABLE IF EXISTS syra_lp_scans`,
 		} {
 			if _, err := db.Exec(stmt); err != nil {
-				return fmt.Errorf("migrasi v18: %w", err)
+				return fmt.Errorf("migrasi v19: %w", err)
 			}
 		}
-		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (18)`); err != nil {
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (19)`); err != nil {
 			return err
 		}
 	}

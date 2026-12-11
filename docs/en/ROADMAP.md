@@ -2,9 +2,11 @@
 
 > Indonesian version: [ROADMAP.md](../ROADMAP.md)
 
-Where things stand: **v0.58** — all of P0, P1, and P2 are done, plus further
-features (learning from experience, the new Home page, the Usage menu, the
-Syra LP monitor, the /cuaca command). What remains is everyday use testing
+Where things stand: **v0.60** — all of P0, P1, and P2 are done, plus further
+features (learning from experience, the new Home page, the Usage menu with
+cost-source details, the /cuaca command). CI runs the tests with the race
+detector. The Syra LP research moved to a separate add-on (branch
+`addon/syra-lp`) and will be reconsidered after v1.0. What remains is everyday use testing
 before declaring v1.0. v1.0 means *stable for everyday use without opening a
 terminal*: easy to install and update, data kept safe, and a configuration
 format that no longer keeps changing.
