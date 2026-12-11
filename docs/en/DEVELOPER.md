@@ -420,7 +420,8 @@ owner's Telegram chat (if the channel is on).
 
 1. Raise `Number` in `internal/version/version.go` and add a `## X.Y.Z`
    section to `CHANGELOG.md`.
-2. Push. The `.github/workflows/release.yml` workflow detects the version
+2. Merge into `main`. The `.github/workflows/release.yml` workflow **runs
+   only on `main`**: it detects the version
    change, runs the tests, builds binaries for every platform (`make dist`),
    and creates the GitHub Release `vX.Y.Z` with the binaries +
    `SHA256SUMS.txt`, with release notes from the CHANGELOG.
@@ -430,3 +431,23 @@ owner's Telegram chat (if the channel is on).
    download → match SHA-256 → the old program is set aside as `*.old` → the
    new program runs with the same arguments. Under systemd, IDNBot exits with
    code 75 so systemd starts it again.
+
+## Working rules: core features, optional features, and versions
+
+These apply to every development session (including any Claude session):
+
+1. **Releases come only from `main`.** Only what the owner has merged reaches
+   the STB. Pushing to another branch never publishes a release.
+2. **Do not bump the version on a working branch for experiments.** The
+   version is raised only for changes that will be proposed to `main`.
+3. **Optional/experimental features** (outside the core "light · smart ·
+   easy", e.g. finance/trading research) live on an `addon/<name>` branch and
+   are **not merged into `main`** without the owner's explicit approval.
+4. **Merging another session's branch** into the main line is always asked
+   of the owner first, with a summary of its content and impact.
+5. Versions never go backwards. Removing a feature means a new, higher
+   version; old database tables are dropped by a forward migration (see v19
+   in `store.go`).
+
+Available add-ons: `addon/syra-lp` (read-only Syra LP monitor, split from the
+main line in v0.60.0).

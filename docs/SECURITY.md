@@ -2,7 +2,7 @@
 
 > English version: [en/SECURITY.md](en/SECURITY.md)
 
-Ringkasan langkah keamanan yang berlaku di versi saat ini (v0.58.1). Penilaian
+Ringkasan langkah keamanan yang berlaku di versi saat ini (v0.60.0). Penilaian
 keamanan lama di `framework/release/SECURITY-ASSESSMENT-G6.md` menilai
 v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
 
@@ -47,17 +47,9 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
   IP**. Setiap skill/perbaikan bisa dibatalkan (versi lama disimpan).
 - Tugas tamu, terjadwal, webhook, misi, dan evaluasi tidak dipelajari.
 
-## Syra LP (opsional)
-- Mati secara bawaan; aktif hanya bila `IDNBOT_SYRA_LP=1`.
-- **Hanya membaca**: daftar tool dikunci di kode; tidak ada buka/tutup
-  posisi, swap, penarikan, atau payout. Parameter divalidasi.
-- Token sesi dibaca dari berkas berizin 600 (atau environment), **tidak
-  pernah diterima dari model**, disamarkan dari keluaran, dan tidak pernah
-  ikut pengalihan (redirect ditolak).
-
 ## Kunci API di permintaan keluar
 - Kunci di header buatan sendiri (mis. Brave `X-Subscription-Token`) dibuang
-  bila permintaan dialihkan ke host lain; Syra LP menolak semua pengalihan.
+  bila permintaan dialihkan ke host lain.
 
 ## Kode & pembaruan
 - IDNBot **tidak mengubah kodenya sendiri**: tool GitHub hanya membaca dan

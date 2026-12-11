@@ -20,7 +20,7 @@ series.
 
 | Part | Format version | Rule |
 |---|---|---|
-| Database `idnbot.db` | `schema_version` (currently **16**) | Migrated forward automatically at start. A database from a **newer** IDNBot is refused (not opened) so it is not damaged. |
+| Database `idnbot.db` | `schema_version` (currently **19**) | Migrated forward automatically at start. A database from a **newer** IDNBot is refused (not opened) so it is not damaged. |
 | Settings `idnbot.config.json` | `config_version` (currently **2**) | Old files are migrated automatically (v2: tokens and API keys are encrypted with the key in `idnbot.key`; an unencrypted `.bak` copy is deliberately not made — to go back to an older version use a `.zip` backup). A file from a newer version is refused and **never overwritten**. New optional fields do not raise the version. |
 | `.zip` backups | `manifest.json` + database schema | Backups from older versions can always be restored. Backups from a newer version are refused at the check — before any data is replaced. |
 | `IDNBOT_*` environment variables | — | Names and meanings do not change within a MAJOR version; deprecated ones are still read for at least one MINOR version with a warning in the log. |

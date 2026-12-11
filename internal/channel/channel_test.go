@@ -16,6 +16,7 @@ import (
 )
 
 // fakeChannel adalah kanal tiruan untuk pengujian router.
+// Send dipanggil dari goroutine router, jadi akses ke sent dilindungi mutex.
 type fakeChannel struct {
 	mu     sync.Mutex
 	sent   []sentMessage
