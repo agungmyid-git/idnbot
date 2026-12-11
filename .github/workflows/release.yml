@@ -1,12 +1,15 @@
 # Rilis otomatis: setiap kali nomor versi di internal/version/version.go
-# berubah (di branch mana pun), biner semua platform dibuat dan diunggah ke
+# berubah DI BRANCH main, biner semua platform dibuat dan diunggah ke
 # GitHub Releases sebagai vX.Y.Z — lalu IDNBot di komputer pengguna bisa
 # memperbarui dirinya lewat dashboard (Tentang → Perbarui sekarang).
-# Bisa juga dijalankan manual dari tab Actions (workflow_dispatch).
+# Bisa juga dijalankan manual dari tab Actions (workflow_dispatch), juga
+# hanya dari main. Branch lain (fitur percobaan, sesi pengembangan) tidak
+# pernah menerbitkan rilis: yang sampai ke STB hanya yang sudah di-merge.
 name: release
 
 on:
   push:
+    branches: [main]
     paths: ["internal/version/version.go"]
   workflow_dispatch:
 
@@ -19,6 +22,7 @@ concurrency:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"

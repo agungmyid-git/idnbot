@@ -411,7 +411,8 @@ chat Telegram pemilik (bila kanal aktif).
 
 1. Naikkan `Number` di `internal/version/version.go` dan tambahkan bagian
    `## X.Y.Z` di `CHANGELOG.md`.
-2. Push. Workflow `.github/workflows/release.yml` mendeteksi perubahan versi,
+2. Merge ke `main`. Workflow `.github/workflows/release.yml` **hanya berjalan
+   di `main`**: mendeteksi perubahan versi,
    menjalankan tes, membangun biner semua platform (`make dist`), dan membuat
    GitHub Release `vX.Y.Z` berisi biner + `SHA256SUMS.txt`, dengan catatan rilis
    dari CHANGELOG.
@@ -421,3 +422,22 @@ chat Telegram pemilik (bila kanal aktif).
    unduh → cocokkan SHA-256 → program lama disisihkan sebagai `*.old` →
    program baru dijalankan dengan argumen yang sama. Di bawah systemd, IDNBot
    keluar dengan kode 75 agar systemd menyalakannya lagi.
+
+## Aturan kerja: fitur inti, fitur opsional, dan versi
+
+Berlaku untuk semua sesi pengembangan (termasuk sesi Claude mana pun):
+
+1. **Rilis hanya dari `main`.** Yang sampai ke STB hanyalah yang sudah
+   di-merge pemilik. Push ke branch lain tidak pernah menerbitkan rilis.
+2. **Jangan menaikkan versi di branch kerja untuk fitur percobaan.** Nomor
+   versi dinaikkan hanya untuk perubahan yang akan diusulkan ke `main`.
+3. **Fitur opsional/eksperimen** (yang bukan inti "ringan · pintar · mudah",
+   mis. riset keuangan/trading) dikerjakan di branch `addon/<nama>` dan
+   **tidak digabung ke `main`** tanpa persetujuan eksplisit pemilik.
+4. **Menggabungkan branch sesi lain** ke jalur utama selalu ditanyakan dulu ke
+   pemilik, dengan ringkasan isi dan dampaknya.
+5. Versi tidak pernah mundur. Menghapus fitur = versi baru yang lebih tinggi;
+   tabel database lama dihapus lewat migrasi maju (lihat v19 di `store.go`).
+
+Add-on yang tersedia: `addon/syra-lp` (pemantau Syra LP baca-saja, dipisah
+dari jalur utama di v0.60.0).
