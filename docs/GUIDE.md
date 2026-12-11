@@ -98,6 +98,30 @@ the 6 digits the bot sends to your Telegram (valid for 5 minutes). Tick
 still works under *Sign in with the dashboard token*. **Sign out** is at the
 bottom left.
 
+**Sign in with Google or GitHub** (optional, handy when you open the
+dashboard away from home):
+
+1. Create an OAuth client.
+   - Google: [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+     → *Create credentials* → *OAuth client ID* → *Web application*.
+   - GitHub: *Settings* → *Developer settings* → *OAuth Apps* → *New OAuth
+     App*.
+2. Set the callback URL to the dashboard address plus
+   `/auth/google/callback` or `/auth/github/callback`, e.g.
+   `https://bot.example.com/auth/github/callback`.
+3. Put the Client ID and Secret in IDNBot's env file (see
+   `deploy/idnbot.env.example`). Never paste them in a chat or commit them to
+   Git.
+4. Set `IDNBOT_LOGIN_ALLOW` to the emails or GitHub usernames allowed in,
+   e.g. `me@gmail.com,github:myname`. Every other account is refused.
+5. If the dashboard is reached through a domain or proxy, set
+   `IDNBOT_PUBLIC_URL` (e.g. `https://bot.example.com`) so the callback URL
+   is right.
+6. Restart IDNBot. The sign-in screen then shows **Sign in with Google** or
+   **Sign in with GitHub**.
+
+This needs the dashboard token (`IDNBOT_AUTH_TOKEN` or the first-run setup).
+
 ## 3. The dashboard at a glance
 
 Open `http://localhost:47200`. Menus on the left:

@@ -106,6 +106,29 @@ ini* agar tidak perlu masuk lagi selama 30 hari. Token dashboard tetap bisa
 dipakai lewat *Masuk dengan token dashboard*. Tombol **Keluar** ada di kiri
 bawah.
 
+**Masuk dengan Google atau GitHub** (opsional, berguna bila dashboard dibuka
+dari luar rumah):
+
+1. Buat OAuth client.
+   - Google: [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+     → *Create credentials* → *OAuth client ID* → *Web application*.
+   - GitHub: *Settings* → *Developer settings* → *OAuth Apps* → *New OAuth
+     App*.
+2. Isi alamat callback dengan alamat dashboard ditambah
+   `/auth/google/callback` atau `/auth/github/callback`, mis.
+   `https://bot.contoh.id/auth/github/callback`.
+3. Tulis Client ID dan Secret di berkas env IDNBot (lihat
+   `deploy/idnbot.env.example`). Jangan menempelkannya di chat atau
+   menyimpannya di Git.
+4. Isi `IDNBOT_LOGIN_ALLOW` dengan email atau nama pengguna GitHub yang boleh
+   masuk, mis. `saya@gmail.com,github:namasaya`. Akun lain selalu ditolak.
+5. Bila dashboard dibuka lewat domain atau proxy, isi `IDNBOT_PUBLIC_URL`
+   (mis. `https://bot.contoh.id`) agar alamat callback-nya tepat.
+6. Mulai ulang IDNBot. Halaman masuk akan menampilkan tombol **Masuk dengan
+   Google** atau **Masuk dengan GitHub**.
+
+Login ini memerlukan token dashboard (`IDNBOT_AUTH_TOKEN` atau setup awal).
+
 ## 3. Dashboard sekilas
 
 Buka `http://localhost:47200`. Menu di kiri:

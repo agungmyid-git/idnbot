@@ -88,7 +88,7 @@ IDNBot stays one Go program and one SQLite file.
 | 4 | Groups with a lead: `@name` goes straight to members with no model call, otherwise the lead splits the work | ✅ v0.61.0 |
 | 5 | Agent-to-agent mailbox (async, replies return to the conversation) | ✅ v0.62.0 |
 | 6 | One-click team templates (e.g. Research → Write → Review) + agents as Markdown files | ✅ v0.63.0 |
-| 7 | Dashboard sign-in with Google/GitHub (OAuth) | ⏳ next |
+| 7 | Dashboard sign-in with Google/GitHub (OAuth) | ✅ v0.64.0 |
 
 Deliberately not built: unofficial WhatsApp/Discord libraries (heavy), heavy
 coding agents (≥512 MB RAM), agents that install system packages or control

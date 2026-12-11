@@ -62,6 +62,10 @@ Configuration through the environment:
 | `IDNBOT_WEEKLY_REPORT` | `1` | `0` = turn off the weekly report to Telegram (Monday 07:13 in the schedule zone, no model) |
 | `IDNBOT_MEMORY_TIDY` | `1` | `0` = turn off the nightly memory tidy-up (people profiles + merging duplicate memories, 02:30 in the schedule zone) |
 | `IDNBOT_AUTH_TOKEN` | — (empty) | Bearer token for the dashboard + API; empty = no auth (local only; REQUIRED on a VPS) |
+| `IDNBOT_GOOGLE_CLIENT_ID` / `_SECRET` | — | Google OAuth client for dashboard sign-in (both or neither) |
+| `IDNBOT_GITHUB_CLIENT_ID` / `_SECRET` | — | GitHub OAuth App for dashboard sign-in (both or neither) |
+| `IDNBOT_LOGIN_ALLOW` | — | Required when Google/GitHub sign-in is on: verified emails or GitHub usernames (`github:name`), comma-separated |
+| `IDNBOT_PUBLIC_URL` | — | The dashboard's outside address for the OAuth callback, e.g. `https://bot.example.com`; empty = from the browser's `Host` |
 | `IDNBOT_BACKUP_DIR` | `backups` | SQLite backup directory (the 7 newest are kept) |
 | `IDNBOT_MAX_STEPS` | `10` | Maximum model calls per task (1–100), total across resumes after approval |
 | `IDNBOT_TEAM_PARALLEL` | `3` | How many agents may work at the same time when work is split (`delegate` tool), 1–8 |
@@ -385,6 +389,18 @@ header `Authorization: Bearer <token>` (including `/metrics`). The dashboard
 shows a login screen and keeps the token in sessionStorage. Without a token on
 a VPS, the dashboard must not be exposed to the internet — Core logs a warning
 at start.
+
+**Sign in with Google/GitHub** (`internal/oauth`, no extra libraries):
+`GET /auth/{google|github}/start` redirects to the provider (authorization
+code + PKCE S256). The state, verifier and return path are kept in the
+`idnbot_oauth` cookie (HttpOnly, SameSite=Lax, HMAC-signed with the dashboard
+token, valid for 10 minutes). `GET /auth/{id}/callback` checks the state,
+exchanges the code, reads the account (Google: verified email; GitHub:
+username + verified emails), then checks `IDNBOT_LOGIN_ALLOW`. An allowed
+account gets an ordinary dashboard session (`auth.NewSession`, 12 hours or
+30 days), so **Sign out all devices** cancels it too. A disallowed account
+counts as a failed sign-in (15-minute lockout) and is written to the audit
+log. `GET /api/v1/auth/methods` includes the active `oauth` list.
 
 Every endpoint except `/healthz` is also rate-limited per IP (token bucket:
 refill 2/second, burst 120); anything over the limit gets 429 `RATE_LIMITED`

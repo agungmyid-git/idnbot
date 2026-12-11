@@ -49,6 +49,7 @@ import (
 	"github.com/agungmyid-git/idnbot/internal/memory"
 	"github.com/agungmyid-git/idnbot/internal/mission"
 	"github.com/agungmyid-git/idnbot/internal/netx"
+	"github.com/agungmyid-git/idnbot/internal/oauth"
 	"github.com/agungmyid-git/idnbot/internal/observability"
 	"github.com/agungmyid-git/idnbot/internal/report"
 	"github.com/agungmyid-git/idnbot/internal/scheduler"
@@ -905,6 +906,18 @@ func run(parent context.Context, firstRun, openDashboard bool, quit func()) erro
 	}
 
 	apiServer := api.New(st, loop, toolReg, mem, cfg.AuthToken, cfg.BackupDir, log)
+	if logins := oauthProviders(cfg); len(logins) > 0 {
+		if cfg.AuthToken == "" {
+			log.Warn("login Google/GitHub diabaikan: dashboard belum memakai token (selesaikan setup dulu)")
+		} else {
+			apiServer.SetOAuth(logins, oauth.ParseAllow(cfg.LoginAllow), cfg.PublicURL)
+			names := []string{}
+			for _, p := range logins {
+				names = append(names, p.Label)
+			}
+			log.Info("login dashboard dengan akun aktif", "penyedia", names, "public_url", cfg.PublicURL)
+		}
+	}
 	apiServer.SetSkills(currentSkills(), func() []skills.Rejected {
 		skillMu.Lock()
 		defer skillMu.Unlock()
@@ -1246,4 +1259,16 @@ func markNotified(path, ver string) bool {
 	b, _ := json.Marshal(st)
 	os.WriteFile(path, b, 0o600)
 	return true
+}
+
+// oauthProviders mengembalikan penyedia login dashboard yang diatur.
+func oauthProviders(cfg config.Config) []*oauth.Provider {
+	var out []*oauth.Provider
+	if cfg.GoogleClientID != "" {
+		out = append(out, oauth.Google(cfg.GoogleClientID, cfg.GoogleClientSecret))
+	}
+	if cfg.GitHubClientID != "" {
+		out = append(out, oauth.GitHub(cfg.GitHubClientID, cfg.GitHubClientSecret))
+	}
+	return out
 }

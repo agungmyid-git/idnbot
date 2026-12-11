@@ -104,6 +104,7 @@ type Server struct {
 	vault       *vault.Vault
 	updater     *update.Updater
 	codes       *auth.Codes
+	oauth       *oauthSetup
 	sys         *systemState
 	backupPaths backup.Paths
 	backupVer   string
@@ -189,6 +190,7 @@ func New(st *store.Store, loop *agent.Loop, toolReg *tools.Registry, mem *memory
 	s.mux.HandleFunc("GET /api/v1/auth/methods", s.limit(s.handleAuthMethods))
 	s.mux.HandleFunc("POST /api/v1/auth/code", s.limit(s.handleAuthCode))
 	s.mux.HandleFunc("POST /api/v1/auth/verify", s.limit(s.handleAuthVerify))
+	s.registerOAuthRoutes()
 	s.mux.HandleFunc("GET /api/v1/messages/search", s.limit(s.auth(s.handleSearchMessages)))
 	s.mux.HandleFunc("GET /api/v1/usage", s.limit(s.auth(s.handleUsage)))
 	s.mux.HandleFunc("GET /api/v1/update", s.limit(s.auth(s.handleUpdateStatus)))
@@ -1422,7 +1424,7 @@ func (s *Server) telegramLogin() (loginSender, string, bool) {
 // handleAuthMethods memberi tahu halaman masuk cara masuk yang tersedia.
 func (s *Server) handleAuthMethods(w http.ResponseWriter, r *http.Request) {
 	_, bot, ok := s.telegramLogin()
-	writeJSON(w, http.StatusOK, map[string]any{"telegram": ok, "bot": bot, "auth": s.authToken != ""})
+	writeJSON(w, http.StatusOK, map[string]any{"telegram": ok, "bot": bot, "auth": s.authToken != "", "oauth": s.oauthMethods()})
 }
 
 // handleAuthCode mengirim kode masuk 6 angka ke Telegram pemilik.

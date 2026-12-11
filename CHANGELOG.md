@@ -8,6 +8,25 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.64.0
+- **Masuk dashboard dengan Google atau GitHub** (OAuth 2.0 + PKCE, tanpa
+  pustaka tambahan).
+  - Atur `IDNBOT_GOOGLE_CLIENT_ID`/`_SECRET` dan/atau
+    `IDNBOT_GITHUB_CLIENT_ID`/`_SECRET`, plus `IDNBOT_LOGIN_ALLOW`.
+    `IDNBOT_LOGIN_ALLOW` wajib: hanya email terverifikasi atau nama pengguna
+    GitHub di daftar itu yang boleh masuk.
+  - Halaman masuk menampilkan tombol **Masuk dengan Google** atau **Masuk
+    dengan GitHub**, dengan pilihan *Ingat perangkat ini (30 hari)*. Login
+    lewat kode Telegram dan token dashboard tetap jalan.
+  - Hasilnya sesi dashboard biasa, jadi **Keluarkan semua perangkat** juga
+    membatalkannya.
+  - Akun yang tidak diizinkan dihitung sebagai percobaan masuk salah (kunci
+    15 menit) dan dicatat di audit. Login dari luar dikabarkan ke Telegram
+    pemilik beserta akunnya.
+  - `IDNBOT_PUBLIC_URL` (opsional) menetapkan alamat callback bila dashboard
+    dibuka lewat domain atau proxy.
+- Dengan ini semua rencana **Kolaborasi tim** di ROADMAP selesai.
+
 ## 0.63.0
 - **Templat tim sekali klik** (menu **Agent** → **🧩 Templat tim**): pasang
   satu tim siap pakai, dan agent-agentnya dibuat sekaligus lalu grup chat
