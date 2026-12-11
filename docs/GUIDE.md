@@ -101,6 +101,30 @@ the 6 digits the bot sends to your Telegram (valid for 5 minutes). Tick
 still works under *Sign in with the dashboard token*. **Sign out** is at the
 bottom left.
 
+**Sign in with Google or GitHub** (optional, handy when you open the
+dashboard away from home):
+
+1. Create an OAuth client.
+   - Google: [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+     → *Create credentials* → *OAuth client ID* → *Web application*.
+   - GitHub: *Settings* → *Developer settings* → *OAuth Apps* → *New OAuth
+     App*.
+2. Set the callback URL to the dashboard address plus
+   `/auth/google/callback` or `/auth/github/callback`, e.g.
+   `https://bot.example.com/auth/github/callback`.
+3. Put the Client ID and Secret in IDNBot's env file (see
+   `deploy/idnbot.env.example`). Never paste them in a chat or commit them to
+   Git.
+4. Set `IDNBOT_LOGIN_ALLOW` to the emails or GitHub usernames allowed in,
+   e.g. `me@gmail.com,github:myname`. Every other account is refused.
+5. If the dashboard is reached through a domain or proxy, set
+   `IDNBOT_PUBLIC_URL` (e.g. `https://bot.example.com`) so the callback URL
+   is right.
+6. Restart IDNBot. The sign-in screen then shows **Sign in with Google** or
+   **Sign in with GitHub**.
+
+This needs the dashboard token (`IDNBOT_AUTH_TOKEN` or the first-run setup).
+
 ## 3. The dashboard at a glance
 
 Open `http://localhost:47200`. Menus on the left:
@@ -176,6 +200,60 @@ conversation), private memory, and configuration.
 
 Call it in Chat or Telegram with `@name`. For a discussion between several
 agents, create a **New group** in Chat: members answer in turn.
+
+### Agents working together
+
+- **Asking** — an agent can ask a more expert agent (the `ask_agent` tool,
+  up to 3 times per task).
+- **Splitting work** — for work with several parts, an agent splits it
+  across several agents at once (the `delegate` tool). All parts run **at the
+  same time**, then the results are combined. Just ask in Chat, e.g. "split
+  this between Researcher, Analyst and Writer and combine the results".
+  Up to 4 parts per call and 8 per task.
+- Receiving agents only use safe tools and cannot split work again, so no
+  approval pops up midway and costs cannot spiral.
+- **Messaging without waiting** — for long work, an agent sends a message to
+  another agent (the `message_agent` tool) and answers you right away. The
+  recipient works in the background; its reply lands in the conversation as
+  "✉️ Balasan untuk …" (and is sent via Telegram when the conversation is
+  not from the dashboard). Up to 3 messages per task.
+- **Handing over** — when the whole chat suits a specialist better, the
+  agent hands it over (the `handoff` tool). The receiving agent answers your
+  message right away, and your next messages go to it. On Telegram, send
+  `/utama` to return to IDNBot; on the dashboard, start a new chat or pick
+  another agent.
+- **Groups with a lead** — when creating a group, pick a **Lead**. Messages
+  without a mention are answered by the lead only, who splits work across
+  members when needed and combines the results. `@name` goes straight to
+  that member, `@semua` (or `@everyone`) to all members. Without a lead,
+  all members answer in turn.
+- The **Team board** (**Agents** menu, below the agent list; background
+  messages marked ✉️ and cancellable) shows who is
+  working on what, its status, and each part's result.
+- How many agents may work at once is set by `IDNBOT_TEAM_PARALLEL`
+  (default 3). Lower it to 1–2 on a set-top box or with tight API quotas.
+- **Team templates** (**Agents** menu → **🧩 Team templates**): press
+  **Set up team**. IDNBot creates the agents at once, then opens a group
+  chat with its lead. The available templates are:
+  - **Content Team** (Research → Write → Review)
+  - **Research & Analysis Team** (Find → Calculate → Summarize)
+  - **Teacher Team** (lesson plan → practice questions → review)
+
+  An existing agent with the same ID is reused and never overwritten.
+- **Agents as Markdown files**: open an agent's settings → **⬇️ Export
+  .md** to download it. To add an agent from a file: **New agent** →
+  **📄 Import from a Markdown file**. The format is:
+
+  ```markdown
+  ---
+  name: Tax Expert
+  emoji: 🧾
+  role: Answers tax questions
+  memory: shared          # shared | private | off
+  tools: web_search       # empty = all tools
+  ---
+  Answer briefly and cite the rule.
+  ```
 
 ## 6. Memory and the Obsidian vault
 

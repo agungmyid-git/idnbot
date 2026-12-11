@@ -1,6 +1,7 @@
 package config
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -159,5 +160,28 @@ func TestPortExplicit(t *testing.T) {
 	cfg, err := Load()
 	if err != nil || cfg.Port != 47200 || !cfg.PortExplicit {
 		t.Fatalf("port eksplisit: %+v %v", cfg.Port, err)
+	}
+}
+
+func TestLoadOAuth(t *testing.T) {
+	t.Setenv("IDNBOT_GITHUB_CLIENT_ID", "cid")
+	t.Setenv("IDNBOT_GITHUB_CLIENT_SECRET", "rahasia")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "IDNBOT_LOGIN_ALLOW") {
+		t.Fatalf("tanpa daftar izin harus gagal: %v", err)
+	}
+	t.Setenv("IDNBOT_LOGIN_ALLOW", "octocat")
+	t.Setenv("IDNBOT_PUBLIC_URL", "https://bot.contoh.id/")
+	cfg, err := Load()
+	if err != nil || cfg.GitHubClientID != "cid" || cfg.PublicURL != "https://bot.contoh.id" || cfg.LoginAllow != "octocat" {
+		t.Fatalf("%v %+v", err, cfg)
+	}
+	t.Setenv("IDNBOT_PUBLIC_URL", "bot.contoh.id")
+	if _, err := Load(); err == nil {
+		t.Fatal("PUBLIC_URL tanpa skema harus gagal")
+	}
+	t.Setenv("IDNBOT_PUBLIC_URL", "")
+	t.Setenv("IDNBOT_GOOGLE_CLIENT_SECRET", "s")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "GOOGLE") {
+		t.Fatalf("secret tanpa ID harus gagal: %v", err)
 	}
 }

@@ -364,13 +364,14 @@
       }
     } catch { dot.className = 'dot bad'; txt.textContent = 'IDNBot tidak terjangkau'; }
   }
-  // ---- Masuk lewat Telegram (kode 6 angka) ----
+  // ---- Masuk lewat Google/GitHub atau Telegram (kode 6 angka) ----
   async function setupTelegramLogin() {
     const box = document.getElementById('login'), tokIn = document.getElementById('login-token'), tokBtn = document.getElementById('login-btn');
     if (!box || !tokIn || !tokBtn || box.dataset.tg) return;
     let m;
     try { m = await (await fetch('/api/v1/auth/methods', { cache: 'no-store' })).json(); } catch { return; }
-    if (!m || !m.telegram) return;
+    const accounts = (m && m.oauth) || [];
+    if (!m || (!m.telegram && !accounts.length)) return;
     box.dataset.tg = '1';
     const card = box.querySelector('.card') || box;
     // Pindahkan isian token ke bagian "Masuk dengan token dashboard".
@@ -380,7 +381,27 @@
     alt.innerHTML = '<summary>Masuk dengan token dashboard</summary>';
     wrap.before(alt); alt.append(wrap);
     const lead = card.querySelector('.lead');
-    if (lead) lead.textContent = 'Kami akan mengirim kode masuk ke Telegram pemilik.';
+    if (lead) lead.textContent = m.telegram ? 'Kami akan mengirim kode masuk ke Telegram pemilik.' : 'Masuk dengan akun yang diizinkan pemilik.';
+    if (accounts.length) {
+      const oa = document.createElement('div'); oa.className = 'oauth-login';
+      const icon = { google: 'G', github: '🐙' };
+      accounts.forEach(a => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'oauth-btn oauth-' + a.id;
+        const i = document.createElement('span'); i.className = 'oauth-ic'; i.textContent = icon[a.id] || '🔑';
+        b.append(i, document.createTextNode('Masuk dengan ' + a.label));
+        b.onclick = () => {
+          const rem = oa.querySelector('.oauth-remember').checked ? '1' : '0';
+          location.href = '/auth/' + encodeURIComponent(a.id) + '/start?remember=' + rem + '&next=' + encodeURIComponent(location.pathname + location.search);
+        };
+        oa.append(b);
+      });
+      const r = document.createElement('label'); r.className = 'check';
+      r.innerHTML = '<input type="checkbox" class="oauth-remember" checked> Ingat perangkat ini (30 hari)';
+      oa.append(r);
+      if (m.telegram) { const or = document.createElement('div'); or.className = 'login-or'; or.textContent = 'atau'; oa.append(or); }
+      alt.before(oa);
+    }
+    if (!m.telegram) return;
     const tg = document.createElement('div'); tg.className = 'tg-login';
     tg.innerHTML =
       '<button type="button" class="tg-send">📨 Kirim kode ke Telegram</button>' +

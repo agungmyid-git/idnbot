@@ -62,8 +62,13 @@ Konfigurasi lewat environment:
 | `IDNBOT_WEEKLY_REPORT` | `1` | `0` = matikan laporan mingguan ke Telegram (Senin 07.13 zona jadwal, tanpa model) |
 | `IDNBOT_MEMORY_TIDY` | `1` | `0` = matikan perapian memori tiap malam (profil orang + gabung memori dobel, 02.30 zona jadwal) |
 | `IDNBOT_AUTH_TOKEN` | — (kosong) | Token Bearer dashboard + API; kosong = tanpa auth (lokal saja; WAJIB di VPS) |
+| `IDNBOT_GOOGLE_CLIENT_ID` / `_SECRET` | — | OAuth client Google untuk masuk dashboard (keduanya atau tidak sama sekali) |
+| `IDNBOT_GITHUB_CLIENT_ID` / `_SECRET` | — | OAuth App GitHub untuk masuk dashboard (keduanya atau tidak sama sekali) |
+| `IDNBOT_LOGIN_ALLOW` | — | Wajib bila login Google/GitHub aktif: email terverifikasi atau nama pengguna GitHub (`github:nama`), dipisah koma |
+| `IDNBOT_PUBLIC_URL` | — | Alamat dashboard dari luar untuk callback OAuth, mis. `https://bot.contoh.id`; kosong = dari `Host` peramban |
 | `IDNBOT_BACKUP_DIR` | `backups` | Direktori backup SQLite (7 terbaru dipertahankan) |
 | `IDNBOT_MAX_STEPS` | `10` | Batas pemanggilan model per task (1–100), total lintas resume setelah approval |
+| `IDNBOT_TEAM_PARALLEL` | `3` | Jumlah agent yang boleh bekerja bersamaan saat pekerjaan dibagi (tool `delegate`), 1–8 |
 | `IDNBOT_SKILLS_DIR` | `skills` | Direktori skill Markdown tambahan (`*.md` atau `*/SKILL.md`); tidak ada = hanya skill bawaan |
 | `IDNBOT_EMBED` | `0` | `1` mengaktifkan retrieval memori hybrid (FTS5 + vektor) via embedding Ollama lokal |
 | `IDNBOT_EMBED_MODEL` | `qwen3-embedding:0.6b` | Model embedding Ollama (wajib `ollama pull` dulu); ganti model = backfill ulang otomatis |
@@ -380,6 +385,18 @@ header `Authorization: Bearer <token>` (termasuk `/metrics`). Dashboard
 menampilkan layar login dan menyimpan token di sessionStorage. Tanpa token
 di VPS, dashboard tidak boleh diekspos ke internet — Core mencatat
 peringatan saat start.
+
+**Masuk dengan Google/GitHub** (`internal/oauth`, tanpa pustaka tambahan):
+`GET /auth/{google|github}/start` mengarahkan ke penyedia (authorization
+code + PKCE S256). State, verifier, dan tujuan kembali disimpan di cookie
+`idnbot_oauth` (HttpOnly, SameSite=Lax, ditandatangani HMAC dengan token
+dashboard, berlaku 10 menit). `GET /auth/{id}/callback` mencocokkan state,
+menukar kode, membaca akun (Google: email terverifikasi; GitHub: nama
+pengguna + email terverifikasi), lalu memeriksa `IDNBOT_LOGIN_ALLOW`. Akun
+yang diizinkan mendapat sesi dashboard biasa (`auth.NewSession`, 12 jam atau
+30 hari), jadi **Keluarkan semua perangkat** juga membatalkannya. Akun yang
+tidak diizinkan dihitung sebagai percobaan masuk salah (kunci 15 menit) dan
+dicatat di audit. `GET /api/v1/auth/methods` memuat daftar `oauth` yang aktif.
 
 Semua endpoint kecuali `/healthz` juga dilindungi rate limit per IP (token
 bucket: isi ulang 2/detik, burst 120); yang melewati batas mendapat 429

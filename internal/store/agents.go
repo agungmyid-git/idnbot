@@ -210,14 +210,18 @@ type SessionInfo struct {
 	AgentID string   `json:"agent_id"`
 	Members []string `json:"members"`
 	Title   string   `json:"title"`
+	// Lead adalah pemimpin grup (kosong = semua anggota menjawab bergiliran).
+	// Dengan pemimpin: hanya pemimpin yang menjawab pesan tanpa @sebutan,
+	// dan boleh membagi kerja ke anggota grup.
+	Lead string `json:"lead,omitempty"`
 }
 
 // GetSessionInfo membaca jenis sesi; sesi tak dikenal = langsung dengan agent utama.
 func (s *Store) GetSessionInfo(id string) SessionInfo {
 	info := SessionInfo{ID: id, Kind: "direct", AgentID: DefaultAgentID, Members: []string{}}
 	var members string
-	if err := s.DB.QueryRow(`SELECT kind, agent_id, members, title FROM sessions WHERE id = ?`, id).
-		Scan(&info.Kind, &info.AgentID, &members, &info.Title); err == nil {
+	if err := s.DB.QueryRow(`SELECT kind, agent_id, members, title, lead FROM sessions WHERE id = ?`, id).
+		Scan(&info.Kind, &info.AgentID, &members, &info.Title, &info.Lead); err == nil {
 		info.Members = splitList(members)
 	}
 	if info.AgentID == "" {
@@ -231,9 +235,9 @@ func (s *Store) ConfigureSession(info SessionInfo, channel string) error {
 	if info.Kind == "" {
 		info.Kind = "direct"
 	}
-	_, err := s.DB.Exec(`INSERT INTO sessions (id, channel, kind, agent_id, members, title) VALUES (?, ?, ?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, agent_id=excluded.agent_id, members=excluded.members, title=excluded.title`,
-		info.ID, channel, info.Kind, info.AgentID, joinList(info.Members), strings.TrimSpace(info.Title))
+	_, err := s.DB.Exec(`INSERT INTO sessions (id, channel, kind, agent_id, members, title, lead) VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, agent_id=excluded.agent_id, members=excluded.members, title=excluded.title, lead=excluded.lead`,
+		info.ID, channel, info.Kind, info.AgentID, joinList(info.Members), strings.TrimSpace(info.Title), info.Lead)
 	return err
 }
 
@@ -243,6 +247,34 @@ func (s *Store) AgentCostSince(agentID string, since time.Time) (int, error) {
 	err := s.DB.QueryRow(`SELECT COALESCE(SUM(c.cost_idr), 0) FROM cost_records c JOIN tasks t ON t.id = c.task_id
 		WHERE t.agent_id = ? AND c.created_at >= ?`, agentID, since.UTC().Format("2006-01-02 15:04:05")).Scan(&total)
 	return total, err
+}
+
+// IsMember melaporkan apakah agent termasuk anggota grup ini.
+func (i SessionInfo) IsMember(agentID string) bool {
+	for _, m := range i.Members {
+		if m == agentID {
+			return true
+		}
+	}
+	return false
+}
+
+// SetSessionAgent mengganti agent percakapan langsung (serah-terima).
+func (s *Store) SetSessionAgent(sessionID, agentID string) error {
+	_, err := s.DB.Exec(`UPDATE sessions SET agent_id = ? WHERE id = ? AND kind = 'direct'`, agentID, sessionID)
+	return err
+}
+
+// MentionsEveryone melaporkan apakah pesan memanggil semua anggota grup
+// (@semua / @everyone / @all).
+func MentionsEveryone(text string) bool {
+	for _, m := range mentionRe.FindAllStringSubmatch(text, -1) {
+		switch strings.ToLower(m[1]) {
+		case "semua", "everyone", "all":
+			return true
+		}
+	}
+	return false
 }
 
 var mentionRe = regexp.MustCompile(`(?i)(?:^|[\s(])@([\p{L}0-9][\p{L}0-9_-]{0,40})`)

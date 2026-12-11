@@ -262,6 +262,14 @@ html.i18n-pending .main, html.i18n-pending .sidebar { visibility: hidden; }
 .tg-login .tg-step { display: grid; gap: 10px; }
 .tg-login .tg-code { width: 100%; font-size: 22px; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
 .tg-login .tg-resend { justify-self: center; }
+.oauth-login { display: grid; gap: 8px; margin: 6px 0 12px; text-align: left; }
+.oauth-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+.oauth-btn:hover { border-color: var(--accent); background: var(--surface-2); color: var(--text); }
+.oauth-ic { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--surface-2); }
+.oauth-google .oauth-ic { color: #4285f4; }
+.oauth-login .check { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.oauth-login .check input { width: auto; margin: 0; }
+.login-or { text-align: center; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .login-alt { text-align: left; margin-top: 4px; }
 .login-alt summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .login-alt[open] summary { margin-bottom: 8px; }

@@ -134,11 +134,13 @@
 <div class="modal hidden" id="group-modal">
   <div class="card">
     <h2 id="gm-title">Grup baru</h2>
-    <p class="lead">Semua anggota menjawab bergiliran — agent berikutnya melihat jawaban agent sebelumnya. Sebut <code>@nama</code> agar hanya agent itu yang menjawab.</p>
+    <p class="lead">Tanpa pemimpin, semua anggota menjawab bergiliran. Dengan pemimpin, hanya pemimpin yang menjawab lalu membagi kerja ke anggota bila perlu (lebih hemat). Sebut <code>@nama</code> agar hanya agent itu yang menjawab, atau <code>@semua</code> untuk semua anggota.</p>
     <label for="gm-name">Nama grup</label>
     <input type="text" id="gm-name" maxlength="60" placeholder="mis. Tim Konten" style="width:100%;margin:4px 0 10px">
     <label>Anggota (minimal 2)</label>
     <div class="members" id="gm-members"></div>
+    <label for="gm-lead">Pemimpin</label>
+    <select id="gm-lead" style="width:100%;margin:4px 0 12px"></select>
     <div class="msg bad hidden" id="gm-msg"></div>
     <div class="row" style="justify-content:flex-end"><button class="ghost" id="gm-cancel">Batal</button><button id="gm-save">Simpan grup</button></div>
   </div>
@@ -255,20 +257,28 @@ function openGroupModal(g) {
     const cb = el('input', { type: 'checkbox', value: a.id }); cb.checked = g ? g.members.includes(a.id) : false;
     box.append(el('label', { class: 'mem' }, cb, avatar(a.id, true), el('div', {}, a.name, el('div', { class: 'muted', style: 'font-size:12px', text: a.role || '@' + a.id }))));
   });
+  box.onchange = () => fillLead($('gm-lead').value);
+  fillLead(g ? g.lead || '' : '');
   $('gm-msg').classList.add('hidden');
   $('group-modal').classList.remove('hidden'); $('gm-name').focus();
+}
+function fillLead(want) {
+  const sel = $('gm-lead'); sel.innerHTML = '';
+  sel.append(el('option', { value: '', text: 'Tanpa pemimpin — semua menjawab bergiliran' }));
+  [...document.querySelectorAll('#gm-members input:checked')].forEach(i => sel.append(el('option', { value: i.value, text: agentOf(i.value).name + ' memimpin dan membagi kerja' })));
+  sel.value = [...sel.options].some(o => o.value === want) ? want : '';
 }
 $('gm-cancel').onclick = () => $('group-modal').classList.add('hidden');
 $('gm-save').onclick = async () => {
   const members = [...document.querySelectorAll('#gm-members input:checked')].map(i => i.value);
   try {
-    const r = await api('/api/v1/groups', { method: 'POST', body: JSON.stringify({ id: editingGroup ? editingGroup.id : '', title: $('gm-name').value.trim(), members }) });
+    const r = await api('/api/v1/groups', { method: 'POST', body: JSON.stringify({ id: editingGroup ? editingGroup.id : '', title: $('gm-name').value.trim(), members, lead: $('gm-lead').value }) });
     $('group-modal').classList.add('hidden');
     await loadThreads();
-    openThread({ id: r.session.id, kind: 'group', agent_id: r.session.agent_id, members: r.session.members, group_title: r.session.title });
+    openThread({ id: r.session.id, kind: 'group', agent_id: r.session.agent_id, members: r.session.members, group_title: r.session.title, lead: r.session.lead });
   } catch (e) { if (e.message !== 'unauthorized') { $('gm-msg').textContent = e.message; $('gm-msg').classList.remove('hidden'); } }
 };
-$('edit-group').onclick = () => openGroupModal({ id: cur.id, title: cur.title, members: cur.members });
+$('edit-group').onclick = () => openGroupModal({ id: cur.id, title: cur.title, members: cur.members, lead: cur.lead });
 
 // ---------- Percakapan ----------
 function addRow(who, text, at, agentId) {
@@ -289,7 +299,7 @@ function emptyState() {
   const log = $('log'); log.innerHTML = '';
   if (cur.kind === 'group') {
     log.append(el('div', { class: 'empty-conv' }, el('div', { class: 'big', text: '👥' }), el('b', { text: cur.title }),
-      el('div', { style: 'font-size:13px;margin-top:4px', text: 'Anggota: ' + cur.members.map(m => agentOf(m).name).join(', ') + '. Semua menjawab bergiliran; sebut @nama untuk satu agent saja.' })));
+      el('div', { style: 'font-size:13px;margin-top:4px', text: 'Anggota: ' + cur.members.map(m => agentOf(m).name).join(', ') + (cur.lead ? '. ' + agentOf(cur.lead).name + ' memimpin: menjawab dan membagi kerja ke anggota; sebut @nama untuk satu agent, @semua untuk semua.' : '. Semua menjawab bergiliran; sebut @nama untuk satu agent saja.') })));
     return;
   }
   const a = agentOf(cur.agent_id);
@@ -302,7 +312,7 @@ function renderHead() {
   $('conv-av').innerHTML = ''; $('conv-av').append(grp ? groupAvatar() : avatar(cur.agent_id));
   const a = agentOf(cur.agent_id);
   $('conv-name').textContent = grp ? cur.title : a.name;
-  $('conv-sub').textContent = tg ? 'Percakapan lewat Telegram' : grp ? cur.members.map(m => agentOf(m).name).join(', ') : (a.role || 'Percakapan web');
+  $('conv-sub').textContent = tg ? 'Percakapan lewat Telegram' : grp ? (cur.lead ? 'Dipimpin ' + agentOf(cur.lead).name + ' · ' : '') + cur.members.map(m => agentOf(m).name).join(', ') : (a.role || 'Percakapan web');
   $('edit-group').classList.toggle('hidden', !grp);
   $('composer').classList.toggle('hidden', tg); $('ro-note').classList.toggle('hidden', !tg);
   // Tombol panggil agent (@nama).
@@ -314,13 +324,17 @@ function renderHead() {
   } })));
 }
 async function openThread(t) {
-  cur = { id: t.id, kind: t.kind || 'direct', agent_id: t.agent_id || 'idnbot', members: t.members || [], title: t.group_title || '' };
+  cur = { id: t.id, kind: t.kind || 'direct', agent_id: t.agent_id || 'idnbot', members: t.members || [], title: t.group_title || '', lead: t.lead || '' };
   store.set('idnbot-session', cur.id);
+  if (cur.kind === 'group' && t.lead == null) {
+    try { cur.lead = (await api('/api/v1/sessions/' + encodeURIComponent(cur.id) + '/info')).session.lead || ''; } catch {}
+  }
   $('shell').classList.add('open');
   renderThreads(); renderHead();
   $('log').innerHTML = '';
   try {
     const d = await api('/api/v1/sessions/' + encodeURIComponent(cur.id) + '/messages');
+    cur.count = (d.messages || []).length;
     const msgs = (d.messages || []).filter(m => (m.role === 'user' || m.role === 'assistant') && (m.content || '').trim());
     if (!msgs.length) emptyState();
     msgs.forEach(m => addRow(m.role === 'user' ? 'me' : 'bot', m.content, m.created_at, m.agent_id || 'idnbot'));
@@ -368,8 +382,8 @@ async function loadAgents() {
 async function waitTask(taskId, row) {
   for (let i = 0; i < 120; i++) {
     await new Promise(res => setTimeout(res, 1500));
-    const t = (await api('/api/v1/tasks/' + taskId)).task;
-    if (t.state === 'completed') return { text: t.result };
+    const j = await api('/api/v1/tasks/' + taskId), t = j.task;
+    if (t.state === 'completed') return { text: t.result, handoff: j.handoff };
     if (t.state === 'waiting_approval') return { sys: 'Menunggu persetujuanmu — buka Antrean approval di Beranda.' };
     if (['failed', 'cancelled', 'rejected', 'expired'].includes(t.state)) return { sys: 'Gagal: ' + (t.error || t.state) };
   }
@@ -395,11 +409,19 @@ async function send() {
         const res = await waitTask(ids[i], row);
         if (res.text != null) { row.querySelector('.text').innerHTML = IDN.markdown(res.text); row.querySelector('.bubble').append(el('span', { class: 't', text: shortTime(new Date().toISOString()) })); }
         else { row.remove(); addRow('sys', displayName(agentOf(who[i])) + ' — ' + res.sys); }
+        // Serah-terima: agent penerima langsung menjawab, dan menjadi agent
+        // percakapan ini untuk pesan berikutnya.
+        if (res.handoff && !ids.includes(res.handoff.task_id)) {
+          addRow('sys', '🤝 Percakapan diserahkan ke ' + displayName(agentOf(res.handoff.agent_id)));
+          ids.push(res.handoff.task_id); who.push(res.handoff.agent_id);
+          if (cur.kind === 'direct') { cur.agent_id = res.handoff.agent_id; renderHead(); }
+        }
       }
     }
   } catch (e) { if (e.message !== 'unauthorized') addRow('sys', 'Gagal mengirim: ' + e.message); }
   busy = false; $('send').disabled = false; $('input').focus();
-  loadThreads();
+  await loadThreads();
+  const t = threads.find(x => x.id === cur.id); if (t) cur.count = t.message_count;
 }
 function autosize() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
 $('input').addEventListener('input', autosize);
@@ -436,6 +458,11 @@ async function start() {
     history.replaceState(null, '', '/chat');
     const t = threads.find(x => x.id === wantSession);
     if (t) { await openThread(t); if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open'); return; }
+    // Grup yang baru dibuat (mis. dari templat tim) belum punya pesan.
+    try {
+      const info = (await api('/api/v1/sessions/' + encodeURIComponent(wantSession) + '/info')).session;
+      if (info.kind === 'group') { await openThread({ id: info.id, kind: 'group', agent_id: info.agent_id, members: info.members, group_title: info.title, lead: info.lead || '' }); return; }
+    } catch {}
   }
   const known = threads.find(t => t.id === cur.id);
   if (known) await openThread(known);
@@ -447,7 +474,14 @@ async function start() {
   if (window.matchMedia('(max-width: 760px)').matches) $('shell').classList.remove('open');
 }
 start();
-setInterval(() => { if (!busy) loadThreads(); }, 15000);
+// Balasan yang datang di latar (mis. ✉️ pesan antar agent) dimuat ulang
+// otomatis bila percakapan yang sedang dibuka bertambah pesannya.
+setInterval(async () => {
+  if (busy || document.hidden) return;
+  await loadThreads();
+  const t = threads.find(x => x.id === cur.id);
+  if (!busy && t && cur.count != null && t.message_count > cur.count) await openThread(t);
+}, 15000);
 </script>
 </body>
 </html>

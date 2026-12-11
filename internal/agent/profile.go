@@ -114,6 +114,19 @@ func (l *Loop) personaMessage(a *store.Agent, sess store.SessionInfo, names map[
 		}
 		fmt.Fprintf(&b, "Kamu berada di grup %q bersama pemilik dan agent lain: %s. Pesan agent lain ditandai [Nama]. "+
 			"Jawab sesuai peranmu, ringkas, lengkapi — jangan mengulang — jawaban agent lain.", sess.Title, strings.Join(others, ", "))
+		if sess.Lead == a.ID {
+			var ids []string
+			for _, id := range sess.Members {
+				if id != a.ID {
+					ids = append(ids, id)
+				}
+			}
+			fmt.Fprintf(&b, "\nKamu PEMIMPIN grup ini: pesan pemilik tanpa @sebutan datang kepadamu saja. Jawab sendiri bila sederhana. "+
+				"Bila butuh keahlian anggota, bagi kerjanya dengan tool delegate (anggota: %s), lalu gabungkan hasilnya menjadi satu jawaban "+
+				"yang menyebut siapa mengerjakan apa.", strings.Join(ids, ", "))
+		} else if lead, ok := names[sess.Lead]; ok && sess.Lead != "" {
+			fmt.Fprintf(&b, "\nPemimpin grup ini: %s.", lead.Name)
+		}
 	}
 	return b.String()
 }

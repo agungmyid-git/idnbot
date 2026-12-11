@@ -155,3 +155,27 @@ func (s *Store) ListSteps(taskID string) ([]TaskStep, error) {
 	}
 	return out, rows.Err()
 }
+
+// CreateHandoffTask membuat tugas lanjutan untuk agent penerima serah-terima:
+// sesi dan perintah sama dengan tugas asal, menunjuk tugas asalnya.
+func (s *Store) CreateHandoffTask(id, fromTaskID, agentID string) error {
+	_, err := s.DB.Exec(
+		`INSERT INTO tasks (id, session_id, prompt, state, tier, agent_id, handoff_from, user_id)
+		 SELECT ?, session_id, prompt, 'queued', tier, ?, id, user_id FROM tasks WHERE id = ?`,
+		id, agentID, fromTaskID)
+	return err
+}
+
+// HandoffOf mengembalikan tugas lanjutan (dan agentnya) dari serah-terima
+// tugas ini; kosong bila tidak ada.
+func (s *Store) HandoffOf(taskID string) (nextID, agentID string) {
+	s.DB.QueryRow(`SELECT id, agent_id FROM tasks WHERE handoff_from = ? ORDER BY rowid LIMIT 1`, taskID).Scan(&nextID, &agentID)
+	return nextID, agentID
+}
+
+// HandoffFrom mengembalikan tugas asal bila tugas ini hasil serah-terima.
+func (s *Store) HandoffFrom(taskID string) string {
+	var from string
+	s.DB.QueryRow(`SELECT handoff_from FROM tasks WHERE id = ?`, taskID).Scan(&from)
+	return from
+}

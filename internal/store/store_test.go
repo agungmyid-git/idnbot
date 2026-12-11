@@ -236,9 +236,9 @@ func TestToolCallsSince(t *testing.T) {
 	}
 }
 
-func TestSchemaIs19(t *testing.T) {
-	if LatestSchema != 19 {
-		t.Fatalf("LatestSchema = %d, ingin 19", LatestSchema)
+func TestSchemaIsLatest(t *testing.T) {
+	if LatestSchema != 21 {
+		t.Fatalf("LatestSchema = %d, ingin 21", LatestSchema)
 	}
 }
 
