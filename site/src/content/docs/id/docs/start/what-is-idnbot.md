@@ -111,4 +111,5 @@ program, tanpa proses build terpisah.
 - [Memasang](../install/) di Windows, Linux, STB, atau VPS.
 - [Setup pertama](../first-run/): lima langkah dari bot Telegram sampai plafon
   biaya.
-- [Masalah umum](../troubleshooting/) bila ada yang tidak berjalan.
+- [Bila ada masalah](../troubleshooting/): gejala yang sering muncul dan cara mengatasinya.
+- [Manual](../../manual/dashboard/): semua menu dan fitur, satu per halaman.

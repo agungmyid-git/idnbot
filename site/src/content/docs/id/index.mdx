@@ -1,0 +1,41 @@
+---
+title: IDNBot
+description: Asisten AI pribadi yang berjalan di perangkatmu sendiri — laptop, STB, Raspberry Pi, atau VPS.
+template: splash
+hero:
+  tagline: Asisten AI pribadi di perangkatmu sendiri. Satu program ±20 MB, satu berkas SQLite, tanpa telemetri.
+  image:
+    file: ../../../assets/logo.png
+  actions:
+    - text: Apa itu IDNBot?
+      link: docs/start/what-is-idnbot/
+      icon: right-arrow
+    - text: Memasang
+      link: docs/start/install/
+      variant: minimal
+    - text: GitHub
+      link: https://github.com/agungmyid-git/idnbot
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+	<Card title="Telegram, WhatsApp & dashboard" icon="comment">
+		Mengobrol dari mana saja, dalam Bahasa Indonesia atau Inggris. Pesan
+		suara, foto, dan PDF juga bisa.
+	</Card>
+	<Card title="Tim agent" icon="puzzle">
+		Agent dengan peran, model, skill, memori, dan plafon biaya sendiri.
+		Panggil dengan `@nama`.
+	</Card>
+	<Card title="Model bebas, biaya terkendali" icon="setting">
+		Claude, OpenAI, Gemini, OpenRouter, Groq, Ollama. Plafon bulanan dalam
+		rupiah dan rincian pemakaian token.
+	</Card>
+	<Card title="Aman sejak awal" icon="approve-check">
+		Tindakan berisiko menunggu persetujuanmu. Rahasia disamarkan sebelum
+		dikirim ke model. Dashboard hanya lokal.
+	</Card>
+</CardGrid>

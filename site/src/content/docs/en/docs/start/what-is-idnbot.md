@@ -109,4 +109,5 @@ is embedded in the program, with no separate build step.
 - [Install](../install/) on Windows, Linux, a set-top box, or a VPS.
 - [First run](../first-run/): five steps from the Telegram bot to the spending
   cap.
-- [Troubleshooting](../troubleshooting/) if something does not work.
+- [When it does not work](../troubleshooting/): common symptoms and fixes.
+- [Manual](../../manual/dashboard/): every menu and feature, one page each.
