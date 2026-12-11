@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { slug as ghSlug } from 'github-slugger';
 import { groups, repo } from '../docs-map.mjs';
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,15 +75,44 @@ function shift(rows, top) {
 
 const cleanTitle = (t) => t.replace(/^\d+\.\s+/, '');
 
+// Tautan berjangkar ke berkas yang dipecah per bagian (mis. PANDUAN.md#…)
+// → halaman yang memuat judul itu. Kunci: "berkas#jangkar-GitHub";
+// nilai: slug halaman + jangkar di situs (kosong bila judul itu judul
+// halamannya sendiri).
+// Judul yang dipetakan langsung (src.h) menang atas judul yang kebetulan
+// ikut di dalam bagian lain.
+const anchorSlug = new Map();
+const nested = [];
+for (const g of groups)
+	for (const p of g.pages)
+		for (const loc of locales) {
+			const src = p.src?.[loc];
+			if (!src?.h) continue;
+			const rows = scan(readFileSync(path.join(root, src.file), 'utf8'));
+			const key = (t) => src.file + '#' + ghSlug(t);
+			(Array.isArray(src.h) ? src.h : [src.h]).forEach((h, i) => {
+				const s = section(rows, h, src.file);
+				anchorSlug.set(key(s.title), p.slug + (i === 0 ? '' : '#' + ghSlug(cleanTitle(s.title))));
+				for (const r of s.body) if (r.level) nested.push([key(r.text), p.slug + '#' + ghSlug(cleanTitle(r.text))]);
+			});
+		}
+for (const [k, v] of nested) if (!anchorSlug.has(k)) anchorSlug.set(k, v);
+
 function rewriteLinks(text, srcFile, slug) {
 	return text.replace(/(!?)\[([^\]]*)\]\(([^)\s]+)\)/g, (all, bang, label, href) => {
 		if (/^([a-z]+:|#|\/)/i.test(href)) return all;
 		const [p, anchor] = href.split('#');
 		const target = path.posix.normalize(path.posix.join(path.posix.dirname(srcFile), p));
+		const hit = anchor && anchorSlug.get(target + '#' + anchor);
+		if (hit && !bang) {
+			const [t, a] = hit.split('#');
+			const rel = path.posix.relative('/' + slug, '/' + t) + '/';
+			return `[${label}](${rel}${a ? '#' + a : ''})`;
+		}
 		const t = fileSlug.get(target);
 		if (t && !bang) {
 			const rel = path.posix.relative('/' + slug, '/' + t) + '/';
-			return `[${label}](${rel})`;
+			return `[${label}](${rel}${anchor ? '#' + anchor : ''})`;
 		}
 		const kind = bang ? 'raw' : 'blob';
 		const url = `${repo}/${kind}/main/${target}${anchor ? '#' + anchor : ''}`;
