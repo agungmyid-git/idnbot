@@ -24,6 +24,8 @@ perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS). Satu program Go
 | Pengembang | [DEVELOPER.md](docs/DEVELOPER.md) · [ARSITEKTUR.md](docs/ARSITEKTUR.md) · [KOMPATIBILITAS.md](docs/KOMPATIBILITAS.md) |
 | Rencana & riwayat | [ROADMAP.md](docs/ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) |
 | Riset Syra LP (Solana) | [SYRA-LP.md](docs/SYRA-LP.md) |
+| English (dokumen di atas) | [docs/en/](docs/en/) — Architecture, Security, Compatibility, Deployment, Runbook, Windows, Developer, Roadmap, Syra LP |
+| Situs dokumentasi | https://agungmyid-git.github.io/idnbot/ · sumber: [`site/`](site/README.md) |
 
 Materi perancangan awal (Threads, PRD, ADR) ada di [`framework/`](framework/README.md).
 

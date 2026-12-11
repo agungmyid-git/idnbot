@@ -1,5 +1,7 @@
 # Panduan Developer IDNBot
 
+> English version: [en/DEVELOPER.md](en/DEVELOPER.md)
+
 ## Prasyarat
 
 - **Go 1.27.4** — versi dipin di `go.mod` (`go` + `toolchain`). Unduh dari
@@ -364,8 +366,9 @@ Mendaftarkan penyedia dan model yang dipakai, tanpa menyunting kode:
 
 ## Telegram
 
-Kanal chat satu-satunya (WhatsApp dihapus 24 Nov 2026 — keputusan pemilik;
-biner 19 MB → 11,7 MB). Lihat `docs/DEPLOYMENT.md` bagian 4 untuk membuat
+Kanal chat utama. (Pustaka WhatsApp tidak resmi dihapus 24 Nov 2026;
+sejak v0.48.0 WhatsApp kembali lewat Cloud API resmi di `/wa/webhook`, tanpa
+pustaka tambahan.) Lihat `docs/DEPLOYMENT.md` bagian 4 untuk membuat
 bot di @BotFather, mengisi `IDNBOT_TELEGRAM_TOKEN` dan
 `IDNBOT_TELEGRAM_ALLOW`. Approval dijawab dengan membalas `setuju`/`tolak`;
 draf skill diputuskan dengan `/skill_ok_<id>` / `/skill_no_<id>`.

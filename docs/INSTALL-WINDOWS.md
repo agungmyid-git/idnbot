@@ -1,5 +1,7 @@
 # Instalasi IDNBot di Windows lewat PowerShell
 
+> English version: [en/INSTALL-WINDOWS.md](en/INSTALL-WINDOWS.md)
+
 Semua langkah diketik di **PowerShell** (Start → ketik "PowerShell" → Enter).
 Tidak perlu hak administrator, kecuali saat winget memasang Git/Go (Windows
 akan meminta izin).
@@ -27,17 +29,11 @@ otomatis mengunduh versi yang dibutuhkan (`go: downloading go1.27.4`).
 
 ## 2. Ambil kode IDNBot
 
-Repo masih privat: saat `git clone`, jendela login GitHub akan muncul —
-masuk dengan akun yang punya akses.
-
 ```powershell
 cd $HOME
 git clone https://github.com/agungmyid-git/idnbot.git
 cd idnbot
-git checkout claude/nifty-mendel-j2ezlj
 ```
-
-(Setelah PR di-merge, langkah `git checkout` tidak diperlukan lagi.)
 
 ## 3. Build
 
@@ -136,7 +132,7 @@ Remove-Item "$([Environment]::GetFolderPath('Desktop'))\IDNBot.lnk"
 
 Catatan: IDNBot hanya membalas Telegram selama komputer menyala dan
 terhubung internet. Untuk bot yang selalu aktif 24 jam, jalankan di VPS
-(`docs/DEPLOYMENT.md`).
+([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ## 7. Memperbarui IDNBot
 
@@ -164,6 +160,9 @@ di tempatnya. Folder yang dipakai ikon Desktop bisa dicek dengan:
 
 Konfigurasi (`idnbot.config.json`) dan data (`idnbot.db`) di
 `$HOME\idnbot-app` tidak tersentuh.
+
+Rilis juga bisa dipasang tanpa build: dashboard → **Tentang IDNBot →
+Pembaruan → Perbarui sekarang**.
 
 ## Masalah umum
 

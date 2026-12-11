@@ -1,0 +1,41 @@
+---
+title: IDNBot
+description: A personal AI assistant that runs on your own device — laptop, set-top box, Raspberry Pi, or VPS.
+template: splash
+hero:
+  tagline: A personal AI assistant on your own device. One ~20 MB program, one SQLite file, no telemetry.
+  image:
+    file: ../../../assets/logo.png
+  actions:
+    - text: What is IDNBot?
+      link: docs/start/what-is-idnbot/
+      icon: right-arrow
+    - text: Install
+      link: docs/start/install/
+      variant: minimal
+    - text: GitHub
+      link: https://github.com/agungmyid-git/idnbot
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+	<Card title="Telegram, WhatsApp & dashboard" icon="comment">
+		Chat from anywhere, in Indonesian or English. Voice messages, photos,
+		and PDFs work too.
+	</Card>
+	<Card title="A team of agents" icon="puzzle">
+		Agents with their own role, model, skills, memory, and spending cap.
+		Call them with `@name`.
+	</Card>
+	<Card title="Any model, costs under control" icon="setting">
+		Claude, OpenAI, Gemini, OpenRouter, Groq, Ollama. A monthly cap and a
+		breakdown of token usage.
+	</Card>
+	<Card title="Safe from the start" icon="approve-check">
+		Risky actions wait for your approval. Secrets are masked before they
+		reach the model. The dashboard is local only.
+	</Card>
+</CardGrid>

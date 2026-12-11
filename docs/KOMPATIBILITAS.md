@@ -1,5 +1,7 @@
 ## Kebijakan kompatibilitas IDNBot
 
+> English version: [en/COMPATIBILITY.md](en/COMPATIBILITY.md)
+
 Tujuannya sederhana: **memperbarui IDNBot tidak boleh merusak data atau
 pengaturan yang sudah ada.** Mulai v1.0, aturan di bawah ini menjadi janji
 untuk seluruh seri 1.x.
