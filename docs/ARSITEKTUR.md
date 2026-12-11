@@ -1,5 +1,7 @@
 ## Arsitektur & tumpukan teknologi
 
+> English version: [en/ARCHITECTURE.md](en/ARCHITECTURE.md)
+
 - [x] **Model LLM — provider-agnostic.** Bisa memakai Claude (Anthropic), semua
   API yang kompatibel OpenAI (OpenRouter, Vikey, DeepSeek, Groq, OpenAI, Gemini),
   dan Ollama lokal. Model dibagi per *tier* 0–4: pesan ringan memakai model murah,

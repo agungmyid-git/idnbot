@@ -23,6 +23,8 @@ perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS). Satu program Go
 | Server / VPS | [DEPLOYMENT.md](docs/DEPLOYMENT.md) · [RUNBOOK.md](docs/RUNBOOK.md) |
 | Pengembang | [DEVELOPER.md](docs/DEVELOPER.md) · [ARSITEKTUR.md](docs/ARSITEKTUR.md) · [KOMPATIBILITAS.md](docs/KOMPATIBILITAS.md) |
 | Rencana & riwayat | [ROADMAP.md](docs/ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) |
+| English (dokumen di atas) | [docs/en/](docs/en/) — Architecture, Security, Compatibility, Deployment, Runbook, Windows, Developer, Roadmap |
+| Situs dokumentasi | https://agungmyid-git.github.io/idnbot/ · sumber: [`site/`](site/README.md) |
 
 Materi perancangan awal (Threads, PRD, ADR) ada di [`framework/`](framework/README.md).
 

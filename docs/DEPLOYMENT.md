@@ -1,5 +1,7 @@
 # Deployment IDNBot — Panduan VPS
 
+> English version: [en/DEPLOYMENT.md](en/DEPLOYMENT.md)
+
 Tanpa IPv4 dedicated: kanal Telegram (long polling ke api.telegram.org) dan
 API model bersifat outbound — port forwarding pun tidak wajib bila dashboard
 diakses lewat SSH tunnel.
@@ -42,7 +44,7 @@ token bot hanya boleh dipakai satu proses.
 ## 2. Build dan pasang
 
 ```sh
-git clone https://github.com/agungmyid-git/idnbot.git   # setelah COND-G3-001 tertutup
+git clone https://github.com/agungmyid-git/idnbot.git
 cd idnbot
 CGO_ENABLED=0 go build -o idnbot ./cmd/idnbot
 sudo ./deploy/install.sh ./idnbot

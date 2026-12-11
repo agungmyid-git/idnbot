@@ -1,0 +1,74 @@
+---
+// Footer: tautan sunting + halaman sebelum/sesudah, lalu identitas IDNBot.
+import EditLink from 'virtual:starlight/components/EditLink';
+import Pagination from 'virtual:starlight/components/Pagination';
+import logo from '../assets/logo.png';
+
+const en = Astro.locals.starlightRoute.lang === 'en';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/agungmyid-git/idnbot';
+---
+
+<footer class="idn-footer">
+	<div class="idn-meta"><EditLink /></div>
+	<Pagination />
+	<div class="idn-sign">
+		<img src={logo.src} alt="" width="28" height="28" />
+		<div>
+			<strong>IDNBot</strong> — My Independent Bot<br />
+			<span>{en ? 'A personal AI assistant on your own device.' : 'Asisten AI pribadi di perangkatmu sendiri.'}</span>
+		</div>
+		<nav>
+			<a href={repo}>GitHub</a>
+			<a href={`${repo}/releases`}>{en ? 'Releases' : 'Rilis'}</a>
+			<a href={`${base}/llms.txt`}>llms.txt</a>
+		</nav>
+	</div>
+	<p class="idn-copy">© 2026 agung.my.id</p>
+</footer>
+
+<style>
+	.idn-footer {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+		margin-top: 3rem;
+	}
+	.idn-meta {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.idn-sign {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		flex-wrap: wrap;
+		margin-top: 1.5rem;
+		padding-top: 1.5rem;
+		border-top: 1px dashed var(--sl-color-gray-5);
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+		line-height: 1.5;
+	}
+	.idn-sign strong {
+		color: var(--sl-color-white);
+	}
+	.idn-sign nav {
+		margin-inline-start: auto;
+		display: flex;
+		gap: 1rem;
+	}
+	.idn-sign nav a {
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.idn-sign nav a:hover {
+		color: var(--sl-color-accent-high);
+	}
+	.idn-copy {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-4);
+		margin: 0;
+	}
+</style>

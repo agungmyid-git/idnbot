@@ -1,0 +1,561 @@
+---
+// Beranda IDNBot (di luar tata letak Starlight).
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
+import logo from '../assets/logo.png';
+
+interface Props {
+	lang: 'id' | 'en';
+}
+const { lang } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const d = (slug: string) => `${base}/${lang}/${slug}/`;
+const other = lang === 'id' ? 'en' : 'id';
+const repo = 'https://github.com/agungmyid-git/idnbot';
+
+const t = {
+	id: {
+		title: 'IDNBot — asisten AI di perangkatmu sendiri',
+		desc: 'Asisten AI pribadi dalam satu program ±20 MB. Ngobrol lewat Telegram, WhatsApp, atau browser. Tanpa akun, tanpa telemetri.',
+		nav: ['Dokumentasi', 'Rilis'],
+		switch: 'English',
+		kicker: 'My Independent Bot',
+		h1a: 'Asisten AI yang',
+		h1b: 'tinggal di rumahmu.',
+		lede: 'Satu program kecil yang kamu jalankan sendiri — di laptop, STB bekas, Raspberry Pi, atau VPS. Ngobrol lewat Telegram, WhatsApp, atau browser. Tanpa akun, tanpa telemetri.',
+		cta1: 'Pasang sekarang',
+		cta2: 'Kenalan dulu',
+		chat: [
+			['me', 'ingatkan saya tiap Senin jam 7 untuk rapat mingguan'],
+			['bot', '✅ Jadwal dibuat: setiap Senin 07.00 — rapat mingguan.'],
+			['me', '@peneliti bandingkan 3 laptop di bawah 8 juta'],
+			['bot', '🔐 Aku perlu membaca 3 halaman web. Boleh?'],
+			['me', 'setuju'],
+		],
+		chatName: 'IDNBot',
+		chatStatus: 'online · di STB ruang tengah',
+		stats: [
+			['±20 MB', 'satu program'],
+			['±25 MB', 'RAM saat berjalan'],
+			['1', 'berkas SQLite'],
+			['0', 'telemetri'],
+		],
+		featTitle: 'Isinya',
+		feats: [
+			['💬', 'Ngobrol di mana saja', 'Telegram, WhatsApp, dan dashboard. Teks, foto, PDF, dan pesan suara.', 'use/chat'],
+			['🧑‍🤝‍🧑', 'Tim agent', 'Setiap agent punya peran, model, skill, memori, dan plafon biaya sendiri.', 'use/agents'],
+			['🧠', 'Ingatan yang rapi', 'Memori tentangmu, profil orang, dan vault Obsidian sebagai catatan terstruktur.', 'use/memory'],
+			['💸', 'Biaya terkendali', 'Model per tingkat kesulitan, plafon dalam rupiah, rincian pemakaian token.', 'use/models-costs'],
+			['🔐', 'Minta izin dulu', 'Tindakan berisiko menunggu jawabanmu. Rahasia disamarkan sebelum ke model.', 'use/approvals'],
+			['🌙', 'Kerja di latar', 'Jadwal berbahasa biasa, misi panjang, webhook, dan laporan mingguan.', 'use/missions'],
+		],
+		runTitle: 'Jalan di perangkat yang sudah kamu punya',
+		runs: ['Windows', 'Linux', 'STB Armbian', 'Raspberry Pi', 'VPS', 'macOS'],
+		stepsTitle: 'Tiga langkah',
+		steps: [
+			['Unduh', 'Satu berkas dari halaman Rilis, sesuai sistemmu.'],
+			['Jalankan', 'Browser membuka halaman setup secara otomatis.'],
+			['Isi 5 langkah', 'Bot Telegram, pemilik, model AI, plafon, simpan.'],
+		],
+		stepsCta: 'Panduan pemasangan lengkap',
+		foot: 'Asisten AI pribadi di perangkatmu sendiri.',
+	},
+	en: {
+		title: 'IDNBot — an AI assistant on your own device',
+		desc: 'A personal AI assistant in one ~20 MB program. Chat through Telegram, WhatsApp, or your browser. No account, no telemetry.',
+		nav: ['Docs', 'Releases'],
+		switch: 'Indonesia',
+		kicker: 'My Independent Bot',
+		h1a: 'An AI assistant that',
+		h1b: 'lives at your place.',
+		lede: 'One small program you run yourself — on a laptop, a spare set-top box, a Raspberry Pi, or a VPS. Chat through Telegram, WhatsApp, or your browser. No account, no telemetry.',
+		cta1: 'Install now',
+		cta2: 'Get to know it',
+		chat: [
+			['me', 'remind me every Monday at 7 about the weekly meeting'],
+			['bot', '✅ Schedule created: every Monday 07:00 — weekly meeting.'],
+			['me', '@researcher compare 3 laptops under 8 million rupiah'],
+			['bot', '🔐 I need to read 3 web pages. OK?'],
+			['me', 'setuju'],
+		],
+		chatName: 'IDNBot',
+		chatStatus: 'online · on the living-room box',
+		stats: [
+			['~20 MB', 'one program'],
+			['~25 MB', 'RAM while running'],
+			['1', 'SQLite file'],
+			['0', 'telemetry'],
+		],
+		featTitle: "What's inside",
+		feats: [
+			['💬', 'Chat anywhere', 'Telegram, WhatsApp, and the dashboard. Text, photos, PDFs, and voice messages.', 'use/chat'],
+			['🧑‍🤝‍🧑', 'A team of agents', 'Each agent has its own role, model, skills, memory, and spending cap.', 'use/agents'],
+			['🧠', 'Tidy memory', 'Memories about you, people profiles, and your Obsidian vault as structured notes.', 'use/memory'],
+			['💸', 'Costs under control', 'Models by task difficulty, a monthly cap, and a token usage breakdown.', 'use/models-costs'],
+			['🔐', 'Asks first', 'Risky actions wait for your answer. Secrets are masked before reaching the model.', 'use/approvals'],
+			['🌙', 'Works in the background', 'Plain-language schedules, long missions, webhooks, and weekly reports.', 'use/missions'],
+		],
+		runTitle: 'Runs on hardware you already own',
+		runs: ['Windows', 'Linux', 'Armbian box', 'Raspberry Pi', 'VPS', 'macOS'],
+		stepsTitle: 'Three steps',
+		steps: [
+			['Download', 'One file from the Releases page, for your system.'],
+			['Run it', 'Your browser opens the setup page automatically.'],
+			['Fill in 5 steps', 'Telegram bot, owner, AI model, cap, save.'],
+		],
+		stepsCta: 'Full install guide',
+		foot: 'A personal AI assistant on your own device.',
+	},
+}[lang];
+---
+
+<!doctype html>
+<html lang={lang}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{t.title}</title>
+		<meta name="description" content={t.desc} />
+		<link rel="icon" href={`${base}/favicon.png`} />
+		<link rel="alternate" hreflang={other} href={`${base}/${other}/`} />
+		<script is:inline>
+			// Ikuti pilihan tema dari halaman dokumentasi (Starlight).
+			const s = localStorage.getItem('starlight-theme');
+			const dark = s ? s === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+			document.documentElement.dataset.theme = s === 'light' || s === 'dark' ? s : dark ? 'dark' : 'light';
+		</script>
+	</head>
+	<body>
+		<header class="bar">
+			<a class="brand" href={`${base}/${lang}/`}>
+				<img src={logo.src} alt="" width="34" height="34" />
+				<span>IDNBot</span>
+			</a>
+			<nav>
+				<a href={d('intro/what-is-idnbot')}>{t.nav[0]}</a>
+				<a href={`${repo}/releases`}>{t.nav[1]}</a>
+				<a href={repo}>GitHub</a>
+				<a class="pill" href={`${base}/${other}/`} hreflang={other}>{t.switch}</a>
+			</nav>
+		</header>
+
+		<main>
+			<section class="hero">
+				<div class="hero-text">
+					<p class="kicker">{t.kicker}</p>
+					<h1>{t.h1a} <em>{t.h1b}</em></h1>
+					<p class="lede">{t.lede}</p>
+					<div class="ctas">
+						<a class="btn primary" href={d('intro/install')}>{t.cta1} →</a>
+						<a class="btn" href={d('intro/what-is-idnbot')}>{t.cta2}</a>
+					</div>
+				</div>
+				<div class="phone" aria-hidden="true">
+					<div class="phone-head">
+						<img src={logo.src} alt="" width="36" height="36" />
+						<div><strong>{t.chatName}</strong><small>{t.chatStatus}</small></div>
+					</div>
+					<div class="msgs">
+						{t.chat.map(([who, text]) => <p class={who}>{text}</p>)}
+					</div>
+				</div>
+			</section>
+
+			<section class="stats">
+				{t.stats.map(([n, l]) => <div><b>{n}</b><span>{l}</span></div>)}
+			</section>
+
+			<section class="feats">
+				<h2>{t.featTitle}</h2>
+				<div class="grid">
+					{t.feats.map(([icon, h, p, slug]) => (
+						<a class="feat" href={d(slug)}>
+							<span class="icon">{icon}</span>
+							<h3>{h}</h3>
+							<p>{p}</p>
+						</a>
+					))}
+				</div>
+			</section>
+
+			<section class="runs">
+				<h2>{t.runTitle}</h2>
+				<ul>{t.runs.map((r) => <li>{r}</li>)}</ul>
+			</section>
+
+			<section class="steps">
+				<h2>{t.stepsTitle}</h2>
+				<ol>
+					{t.steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}
+				</ol>
+				<a class="btn primary" href={d('intro/install')}>{t.stepsCta} →</a>
+			</section>
+		</main>
+
+		<footer>
+			<img src={logo.src} alt="" width="26" height="26" />
+			<span><strong>IDNBot</strong> — {t.foot}</span>
+			<span class="copy">© 2026 agung.my.id</span>
+		</footer>
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		--red: #c8161d;
+		--red-soft: #ffe3e1;
+		--ink: #1d1513;
+		--ink-2: #4d413c;
+		--ink-3: #7b6c65;
+		--line: #e2d8d2;
+		--bg: #fffcf9;
+		--bg-2: #f4eee9;
+		--card: #ffffff;
+		color-scheme: light;
+	}
+	:root[data-theme='dark'] {
+		--red: #ef3b42;
+		--red-soft: #3b1214;
+		--ink: #fbf7f4;
+		--ink-2: #cbbfb8;
+		--ink-3: #998a82;
+		--line: #3d332e;
+		--bg: #171210;
+		--bg-2: #211a17;
+		--card: #1e1815;
+		color-scheme: dark;
+	}
+	* {
+		box-sizing: border-box;
+	}
+	body {
+		margin: 0;
+		font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+		background: var(--bg);
+		color: var(--ink);
+		line-height: 1.6;
+		border-top: 4px solid var(--red);
+	}
+	a {
+		color: inherit;
+	}
+	.bar,
+	main,
+	footer {
+		max-width: 72rem;
+		margin: 0 auto;
+		padding-inline: 1.5rem;
+	}
+	.bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: 4.5rem;
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-weight: 800;
+		font-size: 1.35rem;
+		letter-spacing: -0.03em;
+		text-decoration: none;
+	}
+	.bar nav {
+		display: flex;
+		align-items: center;
+		gap: 1.4rem;
+		font-weight: 600;
+		font-size: 0.95rem;
+	}
+	.bar nav a {
+		text-decoration: none;
+		color: var(--ink-2);
+	}
+	.bar nav a:hover {
+		color: var(--ink);
+	}
+	.bar nav .pill {
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		padding: 0.3rem 0.8rem;
+	}
+
+	.hero {
+		display: grid;
+		grid-template-columns: 1.15fr 0.85fr;
+		gap: 3rem;
+		align-items: center;
+		padding: 4rem 0 3rem;
+	}
+	.kicker {
+		margin: 0;
+		font-size: 0.8rem;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--red);
+	}
+	h1 {
+		font-size: clamp(2.5rem, 5.5vw, 4.2rem);
+		line-height: 1.05;
+		letter-spacing: -0.045em;
+		font-weight: 800;
+		margin: 0.6rem 0 1.2rem;
+	}
+	h1 em {
+		font-style: normal;
+		color: var(--red);
+	}
+	.lede {
+		font-size: 1.2rem;
+		color: var(--ink-2);
+		max-width: 36rem;
+		margin: 0;
+	}
+	.ctas {
+		display: flex;
+		gap: 0.8rem;
+		flex-wrap: wrap;
+		margin-top: 2rem;
+	}
+	.btn {
+		display: inline-block;
+		padding: 0.8rem 1.4rem;
+		border-radius: 999px;
+		font-weight: 700;
+		text-decoration: none;
+		border: 1.5px solid var(--line);
+	}
+	.btn:hover {
+		border-color: var(--ink-3);
+	}
+	.btn.primary {
+		background: var(--red);
+		border-color: var(--red);
+		color: #fff;
+	}
+	.btn.primary:hover {
+		filter: brightness(1.08);
+	}
+
+	.phone {
+		background: var(--card);
+		border: 1px solid var(--line);
+		border-radius: 1.6rem;
+		box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.35);
+		overflow: hidden;
+	}
+	.phone-head {
+		display: flex;
+		gap: 0.7rem;
+		align-items: center;
+		padding: 0.9rem 1.1rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.phone-head div {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.25;
+	}
+	.phone-head small {
+		color: var(--ink-3);
+		font-size: 0.78rem;
+	}
+	.msgs {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+		padding: 1.2rem 1.1rem 1.5rem;
+		background: var(--bg-2);
+		font-size: 0.92rem;
+	}
+	.msgs p {
+		margin: 0;
+		max-width: 85%;
+		padding: 0.55rem 0.85rem;
+		border-radius: 1rem;
+	}
+	.msgs .me {
+		align-self: flex-end;
+		background: var(--red);
+		color: #fff;
+		border-bottom-right-radius: 0.3rem;
+	}
+	.msgs .bot {
+		align-self: flex-start;
+		background: var(--card);
+		border: 1px solid var(--line);
+		border-bottom-left-radius: 0.3rem;
+	}
+
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		border: 1px solid var(--line);
+		border-radius: 1.2rem;
+		overflow: hidden;
+		margin: 1rem 0 5rem;
+	}
+	.stats div {
+		padding: 1.4rem 1.5rem;
+		display: flex;
+		flex-direction: column;
+	}
+	.stats div + div {
+		border-left: 1px solid var(--line);
+	}
+	.stats b {
+		font-size: 2rem;
+		font-weight: 800;
+		letter-spacing: -0.04em;
+	}
+	.stats span {
+		color: var(--ink-3);
+		font-size: 0.9rem;
+	}
+
+	section h2 {
+		font-size: 1.9rem;
+		letter-spacing: -0.03em;
+		font-weight: 800;
+		margin: 0 0 1.5rem;
+	}
+	section h2::before {
+		content: '';
+		display: block;
+		width: 2.25rem;
+		height: 4px;
+		border-radius: 2px;
+		background: var(--red);
+		margin-bottom: 0.9rem;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1rem;
+	}
+	.feat {
+		display: block;
+		text-decoration: none;
+		padding: 1.4rem;
+		border: 1px solid var(--line);
+		border-radius: 1.1rem;
+		background: var(--card);
+		transition: border-color 0.15s, transform 0.15s;
+	}
+	.feat:hover {
+		border-color: var(--red);
+		transform: translateY(-2px);
+	}
+	.feat .icon {
+		font-size: 1.6rem;
+	}
+	.feat h3 {
+		margin: 0.6rem 0 0.35rem;
+		font-size: 1.08rem;
+	}
+	.feat p {
+		margin: 0;
+		color: var(--ink-2);
+		font-size: 0.93rem;
+	}
+
+	.runs {
+		margin: 5rem 0;
+	}
+	.runs ul {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+	.runs li {
+		padding: 0.55rem 1.1rem;
+		border-radius: 999px;
+		background: var(--bg-2);
+		border: 1px solid var(--line);
+		font-weight: 600;
+		font-family: 'JetBrains Mono Variable', monospace;
+		font-size: 0.9rem;
+	}
+
+	.steps {
+		margin-bottom: 5rem;
+	}
+	.steps ol {
+		list-style: none;
+		counter-reset: s;
+		padding: 0;
+		margin: 0 0 2rem;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1rem;
+	}
+	.steps li {
+		counter-increment: s;
+		padding: 1.4rem;
+		border-radius: 1.1rem;
+		background: var(--bg-2);
+	}
+	.steps li::before {
+		content: counter(s);
+		display: grid;
+		place-items: center;
+		width: 2.2rem;
+		height: 2.2rem;
+		border-radius: 50%;
+		background: var(--red);
+		color: #fff;
+		font-weight: 800;
+	}
+	.steps h3 {
+		margin: 0.8rem 0 0.3rem;
+	}
+	.steps p {
+		margin: 0;
+		color: var(--ink-2);
+	}
+
+	footer {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		flex-wrap: wrap;
+		padding-block: 2rem 3rem;
+		border-top: 1px dashed var(--line);
+		color: var(--ink-3);
+		font-size: 0.9rem;
+	}
+	footer strong {
+		color: var(--ink);
+	}
+	footer .copy {
+		margin-left: auto;
+	}
+
+	@media (max-width: 52rem) {
+		.hero {
+			grid-template-columns: 1fr;
+			padding-top: 2rem;
+		}
+		.grid,
+		.steps ol {
+			grid-template-columns: 1fr;
+		}
+		.stats {
+			grid-template-columns: 1fr 1fr;
+		}
+		.stats div:nth-child(3) {
+			border-left: none;
+		}
+		.stats div:nth-child(n + 3) {
+			border-top: 1px solid var(--line);
+		}
+		.bar nav a:not(.pill) {
+			display: none;
+		}
+	}
+</style>

@@ -1,0 +1,30 @@
+---
+// Judul halaman dengan penanda bagian (tab) di atasnya.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const topics = Astro.locals.starlightSidebarTopics?.topics ?? [];
+const current = topics.find((t) => t.isCurrent);
+const desc = Astro.locals.starlightRoute.entry.data.description;
+---
+
+{current && <p class="idn-eyebrow">{current.label}</p>}
+<Default />
+{desc && <p class="idn-lede">{desc}</p>}
+
+<style>
+	.idn-eyebrow {
+		margin: 0 0 0.4rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--sl-color-accent-high);
+	}
+	.idn-lede {
+		margin-top: 0.75rem;
+		font-size: 1.15rem;
+		line-height: 1.55;
+		color: var(--sl-color-gray-2);
+		max-width: 42rem;
+	}
+</style>

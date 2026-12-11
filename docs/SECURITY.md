@@ -1,5 +1,7 @@
 # Keamanan IDNBot (kondisi terkini)
 
+> English version: [en/SECURITY.md](en/SECURITY.md)
+
 Ringkasan langkah keamanan yang berlaku di versi saat ini (v0.60.0). Penilaian
 keamanan lama di `framework/release/SECURITY-ASSESSMENT-G6.md` menilai
 v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
