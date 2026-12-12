@@ -49,8 +49,70 @@ with Claude, about 1–3 hours) and include testing.
 ### Total estimate
 
 - **P0 (required for v1.0)** — all done. Remaining for v1.0: real-use trials
-  (see the trial checklist).
-- P1 done (v0.40–v0.44), P2 done (v0.45–v0.48). Further features: v0.49–v0.58.
+  (see the [trial checklist](#trial-checklist-toward-v10) below).
+- P1 done (v0.40–v0.44), P2 done (v0.45–v0.48). Further features and team
+  collaboration: v0.49–v0.66.
+
+### Trial checklist toward v1.0
+
+v1.0 is declared when every box below is ticked in real use on the STB (and
+the Android items on a phone), **without opening a terminal** unless stated.
+Failed items are logged as issues, fixed, and tested again.
+
+**A. Everyday use** (through Telegram)
+
+- [ ] Send "ingat: I like answers as bullet points" → the next answers use
+      bullet points, also the next day.
+- [ ] Ask "every day at 7 am send today's weather" → it shows up under
+      **Missions → Schedules** and the weather message arrives on time two
+      days in a row.
+- [ ] Give the mission "draft 10 blog post ideas about frugal living" → the
+      mission finishes in the background and the result is sent to Telegram.
+- [ ] Ask "What did we talk about yesterday?" → the answer matches
+      yesterday's chat.
+- [ ] Send a voice message and a photo of a document → both are understood.
+- [ ] A risky tool (e.g. reading a web page) asks for approval, and replying
+      "setuju" in Telegram lets it continue.
+
+**B. Teamwork**
+
+- [ ] **Agents → 🧩 Team templates → Set up team** → the agents are created
+      and a group chat with its lead opens.
+- [ ] Ask for work with several parts ("split this between Researcher,
+      Analyst, and Writer, then combine") → the parts show up at the same time
+      on the **Team board**, then the results are combined.
+- [ ] Ask "have Researcher look into …, let me know later" → IDNBot answers
+      right away and the ✉️ reply follows.
+- [ ] Handoff: ask for a task that suits another agent → that agent answers;
+      `/utama` in Telegram goes back to IDNBot.
+
+**C. STB resilience**
+
+- [ ] Unplug the STB and power it on again → IDNBot starts by itself and
+      Telegram answers within 2 minutes, with no data lost.
+- [ ] Cut the internet for 10 minutes and reconnect → IDNBot recovers by
+      itself and messages sent during the outage still get answered.
+- [ ] Runs 7 days untouched → no crash restarts (the **System** page), memory
+      stays under 100 MB.
+- [ ] Updating through **About IDNBot → Update now** works, and settings,
+      memories, and agents stay intact.
+- [ ] Daily backups are made automatically. One backup is restored on another
+      computer (a laptop), not on the STB, and is complete.
+- [ ] A month's cost stays under the cap; the 80% warning arrives when the
+      cap is lowered temporarily for the test.
+
+**D. Access & security**
+
+- [ ] The dashboard opens from a phone through the domain address, signing in
+      with a Telegram code; a "sign-in from outside" notice reaches Telegram.
+- [ ] **Sign out all devices** makes the phone sign in again.
+
+**E. Old Android phone** (optional for v1.0, with a separate Telegram bot)
+
+- [ ] Installing with `deploy/android.sh` works (note the brand, Android
+      version, and `uname -m`).
+- [ ] IDNBot still answers after the screen has been off for 1 hour and after
+      the phone restarts (with Termux:Boot).
 
 ### Already done (from the idea list)
 

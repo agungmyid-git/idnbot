@@ -42,8 +42,69 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 ### Perkiraan total
 
 - **P0 (wajib v1.0)** — semua selesai. Sisa menuju v1.0: uji coba pemakaian
-  nyata (lihat checklist uji coba).
-- P1 selesai (v0.40–v0.44), P2 selesai (v0.45–v0.48). Fitur lanjutan: v0.49–v0.58.
+  nyata (lihat [checklist uji coba](#checklist-uji-coba-menuju-v10) di bawah).
+- P1 selesai (v0.40–v0.44), P2 selesai (v0.45–v0.48). Fitur lanjutan dan
+  kolaborasi tim: v0.49–v0.66.
+
+### Checklist uji coba menuju v1.0
+
+v1.0 dinyatakan bila semua kotak di bawah tercentang pada pemakaian nyata di
+STB (dan butir Android di HP), **tanpa membuka terminal** kecuali yang
+disebut. Butir yang gagal dicatat sebagai issue, diperbaiki, lalu diuji ulang.
+
+**A. Pemakaian sehari-hari** (lewat Telegram)
+
+- [ ] Kirim "ingat: saya suka jawaban dalam bentuk poin" → jawaban berikutnya
+      memakai poin, juga keesokan harinya.
+- [ ] Minta "tiap hari jam 7 pagi kirim cuaca hari ini" → muncul di menu
+      **Misi → Jadwal** dan pesan cuaca datang tepat waktu dua hari berturut-turut.
+- [ ] Beri misi "susun 10 ide konten blog tentang hidup hemat" → misi selesai
+      di latar dan hasilnya dikirim ke Telegram.
+- [ ] Tanya "Kemarin kita membahas apa saja?" → jawabannya sesuai obrolan
+      kemarin.
+- [ ] Kirim pesan suara dan satu foto dokumen → keduanya dipahami.
+- [ ] Satu tool berisiko (mis. baca halaman web) meminta persetujuan, dan
+      balasan "setuju" di Telegram meneruskannya.
+
+**B. Kerja tim**
+
+- [ ] **Agent → 🧩 Templat tim → Pasang tim** → agent dibuat dan grup chat
+      dengan pemimpinnya terbuka.
+- [ ] Minta pekerjaan berbagian ("bagi ke Peneliti, Analis, dan Penulis lalu
+      gabungkan") → bagian-bagiannya tampil bersamaan di **Papan tim**, lalu
+      hasilnya digabung.
+- [ ] Minta "minta Peneliti riset soal …, kabari saya nanti" → IDNBot langsung
+      menjawab, balasan ✉️ menyusul.
+- [ ] Serah-terima: minta tugas yang cocok untuk agent lain → agent itu
+      menjawab; `/utama` di Telegram kembali ke IDNBot.
+
+**C. Ketahanan STB**
+
+- [ ] Cabut listrik STB lalu nyalakan lagi → IDNBot menyala sendiri dan
+      Telegram menjawab dalam 2 menit, tanpa data hilang.
+- [ ] Putuskan internet 10 menit lalu sambungkan lagi → IDNBot pulih sendiri
+      dan pesan yang dikirim selama putus tetap dijawab.
+- [ ] Berjalan 7 hari tanpa disentuh → tidak ada restart karena crash
+      (halaman **Sistem**), memori tetap di bawah 100 MB.
+- [ ] Pembaruan lewat **Tentang IDNBot → Perbarui sekarang** berhasil, dan
+      pengaturan, memori, serta agent tetap utuh.
+- [ ] Cadangan harian terbentuk otomatis. Satu cadangan dipulihkan di komputer
+      lain (laptop), bukan di STB, dan isinya lengkap.
+- [ ] Biaya sebulan tetap di bawah plafon; peringatan 80% datang bila
+      plafon diturunkan sementara untuk uji.
+
+**D. Akses & keamanan**
+
+- [ ] Dashboard dibuka dari HP lewat alamat domain, masuk dengan kode Telegram;
+      kabar "login dari luar" datang ke Telegram.
+- [ ] **Keluarkan semua perangkat** membuat HP harus masuk ulang.
+
+**E. HP Android lama** (opsional untuk v1.0, pakai bot Telegram terpisah)
+
+- [ ] Pemasangan dengan `deploy/android.sh` berhasil (catat merek, versi
+      Android, dan `uname -m`).
+- [ ] IDNBot tetap menjawab setelah layar mati 1 jam dan setelah HP restart
+      (dengan Termux:Boot).
 
 ### Sudah selesai (dari daftar ide)
 
