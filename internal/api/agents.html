@@ -435,7 +435,7 @@ async function loadTeams() {
         el('h3', { text: t.emoji + ' ' + t.title }),
         el('div', { class: 'flow', text: t.flow }),
         el('p', { text: t.description }),
-        el('div', { class: 'chips' }, t.agents.map(a => el('span', { class: 'chip', title: a.role + (have.has(a.id) ? ' — sudah ada, dipakai ulang' : ''),
+        el('div', { class: 'chips' }, t.agents.map(a => el('span', { class: 'chip', title: tt(a.role) + (have.has(a.id) ? tt(' — sudah ada, dipakai ulang') : ''),
           text: a.emoji + ' ' + a.name + (a.id === t.lead ? ' ★' : '') + (have.has(a.id) ? ' ✓' : '') }))),
         btn));
     });
@@ -457,6 +457,7 @@ load().then(() => { loadTeams(); loadBoard(); });
 // tenang, dan berhenti saat tab tidak terlihat (hemat untuk perangkat kecil).
 const TS = { queued: ['Antre', 'warn'], running: ['Bekerja', 'run'], waiting_approval: ['Menunggu', 'warn'], completed: ['Selesai', 'ok'], failed: ['Gagal', 'bad'], cancelled: ['Dibatalkan', 'bad'], expired: ['Kedaluwarsa', 'bad'], rejected: ['Ditolak', 'bad'] };
 let boardTimer = null;
+function tt(t) { return IDN.tr ? IDN.tr(t) : t; }
 function agentLabel(id) { const a = agents.find(x => x.id === id); return a ? ((a.emoji ? a.emoji + ' ' : '') + a.name) : id; }
 function pill(state) { const t = TS[state] || [state, 'warn']; return el('span', { class: 'pill ' + t[1], text: t[0] }); }
 async function loadBoard() {

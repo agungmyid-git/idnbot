@@ -2,7 +2,7 @@
 
 > English version: [en/ROADMAP.md](en/ROADMAP.md)
 
-Posisi saat ini: **v0.60** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian dengan rincian asal biaya, perintah /cuaca). CI menjalankan tes dengan pendeteksi race. Riset Syra LP dipindah ke add-on terpisah (branch `addon/syra-lp`) dan baru ditimbang lagi setelah v1.0. Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.66** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian dengan rincian asal biaya, perintah /cuaca) dan seluruh rencana **Kolaborasi tim** (kerja paralel, serah-terima, kotak pesan, templat tim, masuk dengan Google/GitHub). CI menjalankan tes dengan pendeteksi race. Riset Syra LP dipindah ke add-on terpisah (branch `addon/syra-lp`) dan baru ditimbang lagi setelah v1.0. Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -71,11 +71,10 @@ bersama Claude, ±1–3 jam) dan sudah termasuk pengujian.
 | 13 | Rahasia terenkripsi + disamarkan sebelum ke model | ✅ v0.37.0 |
 | 14 | Belajar dari pengalaman: skill baru & perbaikan skill setelah tugas | ✅ v0.49.0 |
 
-### Kolaborasi tim (terinspirasi OpenBot, dibuat seringan mungkin)
+### Kolaborasi tim (dibuat seringan mungkin)
 
-Konsep diambil dari [OpenBot](https://github.com/nightly-labs/openbot)
-(aplikasi desktop Electron, lisensi nonkomersial — kodenya tidak disalin).
-IDNBot tetap satu program Go dan satu berkas SQLite.
+Agent bekerja sebagai tim tanpa menambah beban: IDNBot tetap satu program Go
+dan satu berkas SQLite.
 
 | # | Fitur | Status |
 |---|---|---|

@@ -7,11 +7,11 @@ perangkatmu sendiri (laptop Windows, Linux, STB Armbian, VPS, HP Android). Satu 
 ±20 MB, satu berkas SQLite, ±20–30 MB RAM, tanpa telemetri.
 
 - Mengobrol lewat **Telegram** atau **dashboard** (Bahasa Indonesia / English).
-- **Tim agent** dengan peran, model, skill, tool, memori, dan anggaran sendiri; `@nama` dan grup.
+- **Tim agent** dengan peran, model, skill, tool, memori, dan anggaran sendiri; `@nama`, grup dengan pemimpin, kerja paralel, serah-terima percakapan, dan templat tim sekali klik.
 - **Model AI bebas**: Claude, OpenRouter, Vikey, OpenAI, Gemini, DeepSeek, Groq, Ollama — routing per tier + cadangan.
 - **Memori** + **vault Obsidian** sebagai memori terstruktur; **skill** dari GitHub; tool **PDF**, **GitHub**, **MCP**.
 - **Biaya terkendali**: rincian pemakaian token per tanggal/model/agent, plafon bulanan, peringatan 80%.
-- **Aman**: tindakan berisiko menunggu persetujuan; dashboard hanya lokal + token.
+- **Aman**: tindakan berisiko menunggu persetujuan; dashboard hanya lokal + token, kode Telegram, atau (opsional) akun Google/GitHub.
 - **Cadangan & pulihkan** dari dashboard (harian otomatis) dan **pembaruan otomatis** sekali klik.
 
 ## Dokumentasi

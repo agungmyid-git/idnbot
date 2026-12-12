@@ -276,8 +276,9 @@ async function refresh() {
     $('stat-cost').textContent = rp(costs.month_total_idr);
     const recent = lastTasks.slice(0, 50); $('stat-tasks').textContent = recent.filter(t => t.state === 'completed').length + ' / ' + recent.length;
     $('unpriced').classList.toggle('hidden', !unpricedList.length);
-    $('unpriced').textContent = 'Biaya tidak dihitung untuk model tanpa harga: ' + unpricedList.join(', ') +
-      '. Model ini tidak terkena plafon bulanan — isi harganya di menu Model AI bila ingin dibatasi.';
+    const T = t => (IDN.tr ? IDN.tr(t) : t);
+    $('unpriced').textContent = T('Biaya tidak dihitung untuk model tanpa harga:') + ' ' + unpricedList.join(', ') + '. ' +
+      T('Model ini tidak terkena plafon bulanan — isi harganya di menu Model AI bila ingin dibatasi.');
     if (!$('detail').open) drawLists();
   } catch (e) { if (e.message !== 'unauthorized') console.error(e); }
 }

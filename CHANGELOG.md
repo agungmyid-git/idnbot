@@ -8,6 +8,21 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.66.1
+- **Dashboard menyusul fitur kolaborasi tim:** kartu fitur *Tim agent* dan
+  *Chat* di halaman Tentang kini menjelaskan kerja paralel, Papan tim, kotak
+  pesan, serah-terima, grup dengan pemimpin, templat tim, dan ekspor/impor
+  agent `.md`. Kartu *Akses dari luar* menyebut masuk dengan Google/GitHub.
+  Daftar **Yang baru** memuat 0.61–0.66.
+- **Terjemahan Inggris** yang tertinggal: peran agent di Templat tim, contoh
+  impor Markdown, catatan model tanpa harga di Pemakaian, petunjuk persetujuan
+  tool, petunjuk WhatsApp dan MCP di Tools, contoh alamat skill, dan alasan
+  skill bawaan yang belum aktif.
+- **Dokumen:** variabel `IDNBOT_TEAM_PARALLEL`, `IDNBOT_GOOGLE_*`,
+  `IDNBOT_GITHUB_CLIENT_*`, `IDNBOT_LOGIN_ALLOW`, dan `IDNBOT_PUBLIC_URL` di
+  halaman Variabel lingkungan situs; login Google/GitHub dan batas kerja tim di
+  SECURITY; skema database 21 di KOMPATIBILITAS; posisi ROADMAP v0.66; README.
+
 ## 0.66.0
 - **Masuk dashboard dengan Google atau GitHub** (OAuth 2.0 + PKCE, tanpa
   pustaka tambahan).

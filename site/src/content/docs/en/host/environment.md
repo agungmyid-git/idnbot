@@ -21,6 +21,10 @@ variables. For on/off settings, `1` means on and `0` means off.
 | `IDNBOT_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error` |
 | `IDNBOT_LOG_FILE` | — | Write the log to this file. Without a terminal (e.g. `idnbot-bg.exe`) it goes to `idnbot.log` |
 | `IDNBOT_AUTH_TOKEN` | — | Bearer token for the dashboard and API. **Required on a VPS** |
+| `IDNBOT_GOOGLE_CLIENT_ID` / `IDNBOT_GOOGLE_CLIENT_SECRET` | — | Google OAuth client for the **Sign in with Google** button. Callback: dashboard address + `/auth/google/callback` |
+| `IDNBOT_GITHUB_CLIENT_ID` / `IDNBOT_GITHUB_CLIENT_SECRET` | — | GitHub OAuth App for the **Sign in with GitHub** button. Callback: dashboard address + `/auth/github/callback` |
+| `IDNBOT_LOGIN_ALLOW` | — | **Required** when Google/GitHub sign-in is used: verified emails or `github:name` allowed in, comma-separated. Other accounts are always refused. If empty while a client ID is set, IDNBot refuses to start |
+| `IDNBOT_PUBLIC_URL` | — | Public dashboard address (e.g. `https://bot.example.com`) so the callback address is right behind a domain or proxy |
 | `IDNBOT_TZ` | system zone | Time zone for schedules. If the system clock is UTC (common on boxes and VPSes), `Asia/Jakarta` is used |
 | `IDNBOT_IPV4` | `0` | `1` = all outgoing connections use IPv4 |
 | `IDNBOT_NO_BROWSER` | `0` | `1` = do not open the browser on the first run |
@@ -59,6 +63,7 @@ WhatsApp turns on when all five `IDNBOT_WA_*` variables are set. See
 | `IDNBOT_RATES` | — | Model rates (Rp per million tokens) as JSON, e.g. `{"model":{"input_per_1m":1080,"output_per_1m":5400}}` |
 | `IDNBOT_USD_IDR` | — | Rp per USD, to compute Claude rates from official prices |
 | `IDNBOT_MAX_STEPS` | `10` | Maximum model calls per task (1–100) |
+| `IDNBOT_TEAM_PARALLEL` | `3` | How many agents may work at the same time in teamwork (`delegate`, `message_agent`), 1–8. Lower it to 1–2 on an STB or with a limited API quota |
 
 Other providers (OpenRouter, Gemini, DeepSeek, Groq, etc.) are set in the
 **AI models** menu. See [AI models, costs & tokens](../../use/models-costs/).

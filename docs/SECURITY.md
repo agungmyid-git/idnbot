@@ -14,6 +14,12 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
 - **Kunci login berulang:** 10 kali gagal dalam 10 menit → alamat itu dikunci
   15 menit. Setiap login dari luar dikabarkan ke Telegram; tombol
   **Keluarkan semua perangkat** membatalkan semua sesi.
+- **Masuk dengan Google/GitHub** (opsional, OAuth 2.0 + PKCE + `state`):
+  hanya akun di `IDNBOT_LOGIN_ALLOW` (email terverifikasi atau
+  `github:nama`) yang diterima. Bila Client ID diisi tanpa daftar itu,
+  IDNBot menolak menyala.
+  Akun lain dihitung sebagai percobaan salah dan dicatat di audit. Hasilnya
+  sesi dashboard biasa, jadi ikut batal oleh **Keluarkan semua perangkat**.
 - **Header keamanan** di semua halaman: `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy` (kamera, mikrofon, lokasi dimatikan).
@@ -40,6 +46,14 @@ v0.1-rc1 dan disimpan sebagai arsip fase perancangan.
 - **Mode tamu:** pengguna lain hanya memakai tool aman, memori terpisah,
   tanpa akses ke memori/vault/obrolan pemilik, dengan batas biaya sendiri.
 - **Server MCP** yang tidak ditandai dipercaya selalu minta persetujuan.
+- **Kerja tim antar agent** (`ask_agent`, `delegate`, `message_agent`):
+  agent penerima hanya memakai tool aman, tidak bisa membagi kerja lagi, dan
+  tidak memunculkan persetujuan di tengah jalan. Batasnya: `delegate` maks
+  4 bagian per panggilan dan 8 per tugas, `message_agent` maks 3 per tugas
+  dan 10 tertunda, dan jumlah yang berjalan bersamaan diatur
+  `IDNBOT_TEAM_PARALLEL`. **Serah-terima** (`handoff`) hanya di obrolan
+  langsung pemilik. Semua fitur ini tidak tersedia untuk tamu, dan biaya
+  setiap agent tetap terkena plafon.
 - **Webhook:** URL rahasia (token di-hash), maks 30 panggilan/jam; isi
   kiriman diperlakukan sebagai data, bukan perintah. Webhook WhatsApp
   diverifikasi dengan tanda tangan HMAC (`X-Hub-Signature-256`).

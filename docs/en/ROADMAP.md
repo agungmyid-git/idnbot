@@ -2,9 +2,11 @@
 
 > Indonesian version: [ROADMAP.md](../ROADMAP.md)
 
-Where things stand: **v0.60** — all of P0, P1, and P2 are done, plus further
+Where things stand: **v0.66** — all of P0, P1, and P2 are done, plus further
 features (learning from experience, the new Home page, the Usage menu with
-cost-source details, the /cuaca command). CI runs the tests with the race
+cost-source details, the /cuaca command) and the whole **Team collaboration**
+plan (parallel work, handoff, inbox, team templates, sign-in with
+Google/GitHub). CI runs the tests with the race
 detector. The Syra LP research moved to a separate add-on (branch
 `addon/syra-lp`) and will be reconsidered after v1.0. What remains is everyday use testing
 before declaring v1.0. v1.0 means *stable for everyday use without opening a
@@ -76,11 +78,10 @@ with Claude, about 1–3 hours) and include testing.
 | 13 | Encrypted secrets + masked before reaching the model | ✅ v0.37.0 |
 | 14 | Learning from experience: new skills & skill fixes after tasks | ✅ v0.49.0 |
 
-### Team collaboration (inspired by OpenBot, kept as light as possible)
+### Team collaboration (kept as light as possible)
 
-Concepts taken from [OpenBot](https://github.com/nightly-labs/openbot)
-(an Electron desktop app under a noncommercial license — no code copied).
-IDNBot stays one Go program and one SQLite file.
+Agents work as a team without adding weight: IDNBot stays one Go program and
+one SQLite file.
 
 | # | Feature | Status |
 |---|---|---|
