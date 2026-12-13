@@ -112,7 +112,7 @@ func TestDelegateParallel(t *testing.T) {
 					break
 				}
 			}
-			time.Sleep(120 * time.Millisecond)
+			time.Sleep(300 * time.Millisecond)
 			atomic.AddInt32(&cur, -1)
 			if hasTool(req, DelegateTool) || hasTool(req, AskAgentTool) || hasTool(req, "risky") {
 				return gateway.Completion{Reply: "BOCOR: tool terlarang ditawarkan"}
@@ -137,7 +137,10 @@ func TestDelegateParallel(t *testing.T) {
 	if atomic.LoadInt32(&peak) < 2 {
 		t.Fatalf("bagian tidak dikerjakan bersamaan (puncak %d)", peak)
 	}
-	if time.Since(start) > 330*time.Millisecond {
+	// Tiga bagian @300 ms: berurutan ≥900 ms, bersamaan ±300 ms. Batas 700 ms
+	// memberi ruang untuk CI yang lambat (pendeteksi race) tanpa meloloskan
+	// eksekusi berurutan.
+	if time.Since(start) > 700*time.Millisecond {
 		t.Fatalf("terlalu lama untuk paralel: %v", time.Since(start))
 	}
 	if strings.Contains(reply, "BOCOR") {
