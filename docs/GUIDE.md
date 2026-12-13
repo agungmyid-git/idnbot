@@ -196,7 +196,10 @@ also start from a template. Each agent has:
 **Details & activity** (link on the agent card) shows its working status
 (*Working*, *Waiting for approval*, *Ready*), this month's cost against its cap,
 a 30-day cost chart, models used, task history (click to open the
-conversation), private memory, and configuration.
+conversation), private memory, and configuration. The **History** tab keeps
+every version of the agent's configuration (last 50) with the fields that
+changed; click **Restore this version** if a recent change made the agent work
+worse. Restores are recorded too, so they can be undone.
 
 Call it in Chat or Telegram with `@name`. For a discussion between several
 agents, create a **New group** in Chat: members answer in turn.
@@ -212,6 +215,11 @@ agents, create a **New group** in Chat: members answer in turn.
   Up to 4 parts per call and 8 per task.
 - Receiving agents only use safe tools and cannot split work again, so no
   approval pops up midway and costs cannot spiral.
+- Parts handed out (and questions and messages) carry the **big goal**: the
+  mission goal, the schedule prompt, or your original request in the
+  conversation — so the receiving agent knows what its part is for. Webhook
+  tasks don't get this context because their content is data from an outside
+  service.
 - **Messaging without waiting** — for long work, an agent sends a message to
   another agent (the `message_agent` tool) and answers you right away. The
   recipient works in the background; its reply lands in the conversation as
@@ -560,7 +568,8 @@ them, then recommend one") → choose the agent and cost limit → **Start
 mission**. IDNBot plans the steps, works through them one by one, then sends
 the final report to Telegram. From chat just write *"work on this in the
 background: …"*. A stopped mission (cost limit reached or IDNBot shut down)
-can be continued with **Resume**.
+can be continued with **Resume**. Pressing Resume twice (or from the
+dashboard and Telegram at once) is safe: the mission is only worked on once.
 
 ### Install the dashboard on your phone
 

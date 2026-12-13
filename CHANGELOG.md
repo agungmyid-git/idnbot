@@ -29,6 +29,11 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
   melewati rantai agent → agent. Tugas dari webhook sengaja tidak diberi
   konteks karena isinya data dari layanan luar. Papan tim tetap menampilkan
   instruksi bagiannya saja.
+- **Dashboard & dokumen:** daftar **Yang baru** memuat 0.67–0.68; kartu fitur
+  *Tim agent* menyebut tab Riwayat dan konteks tujuan; PANDUAN/GUIDE
+  menjelaskan tab Riwayat, konteks tujuan delegasi, dan Lanjutkan misi yang
+  aman ditekan dua kali; ROADMAP mencatat posisi v0.68 dan tabel *Pelajaran
+  dari Paperclip* (yang diambil dan yang sengaja tidak).
 
 ## 0.67.0
 - **Riwayat konfigurasi agent + pulihkan** (diadaptasi dari "governance with

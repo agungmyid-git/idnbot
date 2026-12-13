@@ -204,7 +204,10 @@ ditinjau. Bisa juga mulai dari templat. Setiap agent punya:
 **Detail & aktivitas** (tautan di kartu agent) menampilkan status kerjanya
 (*Sedang bekerja*, *Menunggu persetujuan*, *Siap*), biaya bulan ini terhadap
 plafon, grafik biaya 30 hari, model yang dipakai, riwayat tugas (klik untuk
-membuka percakapannya), memori pribadi, dan konfigurasinya.
+membuka percakapannya), memori pribadi, dan konfigurasinya. Tab **Riwayat**
+menyimpan setiap versi konfigurasi agent (50 terakhir) beserta isian yang
+berubah; klik **Pulihkan versi ini** bila perubahan terbaru membuat agent
+bekerja lebih buruk. Pemulihan juga dicatat, jadi bisa dibatalkan lagi.
 
 Panggil di Chat atau Telegram dengan `@nama`. Untuk diskusi beberapa agent,
 buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
@@ -220,6 +223,10 @@ buat **Grup baru** di Chat: semua anggota menjawab bergiliran.
   Maks 4 bagian per panggilan dan 8 per tugas.
 - Agent penerima hanya memakai tool aman dan tidak bisa membagi lagi, jadi
   tidak ada persetujuan yang muncul di tengah jalan dan biaya tidak berputar.
+- Bagian yang dibagikan (juga pertanyaan dan pesan) membawa **tujuan
+  besarnya**: tujuan misi, perintah jadwal, atau permintaan awalmu di
+  percakapan — jadi agent penerima tahu untuk apa bagiannya. Tugas dari
+  webhook tidak diberi konteks ini karena isinya data dari layanan luar.
 - **Mengirim pesan tanpa menunggu** — untuk pekerjaan panjang, agent
   mengirim pesan ke agent lain (tool `message_agent`) lalu langsung
   menjawabmu. Penerima bekerja di latar; balasannya masuk ke percakapan
@@ -578,7 +585,8 @@ lalu rekomendasikan satu") → pilih agent dan batas biaya → **Mulai misi**.
 IDNBot menyusun langkah, mengerjakannya satu per satu, lalu mengirim laporan
 akhir ke Telegram. Dari chat cukup tulis *"kerjakan di latar: …"*. Misi yang
 berhenti (batas biaya tercapai atau IDNBot dimatikan) bisa dilanjutkan dengan
-tombol **Lanjutkan**.
+tombol **Lanjutkan**. Menekan Lanjutkan dua kali (atau dari dashboard dan
+Telegram bersamaan) aman: misi hanya dikerjakan satu kali.
 
 ### Pasang dashboard di HP
 

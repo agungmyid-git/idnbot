@@ -2,7 +2,7 @@
 
 > English version: [en/ROADMAP.md](en/ROADMAP.md)
 
-Posisi saat ini: **v0.66** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian dengan rincian asal biaya, perintah /cuaca) dan seluruh rencana **Kolaborasi tim** (kerja paralel, serah-terima, kotak pesan, templat tim, masuk dengan Google/GitHub). CI menjalankan tes dengan pendeteksi race. Riset Syra LP dipindah ke add-on terpisah (branch `addon/syra-lp`) dan baru ditimbang lagi setelah v1.0. Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
+Posisi saat ini: **v0.68** — semua P0, P1, dan P2 selesai, ditambah fitur lanjutan (belajar dari pengalaman, Beranda baru, menu Pemakaian dengan rincian asal biaya, perintah /cuaca), seluruh rencana **Kolaborasi tim** (kerja paralel, serah-terima, kotak pesan, templat tim, masuk dengan Google/GitHub), dan tiga pelajaran dari Paperclip (riwayat agent, klaim misi atomik, konteks tujuan). CI menjalankan tes dengan pendeteksi race. Riset Syra LP dipindah ke add-on terpisah (branch `addon/syra-lp`) dan baru ditimbang lagi setelah v1.0. Tinggal uji pemakaian sehari-hari sebelum menyatakan v1.0. v1.0 berarti *stabil untuk dipakai sehari-hari
 tanpa perlu membuka terminal*: mudah dipasang dan diperbarui, datanya aman, dan
 format konfigurasinya tidak lagi berubah-ubah.
 
@@ -151,3 +151,21 @@ Sengaja tidak dibuat: pustaka WhatsApp/Discord tidak resmi (berat), agent
 pemrograman berat (≥512 MB RAM), agent yang memasang paket sistem atau
 mengendalikan komputer (berisiko), aplikasi desktop terpisah (berat), dan
 banyak backend sandbox (terlalu kompleks untuk asisten pribadi).
+
+### Pelajaran dari Paperclip
+
+[Paperclip](https://github.com/paperclipai/paperclip) (MIT) adalah *control
+plane* untuk "perusahaan" agent AI: Node.js + Postgres, ratusan tabel. Idenya
+diambil seperlunya, tetap dalam satu binary Go + SQLite:
+
+| # | Ide Paperclip | Di IDNBot | Status |
+|---|---|---|---|
+| 1 | Governance with rollback | Riwayat konfigurasi agent + pulihkan versi | ✅ v0.67.0 |
+| 2 | Atomic task checkout | Klaim misi atomik (lanjutkan/buat/batal) | ✅ v0.68.0 |
+| 3 | Goal ancestry | Delegasi membawa tujuan misi/jadwal/permintaan awal | ✅ v0.68.0 |
+| 4 | Routines → tiket | Sudah ada: jadwal membuat tugas + `task_runs` | ✅ sebelumnya |
+| 5 | Izin aksi Allowed / Ask / Off | Sudah ada: aturan per tool | ✅ sebelumnya |
+
+Tidak diambil: adapter ke agent coding eksternal (Claude Code, Codex) dan
+eksekusi di worktree/sandbox — sejalan dengan "sengaja tidak dibuat" di atas;
+multi-perusahaan dan org chart berjenjang — berlebihan untuk asisten pribadi.
