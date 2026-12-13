@@ -108,6 +108,7 @@
         <button data-t="memory">Memori</button>
         <button data-t="chats">Percakapan</button>
         <button data-t="config">Konfigurasi</button>
+        <button data-t="history">Riwayat</button>
       </nav>
 
       <div class="pane" id="p-overview">
@@ -153,6 +154,14 @@
       <div class="pane hidden" id="p-config">
         <section class="card"><h2>Konfigurasi</h2><div class="kv" id="kv"></div></section>
         <section class="card"><h2>Instruksi khusus</h2><pre class="instr" id="instr"></pre></section>
+      </div>
+
+      <div class="pane hidden" id="p-history">
+        <section class="card">
+          <h2>Riwayat konfigurasi</h2>
+          <p class="lead" style="margin-top:0">Setiap kali agent diubah, versinya disimpan (50 terakhir). Pulihkan versi lama bila perubahan terbaru membuat agent bekerja lebih buruk — pemulihan juga dicatat, jadi bisa dibatalkan lagi.</p>
+          <div id="revs"></div>
+        </section>
       </div>
     </div>
   </main>
@@ -342,16 +351,53 @@ async function load() {
     .forEach(([k, v]) => kv.append(el('div', { text: tt(k) }), el('div', {}, v)));
   $('instr').textContent = a.instructions || tt('(tidak ada — memakai instruksi bawaan IDNBot)');
 }
+
+// Riwayat revisi konfigurasi
+const REV_SRC = { baseline: 'Keadaan awal', create: 'Dibuat', edit: 'Diubah', import: 'Diimpor', team: 'Templat tim', restore: 'Dipulihkan' };
+const REV_FIELD = { name: 'Nama', emoji: 'Ikon', role: 'Peran', instructions: 'Instruksi', model: 'Model', skills: 'Skill', tools: 'Tools',
+  memory_mode: 'Memori', monthly_cap_idr: 'Plafon bulanan', enabled: 'Status' };
+async function loadRevs() {
+  const box = $('revs');
+  let list;
+  try { list = (await api('/api/v1/agents/' + encodeURIComponent(AGENT_ID) + '/revisions')).revisions; }
+  catch (e) { box.textContent = e.message; return; }
+  box.innerHTML = '';
+  if (!list.length) { box.append(el('div', { class: 'empty', text: tt('Belum ada riwayat. Riwayat mulai dicatat saat agent diubah.') })); return; }
+  list.forEach((rv, i) => {
+    let src = tt(REV_SRC[rv.source] || rv.source);
+    if (rv.source === 'restore' && rv.restore_of) src += ' #' + rv.restore_of;
+    const what = rv.changed.length ? rv.changed.map(f => tt(REV_FIELD[f] || f)).join(', ') : '';
+    const a = rv.agent;
+    const details = el('details', {}, el('summary', { text: tt('Lihat isi versi ini') }),
+      el('div', { class: 'kv', style: 'margin-top:8px' },
+        [['Nama', (a.emoji ? a.emoji + ' ' : '') + a.name], ['Peran', a.role || '—'], ['Model', a.model || tt('Otomatis')],
+         ['Skill', a.skills.length ? a.skills.join(', ') : tt('Semua skill aktif')], ['Tools', a.tools.length ? a.tools.join(', ') : tt('Semua tool')],
+         ['Memori', tt(MEM[a.memory_mode] || a.memory_mode)], ['Plafon bulanan', a.monthly_cap_idr ? rp(a.monthly_cap_idr) : tt('tanpa plafon khusus')],
+         ['Status', tt(a.enabled ? 'Aktif' : 'Nonaktif')]].map(([k, v]) => [el('div', { text: tt(k) }), el('div', { text: v })]).flat()),
+      el('pre', { class: 'instr', text: a.instructions || tt('(tidak ada — memakai instruksi bawaan IDNBot)') }));
+    const head = el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+      el('strong', { text: '#' + rv.id }), el('span', { class: 'badge', text: src }),
+      i === 0 ? el('span', { class: 'badge done', text: tt('Dipakai sekarang') }) : null,
+      el('span', { class: 'muted', text: when(rv.created_at) }),
+      i === 0 ? null : el('button', { class: 'ghost small', style: 'margin-left:auto', text: tt('Pulihkan versi ini'), onclick: async () => {
+        if (!confirm(tt('Kembalikan konfigurasi agent ke versi ini?'))) return;
+        try { await api('/api/v1/agents/' + encodeURIComponent(AGENT_ID) + '/revisions/' + rv.id + '/restore', { method: 'POST' }); await load(); await loadRevs(); }
+        catch (e) { alert(e.message); } } }));
+    box.append(el('div', { class: 'list-row', style: 'display:block' }, head,
+      what ? el('div', { class: 's', style: 'margin:6px 0', text: tt('Berubah:') + ' ' + what }) : null, details));
+  });
+}
 function showTab(t) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'p-' + t));
   history.replaceState(null, '', '#' + t);
   if (D && t === 'cost') barChart('chart-c', D.usage_30d.daily);
   if (D && t === 'overview') barChart('chart-o', D.usage_30d.daily);
+  if (t === 'history') loadRevs();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!D) return; barChart('chart-o', D.usage_30d.daily); barChart('chart-c', D.usage_30d.daily); }, 150); });
-const TABS = ['overview', 'tasks', 'cost', 'memory', 'chats', 'config'];
+const TABS = ['overview', 'tasks', 'cost', 'memory', 'chats', 'config', 'history'];
 const startTab = (location.hash || '').slice(1);
 showTab(TABS.includes(startTab) ? startTab : 'overview');
 load().then(() => { if (D && startTab === 'cost') barChart('chart-c', D.usage_30d.daily); });

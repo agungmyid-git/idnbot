@@ -8,6 +8,25 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.67.0
+- **Riwayat konfigurasi agent + pulihkan** (diadaptasi dari "governance with
+  rollback" di Paperclip): setiap kali agent dibuat, diubah, diimpor, atau
+  dipasang lewat templat tim, salinan utuh konfigurasinya (nama, peran,
+  instruksi, model, skill, tools, memori, plafon, status) disimpan sebagai
+  revisi — maksimal 50 per agent.
+  - Tab baru **Agent → (detail) → Riwayat**: daftar versi, isian yang berubah
+    dibanding versi sebelumnya, isi lengkap tiap versi, dan tombol
+    **Pulihkan versi ini**. Pemulihan dicatat sebagai revisi baru (*Dipulihkan
+    #N*), jadi bisa dibatalkan lagi, dan masuk log audit (`agent:restore`).
+  - Agent lama yang belum punya riwayat: perubahan pertama mencatat keadaan
+    sebelumnya lebih dulu (*Keadaan awal*), jadi perubahan itu pun bisa
+    dibatalkan. Simpan ulang tanpa perubahan tidak menambah revisi.
+  - Revisi yang memakai tool yang kini tidak dikenal ditolak dengan pesan jelas.
+  - API: `GET /api/v1/agents/{id}/revisions`,
+    `POST /api/v1/agents/{id}/revisions/{rev}/restore`.
+  - Skema database **22** (tabel `agent_revisions`); menghapus agent ikut
+    menghapus riwayatnya.
+
 ## 0.66.1
 - **Dashboard menyusul fitur kolaborasi tim:** kartu fitur *Tim agent* dan
   *Chat* di halaman Tentang kini menjelaskan kerja paralel, Papan tim, kotak

@@ -399,6 +399,12 @@ window.IDN_EN = {
     'Agent ini tidak membaca maupun menyimpan memori.': 'This agent neither reads nor saves memory.', 'Buka menu Memori →': 'Open the Memory menu →',
     'Belum ada memori pribadi. Agent menyimpannya sendiri saat bekerja.': 'No private memories yet. The agent saves them itself while working.', 'Belum ada percakapan.': 'No conversations yet.',
     'Otomatis — mengikuti tier di menu Model AI': 'Automatic — follows the tiers in AI Models', 'Plafon bulanan': 'Monthly cap', 'Dibuat': 'Created', 'Diubah': 'Updated',
+    // Riwayat revisi agent
+    'Riwayat konfigurasi': 'Configuration history', 'Peran': 'Role', 'Keadaan awal': 'Initial state', 'Diimpor': 'Imported',
+    'Templat tim': 'Team template', 'Dipulihkan': 'Restored', 'Dipakai sekarang': 'Current', 'Pulihkan versi ini': 'Restore this version',
+    'Lihat isi versi ini': 'Show this version', 'Berubah:': 'Changed:', 'Kembalikan konfigurasi agent ke versi ini?': 'Restore the agent configuration to this version?',
+    'Belum ada riwayat. Riwayat mulai dicatat saat agent diubah.': 'No history yet. History starts when the agent is changed.',
+    'Setiap kali agent diubah, versinya disimpan (50 terakhir). Pulihkan versi lama bila perubahan terbaru membuat agent bekerja lebih buruk — pemulihan juga dicatat, jadi bisa dibatalkan lagi.': 'Every time the agent is changed, its version is saved (last 50). Restore an older version if a recent change made the agent work worse — restores are recorded too, so they can be undone.',
     '(tidak ada — memakai instruksi bawaan IDNBot)': '(none — uses IDNBot\'s default instructions)', 'Detail & aktivitas →': 'Details & activity →', '📊 Detail & aktivitas': '📊 Details & activity',
     'Orang': 'People', '🧹 Rapikan memori': '🧹 Tidy up memory', 'Rapikan sekarang': 'Tidy up now', 'Merapikan…': 'Tidying…',
     'Setiap malam pukul 02.30 IDNBot memperbarui profil orang yang kamu sebut di chat dan menggabungkan memori yang dobel.': 'Every night at 02:30 IDNBot updates profiles of people you mention in chat and merges duplicate memories.',

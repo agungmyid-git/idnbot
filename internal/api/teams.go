@@ -55,7 +55,7 @@ func (s *Server) handleImportAgent(w http.ResponseWriter, r *http.Request) {
 		base = agentSlug(a.Name)
 	}
 	a.ID, a.Enabled = s.freeAgentID(base), true
-	if err := s.store.SaveAgent(a); err != nil {
+	if err := s.store.SaveAgentFrom(a, store.RevSourceImport); err != nil {
 		writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan agent", "")
 		return
 	}
@@ -100,7 +100,7 @@ func (s *Server) handleUseTeam(w http.ResponseWriter, r *http.Request) {
 		case err == nil:
 			if !cur.Enabled {
 				cur.Enabled = true
-				if err := s.store.SaveAgent(*cur); err != nil {
+				if err := s.store.SaveAgentFrom(*cur, store.RevSourceTeam); err != nil {
 					writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan agent", "")
 					return
 				}
@@ -111,7 +111,7 @@ func (s *Server) handleUseTeam(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusInternalServerError, "INTERNAL", msg, "")
 				return
 			}
-			if err := s.store.SaveAgent(a); err != nil {
+			if err := s.store.SaveAgentFrom(a, store.RevSourceTeam); err != nil {
 				writeError(w, http.StatusInternalServerError, "INTERNAL", "gagal menyimpan agent", "")
 				return
 			}
