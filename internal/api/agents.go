@@ -36,6 +36,8 @@ func (s *Server) registerAgentRoutes() {
 	s.mux.HandleFunc("POST /api/v1/agents/draft", s.limit(s.auth(s.handleDraftAgent)))
 	s.mux.HandleFunc("DELETE /api/v1/agents/{id}", s.limit(s.auth(s.handleDeleteAgent)))
 	s.mux.HandleFunc("GET /api/v1/agents/{id}/detail", s.limit(s.auth(s.handleAgentDetail)))
+	s.mux.HandleFunc("GET /api/v1/agents/{id}/revisions", s.limit(s.auth(s.handleAgentRevisions)))
+	s.mux.HandleFunc("POST /api/v1/agents/{id}/revisions/{rev}/restore", s.limit(s.auth(s.handleRestoreAgentRevision)))
 	s.mux.HandleFunc("GET /agents/{id}", s.limit(page(agentHTML)))
 	s.mux.HandleFunc("POST /api/v1/groups", s.limit(s.auth(s.handleSaveGroup)))
 	s.mux.HandleFunc("GET /api/v1/sessions/{id}/info", s.limit(s.auth(s.handleSessionInfo)))

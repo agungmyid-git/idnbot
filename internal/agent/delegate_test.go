@@ -112,7 +112,7 @@ func TestDelegateParallel(t *testing.T) {
 					break
 				}
 			}
-			time.Sleep(120 * time.Millisecond)
+			time.Sleep(300 * time.Millisecond)
 			atomic.AddInt32(&cur, -1)
 			if hasTool(req, DelegateTool) || hasTool(req, AskAgentTool) || hasTool(req, "risky") {
 				return gateway.Completion{Reply: "BOCOR: tool terlarang ditawarkan"}
@@ -137,7 +137,10 @@ func TestDelegateParallel(t *testing.T) {
 	if atomic.LoadInt32(&peak) < 2 {
 		t.Fatalf("bagian tidak dikerjakan bersamaan (puncak %d)", peak)
 	}
-	if time.Since(start) > 330*time.Millisecond {
+	// Tiga bagian @300 ms: berurutan ≥900 ms, bersamaan ±300 ms. Batas 700 ms
+	// memberi ruang untuk CI yang lambat (pendeteksi race) tanpa meloloskan
+	// eksekusi berurutan.
+	if time.Since(start) > 700*time.Millisecond {
 		t.Fatalf("terlalu lama untuk paralel: %v", time.Since(start))
 	}
 	if strings.Contains(reply, "BOCOR") {
@@ -170,6 +173,10 @@ func TestDelegateParallel(t *testing.T) {
 	}
 	if w.Parts[0].Agent != "peneliti" || w.Parts[0].Prompt != "cari data A" || w.Parts[0].Result != "hasil cari data A" {
 		t.Fatalf("bagian 1: %+v", w.Parts[0])
+	}
+	// Sub-tugas membawa tujuan besar dari permintaan induk (goal ancestry).
+	if sub, _ := st.GetTask(w.Parts[0].ID); !strings.Contains(sub.Prompt, "Permintaan awal di percakapan: kerjakan A, B, C") {
+		t.Fatalf("konteks tujuan tidak ikut: %q", sub.Prompt)
 	}
 }
 

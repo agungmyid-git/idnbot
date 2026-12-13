@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.DB.Close() }
 var ErrNewerSchema = errors.New("database dibuat oleh IDNBot yang lebih baru")
 
 // LatestSchema adalah versi skema database terbaru yang dikenal program ini.
-const LatestSchema = 21
+const LatestSchema = 22
 
 func migrate(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)`); err != nil {
@@ -337,6 +337,27 @@ func migrate(db *sql.DB) error {
 			return fmt.Errorf("migrasi v21: %w", err)
 		}
 		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (21)`); err != nil {
+			return err
+		}
+	}
+	if version < 22 {
+		// Riwayat revisi konfigurasi agent: salinan utuh tiap versi yang
+		// disimpan, agar perubahan persona/model/tool bisa dibatalkan.
+		for _, stmt := range []string{
+			`CREATE TABLE IF NOT EXISTS agent_revisions (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				agent_id TEXT NOT NULL,
+				snapshot TEXT NOT NULL,
+				source TEXT NOT NULL DEFAULT '',
+				created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`,
+			`CREATE INDEX IF NOT EXISTS idx_agent_revisions_agent ON agent_revisions(agent_id, id)`,
+		} {
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("migrasi v22: %w", err)
+			}
+		}
+		if _, err := db.Exec(`INSERT INTO schema_version (version) VALUES (22)`); err != nil {
 			return err
 		}
 	}

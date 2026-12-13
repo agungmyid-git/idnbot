@@ -8,6 +8,55 @@ Format versi: **MAYOR.MINOR.PATCH** (lihat `internal/version/version.go`).
 
 Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
 
+## 0.68.0
+- **Misi tidak bisa lagi dikerjakan dua kali bersamaan** (diadaptasi dari
+  "atomic checkout" di Paperclip). Sebelumnya, menekan **Lanjutkan** dua kali
+  atau melanjutkan dari dashboard dan Telegram bersamaan bisa menjalankan
+  satu misi di dua pekerja sekaligus, dengan biaya ganda. Kini pemeriksaan
+  status dan perubahannya terjadi dalam satu perintah database: hanya satu
+  permintaan yang menang, sisanya mendapat pesan "hanya misi yang terjeda
+  atau gagal yang bisa dilanjutkan".
+  - Batas 2 misi aktif juga diperiksa secara atomik saat membuat dan
+    melanjutkan misi.
+  - Membatalkan misi tanpa pekerja tidak lagi bisa menimpa misi yang baru
+    saja dilanjutkan.
+  - Pengaman kedua: pekerja baru untuk misi yang sama menunggu pekerja lama
+    selesai menutup diri.
+  - Batal yang datang tepat di antara klaim Lanjutkan dan mulainya pekerja
+    kini tetap berlaku: Lanjutkan tidak menimpa status, dan pekerja berhenti
+    bila misinya sudah tidak aktif.
+- **Agent yang menerima delegasi kini tahu tujuan besarnya** (diadaptasi dari
+  "goal ancestry"). Bagian dari `delegate`, pertanyaan `ask_agent`, dan pesan
+  kotak pesan menyertakan konteks dari akar pekerjaan: tujuan misi, perintah
+  jadwal, atau permintaan awal di percakapan (maks 700 karakter), ditelusuri
+  melewati rantai agent → agent. Tugas dari webhook sengaja tidak diberi
+  konteks karena isinya data dari layanan luar. Papan tim tetap menampilkan
+  instruksi bagiannya saja.
+- **Dashboard & dokumen:** daftar **Yang baru** memuat 0.67–0.68; kartu fitur
+  *Tim agent* menyebut tab Riwayat dan konteks tujuan; PANDUAN/GUIDE
+  menjelaskan tab Riwayat, konteks tujuan delegasi, dan Lanjutkan misi yang
+  aman ditekan dua kali; ROADMAP mencatat posisi v0.68 dan tabel *Pelajaran
+  dari Paperclip* (yang diambil dan yang sengaja tidak).
+
+## 0.67.0
+- **Riwayat konfigurasi agent + pulihkan** (diadaptasi dari "governance with
+  rollback" di Paperclip): setiap kali agent dibuat, diubah, diimpor, atau
+  dipasang lewat templat tim, salinan utuh konfigurasinya (nama, peran,
+  instruksi, model, skill, tools, memori, plafon, status) disimpan sebagai
+  revisi — maksimal 50 per agent.
+  - Tab baru **Agent → (detail) → Riwayat**: daftar versi, isian yang berubah
+    dibanding versi sebelumnya, isi lengkap tiap versi, dan tombol
+    **Pulihkan versi ini**. Pemulihan dicatat sebagai revisi baru (*Dipulihkan
+    #N*), jadi bisa dibatalkan lagi, dan masuk log audit (`agent:restore`).
+  - Agent lama yang belum punya riwayat: perubahan pertama mencatat keadaan
+    sebelumnya lebih dulu (*Keadaan awal*), jadi perubahan itu pun bisa
+    dibatalkan. Simpan ulang tanpa perubahan tidak menambah revisi.
+  - Revisi yang memakai tool yang kini tidak dikenal ditolak dengan pesan jelas.
+  - API: `GET /api/v1/agents/{id}/revisions`,
+    `POST /api/v1/agents/{id}/revisions/{rev}/restore`.
+  - Skema database **22** (tabel `agent_revisions`); menghapus agent ikut
+    menghapus riwayatnya.
+
 ## 0.66.1
 - **Dashboard menyusul fitur kolaborasi tim:** kartu fitur *Tim agent* dan
   *Chat* di halaman Tentang kini menjelaskan kerja paralel, Papan tim, kotak

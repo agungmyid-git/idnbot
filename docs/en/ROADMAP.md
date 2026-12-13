@@ -2,11 +2,12 @@
 
 > Indonesian version: [ROADMAP.md](../ROADMAP.md)
 
-Where things stand: **v0.66** — all of P0, P1, and P2 are done, plus further
+Where things stand: **v0.68** — all of P0, P1, and P2 are done, plus further
 features (learning from experience, the new Home page, the Usage menu with
-cost-source details, the /cuaca command) and the whole **Team collaboration**
+cost-source details, the /cuaca command), the whole **Team collaboration**
 plan (parallel work, handoff, inbox, team templates, sign-in with
-Google/GitHub). CI runs the tests with the race
+Google/GitHub), and three lessons from Paperclip (agent history, atomic
+mission claims, goal context). CI runs the tests with the race
 detector. The Syra LP research moved to a separate add-on (branch
 `addon/syra-lp`) and will be reconsidered after v1.0. What remains is everyday use testing
 before declaring v1.0. v1.0 means *stable for everyday use without opening a
@@ -159,3 +160,21 @@ Deliberately not built: unofficial WhatsApp/Discord libraries (heavy), heavy
 coding agents (≥512 MB RAM), agents that install system packages or control
 the computer (risky), a separate desktop app (heavy), and many sandbox
 backends (too complex for a personal assistant).
+
+### Lessons from Paperclip
+
+[Paperclip](https://github.com/paperclipai/paperclip) (MIT) is a *control
+plane* for "companies" of AI agents: Node.js + Postgres, hundreds of tables.
+Its ideas were taken only as far as needed, still in one Go binary + SQLite:
+
+| # | Paperclip idea | In IDNBot | Status |
+|---|---|---|---|
+| 1 | Governance with rollback | Agent configuration history + restore | ✅ v0.67.0 |
+| 2 | Atomic task checkout | Atomic mission claims (resume/create/cancel) | ✅ v0.68.0 |
+| 3 | Goal ancestry | Delegated work carries the mission/schedule/original goal | ✅ v0.68.0 |
+| 4 | Routines → tickets | Already there: schedules create tasks + `task_runs` | ✅ earlier |
+| 5 | Allowed / Ask / Off action permissions | Already there: per-tool rules | ✅ earlier |
+
+Not taken: adapters to external coding agents (Claude Code, Codex) and
+worktree/sandbox execution — in line with "deliberately not built" above;
+multi-company and multi-level org charts — overkill for a personal assistant.

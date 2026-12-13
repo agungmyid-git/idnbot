@@ -102,22 +102,6 @@ func (s *Store) GetAgent(id string) (*Agent, error) {
 	return scanAgent(s.DB.QueryRow(`SELECT `+agentCols+` FROM agents WHERE id = ?`, id))
 }
 
-// SaveAgent membuat atau memperbarui agent.
-func (s *Store) SaveAgent(a Agent) error {
-	enabled := 0
-	if a.Enabled {
-		enabled = 1
-	}
-	_, err := s.DB.Exec(`INSERT INTO agents (id, name, emoji, role, instructions, model, skills, tools, memory_mode, monthly_cap_idr, enabled)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET name=excluded.name, emoji=excluded.emoji, role=excluded.role,
-		  instructions=excluded.instructions, model=excluded.model, skills=excluded.skills, tools=excluded.tools,
-		  memory_mode=excluded.memory_mode, monthly_cap_idr=excluded.monthly_cap_idr, enabled=excluded.enabled,
-		  updated_at=CURRENT_TIMESTAMP`,
-		a.ID, a.Name, a.Emoji, a.Role, a.Instructions, a.Model, joinList(a.Skills), joinList(a.Tools), a.MemoryMode, a.MonthlyCapIDR, enabled)
-	return err
-}
-
 // DeleteAgent menghapus agent (bukan agent utama). Riwayat chat & biaya
 // tetap tersimpan.
 func (s *Store) DeleteAgent(id string) error {
@@ -131,7 +115,8 @@ func (s *Store) DeleteAgent(id string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return sql.ErrNoRows
 	}
-	return nil
+	_, err = s.DB.Exec(`DELETE FROM agent_revisions WHERE agent_id = ?`, id)
+	return err
 }
 
 // AgentUsage adalah ringkasan pemakaian satu agent.
