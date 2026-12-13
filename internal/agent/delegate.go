@@ -175,8 +175,8 @@ func (t delegateTool) Execute(ctx context.Context, args map[string]any) (string,
 	var names []string
 	for _, p := range parts {
 		p.subID = "task_" + newID()
-		prompt := fmt.Sprintf("[Tugas dari agent %s] %s\n\nKerjakan bagianmu saja, langsung dan ringkas; hasilmu akan digabung %s dengan hasil agent lain.",
-			caller.Name, p.task, caller.Name)
+		prompt := l.withGoal(parentID, fmt.Sprintf("[Tugas dari agent %s] %s\n\nKerjakan bagianmu saja, langsung dan ringkas; hasilmu akan digabung %s dengan hasil agent lain.",
+			caller.Name, p.task, caller.Name))
 		if err := l.store.CreateTask(p.subID, "ask:"+parentID, prompt, 1); err != nil {
 			return "", fmt.Errorf("gagal membuat tugas untuk %s: %w", p.agent.Name, err)
 		}

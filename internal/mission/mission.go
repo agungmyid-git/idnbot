@@ -51,6 +51,7 @@ type Runner struct {
 
 	mu      sync.Mutex
 	cancels map[string]context.CancelFunc
+	done    map[string]chan struct{} // ditutup saat pekerja misi selesai
 	wg      sync.WaitGroup
 }
 
@@ -60,7 +61,7 @@ func New(st *store.Store, loop *agent.Loop, log *slog.Logger) *Runner {
 	if n, err := st.PauseInterruptedMissions(); err == nil && n > 0 {
 		log.Info("misi terputus ditandai terjeda", "jumlah", n)
 	}
-	return &Runner{store: st, loop: loop, log: log, cancels: map[string]context.CancelFunc{}}
+	return &Runner{store: st, loop: loop, log: log, cancels: map[string]context.CancelFunc{}, done: map[string]chan struct{}{}}
 }
 
 // Start membuat misi baru dan langsung mengerjakannya di latar.
@@ -82,11 +83,11 @@ func (r *Runner) Start(goal, agentID string, capIDR int) (*store.Mission, error)
 	if capIDR > MaxCapIDR {
 		capIDR = MaxCapIDR
 	}
-	if r.store.CountActiveMissions() >= MaxActive {
-		return nil, ErrTooMany
-	}
 	m := &store.Mission{ID: "mis_" + newID(), Title: titleOf(goal), Goal: goal, AgentID: a.ID, State: store.MissionPlanning, CapIDR: capIDR}
-	if err := r.store.CreateMission(m); err != nil {
+	if err := r.store.CreateMissionLimited(m, MaxActive); err != nil {
+		if errors.Is(err, store.ErrMissionLimit) {
+			return nil, ErrTooMany
+		}
 		return nil, err
 	}
 	r.store.AddAuditEntry("mission", "mission:start", m.ID, m.Title, "")
@@ -110,22 +111,34 @@ func (r *Runner) Cancel(id string) error {
 		cancel()
 		return nil
 	}
-	m.State, m.Error = store.MissionCancelled, "dibatalkan pemilik"
-	return r.store.SaveMission(m)
+	if err := r.store.CancelIdleMission(id, "dibatalkan pemilik"); err != nil {
+		if errors.Is(err, store.ErrMissionNotActive) {
+			return ErrNotActive
+		}
+		return err
+	}
+	return nil
 }
 
 // Resume melanjutkan misi yang terjeda atau gagal mulai dari langkah pertama
 // yang belum berhasil. capIDR > batas sekarang menaikkan batas biaya misi.
 func (r *Runner) Resume(id string, capIDR int) error {
+	// Klaim atomik: hanya satu permintaan "lanjutkan" yang menang, walau
+	// tombolnya ditekan dua kali atau datang dari dashboard dan Telegram
+	// bersamaan — misi tidak pernah dikerjakan dua pekerja sekaligus.
+	switch err := r.store.ClaimMissionResume(id, MaxActive); {
+	case errors.Is(err, store.ErrMissionNotFound):
+		return store.ErrMissionNotFound
+	case errors.Is(err, store.ErrMissionNotResumable):
+		return ErrNotPaused
+	case errors.Is(err, store.ErrMissionLimit):
+		return ErrTooMany
+	case err != nil:
+		return err
+	}
 	m, err := r.store.GetMission(id)
 	if err != nil {
 		return store.ErrMissionNotFound
-	}
-	if m.State != store.MissionPaused && m.State != store.MissionFailed {
-		return ErrNotPaused
-	}
-	if r.store.CountActiveMissions() >= MaxActive {
-		return ErrTooMany
 	}
 	if capIDR > m.CapIDR {
 		m.CapIDR = min(capIDR, MaxCapIDR)
@@ -139,10 +152,6 @@ func (r *Runner) Resume(id string, capIDR int) error {
 			break
 		}
 	}
-	m.State, m.Error = store.MissionRunning, ""
-	if len(m.Plan) == 0 {
-		m.State = store.MissionPlanning
-	}
 	if err := r.store.SaveMission(m); err != nil {
 		return err
 	}
@@ -155,18 +164,35 @@ func (r *Runner) Wait() { r.wg.Wait() }
 
 func (r *Runner) launch(id string) {
 	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
 	r.mu.Lock()
-	r.cancels[id] = cancel
+	// Pekerja lama untuk misi ini mungkin masih menutup diri (status sudah
+	// diubah, goroutine belum selesai): pekerja baru menunggunya dulu, jadi
+	// tidak pernah ada dua pekerja yang berjalan bersamaan.
+	prev := r.done[id]
+	r.cancels[id], r.done[id] = cancel, done
 	r.mu.Unlock()
 	r.wg.Add(1)
 	go func() {
 		defer r.wg.Done()
+		defer close(done)
 		defer func() {
 			r.mu.Lock()
-			delete(r.cancels, id)
+			if r.done[id] == done {
+				delete(r.cancels, id)
+				delete(r.done, id)
+			}
 			r.mu.Unlock()
 			cancel()
 		}()
+		if prev != nil {
+			select {
+			case <-prev:
+			case <-ctx.Done():
+				r.store.CancelIdleMission(id, "dibatalkan pemilik")
+				return
+			}
+		}
 		r.run(ctx, id)
 	}()
 }

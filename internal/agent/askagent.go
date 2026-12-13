@@ -110,8 +110,8 @@ func (t askAgentTool) Execute(ctx context.Context, args map[string]any) (string,
 	l.mu.Unlock()
 
 	subID := "task_" + newID()
-	prompt := fmt.Sprintf("[Pertanyaan dari agent %s] %s\n\nJawab langsung dan ringkas; jawabanmu akan dipakai agent %s untuk melanjutkan pekerjaannya.",
-		caller.Name, question, caller.Name)
+	prompt := l.withGoal(parentID, fmt.Sprintf("[Pertanyaan dari agent %s] %s\n\nJawab langsung dan ringkas; jawabanmu akan dipakai agent %s untuk melanjutkan pekerjaannya.",
+		caller.Name, question, caller.Name))
 	if err := l.store.CreateTask(subID, "ask:"+parentID, prompt, 1); err != nil {
 		return "", fmt.Errorf("gagal membuat tugas untuk %s: %w", target.Name, err)
 	}

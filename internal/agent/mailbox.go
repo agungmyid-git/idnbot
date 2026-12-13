@@ -111,7 +111,7 @@ func (t messageAgentTool) Execute(ctx context.Context, args map[string]any) (str
 	l.mu.Unlock()
 
 	subID := "task_" + newID()
-	prompt := fmt.Sprintf("[Pesan dari agent %s] %s\n\nKerjakan dan jawab lengkap; balasanmu dikirim langsung ke percakapan pemilik.", caller.Name, msg)
+	prompt := l.withGoal(parentID, fmt.Sprintf("[Pesan dari agent %s] %s\n\nKerjakan dan jawab lengkap; balasanmu dikirim langsung ke percakapan pemilik.", caller.Name, msg))
 	if err := l.store.CreateTask(subID, "ask:"+parentID, prompt, 1); err != nil {
 		return "", fmt.Errorf("gagal membuat tugas untuk %s: %w", target.Name, err)
 	}

@@ -120,3 +120,82 @@ func TestMissionLimitsAndResume(t *testing.T) {
 		t.Fatalf("misi selesai tidak bisa dilanjutkan: %v", err)
 	}
 }
+
+// Sepuluh permintaan "lanjutkan" serentak: tepat satu yang menang, dan
+// langkah misi hanya dikerjakan satu kali (tidak ada biaya ganda).
+func TestMissionResumeIsAtomic(t *testing.T) {
+	r, st, p, _ := setup(t)
+	m := &store.Mission{ID: "mis_race", Title: "x", Goal: "tujuan yang cukup panjang", AgentID: "idnbot", State: store.MissionPaused,
+		Plan: []store.MissionStep{{Title: "a", State: "done", Result: "hasil a"}, {Title: "b", State: "pending"}}, Step: 1, CapIDR: 100}
+	if err := st.CreateMission(m); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	ok, notPaused := 0, 0
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			err := r.Resume("mis_race", 0)
+			mu.Lock()
+			defer mu.Unlock()
+			switch err {
+			case nil:
+				ok++
+			case ErrNotPaused:
+				notPaused++
+			default:
+				t.Errorf("galat tak terduga: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	r.Wait()
+	if ok != 1 || notPaused != 9 {
+		t.Fatalf("menang %d, ditolak %d — ingin 1 dan 9", ok, notPaused)
+	}
+	var n int
+	st.DB.QueryRow(`SELECT COUNT(*) FROM tasks WHERE session_id = ?`, store.MissionSession("mis_race")).Scan(&n)
+	if n != 1 {
+		t.Fatalf("langkah b dikerjakan %d kali, ingin 1", n)
+	}
+	// Langkah b + laporan = 2 panggilan model.
+	if len(p.prompts) != 2 {
+		t.Fatalf("panggilan model: %d, ingin 2", len(p.prompts))
+	}
+}
+
+func TestMissionActiveLimitIsAtomic(t *testing.T) {
+	_, st, _, _ := setup(t)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	created := 0
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			m := &store.Mission{ID: "mis_" + string(rune('a'+i)), Title: "x", Goal: "g", AgentID: "idnbot", State: store.MissionPlanning}
+			if st.CreateMissionLimited(m, MaxActive) == nil {
+				mu.Lock()
+				created++
+				mu.Unlock()
+			}
+		}(i)
+	}
+	wg.Wait()
+	if created != MaxActive {
+		t.Fatalf("misi aktif dibuat %d, batas %d", created, MaxActive)
+	}
+	// Misi aktif penuh: misi terjeda tidak bisa diklaim (ErrMissionLimit).
+	st.CreateMission(&store.Mission{ID: "mis_p", Title: "x", Goal: "g", AgentID: "idnbot", State: store.MissionPaused})
+	if err := st.ClaimMissionResume("mis_p", MaxActive); err != store.ErrMissionLimit {
+		t.Fatalf("klaim saat penuh: %v", err)
+	}
+	if err := st.ClaimMissionResume("tidak-ada", MaxActive); err != store.ErrMissionNotFound {
+		t.Fatalf("misi tidak ada: %v", err)
+	}
+	if err := st.CancelIdleMission("mis_p", "x"); err != store.ErrMissionNotActive {
+		t.Fatalf("batalkan misi terjeda: %v", err)
+	}
+}

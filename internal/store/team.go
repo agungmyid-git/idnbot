@@ -89,9 +89,16 @@ func (s *Store) TeamBoard(limit int) ([]TeamWork, error) {
 	return out, nil
 }
 
+// GoalContextMarker mengawali konteks tujuan besar yang disisipkan agent ke
+// instruksi untuk agent lain (lihat agent.goalContext).
+const GoalContextMarker = "\n\nKonteks (untuk memahami tujuan besarnya"
+
 // stripDelegateHeader membuang awalan "[Tugas dari agent X] " /
 // "[Pertanyaan dari agent X] " dan kalimat penutup instruksi delegasi.
 func stripDelegateHeader(p string) string {
+	if i := strings.Index(p, GoalContextMarker); i > 0 {
+		p = p[:i] // konteks tujuan besar bukan bagian instruksinya
+	}
 	if strings.HasPrefix(p, "[") {
 		if i := strings.Index(p, "] "); i > 0 && i < 80 {
 			p = p[i+2:]

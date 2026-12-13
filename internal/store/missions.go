@@ -148,3 +148,75 @@ func (s *Store) CountActiveMissions() int {
 
 // ErrMissionNotFound dipakai lapisan atas untuk misi yang tidak ada.
 var ErrMissionNotFound = errors.New("misi tidak ditemukan")
+
+// Galat klaim misi (pemeriksaan dan perubahan status dalam satu UPDATE,
+// mirip "atomic checkout" — dua permintaan bersamaan tidak bisa sama-sama
+// menjalankan misi yang sama).
+var (
+	ErrMissionNotResumable = errors.New("misi tidak terjeda atau gagal")
+	ErrMissionLimit        = errors.New("batas misi aktif tercapai")
+	ErrMissionNotActive    = errors.New("misi tidak sedang berjalan")
+)
+
+// CreateMissionLimited menyimpan misi baru hanya bila jumlah misi aktif masih
+// di bawah maxActive; pemeriksaan dan penyimpanan terjadi dalam satu perintah.
+func (s *Store) CreateMissionLimited(m *Mission, maxActive int) error {
+	plan, _ := json.Marshal(m.Plan)
+	if m.Plan == nil {
+		plan = []byte("[]")
+	}
+	res, err := s.DB.Exec(`INSERT INTO missions (id, title, goal, agent_id, state, plan, step, cap_idr)
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?
+		WHERE (SELECT COUNT(*) FROM missions WHERE state IN (?, ?, ?)) < ?`,
+		m.ID, m.Title, m.Goal, m.AgentID, m.State, string(plan), m.Step, m.CapIDR,
+		MissionPlanning, MissionRunning, MissionWaiting, maxActive)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrMissionLimit
+	}
+	return nil
+}
+
+// ClaimMissionResume memindahkan misi terjeda/gagal ke status aktif secara
+// atomik (planning bila belum punya rencana, selain itu running), hanya bila
+// misi aktif masih di bawah maxActive. Hanya satu pemanggil yang berhasil.
+func (s *Store) ClaimMissionResume(id string, maxActive int) error {
+	res, err := s.DB.Exec(`UPDATE missions
+		SET state = CASE WHEN plan IN ('', '[]', 'null') THEN ? ELSE ? END, error = '', updated_at = CURRENT_TIMESTAMP
+		WHERE id = ? AND state IN (?, ?)
+		  AND (SELECT COUNT(*) FROM missions WHERE state IN (?, ?, ?)) < ?`,
+		MissionPlanning, MissionRunning, id, MissionPaused, MissionFailed,
+		MissionPlanning, MissionRunning, MissionWaiting, maxActive)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 1 {
+		return nil
+	}
+	m, err := s.GetMission(id)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return ErrMissionNotFound
+	case err != nil:
+		return err
+	case m.State != MissionPaused && m.State != MissionFailed:
+		return ErrMissionNotResumable
+	}
+	return ErrMissionLimit
+}
+
+// CancelIdleMission menandai misi aktif yang tidak punya pekerja di latar
+// sebagai dibatalkan, tanpa menimpa misi yang statusnya sudah berubah.
+func (s *Store) CancelIdleMission(id, reason string) error {
+	res, err := s.DB.Exec(`UPDATE missions SET state = ?, error = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ? AND state IN (?, ?, ?)`, MissionCancelled, reason, id, MissionPlanning, MissionRunning, MissionWaiting)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrMissionNotActive
+	}
+	return nil
+}

@@ -171,6 +171,10 @@ func TestDelegateParallel(t *testing.T) {
 	if w.Parts[0].Agent != "peneliti" || w.Parts[0].Prompt != "cari data A" || w.Parts[0].Result != "hasil cari data A" {
 		t.Fatalf("bagian 1: %+v", w.Parts[0])
 	}
+	// Sub-tugas membawa tujuan besar dari permintaan induk (goal ancestry).
+	if sub, _ := st.GetTask(w.Parts[0].ID); !strings.Contains(sub.Prompt, "Permintaan awal di percakapan: kerjakan A, B, C") {
+		t.Fatalf("konteks tujuan tidak ikut: %q", sub.Prompt)
+	}
 }
 
 // Batas paralel dipatuhi: dengan SetTeamParallel(1) bagian dikerjakan satu-satu.
