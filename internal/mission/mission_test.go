@@ -199,3 +199,30 @@ func TestMissionActiveLimitIsAtomic(t *testing.T) {
 		t.Fatalf("batalkan misi terjeda: %v", err)
 	}
 }
+
+// Batal yang datang di antara klaim "lanjutkan" dan mulainya pekerja: misi
+// tetap dibatalkan dan tidak ada langkah yang dikerjakan.
+func TestMissionCancelBetweenClaimAndLaunch(t *testing.T) {
+	r, st, p, _ := setup(t)
+	m := &store.Mission{ID: "mis_c", Title: "x", Goal: "tujuan yang cukup panjang", AgentID: "idnbot", State: store.MissionPaused,
+		Plan: []store.MissionStep{{Title: "a", State: "pending"}}, CapIDR: 100}
+	st.CreateMission(m)
+	if err := st.ClaimMissionResume("mis_c", MaxActive); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Cancel("mis_c"); err != nil { // belum ada pekerja → batal langsung di database
+		t.Fatal(err)
+	}
+	got, _ := st.GetMission("mis_c")
+	got.CapIDR = 500
+	st.ResetMissionPlan(got) // langkah Resume berikutnya tidak boleh menimpa status
+	r.launch("mis_c")
+	r.Wait()
+	got, _ = st.GetMission("mis_c")
+	if got.State != store.MissionCancelled || got.CapIDR != 500 {
+		t.Fatalf("misi: %+v", got)
+	}
+	if len(p.prompts) != 0 {
+		t.Fatalf("misi batal tidak boleh dikerjakan: %d panggilan model", len(p.prompts))
+	}
+}

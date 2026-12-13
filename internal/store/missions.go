@@ -207,6 +207,16 @@ func (s *Store) ClaimMissionResume(id string, maxActive int) error {
 	return ErrMissionLimit
 }
 
+// ResetMissionPlan menyimpan rencana, langkah, dan batas biaya misi tanpa
+// menyentuh statusnya — dipakai setelah klaim atomik, agar pembatalan yang
+// datang bersamaan tidak tertimpa.
+func (s *Store) ResetMissionPlan(m *Mission) error {
+	plan, _ := json.Marshal(m.Plan)
+	_, err := s.DB.Exec(`UPDATE missions SET plan = ?, step = ?, cap_idr = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+		string(plan), m.Step, m.CapIDR, m.ID)
+	return err
+}
+
 // CancelIdleMission menandai misi aktif yang tidak punya pekerja di latar
 // sebagai dibatalkan, tanpa menimpa misi yang statusnya sudah berubah.
 func (s *Store) CancelIdleMission(id, reason string) error {

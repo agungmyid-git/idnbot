@@ -152,7 +152,7 @@ func (r *Runner) Resume(id string, capIDR int) error {
 			break
 		}
 	}
-	if err := r.store.SaveMission(m); err != nil {
+	if err := r.store.ResetMissionPlan(m); err != nil {
 		return err
 	}
 	r.launch(id)
@@ -199,8 +199,8 @@ func (r *Runner) launch(id string) {
 
 func (r *Runner) run(ctx context.Context, id string) {
 	m, err := r.store.GetMission(id)
-	if err != nil {
-		return
+	if err != nil || !store.MissionActive(m.State) {
+		return // mis. dibatalkan sebelum pekerja sempat mulai
 	}
 	a, err := r.store.GetAgent(m.AgentID)
 	if err != nil {

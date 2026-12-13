@@ -22,6 +22,9 @@ Versi yang berjalan tampil di kiri bawah dashboard dan di `/healthz`.
     saja dilanjutkan.
   - Pengaman kedua: pekerja baru untuk misi yang sama menunggu pekerja lama
     selesai menutup diri.
+  - Batal yang datang tepat di antara klaim Lanjutkan dan mulainya pekerja
+    kini tetap berlaku: Lanjutkan tidak menimpa status, dan pekerja berhenti
+    bila misinya sudah tidak aktif.
 - **Agent yang menerima delegasi kini tahu tujuan besarnya** (diadaptasi dari
   "goal ancestry"). Bagian dari `delegate`, pertanyaan `ask_agent`, dan pesan
   kotak pesan menyertakan konteks dari akar pekerjaan: tujuan misi, perintah
